@@ -764,6 +764,10 @@ export const superAdminApi = api.injectEndpoints({
             {
                 data: {
                     bound: boolean;
+                    suspended: boolean;
+                    suspendedAt?: string;
+                    suspendedReason?: string;
+                    lastSeenAt?: string;
                     hardwareHashPreview?: string;
                     deviceLabel?: string;
                     activatedAt?: string;
@@ -786,6 +790,71 @@ export const superAdminApi = api.injectEndpoints({
             query: id => ({
                 url: `/super-admin/tenants/${id}/desktop-license`,
                 method: "DELETE",
+            }),
+            invalidatesTags: ["Auth"],
+        }),
+
+        getSuperAdminOfflineAccess: builder.query<
+            {
+                summary: {
+                    totalOfflineTenants: number;
+                    allowedCount: number;
+                    suspendedCount: number;
+                    boundDevicesCount: number;
+                };
+                data: Array<{
+                    tenantId: string;
+                    tenantName: string;
+                    slug: string;
+                    city?: string;
+                    plan: string;
+                    branchCount: number;
+                    bound: boolean;
+                    suspended: boolean;
+                    accessStatus: "ALLOWED" | "SUSPENDED" | "UNBOUND";
+                    deviceLabel?: string;
+                    hardwareHashPreview?: string;
+                    activatedAt?: string;
+                    lastSeenAt?: string;
+                    suspendedAt?: string;
+                    suspendedReason?: string;
+                    historyCount: number;
+                }>;
+            },
+            {
+                scope?: "offline" | "all";
+                status?: "ALL" | "ALLOWED" | "SUSPENDED" | "UNBOUND";
+                search?: string;
+            } | void
+        >({
+            query: params => ({
+                url: "/super-admin/offline-access",
+                method: "GET",
+                params: params ?? undefined,
+            }),
+            providesTags: ["Auth"],
+        }),
+
+        setSuperAdminTenantOfflineAccess: builder.mutation<
+            {
+                data: {
+                    bound: boolean;
+                    suspended: boolean;
+                    suspendedAt?: string;
+                    suspendedReason?: string;
+                    lastSeenAt?: string;
+                    hardwareHashPreview?: string;
+                    deviceLabel?: string;
+                    activatedAt?: string;
+                    historyCount: number;
+                };
+            },
+            { id: string; suspended: boolean; reason?: string }
+        >({
+            query: ({ id, suspended, reason }) => ({
+                url: `/super-admin/tenants/${id}/offline-access`,
+                method: "PATCH",
+                body: { suspended, reason },
             }),
             invalidatesTags: ["Auth"],
         }),
@@ -818,4 +887,6 @@ export const {
     useGetSuperAdminTenantActivityQuery,
     useGetSuperAdminTenantDesktopLicenseQuery,
     useResetSuperAdminTenantDesktopLicenseMutation,
+    useGetSuperAdminOfflineAccessQuery,
+    useSetSuperAdminTenantOfflineAccessMutation,
 } = superAdminApi;

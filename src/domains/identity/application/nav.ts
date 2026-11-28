@@ -24,6 +24,7 @@ import {
     HandCoins,
     HardDriveDownload,
     Inbox,
+    Laptop,
     LayoutDashboard,
     LayoutGrid,
     Megaphone,
@@ -143,6 +144,11 @@ function navSectionsForRole(role: Role): NavSection[] {
                             href: "/super-admin/tenants",
                             label: "Tenants",
                             icon: Building2,
+                        },
+                        {
+                            href: "/super-admin/offline-access",
+                            label: "Offline Access",
+                            icon: Laptop,
                         },
                         {
                             href: "/super-admin/plans",

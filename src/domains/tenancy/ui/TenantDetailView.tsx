@@ -32,6 +32,7 @@ import {
     useGetSuperAdminTenantByIdQuery,
     useGetSuperAdminTenantDesktopLicenseQuery,
     useResetSuperAdminTenantDesktopLicenseMutation,
+    useSetSuperAdminTenantOfflineAccessMutation,
     useUpdateSuperAdminTenantMutation,
 } from "@/context/services/superAdminApi";
 import {
@@ -111,6 +112,8 @@ export default function TenantDetailView({ tenantId }: TenantDetailViewProps) {
         useGetSuperAdminTenantDesktopLicenseQuery(tenantId);
     const [resetDesktopLicense, { isLoading: isResettingLicense }] =
         useResetSuperAdminTenantDesktopLicenseMutation();
+    const [setOfflineAccess, { isLoading: isTogglingOfflineAccess }] =
+        useSetSuperAdminTenantOfflineAccessMutation();
     const [confirmResetLicense, setConfirmResetLicense] = useState(false);
     const { impersonate, isStarting: isImpersonating } = useImpersonation();
     const tenant = response?.data;
@@ -997,20 +1000,61 @@ export default function TenantDetailView({ tenantId }: TenantDetailViewProps) {
                                     </p>
                                 </div>
                             </div>
-                            <div className="flex items-center gap-2">
-                                <Badge
-                                    variant={
-                                        desktopLicense?.bound
-                                            ? "success"
-                                            : "secondary"
-                                    }
-                                    className="gap-1"
+                            <div className="flex flex-wrap items-center gap-2">
+                                {desktopLicense?.suspended ? (
+                                    <Badge variant="danger" className="gap-1">
+                                        <XCircle className="size-3" />
+                                        Suspended
+                                    </Badge>
+                                ) : (
+                                    <Badge
+                                        variant={
+                                            desktopLicense?.bound
+                                                ? "success"
+                                                : "secondary"
+                                        }
+                                        className="gap-1"
+                                    >
+                                        <ShieldCheck className="size-3" />
+                                        {desktopLicense?.bound
+                                            ? "Bound & Allowed"
+                                            : "Unbound"}
+                                    </Badge>
+                                )}
+                                <button
+                                    type="button"
+                                    disabled={isTogglingOfflineAccess}
+                                    onClick={async () => {
+                                        const nextSuspended =
+                                            !desktopLicense?.suspended;
+                                        try {
+                                            await setOfflineAccess({
+                                                id: tenantId,
+                                                suspended: nextSuspended,
+                                            }).unwrap();
+                                            toast.success(
+                                                nextSuspended
+                                                    ? "Offline POS access suspended"
+                                                    : "Offline POS access allowed",
+                                            );
+                                            void refetchLicense();
+                                        } catch {
+                                            toast.error(
+                                                "Failed to update offline access",
+                                            );
+                                        }
+                                    }}
+                                    className={cn(
+                                        "inline-flex h-8 items-center gap-1.5 rounded-full px-3 text-[12px] font-medium disabled:opacity-50",
+                                        desktopLicense?.suspended
+                                            ? "bg-emerald-600 text-white hover:bg-emerald-700"
+                                            : "bg-destructive text-white hover:bg-destructive/90",
+                                    )}
                                 >
-                                    <ShieldCheck className="size-3" />
-                                    {desktopLicense?.bound
-                                        ? "Bound to PC"
-                                        : "Unbound"}
-                                </Badge>
+                                    {desktopLicense?.suspended
+                                        ? "Allow Offline"
+                                        : "Suspend Offline"}
+                                </button>
                                 {desktopLicense?.bound ? (
                                     confirmResetLicense ? (
                                         <div className="flex items-center gap-1.5">
