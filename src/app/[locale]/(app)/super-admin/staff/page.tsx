@@ -372,7 +372,7 @@ export default function StaffDirectoryPage() {
                 sortValue: row => row.accountStatus,
                 cell: row => {
                     const isSuspended =
-                        row.accountStatus === "SUSPENDED" ||
+                        row.accountStatus !== "ACTIVE" ||
                         row.membershipStatus === "INACTIVE";
                     return isSuspended ? (
                         <span className="inline-flex items-center gap-1 rounded-full bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 px-2.5 py-0.5 text-[11.5px] font-medium text-red-700 dark:text-red-400">
@@ -404,7 +404,7 @@ export default function StaffDirectoryPage() {
                 className: "text-right",
                 cell: row => {
                     const isSuspended =
-                        row.accountStatus === "SUSPENDED" ||
+                        row.accountStatus !== "ACTIVE" ||
                         row.membershipStatus === "INACTIVE";
                     return (
                         <div className="flex items-center justify-end gap-1.5">
