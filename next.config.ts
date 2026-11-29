@@ -9,6 +9,11 @@ const nextConfig: NextConfig = {
 
     productionBrowserSourceMaps: false,
     images: {
+        // Desktop builds run inside read-only Program Files where Next.js cannot mkdir .next/cache/images
+        unoptimized:
+            process.env.NEXT_UNOPTIMIZED_IMAGES === "true" ||
+            (process.env.NEXT_PUBLIC_API_URL ?? "").includes("localhost") ||
+            (process.env.NEXT_PUBLIC_API_URL ?? "").includes("127.0.0.1"),
         remotePatterns: [
             {
                 protocol: "https",
