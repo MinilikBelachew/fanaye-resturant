@@ -1,0 +1,258 @@
+import { api } from "./index";
+
+export type ButcheryMenuItem = {
+    id: string;
+    name: string;
+    amharicName?: string | null;
+    price: number;
+    currencyCode: string;
+    categoryName?: string | null;
+    preparationStationId?: string | null;
+    stationName?: string | null;
+    stationCode?: string | null;
+    imagePath?: string | null;
+    imageKey?: string | null;
+};
+
+export type ButcheryTakeawaySale = {
+    id: string;
+    saleNumber: string;
+    menuItemId: string | null;
+    itemName: string;
+    weightKg: number;
+    unitPricePerKg: number;
+    totalAmount: number;
+    currencyCode: string;
+    paymentMethod: "CASH" | "TRANSFER";
+    transferChannel?: string | null;
+    transferReference?: string | null;
+    note?: string | null;
+    status: "PENDING_APPROVAL" | "APPROVED" | "REJECTED";
+    createdByMembershipId: string;
+    createdByName: string;
+    approvedByMembershipId?: string | null;
+    approvedByName?: string | null;
+    approvedAt?: string | null;
+    rejectionReason?: string | null;
+    createdAt: string;
+};
+
+export type ButcheryKitchenOrder = {
+    orderId: string;
+    confirmedAt: string;
+    createdByName: string;
+    tableSessionId: string | null;
+    tableDisplayName: string | null;
+    items: Array<{
+        orderItemId: string;
+        itemName: string;
+        unitPrice: number;
+        state: string;
+        stationName: string;
+        specialInstruction?: string | null;
+    }>;
+};
+
+export type UnclaimedMeatOrder = {
+    orderId: string;
+    shortCode: string;
+    confirmedAt: string;
+    createdByName: string;
+    totalAmount: number;
+    items: Array<{
+        orderItemId: string;
+        itemName: string;
+        unitPrice: number;
+        state: string;
+        stationName: string;
+        specialInstruction?: string | null;
+    }>;
+};
+
+export const butcheryApi = api.injectEndpoints({
+    overrideExisting: true,
+    endpoints: builder => ({
+        getButcherySettings: builder.query<
+            {
+                branchId: string;
+                butcheryEnabled: boolean;
+                butcheryCategoryId?: string | null;
+                prepStyles?: string[];
+                categories?: Array<{ id: string; name: string }>;
+            },
+            { branchId?: string } | void
+        >({
+            query: arg => ({
+                url: "/butchery/settings",
+                method: "GET",
+                params:
+                    arg && arg.branchId
+                        ? { branchId: arg.branchId }
+                        : undefined,
+            }),
+            providesTags: ["Butchery"],
+        }),
+        updateButcherySettings: builder.mutation<
+            {
+                branchId: string;
+                butcheryEnabled: boolean;
+                butcheryCategoryId?: string | null;
+                prepStyles?: string[];
+            },
+            {
+                branchId?: string;
+                butcheryEnabled?: boolean;
+                butcheryCategoryId?: string | null;
+                prepStyles?: string[];
+            }
+        >({
+            query: body => ({
+                url: "/butchery/settings",
+                method: "PATCH",
+                body,
+            }),
+            invalidatesTags: ["Butchery"],
+        }),
+        listButcheryMenuItems: builder.query<
+            { data: ButcheryMenuItem[] },
+            void
+        >({
+            query: () => ({ url: "/butchery/menu-items", method: "GET" }),
+            providesTags: ["Butchery", "Menu"],
+        }),
+        listTakeawayMeatSales: builder.query<
+            { data: ButcheryTakeawaySale[] },
+            void
+        >({
+            query: () => ({ url: "/butchery/takeaway-sales", method: "GET" }),
+            providesTags: ["Butchery"],
+        }),
+        createTakeawayMeatSale: builder.mutation<
+            {
+                data: {
+                    id: string;
+                    saleNumber: string;
+                    status: string;
+                    totalAmount: number;
+                };
+            },
+            {
+                menuItemId: string;
+                weightKg: number;
+                paymentMethod: "CASH" | "TRANSFER";
+                transferChannel?: string;
+                transferReference?: string;
+                note?: string;
+            }
+        >({
+            query: body => ({
+                url: "/butchery/takeaway-sales",
+                method: "POST",
+                body,
+            }),
+            invalidatesTags: ["Butchery"],
+        }),
+        approveTakeawayMeatSale: builder.mutation<
+            { data: { id: string; status: string } },
+            string
+        >({
+            query: id => ({
+                url: `/butchery/takeaway-sales/${id}/approve`,
+                method: "POST",
+            }),
+            invalidatesTags: ["Butchery"],
+        }),
+        rejectTakeawayMeatSale: builder.mutation<
+            { data: { id: string; status: string } },
+            { id: string; reason?: string }
+        >({
+            query: ({ id, reason }) => ({
+                url: `/butchery/takeaway-sales/${id}/reject`,
+                method: "POST",
+                body: { reason },
+            }),
+            invalidatesTags: ["Butchery"],
+        }),
+        listButcheryKitchenOrders: builder.query<
+            { data: ButcheryKitchenOrder[] },
+            void
+        >({
+            query: () => ({ url: "/butchery/kitchen-orders", method: "GET" }),
+            providesTags: ["Butchery", "Order", "Station"],
+        }),
+        createButcheryKitchenOrder: builder.mutation<
+            {
+                data: {
+                    orderId: string;
+                    itemName: string;
+                    totalAmount: number;
+                    stationName: string;
+                };
+            },
+            {
+                menuItemId?: string;
+                weightKg?: number;
+                prepStyle?: string;
+                note?: string;
+                items?: Array<{
+                    menuItemId: string;
+                    weightKg: number;
+                    prepStyle?: string;
+                    note?: string;
+                }>;
+            }
+        >({
+            query: body => ({
+                url: "/butchery/kitchen-orders",
+                method: "POST",
+                body,
+            }),
+            invalidatesTags: ["Butchery", "Order", "Station"],
+        }),
+        listUnclaimedMeatOrders: builder.query<
+            { data: UnclaimedMeatOrder[] },
+            void
+        >({
+            query: () => ({ url: "/butchery/unclaimed-orders", method: "GET" }),
+            providesTags: ["Butchery", "Order"],
+        }),
+        claimMeatOrderToTable: builder.mutation<
+            {
+                data: {
+                    claimed: boolean;
+                    orderId: string;
+                    tableSessionId: string;
+                    tableDisplayName: string;
+                };
+            },
+            { orderId: string; tableSessionId: string }
+        >({
+            query: ({ orderId, tableSessionId }) => ({
+                url: `/butchery/unclaimed-orders/${orderId}/claim`,
+                method: "POST",
+                body: { tableSessionId },
+            }),
+            invalidatesTags: (_res, _err, arg) => [
+                "Butchery",
+                "Floor",
+                "Order",
+                "Station",
+                { type: "Order", id: arg.tableSessionId },
+            ],
+        }),
+    }),
+});
+
+export const {
+    useGetButcherySettingsQuery,
+    useUpdateButcherySettingsMutation,
+    useListButcheryMenuItemsQuery,
+    useListTakeawayMeatSalesQuery,
+    useCreateTakeawayMeatSaleMutation,
+    useApproveTakeawayMeatSaleMutation,
+    useRejectTakeawayMeatSaleMutation,
+    useListButcheryKitchenOrdersQuery,
+    useCreateButcheryKitchenOrderMutation,
+    useListUnclaimedMeatOrdersQuery,
+    useClaimMeatOrderToTableMutation,
+} = butcheryApi;

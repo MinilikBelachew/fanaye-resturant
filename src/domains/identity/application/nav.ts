@@ -6,6 +6,7 @@ import {
     Banknote,
     BarChart3,
     BedDouble,
+    Beef,
     Bell,
     BookOpen,
     Bot,
@@ -998,6 +999,19 @@ function navSectionsForRole(role: Role): NavSection[] {
                             href: "/driver",
                             label: "Shipments & Transfers",
                             icon: Truck,
+                        },
+                    ],
+                },
+            ];
+        case "butcher":
+            return [
+                {
+                    title: "Butchery",
+                    items: [
+                        {
+                            href: "/butchery",
+                            label: "Butchery & Meat Counter",
+                            icon: Beef,
                         },
                     ],
                 },

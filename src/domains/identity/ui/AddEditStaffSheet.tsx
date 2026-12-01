@@ -64,6 +64,7 @@ import {
     useGetChefSettingsQuery,
     useGetStationsQuery,
 } from "@/context/services/stationsApi";
+import { useGetButcherySettingsQuery } from "@/context/services/butcheryApi";
 import { filePublicUrl } from "@/domains/catalog/application/menuImages";
 import DiningTableVisualCard from "@/domains/identity/ui/DiningTableVisualCard";
 import { Button } from "@/components/ui/button";
@@ -204,6 +205,10 @@ export default function AddEditStaffSheet() {
         targetBranchId ? { branchId: targetBranchId } : undefined,
         { skip: !isOpen },
     );
+    const { data: butcherySettings } = useGetButcherySettingsQuery(
+        targetBranchId ? { branchId: targetBranchId } : undefined,
+        { skip: !isOpen },
+    );
     const shifts = useMemo(() => staffData?.shifts ?? [], [staffData?.shifts]);
 
     const activeStations = useMemo(() => {
@@ -284,6 +289,17 @@ export default function AddEditStaffSheet() {
                           label: "Chef",
                           description:
                               "Kitchen chef assigned dishes by the Station Operator (PIN optional for future screen)",
+                      },
+                  ]
+                : []),
+            ...(butcherySettings?.butcheryEnabled ||
+            editingStaff?.role === "butcher"
+                ? [
+                      {
+                          id: "butcher",
+                          label: "Butcher",
+                          description:
+                              "Butchery counter — sells takeaway meat by kg, approves 2nd-butcher sales, and sends dine-in meat to kitchen",
                       },
                   ]
                 : []),

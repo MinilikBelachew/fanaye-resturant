@@ -250,6 +250,7 @@ export const billingApi = api.injectEndpoints({
                 bankProvider?: string;
                 accountSuffix?: string;
                 phoneNumber?: string;
+                allowUnverifiedFallback?: boolean;
             }
         >({
             query: ({
@@ -262,6 +263,7 @@ export const billingApi = api.injectEndpoints({
                 bankProvider,
                 accountSuffix,
                 phoneNumber,
+                allowUnverifiedFallback,
             }) => ({
                 url: `/bills/${billId}/payments/transfer`,
                 method: "POST",
@@ -274,6 +276,9 @@ export const billingApi = api.injectEndpoints({
                     ...(bankProvider ? { bankProvider } : {}),
                     ...(accountSuffix ? { accountSuffix } : {}),
                     ...(phoneNumber ? { phoneNumber } : {}),
+                    ...(allowUnverifiedFallback
+                        ? { allowUnverifiedFallback: true }
+                        : {}),
                 },
                 headers: { "Idempotency-Key": idempotencyKey() },
             }),

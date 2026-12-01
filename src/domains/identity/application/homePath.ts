@@ -22,6 +22,8 @@ export function homePathForRole(role: Role): string {
             return "/receptionist";
         case "driver":
             return "/driver";
+        case "butcher":
+            return "/butchery";
         case "kitchen":
             return "/kitchen";
         case "barista":
@@ -58,6 +60,9 @@ export function roleAllowsPath(role: Role, pathname: string): boolean {
     }
     if (role === "driver") {
         return rest.startsWith("/driver");
+    }
+    if (role === "butcher") {
+        return rest.startsWith("/butchery");
     }
     if (role === "super_admin") {
         return rest.startsWith("/super-admin");

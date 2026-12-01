@@ -9,6 +9,8 @@ import {
     Table2,
     Boxes,
     History,
+    Volume2,
+    VolumeX,
 } from "lucide-react";
 import DataTable, {
     type DataTableColumn,
@@ -53,13 +55,16 @@ import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import { useSearchParams } from "next/navigation";
 import { useGetTenantSiteQuery } from "@/context/services/siteApi";
 import { cn } from "@/lib/utils";
-import { Suspense, useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { StationQueueSkeleton } from "@/components/custom/molecules/Skeletons";
 import IssueMaterialsModal from "@/domains/outside-orders/ui/IssueMaterialsModal";
 import KitchenMaterialsAuditModal from "@/domains/outside-orders/ui/KitchenMaterialsAuditModal";
 import { useListActiveMaterialIssuesQuery } from "@/context/services/outsideOrdersApi";
+import { useGetChefSettingsQuery } from "@/context/services/stationsApi";
 import { Button } from "@/components/ui/button";
+import { playKitchenNewOrderChime } from "@/lib/kitchenSound";
+import { toast } from "@/lib/toast";
 
 const STATUS_RANK: Record<string, number> = {
     QUEUED: 0,
@@ -324,6 +329,47 @@ function StationQueueBoardInner({ role }: { role: StationRole }) {
     const query = searchParams.get("q") ?? "";
     const { stationId, tickets, counts, isLoading, isError, data, refetch } =
         useCurrentStationQueue(role);
+    const { data: stationSettings } = useGetChefSettingsQuery();
+    const soundEnabled = stationSettings?.kitchenOrderSoundEnabled ?? false;
+    const [soundMuted, setSoundMuted] = useState(false);
+    const seenIdsRef = useRef<Set<string> | null>(null);
+
+    useEffect(() => {
+        if (!tickets || tickets.length === 0) {
+            if (seenIdsRef.current === null && !isLoading) {
+                seenIdsRef.current = new Set();
+            }
+            return;
+        }
+        const currentIds = new Set(tickets.map(t => t.orderItemId));
+        if (seenIdsRef.current === null) {
+            seenIdsRef.current = currentIds;
+            return;
+        }
+        const newlyQueued = tickets.filter(
+            t =>
+                t.state === "QUEUED" && !seenIdsRef.current!.has(t.orderItemId),
+        );
+        seenIdsRef.current = currentIds;
+
+        if (newlyQueued.length > 0 && soundEnabled) {
+            if (!soundMuted) {
+                playKitchenNewOrderChime();
+            }
+            const first = newlyQueued[0];
+            toast.info(
+                newlyQueued.length === 1
+                    ? `New Order · ${first.tableDisplayName}`
+                    : `${newlyQueued.length} New Kitchen Orders`,
+                newlyQueued.length === 1
+                    ? `${first.quantity}× ${first.itemName}`
+                    : newlyQueued
+                          .slice(0, 3)
+                          .map(t => `${t.itemName} (${t.tableDisplayName})`)
+                          .join(", "),
+            );
+        }
+    }, [tickets, isLoading, soundEnabled, soundMuted]);
     const workflowMode = data?.workflowMode ?? "FULL_PREP";
     const [showMaterialsAuditModal, setShowMaterialsAuditModal] = useState(
         () => searchParams.get("view_materials") === "true",
@@ -773,6 +819,38 @@ function StationQueueBoardInner({ role }: { role: StationRole }) {
                     </h1>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
+                    {soundEnabled && (
+                        <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => {
+                                setSoundMuted(prev => {
+                                    const next = !prev;
+                                    if (!next) playKitchenNewOrderChime();
+                                    return next;
+                                });
+                            }}
+                            className={cn(
+                                "h-8 sm:h-9 px-2.5 sm:px-3 text-[12px] sm:text-[13px] font-medium border-hairline cursor-pointer",
+                                soundMuted
+                                    ? "text-muted-foreground"
+                                    : "border-sky-500/40 bg-sky-500/10 text-sky-700 dark:text-sky-300",
+                            )}
+                        >
+                            {soundMuted ? (
+                                <>
+                                    <VolumeX className="size-3.5 sm:size-4 mr-1" />
+                                    <span>Muted</span>
+                                </>
+                            ) : (
+                                <>
+                                    <Volume2 className="size-3.5 sm:size-4 mr-1" />
+                                    <span>Sound On</span>
+                                </>
+                            )}
+                        </Button>
+                    )}
                     <Button
                         type="button"
                         variant="outline"

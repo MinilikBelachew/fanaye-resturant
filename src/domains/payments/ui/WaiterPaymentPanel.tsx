@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Camera, ChevronDown, ChevronUp } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Camera, ChevronDown, ChevronUp, ImagePlus, X } from "lucide-react";
 import {
     useExtractReceiptMutation,
     usePayCashMutation,
@@ -48,6 +48,19 @@ function readTransferUnderDue(err: unknown): {
         return null;
     }
     return { verifiedAmount, remainingAmount };
+}
+
+function isVerifierUnreachable(err: unknown): boolean {
+    if (!err || typeof err !== "object") return false;
+    const e = err as {
+        status?: number;
+        data?: { code?: string; status?: number };
+    };
+    return (
+        e.status === 503 ||
+        e.data?.status === 503 ||
+        e.data?.code === "VERIFIER_UNREACHABLE"
+    );
 }
 
 type BankProvider = "cbe" | "boa" | "telebirr" | "dashen" | "awash" | "cbebirr";
@@ -111,8 +124,18 @@ export default function WaiterPaymentPanel({
     const [phoneNumber, setPhoneNumber] = useState("");
     const [accountSuffix, setAccountSuffix] = useState("");
     const [cameraOpen, setCameraOpen] = useState(false);
+    const [photoModalOpen, setPhotoModalOpen] = useState(false);
     const [showManual, setShowManual] = useState(false);
     const [error, setError] = useState("");
+    const photoCameraInputRef = useRef<HTMLInputElement>(null);
+    const photoGalleryInputRef = useRef<HTMLInputElement>(null);
+    const [pendingFallback, setPendingFallback] = useState<{
+        channel: "TELEBIRR" | "BANK";
+        fileId: string;
+        reference: string;
+        bank: BankProvider;
+        portion: string;
+    } | null>(null);
     const [payCash, { isLoading: payingCash }] = usePayCashMutation();
     const [payTransfer, { isLoading: payingTransfer }] =
         usePayTransferMutation();
@@ -166,6 +189,7 @@ export default function WaiterPaymentPanel({
         reference: string;
         bank: BankProvider;
         portion: string;
+        allowUnverifiedFallback?: boolean;
     }) {
         const result = await payTransfer({
             billId: bill.billId,
@@ -184,8 +208,10 @@ export default function WaiterPaymentPanel({
                 args.channel === "BANK" && args.bank === "cbebirr"
                     ? phoneNumber.trim() || undefined
                     : undefined,
+            allowUnverifiedFallback: args.allowUnverifiedFallback,
         }).unwrap();
 
+        setPendingFallback(null);
         setReference("");
         const remaining = Number(result.remainingAmount ?? 0);
         if (remaining <= 0) {
@@ -278,14 +304,27 @@ export default function WaiterPaymentPanel({
                 resolvedBank === "telebirr" ? "TELEBIRR" : "BANK";
 
             const uploaded = await uploadReceipt(receiptFile).unwrap();
-            await settleTransfer({
+            const transferPayload = {
                 channel,
                 fileId: uploaded.file.id,
                 reference: resolvedReference,
                 bank: resolvedBank,
                 portion,
-            });
-            setCameraOpen(false);
+            };
+            try {
+                await settleTransfer(transferPayload);
+                setCameraOpen(false);
+            } catch (settleErr) {
+                if (isVerifierUnreachable(settleErr)) {
+                    setPendingFallback(transferPayload);
+                    setError(
+                        "Bank verification service is unreachable right now. You can submit with the uploaded receipt photo for manual review.",
+                    );
+                    setCameraOpen(false);
+                    return;
+                }
+                throw settleErr;
+            }
         } catch (err) {
             const under = readTransferUnderDue(err);
             if (under) {
@@ -306,6 +345,36 @@ export default function WaiterPaymentPanel({
         }
     }
 
+    async function handlePhotoOnlyFile(file: File | null) {
+        if (!file) return;
+        setError("");
+        const portion = clampMoney(amount, due);
+        if (!portion) {
+            setError(t("portionAmountRequired"));
+            setPhotoModalOpen(false);
+            return;
+        }
+        try {
+            const uploaded = await uploadReceipt(file).unwrap();
+            const channel: "TELEBIRR" | "BANK" =
+                bankProvider === "telebirr" ? "TELEBIRR" : "BANK";
+            await settleTransfer({
+                channel,
+                fileId: uploaded.file.id,
+                reference: "PHOTO_ONLY",
+                bank: bankProvider,
+                portion,
+                allowUnverifiedFallback: true,
+            });
+            setPhotoModalOpen(false);
+        } catch (err) {
+            const message = t("couldNotSubmitTransfer");
+            setError(message);
+            toast.fromUnknown(err, message);
+            setPhotoModalOpen(false);
+        }
+    }
+
     async function collectManualTransfer() {
         setError("");
         const portion = clampMoney(amount, due);
@@ -320,7 +389,8 @@ export default function WaiterPaymentPanel({
         }
 
         try {
-            const channel = bankProvider === "telebirr" ? "TELEBIRR" : "BANK";
+            const channel: "TELEBIRR" | "BANK" =
+                bankProvider === "telebirr" ? "TELEBIRR" : "BANK";
             const canvas = document.createElement("canvas");
             canvas.width = 400;
             canvas.height = 200;
@@ -343,13 +413,25 @@ export default function WaiterPaymentPanel({
                 { type: "image/jpeg" },
             );
             const uploaded = await uploadReceipt(manualFile).unwrap();
-            await settleTransfer({
+            const transferPayload = {
                 channel,
                 fileId: uploaded.file.id,
                 reference: resolvedRef,
                 bank: bankProvider,
                 portion,
-            });
+            };
+            try {
+                await settleTransfer(transferPayload);
+            } catch (settleErr) {
+                if (isVerifierUnreachable(settleErr)) {
+                    setPendingFallback(transferPayload);
+                    setError(
+                        "Bank verification service is unreachable right now. You can submit with the receipt photo for manual review.",
+                    );
+                    return;
+                }
+                throw settleErr;
+            }
         } catch (err) {
             const under = readTransferUnderDue(err);
             if (under) {
@@ -473,19 +555,36 @@ export default function WaiterPaymentPanel({
                             inputMode="tel"
                         />
                     ) : null}
-                    <Button
-                        variant="outline"
-                        className="h-12 w-full gap-2 border-foreground/15 bg-secondary/40 hover:bg-secondary/70 font-medium text-[13px]"
-                        disabled={busy}
-                        onClick={() => {
-                            setError("");
-                            setCameraOpen(true);
-                        }}
-                    >
-                        <Camera className="h-4 w-4" />
-                        {extracting ? t("readingReceipt") : t("scanReceipt")}
-                    </Button>
+                    <div className="flex flex-col gap-2">
+                        <Button
+                            variant="outline"
+                            className="h-12 w-full gap-2 border-foreground/15 bg-secondary/40 hover:bg-secondary/70 font-medium text-[13px]"
+                            disabled={busy}
+                            onClick={() => {
+                                setError("");
+                                setCameraOpen(true);
+                            }}
+                        >
+                            <Camera className="h-4 w-4" />
+                            {extracting
+                                ? t("readingReceipt")
+                                : t("scanReceipt")}
+                        </Button>
+                        <Button
+                            variant="outline"
+                            className="h-11 w-full gap-2 border-foreground/15 bg-background hover:bg-secondary/40 font-medium text-[13px]"
+                            disabled={busy}
+                            onClick={() => {
+                                setError("");
+                                setPhotoModalOpen(true);
+                            }}
+                        >
+                            <ImagePlus className="h-4 w-4" />
+                            Photo &amp; Settle (No Verify)
+                        </Button>
+                    </div>
 
+                    {/* Manual reference accordion temporarily hidden
                     <div className="pt-1">
                         <button
                             type="button"
@@ -544,6 +643,7 @@ export default function WaiterPaymentPanel({
                             </div>
                         ) : null}
                     </div>
+                    */}
 
                     <p className="text-[11px] text-slate-gray">
                         {t("verifySplitHint")}
@@ -551,6 +651,30 @@ export default function WaiterPaymentPanel({
                 </div>
                 {error ? (
                     <p className="text-[13px] text-red-600">{error}</p>
+                ) : null}
+                {pendingFallback ? (
+                    <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 space-y-2">
+                        <p className="text-[12px] text-amber-800 dark:text-amber-200 font-medium">
+                            Verifier unreachable — photo is already attached.
+                            Submit now for manual Manager/Cashier review:
+                        </p>
+                        <Button
+                            type="button"
+                            size="sm"
+                            disabled={busy}
+                            onClick={() => {
+                                void settleTransfer({
+                                    ...pendingFallback,
+                                    allowUnverifiedFallback: true,
+                                });
+                            }}
+                            className="h-9 w-full text-xs bg-amber-600 hover:bg-amber-700 text-white"
+                        >
+                            {payingTransfer
+                                ? t("recording")
+                                : "Submit with Receipt Photo (Unverified)"}
+                        </Button>
+                    </div>
                 ) : null}
             </div>
             {cameraOpen ? (
@@ -585,6 +709,31 @@ export default function WaiterPaymentPanel({
                                     <option value="cbebirr">CBE Birr</option>
                                 </select>
                             </div>
+                            <div>
+                                <label className="block text-[11px] font-medium text-slate-gray mb-1">
+                                    Transaction ID (optional if scan fails)
+                                </label>
+                                <Input
+                                    value={reference}
+                                    disabled={busy}
+                                    onChange={event => {
+                                        const next = event.target.value;
+                                        setReference(next);
+                                        const inferred =
+                                            inferBankFromReference(next);
+                                        if (
+                                            inferred &&
+                                            (inferred === "telebirr" ||
+                                                bankProvider === "telebirr")
+                                        ) {
+                                            setBankProvider(inferred);
+                                        }
+                                    }}
+                                    placeholder="e.g. DKT8TQBZU2, FT..., or v2-..."
+                                    autoCapitalize="characters"
+                                    className="h-9 text-[13px]"
+                                />
+                            </div>
                             {bankProvider === "cbebirr" ? (
                                 <Input
                                     value={phoneNumber}
@@ -600,6 +749,81 @@ export default function WaiterPaymentPanel({
                         </div>
                     }
                 />
+            ) : null}
+            <input
+                ref={photoCameraInputRef}
+                type="file"
+                accept="image/*"
+                capture="environment"
+                className="hidden"
+                onChange={event => {
+                    const file = event.target.files?.[0] ?? null;
+                    event.target.value = "";
+                    void handlePhotoOnlyFile(file);
+                }}
+            />
+            <input
+                ref={photoGalleryInputRef}
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={event => {
+                    const file = event.target.files?.[0] ?? null;
+                    event.target.value = "";
+                    void handlePhotoOnlyFile(file);
+                }}
+            />
+            {photoModalOpen ? (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
+                    <div className="w-full max-w-sm rounded-2xl border border-hairline bg-card p-5 shadow-xl space-y-4">
+                        <div className="flex items-start justify-between gap-3">
+                            <div>
+                                <p className="text-[11px] font-medium uppercase tracking-wider text-slate-gray">
+                                    Photo-Only Settlement
+                                </p>
+                                <h3 className="text-[16px] font-semibold">
+                                    Attach Receipt Photo
+                                </h3>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => setPhotoModalOpen(false)}
+                                disabled={busy}
+                                className="rounded-lg p-1 text-slate-gray hover:bg-secondary/60 hover:text-foreground"
+                                aria-label="Close"
+                            >
+                                <X className="h-4 w-4" />
+                            </button>
+                        </div>
+                        <p className="text-[13px] text-slate-gray">
+                            Take a photo or choose from gallery to save the
+                            receipt and settle without bank verification.
+                        </p>
+                        <div className="flex flex-col gap-2.5">
+                            <Button
+                                className="h-11 w-full gap-2 text-[13px]"
+                                disabled={busy}
+                                onClick={() =>
+                                    photoCameraInputRef.current?.click()
+                                }
+                            >
+                                <Camera className="h-4 w-4" />
+                                {busy ? t("recording") : "Take Picture"}
+                            </Button>
+                            <Button
+                                variant="outline"
+                                className="h-11 w-full gap-2 text-[13px]"
+                                disabled={busy}
+                                onClick={() =>
+                                    photoGalleryInputRef.current?.click()
+                                }
+                            >
+                                <ImagePlus className="h-4 w-4" />
+                                {busy ? t("recording") : "Choose from Gallery"}
+                            </Button>
+                        </div>
+                    </div>
+                </div>
             ) : null}
         </>
     );

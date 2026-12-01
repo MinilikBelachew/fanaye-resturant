@@ -30,6 +30,7 @@ import {
 } from "@/context/services/stationsApi";
 import AddEditStationSheet from "@/domains/fulfillment/ui/AddEditStationSheet";
 import ChefAssignmentSettingsCard from "@/domains/fulfillment/ui/ChefAssignmentSettingsCard";
+import KitchenSoundSettingsCard from "@/domains/fulfillment/ui/KitchenSoundSettingsCard";
 import { Link, usePathname } from "@/i18n/navigation";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
@@ -245,6 +246,7 @@ export default function ManagerStationsPage() {
                         : "/manager/reports/chefs"
                 }
             />
+            <KitchenSoundSettingsCard />
 
             {/* KPI strip */}
             {!isLoading && !isError && stations.length > 0 ? (

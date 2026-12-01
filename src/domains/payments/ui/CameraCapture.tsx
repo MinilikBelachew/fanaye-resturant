@@ -11,12 +11,18 @@ export default function CameraCapture({
     onCancel,
     isProcessing = false,
     controlsSlot,
+    eyebrow = "Receipt Verification",
+    confirmLabel = "Scan & Verify Payment",
+    processingLabel = "Scanning & Verifying...",
 }: {
     title: string;
     onCapture: (dataUrl: string) => void;
     onCancel: () => void;
     isProcessing?: boolean;
     controlsSlot?: React.ReactNode;
+    eyebrow?: string;
+    confirmLabel?: string;
+    processingLabel?: string;
 }) {
     const videoRef = useRef<HTMLVideoElement>(null);
     const streamRef = useRef<MediaStream | null>(null);
@@ -108,7 +114,7 @@ export default function CameraCapture({
                 <div className="flex items-center justify-between border-b border-hairline px-5 py-4">
                     <div>
                         <p className="text-[11px] font-semibold tracking-[0.08em] text-steel-gray uppercase">
-                            Receipt Verification
+                            {eyebrow}
                         </p>
                         <h2 className="text-[17px] font-semibold text-foreground">
                             {title}
@@ -170,12 +176,12 @@ export default function CameraCapture({
                                 {isProcessing ? (
                                     <>
                                         <RestorchSpinner className="h-4 w-4 " />
-                                        Scanning & Verifying...
+                                        {processingLabel}
                                     </>
                                 ) : (
                                     <>
                                         <Check className="h-4 w-4" />
-                                        Scan & Verify Payment
+                                        {confirmLabel}
                                     </>
                                 )}
                             </Button>

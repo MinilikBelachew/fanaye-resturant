@@ -53,7 +53,11 @@ export const stationsApi = api.injectEndpoints({
             providesTags: ["Station"],
         }),
         getChefSettings: builder.query<
-            { branchId: string; chefAssignmentEnabled: boolean },
+            {
+                branchId: string;
+                chefAssignmentEnabled: boolean;
+                kitchenOrderSoundEnabled?: boolean;
+            },
             { branchId?: string } | void
         >({
             query: params => ({
@@ -64,8 +68,16 @@ export const stationsApi = api.injectEndpoints({
             providesTags: ["Station"],
         }),
         updateChefSettings: builder.mutation<
-            { branchId: string; chefAssignmentEnabled: boolean },
-            { branchId?: string; chefAssignmentEnabled: boolean }
+            {
+                branchId: string;
+                chefAssignmentEnabled: boolean;
+                kitchenOrderSoundEnabled?: boolean;
+            },
+            {
+                branchId?: string;
+                chefAssignmentEnabled?: boolean;
+                kitchenOrderSoundEnabled?: boolean;
+            }
         >({
             query: body => ({
                 url: "/stations/chef-settings",

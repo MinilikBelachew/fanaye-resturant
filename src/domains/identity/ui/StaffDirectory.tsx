@@ -110,6 +110,8 @@ function mapRoleCode(code: string): Role {
             return "kitchen";
         case "CHEF":
             return "chef";
+        case "BUTCHER":
+            return "butcher";
         default:
             return "waiter";
     }

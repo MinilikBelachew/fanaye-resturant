@@ -35,6 +35,7 @@ import {
 } from "@/context/services/ordersApi";
 import { tableNumber } from "@/domains/floor/application/groupFloor";
 import AddOrderMenu from "@/domains/floor/ui/AddOrderMenu";
+import ClaimMeatOrderButton from "@/domains/butchery/ui/ClaimMeatOrderButton";
 import WaiterMarkServedButton from "@/domains/floor/ui/WaiterMarkServedButton";
 import WaiterOrderItemActions from "@/domains/floor/ui/WaiterOrderItemActions";
 import { parseServingGroup } from "@/domains/fulfillment/application/servingGroup";
@@ -470,6 +471,12 @@ export default function WaiterTableDetail({ tableId }: { tableId: string }) {
                                 <Plus className="size-4" />
                                 <span>{tWaiter("addOrder")}</span>
                             </Button>
+                        ) : null}
+
+                        {canOrder && table.tableSessionId ? (
+                            <ClaimMeatOrderButton
+                                tableSessionId={table.tableSessionId}
+                            />
                         ) : null}
 
                         {!occupied && clockedIn ? (

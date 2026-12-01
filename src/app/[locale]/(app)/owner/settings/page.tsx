@@ -31,6 +31,8 @@ import DashboardFrame from "@/components/custom/organisms/DashboardFrame";
 import PageHeader from "@/components/custom/organisms/PageHeader";
 import FloorKioskSettingsCard from "@/domains/floor/ui/FloorKioskSettingsCard";
 import ChefAssignmentSettingsCard from "@/domains/fulfillment/ui/ChefAssignmentSettingsCard";
+import KitchenSoundSettingsCard from "@/domains/fulfillment/ui/KitchenSoundSettingsCard";
+import ButcherySettingsCard from "@/domains/butchery/ui/ButcherySettingsCard";
 import {
     useGetTenantSiteQuery,
     useUpdateTenantSiteMutation,
@@ -542,6 +544,8 @@ export default function OwnerSettingsPage() {
                 <div className="mt-4 space-y-4">
                     <FloorKioskSettingsCard />
                     <ChefAssignmentSettingsCard reportHref="/owner/reports/chefs" />
+                    <KitchenSoundSettingsCard />
+                    <ButcherySettingsCard />
                 </div>
             )}
 
