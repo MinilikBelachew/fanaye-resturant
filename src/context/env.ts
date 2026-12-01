@@ -2,9 +2,15 @@
  * Frontend public config from `.env` / `.env.local`.
  * Next.js inlines NEXT_PUBLIC_* at build time — restart `npm run dev` after changes.
  */
+declare global {
+    interface Window {
+        __RESTORCH_BACKEND_PORT__?: string;
+    }
+}
+
 /**
  * Helper to dynamically adapt URLs for local offline LAN devices (waiter phones / tablets)
- * WITHOUT touching online cloud domains (e.g., Contabo production).
+ * and runtime fallback backend ports WITHOUT touching online cloud domains (e.g., Contabo production).
  */
 function resolveDynamicUrl(
     configuredUrl: string,
@@ -21,18 +27,36 @@ function resolveDynamicUrl(
                 parsed.hostname === "127.0.0.1" ||
                 parsed.hostname === "0.0.0.0";
 
-            // If the configured URL points to localhost, but the user is accessing
-            // from another device on the Wi-Fi LAN (e.g. 192.168.x.x, 10.x.x.x, pos.local):
-            if (
-                isLocalHost &&
-                window.location.hostname &&
-                !["localhost", "127.0.0.1"].includes(window.location.hostname)
-            ) {
-                parsed.hostname = window.location.hostname;
-                if (!parsed.port) {
-                    parsed.port = fallbackPort;
+            if (isLocalHost) {
+                let changed = false;
+                const runtimePort =
+                    window.__RESTORCH_BACKEND_PORT__ &&
+                    /^\d+$/.test(window.__RESTORCH_BACKEND_PORT__)
+                        ? window.__RESTORCH_BACKEND_PORT__
+                        : null;
+
+                if (runtimePort && parsed.port !== runtimePort) {
+                    parsed.port = runtimePort;
+                    changed = true;
                 }
-                return parsed.toString().replace(/\/$/, "");
+
+                // If accessing from another device on the Wi-Fi LAN (e.g. 192.168.x.x, 10.x.x.x, pos.local):
+                if (
+                    window.location.hostname &&
+                    !["localhost", "127.0.0.1"].includes(
+                        window.location.hostname,
+                    )
+                ) {
+                    parsed.hostname = window.location.hostname;
+                    if (!parsed.port) {
+                        parsed.port = runtimePort || fallbackPort;
+                    }
+                    changed = true;
+                }
+
+                if (changed) {
+                    return parsed.toString().replace(/\/$/, "");
+                }
             }
         } catch {
             // fall through to return original

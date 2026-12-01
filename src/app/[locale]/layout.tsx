@@ -67,6 +67,11 @@ export default async function RootLayout({
     }
 
     setRequestLocale(locale);
+    const offlineDesktop = process.env["OFFLINE_DESKTOP"] === "true";
+    const rawAppPort = process.env["APP_PORT"] || "";
+    const runtimeBackendPort =
+        offlineDesktop && /^\d+$/.test(rawAppPort) ? rawAppPort : null;
+
     return (
         <html
             lang={locale}
@@ -74,6 +79,13 @@ export default async function RootLayout({
             suppressHydrationWarning
         >
             <head>
+                {runtimeBackendPort ? (
+                    <script
+                        dangerouslySetInnerHTML={{
+                            __html: `window.__RESTORCH_BACKEND_PORT__=${JSON.stringify(runtimeBackendPort)};`,
+                        }}
+                    />
+                ) : null}
                 <script
                     dangerouslySetInnerHTML={{
                         __html: `(function(){try{var t=localStorage.getItem("fanaye.theme")||"system";var d=t==="dark"||(t==="system"&&window.matchMedia("(prefers-color-scheme: dark)").matches);if(d)document.documentElement.classList.add("dark");}catch(e){}})();`,

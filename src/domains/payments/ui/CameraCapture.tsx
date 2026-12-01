@@ -3,24 +3,20 @@
 import { useEffect, useRef, useState } from "react";
 import { RestorchSpinner } from "@/components/common/RestorchSpinner";
 import { Button } from "@/components/ui/button";
-import {
-    Camera,
-    Image as ImageIcon,
-    RotateCcw,
-    Check,
-    X,
-} from "lucide-react";
+import { Camera, Image as ImageIcon, RotateCcw, Check, X } from "lucide-react";
 
 export default function CameraCapture({
     title,
     onCapture,
     onCancel,
     isProcessing = false,
+    controlsSlot,
 }: {
     title: string;
     onCapture: (dataUrl: string) => void;
     onCancel: () => void;
     isProcessing?: boolean;
+    controlsSlot?: React.ReactNode;
 }) {
     const videoRef = useRef<HTMLVideoElement>(null);
     const streamRef = useRef<MediaStream | null>(null);
@@ -163,6 +159,7 @@ export default function CameraCapture({
 
                 {/* Actions */}
                 <div className="flex flex-col gap-2.5 p-4">
+                    {controlsSlot}
                     {preview ? (
                         <>
                             <Button

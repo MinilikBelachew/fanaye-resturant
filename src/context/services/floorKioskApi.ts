@@ -28,10 +28,13 @@ export interface FloorKioskTable {
     oldestReadyAt: string | null;
 }
 
+export type FloorKioskViewMode = "TABLE_GRID" | "WAITER_LIST";
+
 export interface FloorKioskBoardResponse {
     branchId: string;
     branchName: string;
     readyOverdueMinutes: number;
+    floorKioskViewMode?: FloorKioskViewMode;
     serverTime: string;
     tables: FloorKioskTable[];
 }
@@ -104,6 +107,7 @@ export function verifyFloorKioskTableAccess(
 export interface FloorKioskSettingsDto {
     branchId: string;
     floorKioskPin: string | null;
+    floorKioskViewMode?: FloorKioskViewMode;
     readyOverdueMinutes: number;
 }
 
@@ -125,6 +129,7 @@ export const floorKioskSettingsApi = api.injectEndpoints({
             {
                 branchId?: string;
                 floorKioskPin?: string | null;
+                floorKioskViewMode?: FloorKioskViewMode;
                 readyOverdueMinutes?: number;
             }
         >({

@@ -4821,7 +4821,12 @@
         "tabletPaired": "ይህ ታብሌት ተገናኝቷል",
         "unpairTablet": "ታብሌቱን አላቅቅ",
         "pairThisTablet": "ይህን ታብሌት እንደ አስተናጋጅ ሰሌዳ አገናኝ",
-        "pairing": "በማገናኘት ላይ..."
+        "pairing": "በማገናኘት ላይ...",
+        "viewModeLabel": "የመጀመሪያ ገጽ አቀማመጥ",
+        "viewModeTableGrid": "የጠረጴዛዎች ዝርዝር (ነባሪ)",
+        "viewModeTableGridDesc": "ሁሉንም ጠረጴዛዎች በቀጥታ አሳይ",
+        "viewModeWaiterList": "የአስተናጋጆች ዝርዝር → ጠረጴዛዎች",
+        "viewModeWaiterListDesc": "አስተናጋጆችን ከቀጥታ ማሳወቂያ ጋር መጀመሪያ አሳይ፤ ጠረጴዛዎችን ለማየት አስተናጋጁን ይንኩ"
     },
     "dispatcher": {
         "title": "የስልክ ትዕዛዞች እና መላኪያ",

@@ -68,6 +68,23 @@ function asBankProvider(value: string | null | undefined): BankProvider | null {
         : null;
 }
 
+function inferBankFromReference(ref: string): BankProvider | null {
+    const trimmed = ref.trim();
+    if (!trimmed) return null;
+    if (
+        /mbreciept\.cbe\.com\.et/i.test(trimmed) ||
+        /\bv2-[A-Za-z0-9_-]{8,}/i.test(trimmed)
+    ) {
+        return "cbe";
+    }
+    const upper = trimmed.toUpperCase();
+    if (/^FT[A-Z0-9]{6,16}$/.test(upper)) return "cbe";
+    if (/^[A-Z0-9]{8,14}$/.test(upper) && !upper.startsWith("FT")) {
+        return "telebirr";
+    }
+    return null;
+}
+
 function clampMoney(value: string, max: number): string {
     const n = Number(value);
     if (!Number.isFinite(n) || n <= 0) return "";
@@ -218,12 +235,19 @@ export default function WaiterPaymentPanel({
             try {
                 const extracted = await extractReceipt({
                     file: receiptFile,
+                    transferChannel:
+                        bankProvider === "telebirr" ? "TELEBIRR" : "BANK",
+                    bankProvider,
                 }).unwrap();
                 if (extracted.reference && extracted.reference.length >= 4) {
                     resolvedReference = extracted.reference.trim();
                     setReference(resolvedReference);
                 }
-                const detected = asBankProvider(extracted.bankProvider);
+                const detected =
+                    asBankProvider(extracted.bankProvider) ??
+                    (resolvedReference
+                        ? inferBankFromReference(resolvedReference)
+                        : null);
                 if (detected) {
                     resolvedBank = detected;
                     setBankProvider(detected);
@@ -276,6 +300,7 @@ export default function WaiterPaymentPanel({
             }
             const message = t("couldNotSubmitTransfer");
             setError(message);
+            setShowManual(true);
             toast.fromUnknown(err, message);
             setCameraOpen(false);
         }
@@ -407,6 +432,47 @@ export default function WaiterPaymentPanel({
                     <p className="text-[12px] font-medium tracking-[0.08em] text-steel-gray uppercase">
                         Digital / Transfer Verification
                     </p>
+                    <div>
+                        <label className="text-[12px] text-slate-gray">
+                            {t("bankProvider")}
+                        </label>
+                        <select
+                            className="mt-1 flex h-10 w-full rounded-md border border-input bg-background px-3 text-[13px]"
+                            value={bankProvider}
+                            onChange={event =>
+                                setBankProvider(
+                                    event.target.value as BankProvider,
+                                )
+                            }
+                        >
+                            <option value="cbe">CBE</option>
+                            <option value="telebirr">Telebirr</option>
+                            <option value="dashen">Dashen</option>
+                            <option value="awash">Awash</option>
+                            <option value="boa">Bank of Abyssinia</option>
+                            <option value="cbebirr">CBE Birr</option>
+                        </select>
+                    </div>
+                    {bankProvider === "boa" ? (
+                        <Input
+                            value={accountSuffix}
+                            onChange={event =>
+                                setAccountSuffix(event.target.value)
+                            }
+                            placeholder={t("accountSuffixHint")}
+                            inputMode="numeric"
+                        />
+                    ) : null}
+                    {bankProvider === "cbebirr" ? (
+                        <Input
+                            value={phoneNumber}
+                            onChange={event =>
+                                setPhoneNumber(event.target.value)
+                            }
+                            placeholder={t("phoneHint")}
+                            inputMode="tel"
+                        />
+                    ) : null}
                     <Button
                         variant="outline"
                         className="h-12 w-full gap-2 border-foreground/15 bg-secondary/40 hover:bg-secondary/70 font-medium text-[13px]"
@@ -447,61 +513,23 @@ export default function WaiterPaymentPanel({
                                     </label>
                                     <Input
                                         value={reference}
-                                        onChange={event =>
-                                            setReference(event.target.value)
-                                        }
-                                        placeholder="e.g. DIU19ZFMTL or FT..."
+                                        onChange={event => {
+                                            const next = event.target.value;
+                                            setReference(next);
+                                            const inferred =
+                                                inferBankFromReference(next);
+                                            if (
+                                                inferred &&
+                                                (inferred === "telebirr" ||
+                                                    bankProvider === "telebirr")
+                                            ) {
+                                                setBankProvider(inferred);
+                                            }
+                                        }}
+                                        placeholder="e.g. DKT8TQBZU2, FT..., or v2-..."
                                         autoCapitalize="characters"
                                     />
                                 </div>
-                                <div>
-                                    <label className="text-[12px] text-slate-gray">
-                                        {t("bankProvider")}
-                                    </label>
-                                    <select
-                                        className="flex h-10 w-full rounded-md border border-input bg-background px-3 text-[13px]"
-                                        value={bankProvider}
-                                        onChange={event =>
-                                            setBankProvider(
-                                                event.target
-                                                    .value as BankProvider,
-                                            )
-                                        }
-                                    >
-                                        <option value="cbe">CBE</option>
-                                        <option value="telebirr">
-                                            Telebirr
-                                        </option>
-                                        <option value="dashen">Dashen</option>
-                                        <option value="awash">Awash</option>
-                                        <option value="boa">
-                                            Bank of Abyssinia
-                                        </option>
-                                        <option value="cbebirr">
-                                            CBE Birr
-                                        </option>
-                                    </select>
-                                </div>
-                                {bankProvider === "boa" ? (
-                                    <Input
-                                        value={accountSuffix}
-                                        onChange={event =>
-                                            setAccountSuffix(event.target.value)
-                                        }
-                                        placeholder={t("accountSuffixHint")}
-                                        inputMode="numeric"
-                                    />
-                                ) : null}
-                                {bankProvider === "cbebirr" ? (
-                                    <Input
-                                        value={phoneNumber}
-                                        onChange={event =>
-                                            setPhoneNumber(event.target.value)
-                                        }
-                                        placeholder={t("phoneHint")}
-                                        inputMode="tel"
-                                    />
-                                ) : null}
                                 <Button
                                     className="h-10 w-full text-[13px]"
                                     disabled={
@@ -533,6 +561,44 @@ export default function WaiterPaymentPanel({
                     onCapture={dataUrl => {
                         void collectTransfer(dataUrl);
                     }}
+                    controlsSlot={
+                        <div className="space-y-2 rounded-xl border border-hairline bg-secondary/40 p-2.5">
+                            <div>
+                                <label className="block text-[11px] font-medium text-slate-gray mb-1">
+                                    {t("bankProvider")}
+                                </label>
+                                <select
+                                    className="flex h-9 w-full rounded-lg border border-input bg-background px-2.5 text-[13px] font-medium"
+                                    value={bankProvider}
+                                    disabled={busy}
+                                    onChange={event =>
+                                        setBankProvider(
+                                            event.target.value as BankProvider,
+                                        )
+                                    }
+                                >
+                                    <option value="telebirr">Telebirr</option>
+                                    <option value="cbe">CBE</option>
+                                    <option value="boa">
+                                        Bank of Abyssinia
+                                    </option>
+                                    <option value="cbebirr">CBE Birr</option>
+                                </select>
+                            </div>
+                            {bankProvider === "cbebirr" ? (
+                                <Input
+                                    value={phoneNumber}
+                                    disabled={busy}
+                                    onChange={event =>
+                                        setPhoneNumber(event.target.value)
+                                    }
+                                    placeholder={t("phoneHint")}
+                                    inputMode="tel"
+                                    className="h-9 text-[13px]"
+                                />
+                            ) : null}
+                        </div>
+                    }
                 />
             ) : null}
         </>

@@ -60,7 +60,10 @@ import {
     useUpdateAdminStaffMutation,
 } from "@/context/services/staffApi";
 import { useUploadMenuImageMutation } from "@/context/services/menuApi";
-import { useGetStationsQuery } from "@/context/services/stationsApi";
+import {
+    useGetChefSettingsQuery,
+    useGetStationsQuery,
+} from "@/context/services/stationsApi";
 import { filePublicUrl } from "@/domains/catalog/application/menuImages";
 import DiningTableVisualCard from "@/domains/identity/ui/DiningTableVisualCard";
 import { Button } from "@/components/ui/button";
@@ -197,6 +200,10 @@ export default function AddEditStaffSheet() {
     const { data: dbStations = [] } = useGetStationsQuery(undefined, {
         skip: !isOpen,
     });
+    const { data: chefSettings } = useGetChefSettingsQuery(
+        targetBranchId ? { branchId: targetBranchId } : undefined,
+        { skip: !isOpen },
+    );
     const shifts = useMemo(() => staffData?.shifts ?? [], [staffData?.shifts]);
 
     const activeStations = useMemo(() => {
@@ -269,6 +276,17 @@ export default function AddEditStaffSheet() {
                 description:
                     "Inter-branch stock delivery & fleet transport across all branches",
             },
+            ...(chefSettings?.chefAssignmentEnabled ||
+            editingStaff?.role === "chef"
+                ? [
+                      {
+                          id: "chef",
+                          label: "Chef",
+                          description:
+                              "Kitchen chef assigned dishes by the Station Operator (PIN optional for future screen)",
+                      },
+                  ]
+                : []),
         ];
 
         const stationRoles = activeStations.map(st => ({

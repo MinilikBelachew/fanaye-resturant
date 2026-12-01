@@ -59,8 +59,8 @@ function DishRow({
                         : "border-l-[3.5px] border-l-hairline",
             )}
         >
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-                <div className="flex items-center gap-3 min-w-0 flex-1">
+            <div className="flex flex-col gap-2.5">
+                <div className="flex items-center gap-3 min-w-0">
                     {dishImage ? (
                         <div className="size-9 rounded-full overflow-hidden border border-hairline shrink-0 bg-muted/40 shadow-2xs">
                             <img
@@ -119,7 +119,7 @@ function DishRow({
                     </div>
                 </div>
 
-                <div className="shrink-0 flex items-center gap-1.5 self-end sm:self-center">
+                <div className="flex flex-wrap items-center justify-end gap-1.5 pt-1 border-t border-hairline/50">
                     <StationTicketActions
                         ticket={ticket}
                         compact

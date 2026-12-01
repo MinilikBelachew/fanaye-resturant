@@ -29,6 +29,7 @@ import {
     useUpdateStationMutation,
 } from "@/context/services/stationsApi";
 import AddEditStationSheet from "@/domains/fulfillment/ui/AddEditStationSheet";
+import ChefAssignmentSettingsCard from "@/domains/fulfillment/ui/ChefAssignmentSettingsCard";
 import { Link, usePathname } from "@/i18n/navigation";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
@@ -236,6 +237,14 @@ export default function ManagerStationsPage() {
                     </button>
                 </div>
             </div>
+
+            <ChefAssignmentSettingsCard
+                reportHref={
+                    pathname.startsWith("/owner/")
+                        ? "/owner/reports/chefs"
+                        : "/manager/reports/chefs"
+                }
+            />
 
             {/* KPI strip */}
             {!isLoading && !isError && stations.length > 0 ? (

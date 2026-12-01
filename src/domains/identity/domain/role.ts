@@ -18,6 +18,7 @@ export const ROLES = [
     "barista",
     "cakes",
     "soft_drinks",
+    "chef",
 ] as const;
 
 export type StandardRole = (typeof ROLES)[number];
@@ -28,6 +29,7 @@ export const STATION_ROLES = [
     "barista",
     "cakes",
     "soft_drinks",
+    "chef",
 ] as const;
 
 export type StationRole = (typeof STATION_ROLES)[number] | string;
@@ -42,6 +44,7 @@ export const SHIFT_CLOCK_ROLES = [
     "barista",
     "cakes",
     "soft_drinks",
+    "chef",
 ] as const;
 
 /** Owner / store manager / super admin do not use shift clock-in. */
@@ -65,6 +68,7 @@ export const ROLE_LABELS: Record<string, string> = {
     barista: "Barista",
     cakes: "Cakes",
     soft_drinks: "Soft Drinks",
+    chef: "Chef",
 };
 
 export function isStationRole(role: string): boolean {

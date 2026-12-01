@@ -22,6 +22,7 @@ import {
 } from "@/components/ui/dialog";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
+import AssignChefButton from "@/domains/fulfillment/ui/AssignChefButton";
 
 export default function StationTicketActions({
     ticket,
@@ -175,6 +176,11 @@ export default function StationTicketActions({
                         >
                             Start
                         </Button>
+                        <AssignChefButton
+                            ticket={ticket}
+                            compact={compact}
+                            overlay={overlay}
+                        />
                     </div>
                     {cannotPrepareDialog}
                 </>
@@ -213,6 +219,11 @@ export default function StationTicketActions({
                     >
                         Start
                     </Button>
+                    <AssignChefButton
+                        ticket={ticket}
+                        compact={compact}
+                        overlay={overlay}
+                    />
                 </div>
                 {cannotPrepareDialog}
             </>
@@ -240,6 +251,11 @@ export default function StationTicketActions({
                         >
                             Start preparing
                         </Button>
+                        <AssignChefButton
+                            ticket={ticket}
+                            compact={compact}
+                            overlay={overlay}
+                        />
                     </div>
                     {cannotPrepareDialog}
                 </>
@@ -248,20 +264,27 @@ export default function StationTicketActions({
 
         return (
             <>
-                <Button
-                    size={size}
-                    disabled={busy}
-                    className={primaryBtnClass}
-                    onClick={() => {
-                        void run(
-                            () => start(body).unwrap(),
-                            "Prep started",
-                            "Could not start preparation.",
-                        );
-                    }}
-                >
-                    Start preparing
-                </Button>
+                <div className="flex flex-wrap items-center gap-2">
+                    <Button
+                        size={size}
+                        disabled={busy}
+                        className={primaryBtnClass}
+                        onClick={() => {
+                            void run(
+                                () => start(body).unwrap(),
+                                "Prep started",
+                                "Could not start preparation.",
+                            );
+                        }}
+                    >
+                        Start preparing
+                    </Button>
+                    <AssignChefButton
+                        ticket={ticket}
+                        compact={compact}
+                        overlay={overlay}
+                    />
+                </div>
                 {cannotPrepareDialog}
             </>
         );
@@ -273,6 +296,11 @@ export default function StationTicketActions({
                 <div className="flex flex-wrap items-center gap-2">
                     {readyButton}
                     {cannotPrepareButton}
+                    <AssignChefButton
+                        ticket={ticket}
+                        compact={compact}
+                        overlay={overlay}
+                    />
                 </div>
                 {cannotPrepareDialog}
             </>

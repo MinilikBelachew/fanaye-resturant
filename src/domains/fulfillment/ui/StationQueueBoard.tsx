@@ -25,6 +25,7 @@ import {
 } from "@/domains/fulfillment/application/queueFilter";
 import StationStatusSelect from "@/domains/fulfillment/ui/StationStatusSelect";
 import StationTicketActions from "@/domains/fulfillment/ui/StationTicketActions";
+import ChefLoadStrip from "@/domains/fulfillment/ui/ChefLoadStrip";
 import TableOrderCard, {
     TableGroupData,
 } from "@/domains/fulfillment/ui/TableOrderCard";
@@ -757,6 +758,7 @@ function StationQueueBoardInner({ role }: { role: StationRole }) {
 
     return (
         <div className="space-y-3 sm:space-y-4">
+            <ChefLoadStrip />
             <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3">
                 <div className="min-w-0">
                     <p className="text-[11px] tracking-[0.08em] text-steel-gray uppercase sm:text-[12px]">

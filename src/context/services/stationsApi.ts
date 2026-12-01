@@ -5,12 +5,110 @@ import type {
 import type { PreparationStation } from "@/domains/fulfillment/domain/station";
 import { api } from "./index";
 
+export type BranchChefItem = {
+    membershipId: string;
+    displayName: string;
+    specialty: string | null;
+    workingDays: string[];
+    avatarUrl: string | null;
+    activeItemCount: number;
+};
+
+export type ChefReportDish = {
+    itemName: string;
+    stationName: string;
+    totalQuantity: number;
+    ticketCount: number;
+    completedCount: number;
+    avgPrepMinutes: number | null;
+    delayedCount: number;
+};
+
+export type ChefReportChef = {
+    chefMembershipId: string;
+    chefName: string;
+    specialty: string | null;
+    totalQuantity: number;
+    ticketCount: number;
+    completedCount: number;
+    avgPrepMinutes: number | null;
+    delayedCount: number;
+    dishes: ChefReportDish[];
+};
+
+export type ChefReportResponse = {
+    fromDate: string;
+    toDate: string;
+    totalItems: number;
+    chefs: ChefReportChef[];
+};
+
 export const stationsApi = api.injectEndpoints({
     endpoints: builder => ({
         getStations: builder.query<PreparationStation[], void>({
             query: () => ({
                 url: "/stations",
                 method: "GET",
+            }),
+            providesTags: ["Station"],
+        }),
+        getChefSettings: builder.query<
+            { branchId: string; chefAssignmentEnabled: boolean },
+            { branchId?: string } | void
+        >({
+            query: params => ({
+                url: "/stations/chef-settings",
+                method: "GET",
+                params: params ?? undefined,
+            }),
+            providesTags: ["Station"],
+        }),
+        updateChefSettings: builder.mutation<
+            { branchId: string; chefAssignmentEnabled: boolean },
+            { branchId?: string; chefAssignmentEnabled: boolean }
+        >({
+            query: body => ({
+                url: "/stations/chef-settings",
+                method: "PATCH",
+                body,
+            }),
+            invalidatesTags: ["Station"],
+        }),
+        listBranchChefs: builder.query<
+            BranchChefItem[],
+            { branchId?: string } | void
+        >({
+            query: params => ({
+                url: "/stations/chefs",
+                method: "GET",
+                params: params ?? undefined,
+            }),
+            providesTags: ["Station"],
+        }),
+        assignChefToItem: builder.mutation<
+            StationTicket,
+            { orderItemId: string; chefMembershipId: string | null }
+        >({
+            query: ({ orderItemId, chefMembershipId }) => ({
+                url: `/order-items/${orderItemId}/assign-chef`,
+                method: "POST",
+                body: { chefMembershipId },
+            }),
+            invalidatesTags: ["Station"],
+        }),
+        getChefReport: builder.query<
+            ChefReportResponse,
+            {
+                fromDate?: string;
+                toDate?: string;
+                chefId?: string;
+                stationId?: string;
+            } | void
+        >({
+            query: params => ({
+                url: "/stations/chef-report",
+                method: "GET",
+                params: params ?? undefined,
             }),
             providesTags: ["Station"],
         }),
@@ -377,4 +475,9 @@ export const {
     useClearStationItemSoldOutMutation,
     useSetStationItemLimitMutation,
     useClearStationItemLimitMutation,
+    useGetChefSettingsQuery,
+    useUpdateChefSettingsMutation,
+    useListBranchChefsQuery,
+    useAssignChefToItemMutation,
+    useGetChefReportQuery,
 } = stationsApi;

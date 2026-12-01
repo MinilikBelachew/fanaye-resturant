@@ -22,16 +22,20 @@ import {
 } from "@/hooks/useCalendarMode";
 import {
     AlertTriangle,
+    ArrowLeft,
     BellRing,
     CheckCircle2,
+    ChevronRight,
     Clock,
     Crown,
     Delete,
     Lock,
     LogIn,
+    Receipt,
     RefreshCw,
     Unlink,
     User,
+    Users,
     X,
 } from "lucide-react";
 
@@ -77,6 +81,91 @@ function formatElapsed(ms: number) {
     return `${String(min).padStart(2, "0")}:${String(sec).padStart(2, "0")}`;
 }
 
+const WAITER_AVATAR_PATHS = [
+    "/avatars/waiter-1.jpg",
+    "/avatars/waiter-2.jpg",
+    "/avatars/waiter-3.jpg",
+    "/avatars/waiter-4.jpg",
+];
+
+function getWaiterAvatarSrc(name: string) {
+    let hash = 0;
+    for (let i = 0; i < name.length; i++) {
+        hash = (hash * 31 + name.charCodeAt(i)) | 0;
+    }
+    return WAITER_AVATAR_PATHS[Math.abs(hash) % WAITER_AVATAR_PATHS.length];
+}
+
+function WaiterAvatar({
+    name,
+    avatarIndex,
+    isUnassigned,
+    alertCount,
+    hasOverdue,
+    hasReady,
+    hasBill,
+    size = "lg",
+}: {
+    name: string;
+    avatarIndex?: number;
+    isUnassigned?: boolean;
+    alertCount?: number;
+    hasOverdue?: boolean;
+    hasReady?: boolean;
+    hasBill?: boolean;
+    size?: "md" | "lg";
+}) {
+    const avatarSrc =
+        avatarIndex !== undefined
+            ? WAITER_AVATAR_PATHS[avatarIndex % WAITER_AVATAR_PATHS.length]
+            : getWaiterAvatarSrc(name);
+    const dims = size === "lg" ? "size-24" : "size-12";
+    const ringClass = hasOverdue
+        ? "p-[3px] bg-gradient-to-tr from-rose-600 via-red-500 to-amber-400 animate-pulse"
+        : hasReady
+          ? "p-[3px] bg-gradient-to-tr from-emerald-500 via-teal-400 to-sky-400"
+          : hasBill
+            ? "p-[3px] bg-gradient-to-tr from-amber-500 via-yellow-400 to-orange-400"
+            : "p-[3px] bg-gradient-to-tr from-pink-400/70 via-sky-400/70 to-emerald-400/70";
+
+    return (
+        <div className="relative inline-flex shrink-0">
+            <div className={`${dims} ${ringClass} rounded-full shadow-md`}>
+                <div className="size-full rounded-full overflow-hidden border-[3px] border-card flex items-center justify-center bg-gradient-to-b from-slate-100 to-slate-200 dark:from-slate-700 dark:to-slate-800">
+                    {isUnassigned ? (
+                        <Users
+                            className={
+                                size === "lg"
+                                    ? "size-8 text-slate-600 dark:text-slate-200"
+                                    : "size-5 text-slate-600 dark:text-slate-200"
+                            }
+                        />
+                    ) : (
+                        <img
+                            src={avatarSrc}
+                            alt={name}
+                            className="size-full object-cover"
+                        />
+                    )}
+                </div>
+            </div>
+            {alertCount && alertCount > 0 ? (
+                <span
+                    className={`absolute -top-0.5 -right-0.5 min-w-6 h-6 px-1.5 rounded-full text-[11px] font-mono font-extrabold text-white flex items-center justify-center shadow-md border-2 border-card ${
+                        hasOverdue
+                            ? "bg-rose-600 animate-bounce"
+                            : hasReady
+                              ? "bg-emerald-600"
+                              : "bg-amber-500"
+                    }`}
+                >
+                    {alertCount}
+                </span>
+            ) : null}
+        </div>
+    );
+}
+
 export default function FloorKioskPage() {
     const locale = useLocale();
     const isAm = locale === "am";
@@ -101,6 +190,9 @@ export default function FloorKioskPage() {
     const [nowMs, setNowMs] = useState(() => Date.now());
 
     // Personal waiter PIN modal when clicking a table
+    const [selectedWaiterKey, setSelectedWaiterKey] = useState<string | null>(
+        null,
+    );
     const [selectedTable, setSelectedTable] = useState<FloorKioskTable | null>(
         null,
     );
@@ -293,17 +385,107 @@ export default function FloorKioskPage() {
         });
     }, [board?.tables, nowMs, overdueMs]);
 
-    const filteredTables = useMemo(() => {
-        if (filter === "READY") return enrichedTables.filter(t => t.hasReady);
-        if (filter === "OVERDUE")
-            return enrichedTables.filter(t => t.isOverdue);
-        if (filter === "AVAILABLE")
-            return enrichedTables.filter(t => t.status === "AVAILABLE");
-        return enrichedTables;
-    }, [enrichedTables, filter]);
+    const viewMode = board?.floorKioskViewMode ?? "TABLE_GRID";
 
-    const readyCount = enrichedTables.filter(t => t.hasReady).length;
-    const overdueCount = enrichedTables.filter(t => t.isOverdue).length;
+    const waiterGroups = useMemo(() => {
+        const map = new Map<
+            string,
+            {
+                key: string;
+                name: string;
+                isUnassigned: boolean;
+                tables: typeof enrichedTables;
+                occupiedCount: number;
+                readyTablesCount: number;
+                readyItemsCount: number;
+                overdueCount: number;
+                billRequestedCount: number;
+                maxReadyElapsedMs: number;
+            }
+        >();
+
+        for (const t of enrichedTables) {
+            const isUnassigned = !t.assignedWaiterId;
+            const key = t.assignedWaiterId || "__UNASSIGNED__";
+            const name =
+                t.assignedWaiterName || (isAm ? "ያልተመደበ" : "Unassigned");
+            let group = map.get(key);
+            if (!group) {
+                group = {
+                    key,
+                    name,
+                    isUnassigned,
+                    tables: [],
+                    occupiedCount: 0,
+                    readyTablesCount: 0,
+                    readyItemsCount: 0,
+                    overdueCount: 0,
+                    billRequestedCount: 0,
+                    maxReadyElapsedMs: 0,
+                };
+                map.set(key, group);
+            }
+            group.tables.push(t);
+            if (t.status === "OCCUPIED" || t.status === "BILL_REQUESTED") {
+                group.occupiedCount += 1;
+            }
+            if (t.status === "BILL_REQUESTED") {
+                group.billRequestedCount += 1;
+            }
+            if (t.hasReady) {
+                group.readyTablesCount += 1;
+                group.readyItemsCount += t.readyItems.length;
+                if (t.readyElapsedMs > group.maxReadyElapsedMs) {
+                    group.maxReadyElapsedMs = t.readyElapsedMs;
+                }
+            }
+            if (t.isOverdue) {
+                group.overdueCount += 1;
+            }
+        }
+
+        return Array.from(map.values()).sort((a, b) => {
+            if (a.isUnassigned !== b.isUnassigned) {
+                return a.isUnassigned ? 1 : -1;
+            }
+            if (b.overdueCount !== a.overdueCount) {
+                return b.overdueCount - a.overdueCount;
+            }
+            if (b.readyItemsCount !== a.readyItemsCount) {
+                return b.readyItemsCount - a.readyItemsCount;
+            }
+            if (b.billRequestedCount !== a.billRequestedCount) {
+                return b.billRequestedCount - a.billRequestedCount;
+            }
+            return a.name.localeCompare(b.name);
+        });
+    }, [enrichedTables, isAm]);
+
+    const activeWaiterGroup = useMemo(
+        () =>
+            selectedWaiterKey
+                ? (waiterGroups.find(w => w.key === selectedWaiterKey) ?? null)
+                : null,
+        [waiterGroups, selectedWaiterKey],
+    );
+
+    const visibleTablesSource =
+        viewMode === "WAITER_LIST" && activeWaiterGroup
+            ? activeWaiterGroup.tables
+            : enrichedTables;
+
+    const filteredTables = useMemo(() => {
+        if (filter === "READY")
+            return visibleTablesSource.filter(t => t.hasReady);
+        if (filter === "OVERDUE")
+            return visibleTablesSource.filter(t => t.isOverdue);
+        if (filter === "AVAILABLE")
+            return visibleTablesSource.filter(t => t.status === "AVAILABLE");
+        return visibleTablesSource;
+    }, [visibleTablesSource, filter]);
+
+    const readyCount = visibleTablesSource.filter(t => t.hasReady).length;
+    const overdueCount = visibleTablesSource.filter(t => t.isOverdue).length;
 
     // Redirecting to /sign-in if not unlocked
     if (!kioskToken) {
@@ -400,200 +582,553 @@ export default function FloorKioskPage() {
                 </div>
             ) : null}
 
-            {/* Filter Pills */}
-            <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 pt-4 flex flex-wrap items-center justify-between gap-3">
-                <div className="flex flex-wrap items-center gap-2">
-                    {(
-                        [
-                            {
-                                id: "ALL",
-                                label: isAm
-                                    ? `ሁሉም (${enrichedTables.length})`
-                                    : `All Tables (${enrichedTables.length})`,
-                            },
-                            {
-                                id: "READY",
-                                label: isAm
-                                    ? `ዝግጁ (${readyCount})`
-                                    : `Ready at Pass (${readyCount})`,
-                            },
-                            {
-                                id: "OVERDUE",
-                                label: isAm
-                                    ? `ጊዜ ያለፈበት (${overdueCount})`
-                                    : `Overdue (${overdueCount})`,
-                            },
-                            {
-                                id: "AVAILABLE",
-                                label: isAm ? "ክፍት" : "Available",
-                            },
-                        ] as const
-                    ).map(pill => (
-                        <button
-                            key={pill.id}
-                            type="button"
-                            onClick={() => setFilter(pill.id)}
-                            className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
-                                filter === pill.id
-                                    ? pill.id === "OVERDUE"
-                                        ? "bg-rose-600 text-white"
-                                        : "bg-foreground text-background"
-                                    : "border border-border bg-card text-muted-foreground hover:text-foreground"
-                            }`}
-                        >
-                            {pill.label}
-                        </button>
-                    ))}
-                </div>
+            {viewMode === "WAITER_LIST" && !activeWaiterGroup ? (
+                <>
+                    {/* Waiter List Header */}
+                    <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 pt-5 flex flex-wrap items-center justify-between gap-3">
+                        <div className="flex flex-wrap items-center gap-2">
+                            <span className="inline-flex items-center gap-2 rounded-full bg-foreground px-3.5 py-1.5 text-xs font-semibold text-background">
+                                <Users className="size-3.5" />
+                                {isAm
+                                    ? `አስተናጋጆች (${waiterGroups.length})`
+                                    : `Waiters (${waiterGroups.length})`}
+                            </span>
+                            {readyCount > 0 ? (
+                                <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 px-3 py-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+                                    <BellRing className="size-3.5" />
+                                    {readyCount}{" "}
+                                    {isAm ? "ዝግጁ ጠረጴዛዎች" : "Ready Tables"}
+                                </span>
+                            ) : null}
+                            {overdueCount > 0 ? (
+                                <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white animate-pulse">
+                                    <AlertTriangle className="size-3.5" />
+                                    {overdueCount}{" "}
+                                    {isAm ? "ጊዜ ያለፈበት" : "Overdue"}
+                                </span>
+                            ) : null}
+                        </div>
+                        <p className="text-xs text-muted-foreground">
+                            {isAm
+                                ? "ጠረጴዛዎችን ለማየት አስተናጋጅ ይምረጡ"
+                                : "Tap a waiter to view their tables"}
+                        </p>
+                    </div>
 
-                <p className="text-xs text-muted-foreground">
-                    {isAm
-                        ? "ጠረጴዛውን ሲነኩ የግል ባለ 4 አሃዝ ፒንዎን ያስገቡ"
-                        : "Tap any table & enter your 4-digit Waiter PIN to open"}
-                </p>
-            </div>
+                    {/* Waiter Cards Grid (Profile Card Layout) */}
+                    <main className="mx-auto w-full max-w-7xl flex-1 p-4 sm:p-6">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+                            {waiterGroups.map((waiter, idx) => {
+                                const hasOverdue = waiter.overdueCount > 0;
+                                const hasReady = waiter.readyItemsCount > 0;
+                                const hasBill = waiter.billRequestedCount > 0;
+                                const alertCount =
+                                    waiter.readyItemsCount +
+                                    waiter.billRequestedCount;
+                                const freeCount =
+                                    waiter.tables.length - waiter.occupiedCount;
+                                const firstReadyItem =
+                                    waiter.tables.find(
+                                        t => t.readyItems.length > 0,
+                                    )?.readyItems[0] ?? null;
 
-            {/* Table Grid */}
-            <main className="mx-auto w-full max-w-7xl flex-1 p-4 sm:p-6">
-                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3.5">
-                    {filteredTables.map(table => {
-                        const isOverdue = table.isOverdue;
-                        const hasReady = table.hasReady;
+                                const bannerGradient = hasOverdue
+                                    ? "from-rose-200 via-rose-100 to-orange-100 dark:from-rose-950/90 dark:via-rose-900/60 dark:to-orange-950/50"
+                                    : hasReady
+                                      ? "from-emerald-200 via-teal-100 to-sky-100 dark:from-emerald-950/90 dark:via-teal-900/60 dark:to-sky-950/50"
+                                      : hasBill
+                                        ? "from-amber-200 via-yellow-100 to-orange-100 dark:from-amber-950/80 dark:via-yellow-900/50 dark:to-orange-950/50"
+                                        : "from-sky-200 via-blue-100 to-indigo-100 dark:from-sky-950/75 dark:via-indigo-950/50 dark:to-slate-900/70";
 
-                        return (
-                            <button
-                                key={table.id}
-                                type="button"
-                                onClick={() => {
-                                    setSelectedTable(table);
-                                    setWaiterPin("");
-                                    setWaiterPinError("");
-                                }}
-                                className={`group relative flex flex-col justify-between rounded-2xl border-2 p-4 text-left transition-all duration-200 hover:-translate-y-0.5 ${
-                                    isOverdue
-                                        ? "border-rose-600 bg-rose-500/25 dark:bg-rose-600/30 ring-2 ring-rose-500/60 shadow-[0_0_28px_rgba(244,63,94,0.35)]"
-                                        : hasReady
-                                          ? "border-emerald-500 bg-emerald-500/20 dark:bg-emerald-500/25 ring-2 ring-emerald-500/50 shadow-[0_0_22px_rgba(16,185,129,0.28)]"
-                                          : table.status === "BILL_REQUESTED"
-                                            ? "border-amber-500/60 bg-amber-500/10"
-                                            : table.status === "OCCUPIED"
-                                              ? "border-orange-500/40 bg-card"
-                                              : "border-border bg-card/70 hover:border-foreground/30"
-                                }`}
-                            >
-                                <div>
-                                    <div className="flex items-start justify-between gap-2">
-                                        <div>
-                                            <span className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground">
-                                                {table.locationName}
+                                return (
+                                    <button
+                                        key={waiter.key}
+                                        type="button"
+                                        onClick={() => {
+                                            setSelectedWaiterKey(waiter.key);
+                                            setFilter("ALL");
+                                        }}
+                                        className={`group relative flex flex-col justify-between overflow-hidden rounded-[28px] border-2 bg-card p-3 text-center transition-all duration-200 hover:-translate-y-1 shadow-sm hover:shadow-xl cursor-pointer ${
+                                            hasOverdue
+                                                ? "border-rose-500 ring-2 ring-rose-500/35"
+                                                : hasReady
+                                                  ? "border-emerald-500 ring-2 ring-emerald-500/30"
+                                                  : hasBill
+                                                    ? "border-amber-500/80"
+                                                    : "border-border hover:border-foreground/30"
+                                        }`}
+                                    >
+                                        {/* Top Soft Banner */}
+                                        <div
+                                            className={`relative h-24 w-full rounded-[20px] bg-gradient-to-br ${bannerGradient} overflow-hidden`}
+                                        >
+                                            {/* Subtle decorative cloud/glow */}
+                                            <div className="absolute -left-6 -top-6 size-24 rounded-full bg-white/50 dark:bg-white/5 blur-xl" />
+                                            <div className="absolute right-4 bottom-0 size-20 rounded-full bg-white/50 dark:bg-white/5 blur-lg" />
+
+                                            {/* Top-right status / open pill */}
+                                            <span
+                                                className={`absolute top-2.5 right-2.5 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-extrabold shadow-xs backdrop-blur-xs ${
+                                                    hasOverdue
+                                                        ? "bg-rose-600 text-white animate-pulse"
+                                                        : hasReady
+                                                          ? "bg-emerald-600 text-white"
+                                                          : hasBill
+                                                            ? "bg-amber-500 text-white"
+                                                            : "bg-white/90 dark:bg-card/90 text-foreground"
+                                                }`}
+                                            >
+                                                {hasOverdue ? (
+                                                    <>
+                                                        <AlertTriangle className="size-3.5" />
+                                                        <span>
+                                                            {formatElapsed(
+                                                                waiter.maxReadyElapsedMs,
+                                                            )}
+                                                        </span>
+                                                    </>
+                                                ) : hasReady ? (
+                                                    <>
+                                                        <BellRing className="size-3.5" />
+                                                        <span>
+                                                            {
+                                                                waiter.readyItemsCount
+                                                            }{" "}
+                                                            {isAm
+                                                                ? "ዝግጁ"
+                                                                : "Ready"}
+                                                        </span>
+                                                    </>
+                                                ) : hasBill ? (
+                                                    <>
+                                                        <Receipt className="size-3.5" />
+                                                        <span>
+                                                            {
+                                                                waiter.billRequestedCount
+                                                            }{" "}
+                                                            {isAm
+                                                                ? "ሂሳብ"
+                                                                : "Bill"}
+                                                        </span>
+                                                    </>
+                                                ) : (
+                                                    <>
+                                                        <span>
+                                                            {isAm
+                                                                ? "ክፈት"
+                                                                : "Open"}
+                                                        </span>
+                                                        <ChevronRight className="size-3.5 group-hover:translate-x-0.5 transition-transform" />
+                                                    </>
+                                                )}
                                             </span>
-                                            <h3 className="text-base font-bold tracking-tight flex items-center gap-1.5">
-                                                {table.displayName}
-                                                {table.isVip ? (
-                                                    <Crown className="size-3.5 text-amber-500" />
-                                                ) : null}
-                                            </h3>
                                         </div>
 
-                                        <span
-                                            className={`rounded-full px-2 py-0.5 text-[10px] font-mono font-bold ${
-                                                isOverdue
-                                                    ? "bg-rose-600 text-white animate-pulse"
-                                                    : hasReady
-                                                      ? "bg-emerald-600 text-white"
-                                                      : table.status ===
-                                                          "BILL_REQUESTED"
-                                                        ? "bg-amber-500 text-white"
-                                                        : table.status ===
-                                                            "OCCUPIED"
-                                                          ? "bg-orange-500/15 text-orange-600 dark:text-orange-400"
-                                                          : "bg-secondary text-muted-foreground"
-                                            }`}
-                                        >
-                                            {isOverdue
-                                                ? isAm
-                                                    ? "ዝግጁ · ዘግይቷል"
-                                                    : "READY · RED"
+                                        {/* Overlapping Centered Avatar */}
+                                        <div className="-mt-12 flex justify-center">
+                                            <WaiterAvatar
+                                                name={waiter.name}
+                                                avatarIndex={idx}
+                                                isUnassigned={
+                                                    waiter.isUnassigned
+                                                }
+                                                alertCount={alertCount}
+                                                hasOverdue={hasOverdue}
+                                                hasReady={hasReady}
+                                                hasBill={hasBill}
+                                                size="lg"
+                                            />
+                                        </div>
+
+                                        {/* Waiter Name & Live Subtitle */}
+                                        <div className="px-3 pt-3 pb-3.5">
+                                            <h3 className="text-xl font-extrabold tracking-tight text-foreground truncate">
+                                                {waiter.name}
+                                            </h3>
+                                            <p
+                                                className={`mt-1 text-sm font-semibold truncate ${
+                                                    hasOverdue
+                                                        ? "text-rose-600 dark:text-rose-400"
+                                                        : hasReady
+                                                          ? "text-emerald-700 dark:text-emerald-400"
+                                                          : "text-muted-foreground"
+                                                }`}
+                                            >
+                                                {hasOverdue && firstReadyItem
+                                                    ? isAm
+                                                        ? `ዘግይቷል: ${firstReadyItem.quantity}× ${firstReadyItem.name}`
+                                                        : `Overdue: ${firstReadyItem.quantity}× ${firstReadyItem.name}`
+                                                    : hasReady && firstReadyItem
+                                                      ? isAm
+                                                          ? `ዝግጁ: ${firstReadyItem.quantity}× ${firstReadyItem.name}`
+                                                          : `At pass: ${firstReadyItem.quantity}× ${firstReadyItem.name}`
+                                                      : waiter.occupiedCount > 0
+                                                        ? isAm
+                                                            ? `${waiter.occupiedCount} ጠረጴዛዎችን በማስተናገድ ላይ`
+                                                            : `Serving ${waiter.occupiedCount} active table${waiter.occupiedCount === 1 ? "" : "s"}`
+                                                        : isAm
+                                                          ? "ሁሉም ጠረጴዛዎች ዝግጁ ናቸው"
+                                                          : "All tables clear & ready"}
+                                            </p>
+                                        </div>
+
+                                        {/* 3-Column Rounded Stats Pill */}
+                                        <div className="mx-1 rounded-2xl border border-border/80 bg-secondary/55 px-2 py-3 grid grid-cols-3 divide-x divide-border/80">
+                                            <div>
+                                                <p className="text-xl font-black font-mono text-foreground">
+                                                    {waiter.occupiedCount}/
+                                                    {waiter.tables.length}
+                                                </p>
+                                                <p className="text-xs font-semibold text-muted-foreground">
+                                                    {isAm ? "ተይዟል" : "Busy"}
+                                                </p>
+                                            </div>
+                                            <div>
+                                                <p
+                                                    className={`text-xl font-black font-mono ${
+                                                        hasOverdue
+                                                            ? "text-rose-600 dark:text-rose-400"
+                                                            : hasReady
+                                                              ? "text-emerald-600 dark:text-emerald-400"
+                                                              : "text-foreground"
+                                                    }`}
+                                                >
+                                                    {waiter.readyItemsCount}
+                                                </p>
+                                                <p className="text-xs font-semibold text-muted-foreground">
+                                                    {isAm ? "ዝግጁ" : "Ready"}
+                                                </p>
+                                            </div>
+                                            <div>
+                                                <p
+                                                    className={`text-xl font-black font-mono ${
+                                                        hasBill
+                                                            ? "text-amber-600 dark:text-amber-400"
+                                                            : "text-foreground"
+                                                    }`}
+                                                >
+                                                    {hasBill
+                                                        ? waiter.billRequestedCount
+                                                        : freeCount}
+                                                </p>
+                                                <p className="text-xs font-semibold text-muted-foreground">
+                                                    {hasBill
+                                                        ? isAm
+                                                            ? "ሂሳብ"
+                                                            : "Bills"
+                                                        : isAm
+                                                          ? "ክፍት"
+                                                          : "Free"}
+                                                </p>
+                                            </div>
+                                        </div>
+
+                                        {/* Bottom 3-Slot Footer Bar */}
+                                        <div className="mt-2.5 pt-2 pb-1 px-2 flex items-center justify-between text-xs text-muted-foreground">
+                                            <span className="inline-flex items-center gap-1.5 truncate">
+                                                {waiter.tables
+                                                    .slice(0, 3)
+                                                    .map(tbl => (
+                                                        <span
+                                                            key={tbl.id}
+                                                            className={`rounded-md px-2 py-0.5 font-mono text-xs font-bold ${
+                                                                tbl.isOverdue
+                                                                    ? "bg-rose-600/20 text-rose-700 dark:text-rose-300"
+                                                                    : tbl.hasReady
+                                                                      ? "bg-emerald-600/20 text-emerald-700 dark:text-emerald-300"
+                                                                      : tbl.status ===
+                                                                          "OCCUPIED"
+                                                                        ? "bg-orange-500/15 text-orange-700 dark:text-orange-300"
+                                                                        : "bg-secondary text-muted-foreground"
+                                                            }`}
+                                                        >
+                                                            {tbl.displayName}
+                                                        </span>
+                                                    ))}
+                                                {waiter.tables.length > 3 ? (
+                                                    <span className="font-mono text-xs font-bold">
+                                                        +
+                                                        {waiter.tables.length -
+                                                            3}
+                                                    </span>
+                                                ) : null}
+                                            </span>
+
+                                            <span className="inline-flex items-center gap-1 text-xs font-extrabold text-foreground group-hover:translate-x-0.5 transition-transform shrink-0">
+                                                <span>
+                                                    {isAm ? "ጠረጴዛዎች" : "Tables"}
+                                                </span>
+                                                <ChevronRight className="size-4" />
+                                            </span>
+                                        </div>
+                                    </button>
+                                );
+                            })}
+                        </div>
+                    </main>
+                </>
+            ) : (
+                <>
+                    {/* Back to Waiters bar when inside a waiter's table list */}
+                    {viewMode === "WAITER_LIST" && activeWaiterGroup ? (
+                        <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 pt-4">
+                            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-card p-3 shadow-subtle">
+                                <div className="flex items-center gap-3">
+                                    <button
+                                        type="button"
+                                        onClick={() => {
+                                            setSelectedWaiterKey(null);
+                                            setFilter("ALL");
+                                        }}
+                                        className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-secondary/70 hover:bg-secondary px-3 py-2 text-xs font-semibold transition cursor-pointer"
+                                    >
+                                        <ArrowLeft className="size-3.5" />
+                                        <span>
+                                            {isAm
+                                                ? "ሁሉም አስተናጋጆች"
+                                                : "All Waiters"}
+                                        </span>
+                                    </button>
+                                    <WaiterAvatar
+                                        name={activeWaiterGroup.name}
+                                        isUnassigned={
+                                            activeWaiterGroup.isUnassigned
+                                        }
+                                        hasOverdue={
+                                            activeWaiterGroup.overdueCount > 0
+                                        }
+                                        hasReady={
+                                            activeWaiterGroup.readyItemsCount >
+                                            0
+                                        }
+                                        hasBill={
+                                            activeWaiterGroup.billRequestedCount >
+                                            0
+                                        }
+                                        size="md"
+                                    />
+                                    <div>
+                                        <h2 className="text-sm sm:text-base font-bold">
+                                            {activeWaiterGroup.name}
+                                        </h2>
+                                        <p className="text-[11px] text-muted-foreground">
+                                            {activeWaiterGroup.tables.length}{" "}
+                                            {isAm ? "ጠረጴዛዎች" : "tables"} ·{" "}
+                                            {activeWaiterGroup.occupiedCount}{" "}
+                                            {isAm ? "ተይዘዋል" : "busy"}
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    ) : null}
+
+                    {/* Filter Pills */}
+                    <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 pt-4 flex flex-wrap items-center justify-between gap-3">
+                        <div className="flex flex-wrap items-center gap-2">
+                            {(
+                                [
+                                    {
+                                        id: "ALL",
+                                        label: isAm
+                                            ? `ሁሉም (${visibleTablesSource.length})`
+                                            : `All Tables (${visibleTablesSource.length})`,
+                                    },
+                                    {
+                                        id: "READY",
+                                        label: isAm
+                                            ? `ዝግጁ (${readyCount})`
+                                            : `Ready at Pass (${readyCount})`,
+                                    },
+                                    {
+                                        id: "OVERDUE",
+                                        label: isAm
+                                            ? `ጊዜ ያለፈበት (${overdueCount})`
+                                            : `Overdue (${overdueCount})`,
+                                    },
+                                    {
+                                        id: "AVAILABLE",
+                                        label: isAm ? "ክፍት" : "Available",
+                                    },
+                                ] as const
+                            ).map(pill => (
+                                <button
+                                    key={pill.id}
+                                    type="button"
+                                    onClick={() => setFilter(pill.id)}
+                                    className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
+                                        filter === pill.id
+                                            ? pill.id === "OVERDUE"
+                                                ? "bg-rose-600 text-white"
+                                                : "bg-foreground text-background"
+                                            : "border border-border bg-card text-muted-foreground hover:text-foreground"
+                                    }`}
+                                >
+                                    {pill.label}
+                                </button>
+                            ))}
+                        </div>
+
+                        <p className="text-xs text-muted-foreground">
+                            {isAm
+                                ? "ጠረጴዛውን ሲነኩ የግል ባለ 4 አሃዝ ፒንዎን ያስገቡ"
+                                : "Tap any table & enter your 4-digit Waiter PIN to open"}
+                        </p>
+                    </div>
+
+                    {/* Table Grid */}
+                    <main className="mx-auto w-full max-w-7xl flex-1 p-4 sm:p-6">
+                        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3.5">
+                            {filteredTables.map(table => {
+                                const isOverdue = table.isOverdue;
+                                const hasReady = table.hasReady;
+
+                                return (
+                                    <button
+                                        key={table.id}
+                                        type="button"
+                                        onClick={() => {
+                                            setSelectedTable(table);
+                                            setWaiterPin("");
+                                            setWaiterPinError("");
+                                        }}
+                                        className={`group relative flex flex-col justify-between rounded-2xl border-2 p-4 text-left transition-all duration-200 hover:-translate-y-0.5 ${
+                                            isOverdue
+                                                ? "border-rose-600 bg-rose-500/25 dark:bg-rose-600/30 ring-2 ring-rose-500/60 shadow-[0_0_28px_rgba(244,63,94,0.35)]"
                                                 : hasReady
-                                                  ? isAm
-                                                      ? "ምግብ ዝግጁ"
-                                                      : "FOOD READY"
+                                                  ? "border-emerald-500 bg-emerald-500/20 dark:bg-emerald-500/25 ring-2 ring-emerald-500/50 shadow-[0_0_22px_rgba(16,185,129,0.28)]"
                                                   : table.status ===
                                                       "BILL_REQUESTED"
-                                                    ? isAm
-                                                        ? "ሂሳብ"
-                                                        : "BILL"
+                                                    ? "border-amber-500/60 bg-amber-500/10"
                                                     : table.status ===
                                                         "OCCUPIED"
-                                                      ? isAm
-                                                          ? "ተይዟል"
-                                                          : "BUSY"
-                                                      : isAm
-                                                        ? "ክፍት"
-                                                        : "FREE"}
-                                        </span>
-                                    </div>
+                                                      ? "border-orange-500/40 bg-card"
+                                                      : "border-border bg-card/70 hover:border-foreground/30"
+                                        }`}
+                                    >
+                                        <div>
+                                            <div className="flex items-start justify-between gap-2">
+                                                <div>
+                                                    <span className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground">
+                                                        {table.locationName}
+                                                    </span>
+                                                    <h3 className="text-base font-bold tracking-tight flex items-center gap-1.5">
+                                                        {table.displayName}
+                                                        {table.isVip ? (
+                                                            <Crown className="size-3.5 text-amber-500" />
+                                                        ) : null}
+                                                    </h3>
+                                                </div>
 
-                                    {/* Ready Items Alert Box */}
-                                    {hasReady ? (
-                                        <div
-                                            className={`mt-3 rounded-xl px-2.5 py-2 text-xs ${
-                                                isOverdue
-                                                    ? "bg-rose-600/15 text-rose-700 dark:text-rose-200"
-                                                    : "bg-emerald-600/15 text-emerald-800 dark:text-emerald-200"
-                                            }`}
-                                        >
-                                            <div className="flex items-center justify-between font-mono font-bold text-[11px]">
-                                                <span className="inline-flex items-center gap-1">
-                                                    {isOverdue ? (
-                                                        <AlertTriangle className="size-3.5" />
-                                                    ) : (
-                                                        <CheckCircle2 className="size-3.5" />
-                                                    )}
-                                                    {table.readyItems.length}{" "}
-                                                    {isAm ? "ዝግጁ" : "ready"}
-                                                </span>
-                                                <span className="inline-flex items-center gap-1">
-                                                    <Clock className="size-3" />
-                                                    {formatElapsed(
-                                                        table.readyElapsedMs,
-                                                    )}
+                                                <span
+                                                    className={`rounded-full px-2 py-0.5 text-[10px] font-mono font-bold ${
+                                                        isOverdue
+                                                            ? "bg-rose-600 text-white animate-pulse"
+                                                            : hasReady
+                                                              ? "bg-emerald-600 text-white"
+                                                              : table.status ===
+                                                                  "BILL_REQUESTED"
+                                                                ? "bg-amber-500 text-white"
+                                                                : table.status ===
+                                                                    "OCCUPIED"
+                                                                  ? "bg-orange-500/15 text-orange-600 dark:text-orange-400"
+                                                                  : "bg-secondary text-muted-foreground"
+                                                    }`}
+                                                >
+                                                    {isOverdue
+                                                        ? isAm
+                                                            ? "ዝግጁ · ዘግይቷል"
+                                                            : "READY · RED"
+                                                        : hasReady
+                                                          ? isAm
+                                                              ? "ምግብ ዝግጁ"
+                                                              : "FOOD READY"
+                                                          : table.status ===
+                                                              "BILL_REQUESTED"
+                                                            ? isAm
+                                                                ? "ሂሳብ"
+                                                                : "BILL"
+                                                            : table.status ===
+                                                                "OCCUPIED"
+                                                              ? isAm
+                                                                  ? "ተይዟል"
+                                                                  : "BUSY"
+                                                              : isAm
+                                                                ? "ክፍት"
+                                                                : "FREE"}
                                                 </span>
                                             </div>
-                                            <div className="mt-1 space-y-0.5 text-[11px] truncate">
-                                                {table.readyItems
-                                                    .slice(0, 2)
-                                                    .map(ri => (
-                                                        <div
-                                                            key={ri.id}
-                                                            className="truncate"
-                                                        >
-                                                            • {ri.quantity}×{" "}
-                                                            {ri.name}
-                                                        </div>
-                                                    ))}
-                                            </div>
+
+                                            {/* Ready Items Alert Box */}
+                                            {hasReady ? (
+                                                <div
+                                                    className={`mt-3 rounded-xl px-2.5 py-2 text-xs ${
+                                                        isOverdue
+                                                            ? "bg-rose-600/15 text-rose-700 dark:text-rose-200"
+                                                            : "bg-emerald-600/15 text-emerald-800 dark:text-emerald-200"
+                                                    }`}
+                                                >
+                                                    <div className="flex items-center justify-between font-mono font-bold text-[11px]">
+                                                        <span className="inline-flex items-center gap-1">
+                                                            {isOverdue ? (
+                                                                <AlertTriangle className="size-3.5" />
+                                                            ) : (
+                                                                <CheckCircle2 className="size-3.5" />
+                                                            )}
+                                                            {
+                                                                table.readyItems
+                                                                    .length
+                                                            }{" "}
+                                                            {isAm
+                                                                ? "ዝግጁ"
+                                                                : "ready"}
+                                                        </span>
+                                                        <span className="inline-flex items-center gap-1">
+                                                            <Clock className="size-3" />
+                                                            {formatElapsed(
+                                                                table.readyElapsedMs,
+                                                            )}
+                                                        </span>
+                                                    </div>
+                                                    <div className="mt-1 space-y-0.5 text-[11px] truncate">
+                                                        {table.readyItems
+                                                            .slice(0, 2)
+                                                            .map(ri => (
+                                                                <div
+                                                                    key={ri.id}
+                                                                    className="truncate"
+                                                                >
+                                                                    •{" "}
+                                                                    {
+                                                                        ri.quantity
+                                                                    }
+                                                                    × {ri.name}
+                                                                </div>
+                                                            ))}
+                                                    </div>
+                                                </div>
+                                            ) : null}
                                         </div>
-                                    ) : null}
-                                </div>
 
-                                {/* Assigned Waiter for Current Shift */}
-                                <div className="mt-4 pt-2.5 border-t border-border/60 flex items-center justify-between text-[11px]">
-                                    <span className="inline-flex items-center gap-1.5 text-muted-foreground truncate">
-                                        <User className="size-3 shrink-0" />
-                                        <span className="truncate font-medium text-foreground/85">
-                                            {table.assignedWaiterName ||
-                                                (isAm
-                                                    ? "ያልተመደበ"
-                                                    : "Unassigned")}
-                                        </span>
-                                    </span>
-                                </div>
-                            </button>
-                        );
-                    })}
-                </div>
-            </main>
+                                        {/* Assigned Waiter for Current Shift */}
+                                        <div className="mt-4 pt-2.5 border-t border-border/60 flex items-center justify-between text-[11px]">
+                                            <span className="inline-flex items-center gap-1.5 text-muted-foreground truncate">
+                                                <User className="size-3 shrink-0" />
+                                                <span className="truncate font-medium text-foreground/85">
+                                                    {table.assignedWaiterName ||
+                                                        (isAm
+                                                            ? "ያልተመደበ"
+                                                            : "Unassigned")}
+                                                </span>
+                                            </span>
+                                        </div>
+                                    </button>
+                                );
+                            })}
+                        </div>
+                    </main>
+                </>
+            )}
 
             {/* Personal Waiter 4-Digit PIN Modal */}
             {selectedTable ? (

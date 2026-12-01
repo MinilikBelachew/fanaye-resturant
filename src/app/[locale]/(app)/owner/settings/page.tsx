@@ -1,9 +1,12 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { usePathname, useRouter } from "@/i18n/navigation";
 import { RestorchSpinner } from "@/components/common/RestorchSpinner";
 import {
     Calendar,
+    ChefHat,
     CheckCircle2,
     Clock3,
     Globe,
@@ -27,6 +30,7 @@ import { Label } from "@/components/ui/label";
 import DashboardFrame from "@/components/custom/organisms/DashboardFrame";
 import PageHeader from "@/components/custom/organisms/PageHeader";
 import FloorKioskSettingsCard from "@/domains/floor/ui/FloorKioskSettingsCard";
+import ChefAssignmentSettingsCard from "@/domains/fulfillment/ui/ChefAssignmentSettingsCard";
 import {
     useGetTenantSiteQuery,
     useUpdateTenantSiteMutation,
@@ -57,27 +61,54 @@ function slugify(value: string) {
         .slice(0, 80);
 }
 
-type SettingsTab = "general" | "terminals" | "sync" | "features" | "backup";
+type SettingsTab =
+    | "general"
+    | "floor-kitchen"
+    | "fleet"
+    | "terminals"
+    | "sync"
+    | "features"
+    | "backup";
 
 const TABS: { id: SettingsTab; label: string; icon: React.ElementType }[] = [
     { id: "general", label: "General", icon: Settings },
+    { id: "floor-kitchen", label: "Floor & Kitchen", icon: ChefHat },
+    { id: "fleet", label: "Supply & Fleet", icon: Truck },
     { id: "terminals", label: "Connect Staff & Devices", icon: Wifi },
     { id: "sync", label: "Cloud Sync", icon: Globe },
     { id: "features", label: "Features & Modules", icon: SlidersHorizontal },
     { id: "backup", label: "Backup & Restore", icon: HardDriveDownload },
 ];
 
+const VALID_TABS = new Set<SettingsTab>(TABS.map(t => t.id));
+
 export default function OwnerSettingsPage() {
     const t = useTranslations("owner");
     const tTopBar = useTranslations("topbar");
     const tRoles = useTranslations("roleLabels");
+    const searchParams = useSearchParams();
+    const router = useRouter();
+    const pathname = usePathname();
     const session = useAppSelector(state => state.identity.session);
     const staff = useAppSelector(selectCurrentStaff);
     const { data: siteRes, isLoading: siteLoading } = useGetTenantSiteQuery();
     const { data: dash } = useGetManagerDashboardQuery();
     const [updateSite, { isLoading: saving }] = useUpdateTenantSiteMutation();
 
-    const [activeTab, setActiveTab] = useState<SettingsTab>("general");
+    const tabFromUrl = searchParams.get("tab") as SettingsTab | null;
+    const activeTab: SettingsTab =
+        tabFromUrl && VALID_TABS.has(tabFromUrl) ? tabFromUrl : "general";
+
+    const handleTabChange = (nextTab: SettingsTab) => {
+        const params = new URLSearchParams(searchParams.toString());
+        if (nextTab === "general") {
+            params.delete("tab");
+        } else {
+            params.set("tab", nextTab);
+        }
+        const qs = params.toString();
+        router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+    };
 
     const site = siteRes?.data;
     const [tenantName, setTenantName] = useState("");
@@ -219,7 +250,9 @@ export default function OwnerSettingsPage() {
                     title="Settings"
                     description={t("settingsDesc")}
                 />
-                {(activeTab === "general" || activeTab === "features") && (
+                {(activeTab === "general" ||
+                    activeTab === "fleet" ||
+                    activeTab === "features") && (
                     <Button
                         size="sm"
                         onClick={() => void onSave()}
@@ -237,7 +270,7 @@ export default function OwnerSettingsPage() {
             </div>
 
             {/* Tab Bar */}
-            <div className="mt-4 flex border-b border-hairline">
+            <div className="mt-4 flex overflow-x-auto border-b border-hairline">
                 {TABS.map(tab => {
                     const Icon = tab.icon;
                     const isActive = activeTab === tab.id;
@@ -245,9 +278,9 @@ export default function OwnerSettingsPage() {
                         <button
                             key={tab.id}
                             type="button"
-                            onClick={() => setActiveTab(tab.id)}
+                            onClick={() => handleTabChange(tab.id)}
                             className={cn(
-                                "flex items-center gap-2 px-4 py-2.5 text-[13px] font-medium border-b-2 transition-colors -mb-px",
+                                "flex shrink-0 items-center gap-2 px-4 py-2.5 text-[13px] font-medium border-b-2 transition-colors -mb-px cursor-pointer",
                                 isActive
                                     ? "border-primary text-primary"
                                     : "border-transparent text-muted-foreground hover:text-foreground hover:border-muted-foreground/40",
@@ -444,127 +477,6 @@ export default function OwnerSettingsPage() {
                                 </span>
                             </div>
                         </section>
-
-                        <FloorKioskSettingsCard />
-
-                        {/* Inventory Transfer & Fleet Approval Settings Card */}
-                        <section className="space-y-4 rounded-[16px] border border-hairline bg-card p-4 shadow-subtle sm:p-5">
-                            <div className="flex items-center justify-between">
-                                <div className="space-y-1">
-                                    <h2 className="text-[14px] font-semibold tracking-tight text-foreground flex items-center gap-2">
-                                        <Truck className="size-4 text-primary" />
-                                        <span>
-                                            Branch Supply Requests & Fleet
-                                            Transit
-                                        </span>
-                                    </h2>
-                                    <p className="text-[12px] text-slate-gray">
-                                        Configure auto-approval rules and driver
-                                        assignment requirements for inter-branch
-                                        inventory transfers.
-                                    </p>
-                                </div>
-                                <Badge
-                                    variant="outline"
-                                    className="text-[10px] uppercase font-bold text-primary border-primary-border bg-primary-soft"
-                                >
-                                    Transit Rules
-                                </Badge>
-                            </div>
-
-                            <div className="space-y-3 pt-1">
-                                {/* Toggle 1: Owner Approval Governance */}
-                                <div className="flex items-start justify-between gap-4 rounded-xl border border-hairline bg-surface-ivory/40 p-3.5 dark:bg-card/40">
-                                    <div className="space-y-0.5">
-                                        <div className="flex items-center gap-2">
-                                            <p className="text-[13px] font-semibold text-foreground">
-                                                Require Owner Approval for
-                                                Supply Requests
-                                            </p>
-                                            <span
-                                                className={cn(
-                                                    "inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider",
-                                                    !autoApproveSupplyRequests
-                                                        ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20"
-                                                        : "bg-zinc-500/10 text-zinc-500 border border-zinc-500/20",
-                                                )}
-                                            >
-                                                {!autoApproveSupplyRequests
-                                                    ? "Active (ON)"
-                                                    : "Bypassed (OFF)"}
-                                            </span>
-                                        </div>
-                                        <p className="text-[12px] text-slate-gray leading-relaxed">
-                                            {!autoApproveSupplyRequests
-                                                ? "ON — Only the restaurant owner can approve or reject branch supply requests. Once approved, the central storekeeper can start preparing (PREPARING status). If rejected, the request cannot move forward."
-                                                : "OFF — Owner review is bypassed. Central storekeepers can immediately start preparing (PREPARING status) and dispatch stock to branches."}
-                                        </p>
-                                    </div>
-                                    <button
-                                        type="button"
-                                        onClick={() =>
-                                            setAutoApproveSupplyRequests(
-                                                v => !v,
-                                            )
-                                        }
-                                        className={cn(
-                                            "relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none",
-                                            !autoApproveSupplyRequests
-                                                ? "bg-emerald-600"
-                                                : "bg-zinc-300 dark:bg-zinc-700",
-                                        )}
-                                        title="Toggle Owner Approval requirement"
-                                    >
-                                        <span
-                                            className={cn(
-                                                "pointer-events-none inline-block size-5 transform rounded-full bg-white shadow-lg ring-0 transition duration-200 ease-in-out",
-                                                !autoApproveSupplyRequests
-                                                    ? "translate-x-5"
-                                                    : "translate-x-0",
-                                            )}
-                                        />
-                                    </button>
-                                </div>
-
-                                {/* Toggle 2: Require Driver */}
-                                <div className="flex items-start justify-between gap-4 rounded-xl border border-hairline bg-surface-ivory/40 p-3.5 dark:bg-card/40">
-                                    <div className="space-y-0.5">
-                                        <p className="text-[13px] font-semibold text-foreground">
-                                            Require Driver Assignment for
-                                            Dispatch
-                                        </p>
-                                        <p className="text-[12px] text-slate-gray leading-relaxed">
-                                            When enabled, shipments leaving the
-                                            central warehouse must have a
-                                            registered driver and vehicle
-                                            licence plate assigned before
-                                            departure.
-                                        </p>
-                                    </div>
-                                    <button
-                                        type="button"
-                                        onClick={() =>
-                                            setRequireDriverForDispatch(v => !v)
-                                        }
-                                        className={cn(
-                                            "relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none",
-                                            requireDriverForDispatch
-                                                ? "bg-emerald-600"
-                                                : "bg-zinc-300 dark:bg-zinc-700",
-                                        )}
-                                    >
-                                        <span
-                                            className={cn(
-                                                "pointer-events-none inline-block size-5 transform rounded-full bg-white shadow-lg ring-0 transition duration-200 ease-in-out",
-                                                requireDriverForDispatch
-                                                    ? "translate-x-5"
-                                                    : "translate-x-0",
-                                            )}
-                                        />
-                                    </button>
-                                </div>
-                            </div>
-                        </section>
                     </div>
 
                     <section className="rounded-[16px] border border-hairline bg-card p-4 shadow-subtle sm:p-5">
@@ -621,6 +533,133 @@ export default function OwnerSettingsPage() {
                                 </li>
                             ))}
                         </ul>
+                    </section>
+                </div>
+            )}
+
+            {/* ===================== FLOOR & KITCHEN TAB ===================== */}
+            {activeTab === "floor-kitchen" && (
+                <div className="mt-4 space-y-4">
+                    <FloorKioskSettingsCard />
+                    <ChefAssignmentSettingsCard reportHref="/owner/reports/chefs" />
+                </div>
+            )}
+
+            {/* ===================== SUPPLY & FLEET TAB ===================== */}
+            {activeTab === "fleet" && (
+                <div className="mt-4 space-y-4">
+                    <section className="space-y-4 rounded-[16px] border border-hairline bg-card p-4 shadow-subtle sm:p-5">
+                        <div className="flex items-center justify-between">
+                            <div className="space-y-1">
+                                <h2 className="text-[14px] font-semibold tracking-tight text-foreground flex items-center gap-2">
+                                    <Truck className="size-4 text-primary" />
+                                    <span>
+                                        Branch Supply Requests &amp; Fleet
+                                        Transit
+                                    </span>
+                                </h2>
+                                <p className="text-[12px] text-slate-gray">
+                                    Configure auto-approval rules and driver
+                                    assignment requirements for inter-branch
+                                    inventory transfers.
+                                </p>
+                            </div>
+                            <Badge
+                                variant="outline"
+                                className="text-[10px] uppercase font-bold text-primary border-primary-border bg-primary-soft"
+                            >
+                                Transit Rules
+                            </Badge>
+                        </div>
+
+                        <div className="space-y-3 pt-1">
+                            {/* Toggle 1: Owner Approval Governance */}
+                            <div className="flex items-start justify-between gap-4 rounded-xl border border-hairline bg-surface-ivory/40 p-3.5 dark:bg-card/40">
+                                <div className="space-y-0.5">
+                                    <div className="flex items-center gap-2">
+                                        <p className="text-[13px] font-semibold text-foreground">
+                                            Require Owner Approval for Supply
+                                            Requests
+                                        </p>
+                                        <span
+                                            className={cn(
+                                                "inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider",
+                                                !autoApproveSupplyRequests
+                                                    ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20"
+                                                    : "bg-zinc-500/10 text-zinc-500 border border-zinc-500/20",
+                                            )}
+                                        >
+                                            {!autoApproveSupplyRequests
+                                                ? "Active (ON)"
+                                                : "Bypassed (OFF)"}
+                                        </span>
+                                    </div>
+                                    <p className="text-[12px] text-slate-gray leading-relaxed">
+                                        {!autoApproveSupplyRequests
+                                            ? "ON — Only the restaurant owner can approve or reject branch supply requests. Once approved, the central storekeeper can start preparing (PREPARING status). If rejected, the request cannot move forward."
+                                            : "OFF — Owner review is bypassed. Central storekeepers can immediately start preparing (PREPARING status) and dispatch stock to branches."}
+                                    </p>
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={() =>
+                                        setAutoApproveSupplyRequests(v => !v)
+                                    }
+                                    className={cn(
+                                        "relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none",
+                                        !autoApproveSupplyRequests
+                                            ? "bg-emerald-600"
+                                            : "bg-zinc-300 dark:bg-zinc-700",
+                                    )}
+                                    title="Toggle Owner Approval requirement"
+                                >
+                                    <span
+                                        className={cn(
+                                            "pointer-events-none inline-block size-5 transform rounded-full bg-white shadow-lg ring-0 transition duration-200 ease-in-out",
+                                            !autoApproveSupplyRequests
+                                                ? "translate-x-5"
+                                                : "translate-x-0",
+                                        )}
+                                    />
+                                </button>
+                            </div>
+
+                            {/* Toggle 2: Require Driver */}
+                            <div className="flex items-start justify-between gap-4 rounded-xl border border-hairline bg-surface-ivory/40 p-3.5 dark:bg-card/40">
+                                <div className="space-y-0.5">
+                                    <p className="text-[13px] font-semibold text-foreground">
+                                        Require Driver Assignment for Dispatch
+                                    </p>
+                                    <p className="text-[12px] text-slate-gray leading-relaxed">
+                                        When enabled, shipments leaving the
+                                        central warehouse must have a registered
+                                        driver and vehicle licence plate
+                                        assigned before departure.
+                                    </p>
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={() =>
+                                        setRequireDriverForDispatch(v => !v)
+                                    }
+                                    className={cn(
+                                        "relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none",
+                                        requireDriverForDispatch
+                                            ? "bg-emerald-600"
+                                            : "bg-zinc-300 dark:bg-zinc-700",
+                                    )}
+                                >
+                                    <span
+                                        className={cn(
+                                            "pointer-events-none inline-block size-5 transform rounded-full bg-white shadow-lg ring-0 transition duration-200 ease-in-out",
+                                            requireDriverForDispatch
+                                                ? "translate-x-5"
+                                                : "translate-x-0",
+                                        )}
+                                    />
+                                </button>
+                            </div>
+                        </div>
                     </section>
                 </div>
             )}

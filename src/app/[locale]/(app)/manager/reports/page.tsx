@@ -41,6 +41,8 @@ import {
     WaiterSalesBarChart,
 } from "@/domains/reporting/ui/ManagerReportCharts";
 import FbReportView from "@/domains/reporting/ui/FbReportView";
+import ChefReportBoard from "@/domains/fulfillment/ui/ChefReportBoard";
+import { useGetChefSettingsQuery } from "@/context/services/stationsApi";
 import IngredientStockPanel from "@/domains/finance/ui/IngredientStockPanel";
 import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import { formatEtb } from "@/lib/money";
@@ -77,11 +79,15 @@ function ManagerReportsContent() {
     const fromParam = searchParams.get("from");
     const toParam = searchParams.get("to");
 
-    const section: Exclude<ReportsSection, "all"> = SECTIONS.some(
-        s => s.id === sectionParam,
-    )
-        ? (sectionParam as Exclude<ReportsSection, "all">)
-        : "waiters";
+    const { data: chefSettings } = useGetChefSettingsQuery();
+    const chefEnabled = chefSettings?.chefAssignmentEnabled ?? false;
+
+    const section: Exclude<ReportsSection, "all"> | "chefs" =
+        sectionParam === "chefs" && chefEnabled
+            ? "chefs"
+            : SECTIONS.some(s => s.id === sectionParam)
+              ? (sectionParam as Exclude<ReportsSection, "all">)
+              : "waiters";
 
     const period: ReportsPeriod =
         periodParam && VALID_PERIODS.includes(periodParam as ReportsPeriod)
@@ -94,7 +100,7 @@ function ManagerReportsContent() {
 
     const updateUrl = useCallback(
         (updates: {
-            section?: Exclude<ReportsSection, "all">;
+            section?: Exclude<ReportsSection, "all"> | "chefs";
             period?: ReportsPeriod;
             from?: string;
             to?: string;
@@ -130,10 +136,10 @@ function ManagerReportsContent() {
         useManagerReportsQuery(
             {
                 period,
-                section,
+                section: section === "chefs" ? "waiters" : section,
                 ...(isCustomRange ? { from: fromDate, to: toDate } : {}),
             },
-            { skip: section === "fb" },
+            { skip: section === "fb" || section === "chefs" },
         );
 
     const {
@@ -328,21 +334,46 @@ function ManagerReportsContent() {
                         </button>
                     );
                 })}
+                {chefEnabled ? (
+                    <button
+                        type="button"
+                        onClick={() => updateUrl({ section: "chefs" })}
+                        className={cn(
+                            "flex items-center gap-2 rounded-xl px-3.5 py-2 text-[12.5px] font-medium transition-all cursor-pointer whitespace-nowrap",
+                            section === "chefs"
+                                ? "bg-foreground text-background font-semibold shadow-xs"
+                                : "text-slate-gray hover:bg-secondary/70 hover:text-foreground",
+                        )}
+                    >
+                        <ChefHat
+                            className={cn(
+                                "size-3.5",
+                                section === "chefs"
+                                    ? "text-background"
+                                    : "text-slate-gray",
+                            )}
+                        />
+                        <span>Chefs</span>
+                    </button>
+                ) : null}
             </div>
 
-            {activeLoading ? (
+            {section === "chefs" ? (
+                <ChefReportBoard />
+            ) : activeLoading ? (
                 <div className="flex items-center justify-center rounded-2xl border border-hairline bg-card py-14">
                     <RestorchLoader size="md" label={t("loading")} />
                 </div>
             ) : null}
 
-            {activeError ? (
+            {section !== "chefs" && activeError ? (
                 <div className="rounded-2xl border border-destructive-border bg-destructive-soft px-4 py-8 text-center text-[13px] text-destructive">
                     {t("loadError")}
                 </div>
             ) : null}
 
-            {!activeLoading &&
+            {section !== "chefs" &&
+            !activeLoading &&
             !activeError &&
             (section === "fb" ? !!fbData : !!report) ? (
                 <div className="space-y-4 animate-in fade-in-0 duration-300">

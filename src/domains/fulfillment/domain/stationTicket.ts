@@ -22,6 +22,9 @@ export type StationTicket = {
     delayed: boolean;
     version: number;
     exceptionReason: string | null;
+    assignedChefId?: string | null;
+    assignedChefName?: string | null;
+    chefAssignedAt?: string | null;
 };
 
 export type StationWorkflowMode = "FULL_PREP" | "QUICK_SERVE";
@@ -32,6 +35,7 @@ export type StationQueueResponse = {
     stationCode: string | null;
     workflowMode?: StationWorkflowMode | string;
     stationOffline?: boolean;
+    chefAssignmentEnabled?: boolean;
     data: StationTicket[];
 };
 

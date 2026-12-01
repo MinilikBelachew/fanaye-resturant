@@ -4821,7 +4821,12 @@
         "tabletPaired": "This Tablet is Paired",
         "unpairTablet": "Unpair Tablet",
         "pairThisTablet": "Pair This Tablet as Waiter Board",
-        "pairing": "Pairing..."
+        "pairing": "Pairing...",
+        "viewModeLabel": "First Screen Layout",
+        "viewModeTableGrid": "Table Grid (Default)",
+        "viewModeTableGridDesc": "Show all floor tables immediately",
+        "viewModeWaiterList": "Waiter List → Tables",
+        "viewModeWaiterListDesc": "Show waiters with live alerts first; tap a waiter to view their tables"
     },
     "dispatcher": {
         "title": "Call Orders & Dispatch",
