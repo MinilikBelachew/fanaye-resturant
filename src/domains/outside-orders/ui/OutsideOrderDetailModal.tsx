@@ -17,6 +17,7 @@ import {
     MessageSquarePlus,
     Phone,
     Plus,
+    Receipt,
     RefreshCw,
     ShieldAlert,
     Store,
@@ -31,6 +32,11 @@ import {
     useCloseOutsideOrderMutation,
     type OrderMaterialIssue,
 } from "@/context/services/outsideOrdersApi";
+import {
+    useOutsideOrderBillQuery,
+    useRequestOutsideOrderBillMutation,
+} from "@/context/services/billingApi";
+import WaiterPaymentPanel from "@/domains/payments/ui/WaiterPaymentPanel";
 import AddOrderMenu from "@/domains/floor/ui/AddOrderMenu";
 import IssueMaterialsModal from "./IssueMaterialsModal";
 import ReturnMaterialsModal from "./ReturnMaterialsModal";
@@ -78,10 +84,15 @@ export default function OutsideOrderDetailModal({
     const order = orderRes?.data;
 
     const [closeOrder, { isLoading: closing }] = useCloseOutsideOrderMutation();
+    const { data: billRes, refetch: refetchBill } =
+        useOutsideOrderBillQuery(outsideOrderId);
+    const [requestBill, { isLoading: requestingBill }] =
+        useRequestOutsideOrderBillMutation();
 
     const [addMenuOpen, setAddMenuOpen] = useState(false);
     const [issueModalOpen, setIssueModalOpen] = useState(false);
     const [requestModalOpen, setRequestModalOpen] = useState(false);
+    const [showPayment, setShowPayment] = useState(false);
     const [returningIssue, setReturningIssue] =
         useState<OrderMaterialIssue | null>(null);
 
@@ -149,6 +160,40 @@ export default function OutsideOrderDetailModal({
             void refetch();
         } catch (err: any) {
             toast.error(err?.data?.message || "Failed to close outside order.");
+        }
+    }
+
+    const activeBill = billRes?.bill ?? null;
+    const latestBillRequest = billRes?.billRequest ?? null;
+    const billPending =
+        !activeBill &&
+        (latestBillRequest?.status === "PENDING" ||
+            order?.status === "BILL_REQUESTED");
+    const canRequestBill =
+        Boolean(order) &&
+        order?.status !== "CLOSED" &&
+        !activeBill &&
+        !billPending &&
+        allItems.length > 0 &&
+        ["OPEN", "ACTIVE_ORDER"].includes(order!.status);
+
+    async function handleRequestBill() {
+        if (!order) return;
+        try {
+            await requestBill({
+                outsideOrderId,
+                expectedOutsideOrderVersion: order.version,
+            }).unwrap();
+            toast.success(
+                isAm ? "ሂሳብ ተጠይቋል" : "Bill requested",
+                isAm
+                    ? "ገንዘብ ተቀባይ ሂሳቡን እንዲያዘጋጅ ተልኳል።"
+                    : "Cashier notified to generate the bill.",
+            );
+            void refetch();
+            void refetchBill();
+        } catch (err: any) {
+            toast.fromUnknown(err, "Failed to request bill");
         }
     }
 
@@ -515,12 +560,94 @@ export default function OutsideOrderDetailModal({
                             )}
                         </div>
                     ) : null}
+
+                    {/* Bill & Payment Section */}
+                    {billPending ? (
+                        <div className="rounded-lg border border-amber-500/30 bg-amber-500/5 px-3 py-2.5 flex items-center justify-between text-xs">
+                            <div className="flex items-center gap-2 text-amber-700 dark:text-amber-300 font-medium">
+                                <Clock className="size-3.5 shrink-0" />
+                                <span>
+                                    {isAm
+                                        ? "ሂሳብ ተጠይቋል · ገንዘብ ተቀባይ እስኪያዘጋጅ በመጠባበቅ ላይ"
+                                        : "Bill requested · Waiting for cashier to generate"}
+                                </span>
+                            </div>
+                        </div>
+                    ) : null}
+
+                    {activeBill ? (
+                        <div className="rounded-lg border border-border/50 bg-muted/20 p-3 space-y-2.5">
+                            <div className="flex items-center justify-between gap-2">
+                                <div className="flex items-center gap-2 text-xs">
+                                    <Receipt className="size-3.5 text-muted-foreground" />
+                                    <span className="font-semibold text-foreground">
+                                        {activeBill.billNumber}
+                                    </span>
+                                    <span className="rounded-full bg-background px-2 py-0.5 text-[10px] font-medium border border-border/50">
+                                        {activeBill.status}
+                                    </span>
+                                </div>
+                                <div className="flex items-center gap-2">
+                                    <span className="text-xs font-semibold text-foreground">
+                                        {formatEtb(Number(activeBill.total))}
+                                    </span>
+                                    {activeBill.status !== "PAID" ? (
+                                        <Button
+                                            type="button"
+                                            size="sm"
+                                            variant={
+                                                showPayment
+                                                    ? "outline"
+                                                    : "default"
+                                            }
+                                            className="h-7 text-[11px]"
+                                            onClick={() =>
+                                                setShowPayment(v => !v)
+                                            }
+                                        >
+                                            {showPayment
+                                                ? isAm
+                                                    ? "ደብቅ"
+                                                    : "Hide Payment"
+                                                : isAm
+                                                  ? "ክፍያ ተቀበል"
+                                                  : "Collect Payment"}
+                                        </Button>
+                                    ) : null}
+                                </div>
+                            </div>
+
+                            {showPayment && activeBill.status !== "PAID" ? (
+                                <WaiterPaymentPanel
+                                    bill={activeBill}
+                                    tableSessionId={outsideOrderId}
+                                    onSuccess={() => {
+                                        setShowPayment(false);
+                                        void refetchBill();
+                                        void refetch();
+                                    }}
+                                />
+                            ) : null}
+                        </div>
+                    ) : null}
                 </div>
 
                 {/* Footer Controls */}
                 <div className="flex items-center justify-between border-t border-border/40 pt-3 mt-auto">
                     <div className="text-xs text-muted-foreground">
-                        {order.bills?.[0] ? (
+                        {activeBill ? (
+                            <span>
+                                Bill:{" "}
+                                <span className="font-medium text-foreground">
+                                    {formatEtb(Number(activeBill.total))}
+                                </span>{" "}
+                                ({activeBill.status})
+                            </span>
+                        ) : billPending ? (
+                            <span className="text-amber-600 dark:text-amber-400 font-medium">
+                                {isAm ? "ሂሳብ በመጠባበቅ ላይ" : "Bill Requested"}
+                            </span>
+                        ) : order.bills?.[0] ? (
                             <span>
                                 Bill:{" "}
                                 <span className="font-medium text-foreground">
@@ -540,6 +667,29 @@ export default function OutsideOrderDetailModal({
                     </div>
 
                     <div className="flex items-center gap-2">
+                        {canRequestBill && (
+                            <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                disabled={requestingBill}
+                                onClick={handleRequestBill}
+                                className="h-8 text-xs"
+                            >
+                                {requestingBill ? (
+                                    <>
+                                        <RestorchSpinner className="mr-1.5 size-3.5" />
+                                        {isAm ? "በመጠየቅ ላይ..." : "Requesting..."}
+                                    </>
+                                ) : (
+                                    <>
+                                        <Receipt className="mr-1.5 size-3.5" />
+                                        {isAm ? "ሂሳብ ጠይቅ" : "Request Bill"}
+                                    </>
+                                )}
+                            </Button>
+                        )}
+
                         <Button
                             type="button"
                             variant="outline"

@@ -11,7 +11,9 @@ export type BillLine = {
 export type Bill = {
     billId: string;
     isVip?: boolean;
-    tableSessionId: string;
+    tableSessionId: string | null;
+    roomSessionId?: string | null;
+    outsideOrderId?: string | null;
     billNumber: string;
     restaurantName?: string;
     branchName?: string;
@@ -57,6 +59,22 @@ export type SessionBillResponse = {
         status: string;
         version: number;
     };
+    roomSession?: {
+        roomSessionId: string;
+        status: string;
+        version: number;
+    };
+    payments: PaymentSummary[];
+};
+
+export type OutsideOrderBillResponse = {
+    bill: Bill | null;
+    billRequest: BillRequestSummary | null;
+    outsideOrder: {
+        outsideOrderId: string;
+        status: string;
+        version: number;
+    };
     payments: PaymentSummary[];
 };
 
@@ -65,12 +83,21 @@ export type BillRequestCreated = {
     status: string;
     requestedAt: string;
     tableSession: { status: string; version: number };
+    roomSession?: { status: string; version: number };
+};
+
+export type OutsideOrderBillRequestCreated = {
+    billRequestId: string;
+    status: string;
+    requestedAt: string;
+    outsideOrder: { status: string; version: number };
 };
 
 export type CashierBillRequest = {
     billRequestId: string;
     tableSessionId: string | null;
     roomSessionId?: string | null;
+    outsideOrderId?: string | null;
     tableDisplayName: string;
     waiter: { membershipId: string; displayName: string };
     requestedAt: string;
@@ -79,6 +106,7 @@ export type CashierBillRequest = {
     currencyCode: string;
     expectedTableSessionVersion?: number;
     expectedRoomSessionVersion?: number;
+    expectedOutsideOrderVersion?: number;
     warnings: string[];
 };
 

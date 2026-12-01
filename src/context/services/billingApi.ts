@@ -5,6 +5,8 @@ import type {
     CashierBillRequest,
     CashierPaymentDetail,
     CashierPaymentLogItem,
+    OutsideOrderBillRequestCreated,
+    OutsideOrderBillResponse,
     SessionBillResponse,
 } from "@/domains/billing/domain/billingApi";
 import { api } from "./index";
@@ -90,14 +92,17 @@ export const billingApi = api.injectEndpoints({
                 billRequestId: string;
                 expectedTableSessionVersion?: number;
                 expectedRoomSessionVersion?: number;
+                expectedOutsideOrderVersion?: number;
                 tableSessionId?: string | null;
                 roomSessionId?: string | null;
+                outsideOrderId?: string | null;
             }
         >({
             query: ({
                 billRequestId,
                 expectedTableSessionVersion,
                 expectedRoomSessionVersion,
+                expectedOutsideOrderVersion,
             }) => ({
                 url: `/bill-requests/${billRequestId}/generate`,
                 method: "POST",
@@ -108,18 +113,25 @@ export const billingApi = api.injectEndpoints({
                     ...(expectedRoomSessionVersion != null
                         ? { expectedRoomSessionVersion }
                         : {}),
+                    ...(expectedOutsideOrderVersion != null
+                        ? { expectedOutsideOrderVersion }
+                        : {}),
                 },
                 headers: { "Idempotency-Key": idempotencyKey() },
             }),
             invalidatesTags: (_result, _error, arg) => [
                 "Floor",
                 "Rooms",
+                "OutsideOrders",
                 "Bill",
                 ...(arg.tableSessionId
                     ? [{ type: "Bill" as const, id: arg.tableSessionId }]
                     : []),
                 ...(arg.roomSessionId
                     ? [{ type: "Bill" as const, id: arg.roomSessionId }]
+                    : []),
+                ...(arg.outsideOrderId
+                    ? [{ type: "Bill" as const, id: arg.outsideOrderId }]
                     : []),
             ],
         }),
@@ -148,6 +160,33 @@ export const billingApi = api.injectEndpoints({
                 "Bill",
                 { type: "Bill", id: arg.roomSessionId },
                 { type: "Order", id: arg.roomSessionId },
+            ],
+        }),
+        outsideOrderBill: builder.query<OutsideOrderBillResponse, string>({
+            query: outsideOrderId => ({
+                url: `/outside-orders/${outsideOrderId}/bill`,
+                method: "GET",
+            }),
+            providesTags: (_result, _error, id) => [
+                { type: "Bill", id },
+                "Bill",
+            ],
+        }),
+        requestOutsideOrderBill: builder.mutation<
+            OutsideOrderBillRequestCreated,
+            { outsideOrderId: string; expectedOutsideOrderVersion: number }
+        >({
+            query: ({ outsideOrderId, expectedOutsideOrderVersion }) => ({
+                url: `/outside-orders/${outsideOrderId}/bill-requests`,
+                method: "POST",
+                body: { expectedOutsideOrderVersion },
+                headers: { "Idempotency-Key": idempotencyKey() },
+            }),
+            invalidatesTags: (_result, _error, arg) => [
+                "OutsideOrders",
+                "Bill",
+                { type: "Bill", id: arg.outsideOrderId },
+                { type: "Order", id: arg.outsideOrderId },
             ],
         }),
         payCash: builder.mutation<
@@ -292,18 +331,28 @@ export const billingApi = api.injectEndpoints({
                 source: string;
                 rawHint?: string | null;
             },
-            { file: File; transferChannel?: "TELEBIRR" | "BANK" }
+            {
+                file: File;
+                transferChannel?: "TELEBIRR" | "BANK";
+                bankProvider?: string;
+            }
         >({
-            query: ({ file, transferChannel }) => {
+            query: ({ file, transferChannel, bankProvider }) => {
                 const body = new FormData();
                 body.append("file", file);
+                const headers: Record<string, string> = {};
+                if (transferChannel) {
+                    headers["x-transfer-channel"] = transferChannel;
+                }
+                if (bankProvider) {
+                    headers["x-bank-provider"] = bankProvider;
+                }
                 return {
                     url: "/payments/receipt-extract",
                     method: "POST",
                     body,
-                    headers: transferChannel
-                        ? { "x-transfer-channel": transferChannel }
-                        : undefined,
+                    headers:
+                        Object.keys(headers).length > 0 ? headers : undefined,
                 };
             },
         }),
@@ -338,4 +387,6 @@ export const {
     useLazyGetBillQuery,
     useRoomSessionBillQuery,
     useRequestRoomBillMutation,
+    useOutsideOrderBillQuery,
+    useRequestOutsideOrderBillMutation,
 } = billingApi;

@@ -157,8 +157,11 @@ export default function CashierBillRequests() {
                 expectedTableSessionVersion:
                     request.expectedTableSessionVersion,
                 expectedRoomSessionVersion: request.expectedRoomSessionVersion,
+                expectedOutsideOrderVersion:
+                    request.expectedOutsideOrderVersion,
                 tableSessionId: request.tableSessionId,
                 roomSessionId: request.roomSessionId,
+                outsideOrderId: request.outsideOrderId,
             }).unwrap();
 
             setActiveReceipt({
