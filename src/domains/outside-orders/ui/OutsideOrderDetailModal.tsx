@@ -348,7 +348,7 @@ export default function OutsideOrderDetailModal({
                                             </span>
                                             <span className="font-medium text-foreground">
                                                 {formatEtb(
-                                                    Number(
+                                                    parseQty(
                                                         item.priceSnapshot ??
                                                             (item as any)
                                                                 .unitPriceSnapshot ??
@@ -652,7 +652,7 @@ export default function OutsideOrderDetailModal({
                                 Bill:{" "}
                                 <span className="font-medium text-foreground">
                                     {formatEtb(
-                                        Number(order.bills[0].totalAmount),
+                                        parseQty(order.bills[0].totalAmount),
                                     )}
                                 </span>{" "}
                                 ({order.bills[0].status})
