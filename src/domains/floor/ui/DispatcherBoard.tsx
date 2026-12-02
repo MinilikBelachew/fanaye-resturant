@@ -115,12 +115,11 @@ export default function DispatcherBoard() {
         useAppSelector(state => state.identity.session?.shiftSessionId),
     );
     const pollMs = useRealtimePollMs(12_000);
-    const { data, isLoading, isError, refetch } = useDispatcherCallsQuery(
-        undefined,
-        {
+    const { data, isLoading, isError, error, refetch } =
+        useDispatcherCallsQuery(undefined, {
             pollingInterval: pollMs,
-        },
-    );
+            skip: !clockedIn,
+        });
     const [openCall, { isLoading: opening }] = useOpenCallPickupMutation();
 
     const [tab, setTab] = useState<string>("ALL");
@@ -291,6 +290,27 @@ export default function DispatcherBoard() {
                             className="h-[84px] animate-pulse rounded-2xl bg-secondary/70"
                         />
                     ))}
+                </div>
+            ) : !clockedIn ||
+              (isError &&
+                  (error as { data?: { code?: string } })?.data?.code ===
+                      "SHIFT_REQUIRED") ? (
+                <div className="flex flex-col items-start justify-between gap-3 rounded-2xl border border-amber-500/35 bg-amber-500/10 p-5 sm:flex-row sm:items-center">
+                    <div>
+                        <p className="text-[14px] font-semibold text-foreground">
+                            {t("clockInRequired")}
+                        </p>
+                        <p className="mt-0.5 text-[12.5px] text-slate-gray">
+                            Clock in to your shift to view active call orders,
+                            generate bills, and collect payments.
+                        </p>
+                    </div>
+                    <Link
+                        href="/dispatcher/shift"
+                        className="inline-flex h-9 shrink-0 items-center rounded-xl bg-foreground px-4 text-[12.5px] font-semibold text-background hover:opacity-90"
+                    >
+                        Go to Shift &amp; Clock In
+                    </Link>
                 </div>
             ) : isError ? (
                 <div className="rounded-2xl border border-destructive-border bg-destructive-soft p-4 text-[13px]">

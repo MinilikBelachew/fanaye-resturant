@@ -290,8 +290,18 @@ export const billingApi = api.injectEndpoints({
             ],
         }),
         cashierPayments: builder.query<
-            { data: CashierPaymentLogItem[] },
-            { from?: string; to?: string } | void
+            {
+                data: CashierPaymentLogItem[];
+                totalCollected?: string;
+                totalExtraGap?: string;
+                pagination?: {
+                    page: number;
+                    limit: number;
+                    total: number;
+                    totalPages: number;
+                };
+            },
+            { from?: string; to?: string; page?: number; limit?: number } | void
         >({
             query: arg => ({
                 url: "/cashier/payments",
@@ -299,6 +309,8 @@ export const billingApi = api.injectEndpoints({
                 params: {
                     ...(arg?.from ? { from: arg.from } : {}),
                     ...(arg?.to ? { to: arg.to } : {}),
+                    ...(arg?.page ? { page: arg.page } : {}),
+                    ...(arg?.limit ? { limit: arg.limit } : {}),
                 },
             }),
             providesTags: ["Bill"],
@@ -312,6 +324,23 @@ export const billingApi = api.injectEndpoints({
                 { type: "Bill", id },
                 "Bill",
             ],
+        }),
+        setPaymentVerifiedAmount: builder.mutation<
+            {
+                data: {
+                    paymentId: string;
+                    verifiedAmount: string;
+                    extraGap: string;
+                };
+            },
+            { paymentId: string; verifiedAmount: number }
+        >({
+            query: ({ paymentId, verifiedAmount }) => ({
+                url: `/cashier/payments/${paymentId}/verified-amount`,
+                method: "PATCH",
+                body: { verifiedAmount },
+            }),
+            invalidatesTags: ["Bill", "Reconciliation"],
         }),
         uploadReceipt: builder.mutation<
             { file: { id: string; path: string } },
@@ -385,6 +414,7 @@ export const {
     usePayTransferMutation,
     useCashierPaymentsQuery,
     useCashierPaymentDetailQuery,
+    useSetPaymentVerifiedAmountMutation,
     useUploadReceiptMutation,
     useExtractReceiptMutation,
     useSendBillToWaiterMutation,

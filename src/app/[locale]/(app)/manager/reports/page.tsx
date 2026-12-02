@@ -902,6 +902,8 @@ function CashReport({
     to?: string;
 }) {
     const [selectedChannel, setSelectedChannel] = useState<string>("all");
+    const [selectedWaiterId, setSelectedWaiterId] = useState<string>("");
+    const [onlyExtra, setOnlyExtra] = useState<boolean>(false);
     const [search, setSearch] = useState<string>("");
     const [page, setPage] = useState<number>(1);
 
@@ -911,6 +913,8 @@ function CashReport({
             from,
             to,
             channel: selectedChannel,
+            waiterId: selectedWaiterId || undefined,
+            onlyExtra,
             search: search.trim() || undefined,
             page,
             limit: 15,
@@ -1005,21 +1009,71 @@ function CashReport({
                                 <span className="font-semibold text-foreground">
                                     {formatEtb(Number(details.totalAmount))}
                                 </span>
+                                {Number(details.totalExtraGap ?? 0) > 0 ? (
+                                    <>
+                                        {" · Extra / Gap "}
+                                        <span className="font-semibold text-[#e85d04]">
+                                            +
+                                            {formatEtb(
+                                                Number(details.totalExtraGap),
+                                            )}
+                                        </span>
+                                    </>
+                                ) : null}
                             </p>
                         ) : null}
                     </div>
-                    <div className="relative w-full sm:w-72">
-                        <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-gray" />
-                        <input
-                            type="text"
-                            value={search}
+                    <div className="flex flex-wrap items-center gap-2">
+                        <select
+                            value={selectedWaiterId}
                             onChange={e => {
-                                setSearch(e.target.value);
+                                setSelectedWaiterId(e.target.value);
                                 setPage(1);
                             }}
-                            placeholder="Search waiter, bill #, table, ref..."
-                            className="h-9 w-full rounded-lg border border-hairline bg-background pl-9 pr-3 text-[13px] outline-none focus:border-primary"
-                        />
+                            className="h-9 rounded-lg border border-hairline bg-background px-2.5 text-[12.5px] outline-none focus:border-primary"
+                            aria-label="Filter by waiter"
+                        >
+                            <option value="">All Waiters</option>
+                            {(details?.waiterSummary ?? []).map(w => (
+                                <option
+                                    key={w.waiterMembershipId}
+                                    value={w.waiterMembershipId}
+                                >
+                                    {w.waiterName}
+                                    {Number(w.extraGap ?? 0) > 0
+                                        ? ` (+${formatEtb(Number(w.extraGap))} extra)`
+                                        : ""}
+                                </option>
+                            ))}
+                        </select>
+                        <button
+                            type="button"
+                            onClick={() => {
+                                setOnlyExtra(v => !v);
+                                setPage(1);
+                            }}
+                            className={cn(
+                                "h-9 rounded-lg border px-3 text-[12px] font-medium transition-colors cursor-pointer",
+                                onlyExtra
+                                    ? "border-[#e85d04] bg-[#e85d04]/10 text-[#e85d04]"
+                                    : "border-hairline bg-background text-slate-gray hover:text-foreground",
+                            )}
+                        >
+                            With Extra Only
+                        </button>
+                        <div className="relative w-full sm:w-64">
+                            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-gray" />
+                            <input
+                                type="text"
+                                value={search}
+                                onChange={e => {
+                                    setSearch(e.target.value);
+                                    setPage(1);
+                                }}
+                                placeholder="Search waiter, bill #, table, ref..."
+                                className="h-9 w-full rounded-lg border border-hairline bg-background pl-9 pr-3 text-[13px] outline-none focus:border-primary"
+                            />
+                        </div>
                     </div>
                 </div>
 
@@ -1121,43 +1175,74 @@ function CashReport({
                                             Reference
                                         </th>
                                         <th className="px-4 py-2.5 text-right">
-                                            Amount
+                                            Bill Paid
+                                        </th>
+                                        <th className="px-4 py-2.5 text-right">
+                                            Bank Received
+                                        </th>
+                                        <th className="px-4 py-2.5 text-right">
+                                            Extra / Gap
                                         </th>
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-hairline">
-                                    {details.items.map(item => (
-                                        <tr
-                                            key={item.id}
-                                            className="hover:bg-secondary/20"
-                                        >
-                                            <td className="whitespace-nowrap px-4 py-2.5 text-[12px] text-slate-gray">
-                                                {new Date(
-                                                    item.paidAt,
-                                                ).toLocaleString()}
-                                            </td>
-                                            <td className="px-4 py-2.5 font-medium">
-                                                {item.waiterName}
-                                            </td>
-                                            <td className="px-4 py-2.5 text-slate-gray">
-                                                {item.tableName}
-                                            </td>
-                                            <td className="px-4 py-2.5 font-mono text-[12px]">
-                                                {item.billNumber}
-                                            </td>
-                                            <td className="px-4 py-2.5">
-                                                <Badge variant="outline">
-                                                    {item.channelLabel}
-                                                </Badge>
-                                            </td>
-                                            <td className="px-4 py-2.5 font-mono text-[12px] text-slate-gray">
-                                                {item.reference || "—"}
-                                            </td>
-                                            <td className="whitespace-nowrap px-4 py-2.5 text-right font-semibold tabular-nums">
-                                                {formatEtb(Number(item.amount))}
-                                            </td>
-                                        </tr>
-                                    ))}
+                                    {details.items.map(item => {
+                                        const gap = Number(item.extraGap ?? 0);
+                                        return (
+                                            <tr
+                                                key={item.id}
+                                                className="hover:bg-secondary/20"
+                                            >
+                                                <td className="whitespace-nowrap px-4 py-2.5 text-[12px] text-slate-gray">
+                                                    {new Date(
+                                                        item.paidAt,
+                                                    ).toLocaleString()}
+                                                </td>
+                                                <td className="px-4 py-2.5 font-medium">
+                                                    {item.waiterName}
+                                                </td>
+                                                <td className="px-4 py-2.5 text-slate-gray">
+                                                    {item.tableName}
+                                                </td>
+                                                <td className="px-4 py-2.5 font-mono text-[12px]">
+                                                    {item.billNumber}
+                                                </td>
+                                                <td className="px-4 py-2.5">
+                                                    <Badge variant="outline">
+                                                        {item.channelLabel}
+                                                    </Badge>
+                                                </td>
+                                                <td className="px-4 py-2.5 font-mono text-[12px] text-slate-gray">
+                                                    {item.reference || "—"}
+                                                </td>
+                                                <td className="whitespace-nowrap px-4 py-2.5 text-right font-semibold tabular-nums">
+                                                    {formatEtb(
+                                                        Number(item.amount),
+                                                    )}
+                                                </td>
+                                                <td className="whitespace-nowrap px-4 py-2.5 text-right tabular-nums text-slate-gray">
+                                                    {item.verifiedAmount != null
+                                                        ? formatEtb(
+                                                              Number(
+                                                                  item.verifiedAmount,
+                                                              ),
+                                                          )
+                                                        : "—"}
+                                                </td>
+                                                <td className="whitespace-nowrap px-4 py-2.5 text-right font-semibold tabular-nums">
+                                                    {gap > 0 ? (
+                                                        <span className="text-[#e85d04]">
+                                                            +{formatEtb(gap)}
+                                                        </span>
+                                                    ) : (
+                                                        <span className="text-slate-gray">
+                                                            —
+                                                        </span>
+                                                    )}
+                                                </td>
+                                            </tr>
+                                        );
+                                    })}
                                 </tbody>
                             </table>
                         </div>

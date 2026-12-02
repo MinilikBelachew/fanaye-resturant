@@ -154,10 +154,13 @@ export default function WaiterTableDetail({ tableId }: { tableId: string }) {
         skip: !sessionId,
         pollingInterval: pollMs,
     });
-    const { data: billing } = useSessionBillQuery(sessionId, {
-        skip: !sessionId,
-        pollingInterval: pollMs,
-    });
+    const { data: billing, refetch: refetchBilling } = useSessionBillQuery(
+        sessionId,
+        {
+            skip: !sessionId,
+            pollingInterval: pollMs,
+        },
+    );
     const tickets = useMemo(() => orders?.data ?? [], [orders?.data]);
     const allItemCount = useMemo(
         () => tickets.reduce((sum, order) => sum + order.items.length, 0),
@@ -274,6 +277,26 @@ export default function WaiterTableDetail({ tableId }: { tableId: string }) {
                 tWaiter("cashierNotified"),
             );
         } catch (err) {
+            const status = (err as { status?: number })?.status;
+            if (status === 409) {
+                try {
+                    const fresh = await refetchBilling().unwrap();
+                    await requestBill({
+                        tableSessionId: table.tableSessionId,
+                        expectedTableSessionVersion: fresh.tableSession.version,
+                    }).unwrap();
+                    toast.success(
+                        tWaiter("billRequestedToast"),
+                        tWaiter("cashierNotified"),
+                    );
+                    return;
+                } catch (retryErr) {
+                    const message = tWaiter("couldNotRequestBill");
+                    setError(message);
+                    toast.fromUnknown(retryErr, message);
+                    return;
+                }
+            }
             const message = tWaiter("couldNotRequestBill");
             setError(message);
             toast.fromUnknown(err, message);

@@ -260,11 +260,13 @@ export interface PaymentChannelDetailsData {
     from: string;
     to: string;
     totalAmount: string;
+    totalExtraGap?: string;
     totalCount: number;
     waiterSummary: Array<{
         waiterMembershipId: string;
         waiterName: string;
         totalAmount: string;
+        extraGap?: string;
         paymentCount: number;
     }>;
     items: Array<{
@@ -276,6 +278,8 @@ export interface PaymentChannelDetailsData {
         channel: string;
         channelLabel: string;
         amount: string;
+        verifiedAmount?: string | null;
+        extraGap?: string;
         reference: string | null;
         status: string;
     }>;
@@ -333,6 +337,8 @@ export const managerReportsApi = api.injectEndpoints({
                 from?: string;
                 to?: string;
                 channel?: string;
+                waiterId?: string;
+                onlyExtra?: boolean;
                 search?: string;
                 page?: number;
                 limit?: number;
@@ -343,6 +349,8 @@ export const managerReportsApi = api.injectEndpoints({
                 from,
                 to,
                 channel = "all",
+                waiterId,
+                onlyExtra,
                 search,
                 page = 1,
                 limit = 15,
@@ -356,6 +364,8 @@ export const managerReportsApi = api.injectEndpoints({
                     limit,
                     ...(from ? { from } : {}),
                     ...(to ? { to } : {}),
+                    ...(waiterId ? { waiterId } : {}),
+                    ...(onlyExtra ? { onlyExtra: "true" } : {}),
                     ...(search ? { search } : {}),
                 },
             }),

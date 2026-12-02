@@ -20,6 +20,13 @@ export type ReconciliationPreview = {
     billsGrandTotal?: string;
     digitalVerified?: string;
     digitalPending?: string;
+    extraGapTotal?: string;
+    extraGapByWaiter?: Array<{
+        waiterMembershipId: string;
+        waiterName: string;
+        extraGap: string;
+        count: number;
+    }>;
 };
 
 export type Reconciliation = {

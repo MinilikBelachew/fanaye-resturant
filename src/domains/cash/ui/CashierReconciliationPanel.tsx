@@ -203,6 +203,8 @@ export default function CashierReconciliationPanel() {
     const billsDigital = Number(preview?.billsTotalDigital ?? 0);
     const digitalVerified = Number(preview?.digitalVerified ?? 0);
     const digitalPending = Number(preview?.digitalPending ?? 0);
+    const extraGapTotal = Number(preview?.extraGapTotal ?? 0);
+    const extraGapByWaiter = preview?.extraGapByWaiter ?? [];
     const billsCount = preview?.billsCount ?? 0;
     const cashVariance = expected - billsCash;
     const cashMatches = Math.abs(cashVariance) < 0.01;
@@ -320,8 +322,39 @@ export default function CashierReconciliationPanel() {
                         bold
                         accent
                     />
+                    <Row
+                        label="Extra / Tip Gap (Over-Transfer)"
+                        value={
+                            extraGapTotal > 0
+                                ? `+${formatEtb(extraGapTotal)}`
+                                : formatEtb(0)
+                        }
+                        sub="Bank received above bill total"
+                        bold={extraGapTotal > 0}
+                    />
                 </div>
             </Section>
+
+            {extraGapByWaiter.length > 0 ? (
+                <Section
+                    title="Extra / Tip Gap by Waiter"
+                    description="Verified transfers where customer sent more than the bill total"
+                    icon={CreditCard}
+                    iconBg="bg-[#e85d04]/10 text-[#e85d04]"
+                >
+                    <div className="divide-y divide-hairline">
+                        {extraGapByWaiter.map(w => (
+                            <Row
+                                key={w.waiterMembershipId}
+                                label={w.waiterName}
+                                value={`+${formatEtb(Number(w.extraGap))}`}
+                                sub={`${w.count} over-transfer${w.count === 1 ? "" : "s"}`}
+                                bold
+                            />
+                        ))}
+                    </div>
+                </Section>
+            ) : null}
 
             {/* Section 2: Cash drawer */}
             <Section

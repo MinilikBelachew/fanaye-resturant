@@ -1048,7 +1048,7 @@ export default function SignInPage() {
                     )}
 
                     {/* First-time Cloud Provisioning link */}
-                    <div className="mt-4 pt-3 border-t border-hairline/80 text-center">
+                    <div className="mt-4 pt-3 border-t border-hairline/80 flex flex-col items-center gap-2 text-center">
                         <button
                             type="button"
                             onClick={() => setShowFirstTimeModal(true)}
@@ -1056,6 +1056,13 @@ export default function SignInPage() {
                         >
                             <Cloud className="size-3.5" />
                             First time setup on this PC? Connect to Cloud
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => router.push("/waiter-app")}
+                            className="inline-flex items-center gap-1.5 text-[11px] text-slate-gray hover:text-foreground hover:underline font-medium transition-colors"
+                        >
+                            Using your phone? Open Waiter Pay App
                         </button>
                     </div>
                 </div>

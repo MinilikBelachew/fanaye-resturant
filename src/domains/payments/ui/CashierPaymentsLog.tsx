@@ -5,6 +5,7 @@ import { RestorchSpinner } from "@/components/common/RestorchSpinner";
 import {
     useCashierPaymentsQuery,
     useLazyGetBillQuery,
+    useSetPaymentVerifiedAmountMutation,
 } from "@/context/services/billingApi";
 import type { Bill } from "@/domains/billing/domain/billingApi";
 import DataTable, {
@@ -12,12 +13,13 @@ import DataTable, {
 } from "@/components/custom/organisms/DataTable";
 import { CashierReceiptModal } from "@/domains/payments/ui/CashierReceiptModal";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { formatEtb } from "@/lib/money";
 import { exportElementToPdf } from "@/lib/pdfExport";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import { useRouter } from "@/i18n/navigation";
-import { FileDown, LayoutGrid, Receipt, Table2 } from "lucide-react";
+import { FileDown, LayoutGrid, Receipt, Table2, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { CashierPaymentsSkeleton } from "@/components/custom/molecules/Skeletons";
 import { useAppSelector } from "@/context/hooks";
@@ -35,11 +37,20 @@ export default function CashierPaymentsLog() {
     const logRef = useRef<HTMLDivElement>(null);
     const [view, setView] = useState<ViewMode>("table");
     const [isExportingPdf, setIsExportingPdf] = useState(false);
+    const [page, setPage] = useState(1);
+    const PAGE_SIZE = 15;
     const pollMs = useRealtimePollMs(12_000);
-    const { data, isLoading, isError } = useCashierPaymentsQuery(undefined, {
-        pollingInterval: pollMs,
-    });
+    const { data, isLoading, isError } = useCashierPaymentsQuery(
+        { page, limit: PAGE_SIZE },
+        { pollingInterval: pollMs },
+    );
     const [triggerGetBill] = useLazyGetBillQuery();
+    const [setVerifiedAmount, { isLoading: savingVerified }] =
+        useSetPaymentVerifiedAmountMutation();
+    const [editingPayment, setEditingPayment] = useState<
+        (typeof payments)[number] | null
+    >(null);
+    const [editingAmount, setEditingAmount] = useState<string>("");
     const [loadingBillId, setLoadingBillId] = useState<string | null>(null);
     const [activeReceipt, setActiveReceipt] = useState<{
         bill: Bill;
@@ -47,18 +58,19 @@ export default function CashierPaymentsLog() {
         waiterName: string;
     } | null>(null);
 
-    const [page, setPage] = useState(1);
-    const PAGE_SIZE = 10;
     const payments = data?.data ?? [];
-    const totalCollected = payments.reduce(
-        (sum, p) => sum + Number(p.amount || 0),
-        0,
-    );
-    const totalPages = Math.max(1, Math.ceil(payments.length / PAGE_SIZE));
-    const pagePayments = useMemo(() => {
-        const start = (page - 1) * PAGE_SIZE;
-        return payments.slice(start, start + PAGE_SIZE);
-    }, [payments, page]);
+    const pagination = data?.pagination;
+    const totalCollected =
+        data?.totalCollected != null
+            ? Number(data.totalCollected)
+            : payments.reduce((sum, p) => sum + Number(p.amount || 0), 0);
+    const totalExtraGap =
+        data?.totalExtraGap != null
+            ? Number(data.totalExtraGap)
+            : payments.reduce((sum, p) => sum + Number(p.extraGap || 0), 0);
+    const totalPages = pagination?.totalPages ?? 1;
+    const totalCount = pagination?.total ?? payments.length;
+    const pagePayments = payments;
 
     useEffect(() => {
         if (page > totalPages) setPage(totalPages);
@@ -143,6 +155,53 @@ export default function CashierPaymentsLog() {
                 headerClassName: "text-right",
             },
             {
+                id: "extraGap",
+                header: "Extra / Tip",
+                cell: row => {
+                    if (row.method === "CASH") {
+                        return <span className="text-slate-gray">—</span>;
+                    }
+                    const gap = Number(row.extraGap || 0);
+                    if (gap > 0) {
+                        return (
+                            <div className="tabular-nums text-right">
+                                <span className="font-semibold text-[#e85d04]">
+                                    +{formatEtb(gap)}
+                                </span>
+                                <p className="text-[11px] text-slate-gray">
+                                    Bank{" "}
+                                    {formatEtb(Number(row.verifiedAmount || 0))}
+                                </p>
+                            </div>
+                        );
+                    }
+                    if (row.verifiedAmount == null) {
+                        return (
+                            <Button
+                                size="sm"
+                                variant="outline"
+                                className="h-7 px-2 text-[11px]"
+                                onClick={e => {
+                                    e.stopPropagation();
+                                    setEditingPayment(row);
+                                    setEditingAmount(String(row.amount));
+                                }}
+                            >
+                                Add Receipt Amt
+                            </Button>
+                        );
+                    }
+                    return (
+                        <span className="text-slate-gray tabular-nums">
+                            {formatEtb(0)}
+                        </span>
+                    );
+                },
+                sortValue: row => Number(row.extraGap || 0),
+                className: "text-right",
+                headerClassName: "text-right",
+            },
+            {
                 id: "method",
                 header: tCommon("method"),
                 cell: row => methodLabel(row.method, row.transferChannel),
@@ -220,15 +279,34 @@ export default function CashierPaymentsLog() {
     return (
         <div className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-[14px] border border-hairline bg-card px-4 py-3">
-                <div>
-                    <p className="text-[11px] tracking-wide text-slate-gray">
-                        {tCashier("shiftCollections", {
-                            count: payments.length,
-                        })}
-                    </p>
-                    <p className="mt-0.5 text-[18px] font-medium tabular-nums tracking-tight">
-                        {formatEtb(totalCollected)}
-                    </p>
+                <div className="flex flex-wrap items-center gap-6">
+                    <div>
+                        <p className="text-[11px] tracking-wide text-slate-gray">
+                            {tCashier("shiftCollections", {
+                                count: totalCount,
+                            })}
+                        </p>
+                        <p className="mt-0.5 text-[18px] font-medium tabular-nums tracking-tight">
+                            {formatEtb(totalCollected)}
+                        </p>
+                    </div>
+                    <div className="border-l border-hairline pl-6">
+                        <p className="text-[11px] tracking-wide text-slate-gray">
+                            Extra / Tip Gap
+                        </p>
+                        <p
+                            className={cn(
+                                "mt-0.5 text-[18px] font-semibold tabular-nums tracking-tight",
+                                totalExtraGap > 0
+                                    ? "text-[#e85d04]"
+                                    : "text-foreground",
+                            )}
+                        >
+                            {totalExtraGap > 0
+                                ? `+${formatEtb(totalExtraGap)}`
+                                : formatEtb(0)}
+                        </p>
+                    </div>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                     <div className="inline-flex rounded-full border border-hairline p-0.5">
@@ -288,7 +366,7 @@ export default function CashierPaymentsLog() {
                         pagination={{
                             page,
                             totalPages,
-                            total: payments.length,
+                            total: totalCount,
                             onPageChange: setPage,
                         }}
                     />
@@ -373,6 +451,117 @@ export default function CashierPaymentsLog() {
                 showSendToWaiter={!isBakery}
                 hideTable={isBakery}
             />
+
+            {editingPayment ? (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
+                    <div className="w-full max-w-sm rounded-2xl border border-hairline bg-card p-5 shadow-xl space-y-4">
+                        <div className="flex items-start justify-between gap-3">
+                            <div>
+                                <p className="text-[11px] font-medium uppercase tracking-wider text-slate-gray">
+                                    {editingPayment.billNumber}
+                                </p>
+                                <h3 className="text-[16px] font-semibold">
+                                    Add Receipt Amount
+                                </h3>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => setEditingPayment(null)}
+                                disabled={savingVerified}
+                                className="rounded-lg p-1 text-slate-gray hover:bg-secondary/60 hover:text-foreground"
+                                aria-label="Close"
+                            >
+                                <X className="size-4" />
+                            </button>
+                        </div>
+
+                        <div className="rounded-xl border border-hairline bg-secondary/30 p-3 text-[12.5px] space-y-1">
+                            <div className="flex justify-between">
+                                <span className="text-slate-gray">Waiter</span>
+                                <span className="font-medium">
+                                    {editingPayment.waiterName}
+                                </span>
+                            </div>
+                            <div className="flex justify-between">
+                                <span className="text-slate-gray">
+                                    Bill Amount
+                                </span>
+                                <span className="font-semibold tabular-nums">
+                                    {formatEtb(Number(editingPayment.amount))}
+                                </span>
+                            </div>
+                        </div>
+
+                        <div className="space-y-1.5">
+                            <label className="block text-[12px] font-medium text-slate-gray">
+                                Total Received on Receipt (ETB)
+                            </label>
+                            <Input
+                                type="number"
+                                step="0.01"
+                                min={editingPayment.amount}
+                                value={editingAmount}
+                                onChange={e => setEditingAmount(e.target.value)}
+                                placeholder={String(editingPayment.amount)}
+                                autoFocus
+                            />
+                            {Number(editingAmount) >
+                            Number(editingPayment.amount) ? (
+                                <p className="text-[12px] font-medium text-[#e85d04]">
+                                    Extra / Tip Gap: +
+                                    {formatEtb(
+                                        Number(editingAmount) -
+                                            Number(editingPayment.amount),
+                                    )}
+                                </p>
+                            ) : null}
+                        </div>
+
+                        <div className="flex justify-end gap-2 pt-1">
+                            <Button
+                                type="button"
+                                variant="outline"
+                                disabled={savingVerified}
+                                onClick={() => setEditingPayment(null)}
+                            >
+                                Cancel
+                            </Button>
+                            <Button
+                                type="button"
+                                disabled={savingVerified}
+                                onClick={async () => {
+                                    const val = Number(editingAmount);
+                                    if (
+                                        !Number.isFinite(val) ||
+                                        val < Number(editingPayment.amount)
+                                    ) {
+                                        toast.error(
+                                            `Enter at least ${formatEtb(Number(editingPayment.amount))}`,
+                                        );
+                                        return;
+                                    }
+                                    try {
+                                        await setVerifiedAmount({
+                                            paymentId: editingPayment.paymentId,
+                                            verifiedAmount: val,
+                                        }).unwrap();
+                                        setEditingPayment(null);
+                                        setEditingAmount("");
+                                        toast.success("Receipt amount saved.");
+                                    } catch (err) {
+                                        toast.fromUnknown(
+                                            err,
+                                            "Could not save receipt amount.",
+                                        );
+                                    }
+                                }}
+                            >
+                                {savingVerified ? "Saving..." : "Save Amount"}
+                            </Button>
+                        </div>
+                    </div>
+                </div>
+            ) : null}
         </div>
     );
 }

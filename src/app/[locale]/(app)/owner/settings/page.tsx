@@ -30,6 +30,7 @@ import { Label } from "@/components/ui/label";
 import DashboardFrame from "@/components/custom/organisms/DashboardFrame";
 import PageHeader from "@/components/custom/organisms/PageHeader";
 import FloorKioskSettingsCard from "@/domains/floor/ui/FloorKioskSettingsCard";
+import WaiterAppQrCard from "@/domains/floor/ui/WaiterAppQrCard";
 import ChefAssignmentSettingsCard from "@/domains/fulfillment/ui/ChefAssignmentSettingsCard";
 import KitchenSoundSettingsCard from "@/domains/fulfillment/ui/KitchenSoundSettingsCard";
 import ButcherySettingsCard from "@/domains/butchery/ui/ButcherySettingsCard";
@@ -543,6 +544,7 @@ export default function OwnerSettingsPage() {
             {activeTab === "floor-kitchen" && (
                 <div className="mt-4 space-y-4">
                     <FloorKioskSettingsCard />
+                    <WaiterAppQrCard />
                     <ChefAssignmentSettingsCard reportHref="/owner/reports/chefs" />
                     <KitchenSoundSettingsCard />
                     <ButcherySettingsCard />
