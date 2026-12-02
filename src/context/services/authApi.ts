@@ -127,6 +127,7 @@ export const authApi = api.injectEndpoints({
                 oldPassword?: string;
                 firstName?: string;
                 lastName?: string;
+                email?: string;
             }
         >({
             query: body => ({
