@@ -223,6 +223,12 @@ export type ManagerReportsData = {
         disputedAmount: string;
         varianceTotal: string;
         undroppedCashTotal: string;
+        collectionsByChannel?: Array<{
+            channel: string;
+            label: string;
+            amount: string;
+            count: number;
+        }>;
         byWaiter: Array<{
             waiterMembershipId: string;
             waiterName: string;
@@ -248,6 +254,38 @@ export type ManagerReportsData = {
         }>;
     };
 };
+
+export interface PaymentChannelDetailsData {
+    channel: string;
+    from: string;
+    to: string;
+    totalAmount: string;
+    totalCount: number;
+    waiterSummary: Array<{
+        waiterMembershipId: string;
+        waiterName: string;
+        totalAmount: string;
+        paymentCount: number;
+    }>;
+    items: Array<{
+        id: string;
+        paidAt: string;
+        waiterName: string;
+        tableName: string;
+        billNumber: string;
+        channel: string;
+        channelLabel: string;
+        amount: string;
+        reference: string | null;
+        status: string;
+    }>;
+    pagination: {
+        page: number;
+        limit: number;
+        total: number;
+        totalPages: number;
+    };
+}
 
 export const managerReportsApi = api.injectEndpoints({
     overrideExisting: true,
@@ -288,11 +326,48 @@ export const managerReportsApi = api.injectEndpoints({
             }),
             providesTags: ["Floor", "Station", "Inventory"],
         }),
+        paymentDetails: builder.query<
+            { data: PaymentChannelDetailsData },
+            {
+                period?: ReportsPeriod;
+                from?: string;
+                to?: string;
+                channel?: string;
+                search?: string;
+                page?: number;
+                limit?: number;
+            }
+        >({
+            query: ({
+                period = "day",
+                from,
+                to,
+                channel = "all",
+                search,
+                page = 1,
+                limit = 15,
+            } = {}) => ({
+                url: "/manager/reports/payments",
+                method: "GET",
+                params: {
+                    period,
+                    channel,
+                    page,
+                    limit,
+                    ...(from ? { from } : {}),
+                    ...(to ? { to } : {}),
+                    ...(search ? { search } : {}),
+                },
+            }),
+            providesTags: ["Floor", "Approvals"],
+        }),
     }),
 });
 
 export const useManagerReportsQuery =
     managerReportsApi.endpoints.managerReports.useQuery;
 
-export const useFbReportQuery =
-    managerReportsApi.endpoints.fbReport.useQuery;
+export const useFbReportQuery = managerReportsApi.endpoints.fbReport.useQuery;
+
+export const usePaymentDetailsQuery =
+    managerReportsApi.endpoints.paymentDetails.useQuery;

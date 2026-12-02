@@ -5,6 +5,7 @@ import { RestorchSpinner } from "@/components/common/RestorchSpinner";
 import { useSearchParams } from "next/navigation";
 import {
     Ban,
+    Banknote,
     CalendarRange,
     ChefHat,
     ChevronRight,
@@ -12,6 +13,7 @@ import {
     Package,
     RefreshCw,
     Replace,
+    Search,
     UserRound,
     UtensilsCrossed,
     Wallet,
@@ -27,6 +29,7 @@ import DualCalendarDatePicker from "@/components/custom/molecules/DualCalendarDa
 import {
     useManagerReportsQuery,
     useFbReportQuery,
+    usePaymentDetailsQuery,
     type ManagerReportsData,
     type ReportsPeriod,
     type ReportsSection,
@@ -50,14 +53,17 @@ import { cn } from "@/lib/utils";
 
 type TReports = ReturnType<typeof useTranslations<"managerReports">>;
 
+type ReportTab = Exclude<ReportsSection, "all"> | "chefs" | "custody";
+
 const SECTIONS: Array<{
-    id: Exclude<ReportsSection, "all">;
+    id: Exclude<ReportsSection, "all"> | "custody";
     icon: typeof UserRound;
 }> = [
     { id: "waiters", icon: UserRound },
     { id: "cancels", icon: Ban },
     { id: "inventory", icon: Package },
     { id: "cash", icon: Wallet },
+    { id: "custody", icon: Banknote },
     { id: "stations", icon: UtensilsCrossed },
     { id: "fb", icon: ChefHat },
 ];
@@ -82,11 +88,11 @@ function ManagerReportsContent() {
     const { data: chefSettings } = useGetChefSettingsQuery();
     const chefEnabled = chefSettings?.chefAssignmentEnabled ?? false;
 
-    const section: Exclude<ReportsSection, "all"> | "chefs" =
+    const section: ReportTab =
         sectionParam === "chefs" && chefEnabled
             ? "chefs"
             : SECTIONS.some(s => s.id === sectionParam)
-              ? (sectionParam as Exclude<ReportsSection, "all">)
+              ? (sectionParam as ReportTab)
               : "waiters";
 
     const period: ReportsPeriod =
@@ -100,7 +106,7 @@ function ManagerReportsContent() {
 
     const updateUrl = useCallback(
         (updates: {
-            section?: Exclude<ReportsSection, "all"> | "chefs";
+            section?: ReportTab;
             period?: ReportsPeriod;
             from?: string;
             to?: string;
@@ -136,7 +142,12 @@ function ManagerReportsContent() {
         useManagerReportsQuery(
             {
                 period,
-                section: section === "chefs" ? "waiters" : section,
+                section:
+                    section === "chefs"
+                        ? "waiters"
+                        : section === "custody"
+                          ? "cash"
+                          : section,
                 ...(isCustomRange ? { from: fromDate, to: toDate } : {}),
             },
             { skip: section === "fb" || section === "chefs" },
@@ -419,7 +430,15 @@ function ManagerReportsContent() {
                         />
                     ) : null}
                     {section === "cash" && report?.cash ? (
-                        <CashReport data={report!.cash} t={t} />
+                        <CashReport
+                            data={report!.cash}
+                            period={isCustomRange ? undefined : period}
+                            from={fromDate || undefined}
+                            to={toDate || undefined}
+                        />
+                    ) : null}
+                    {section === "custody" && report?.cash ? (
+                        <CashCustodyReport data={report!.cash} t={t} />
                     ) : null}
                     {section === "stations" && report?.stations ? (
                         <StationsReport
@@ -872,6 +891,318 @@ function InventoryReport({
 }
 
 function CashReport({
+    data,
+    period,
+    from,
+    to,
+}: {
+    data: NonNullable<ManagerReportsData["cash"]>;
+    period?: ReportsPeriod;
+    from?: string;
+    to?: string;
+}) {
+    const [selectedChannel, setSelectedChannel] = useState<string>("all");
+    const [search, setSearch] = useState<string>("");
+    const [page, setPage] = useState<number>(1);
+
+    const { data: detailsRes, isFetching: loadingDetails } =
+        usePaymentDetailsQuery({
+            period,
+            from,
+            to,
+            channel: selectedChannel,
+            search: search.trim() || undefined,
+            page,
+            limit: 15,
+        });
+
+    const details = detailsRes?.data;
+
+    return (
+        <>
+            {data.collectionsByChannel?.length ? (
+                <section className="space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                        <h3 className="text-[13px] font-medium text-slate-gray">
+                            Collections by Channel (click a card to view waiters
+                            &amp; details)
+                        </h3>
+                        {selectedChannel !== "all" ? (
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setSelectedChannel("all");
+                                    setPage(1);
+                                }}
+                                className="rounded-full border border-hairline bg-card px-3 py-1 text-[12px] font-medium text-foreground hover:bg-secondary/60"
+                            >
+                                Show all channels
+                            </button>
+                        ) : null}
+                    </div>
+                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                        {data.collectionsByChannel.map(ch => {
+                            const active = selectedChannel === ch.channel;
+                            return (
+                                <button
+                                    key={ch.channel}
+                                    type="button"
+                                    onClick={() => {
+                                        setSelectedChannel(prev =>
+                                            prev === ch.channel
+                                                ? "all"
+                                                : ch.channel,
+                                        );
+                                        setPage(1);
+                                    }}
+                                    className={cn(
+                                        "rounded-2xl border p-4 text-left transition-all",
+                                        active
+                                            ? "border-primary bg-primary/5 ring-2 ring-primary/30"
+                                            : "border-hairline bg-card hover:border-foreground/25 hover:bg-secondary/30",
+                                    )}
+                                >
+                                    <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-gray">
+                                        {ch.label}
+                                    </p>
+                                    <p
+                                        className={cn(
+                                            "mt-1 text-[20px] font-semibold tabular-nums",
+                                            active || ch.channel === "cash"
+                                                ? "text-[#e85d04]"
+                                                : "text-foreground",
+                                        )}
+                                    >
+                                        {formatEtb(Number(ch.amount))}
+                                    </p>
+                                    <p className="mt-1 text-[12px] text-slate-gray">
+                                        {ch.count} payment
+                                        {ch.count === 1 ? "" : "s"}
+                                    </p>
+                                </button>
+                            );
+                        })}
+                    </div>
+                </section>
+            ) : null}
+
+            <section className="overflow-hidden rounded-2xl border border-hairline bg-card">
+                <div className="flex flex-col gap-3 border-b border-hairline px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+                    <div>
+                        <h3 className="text-[14px] font-semibold">
+                            {selectedChannel === "all"
+                                ? "All Payment Details"
+                                : `${
+                                      data.collectionsByChannel?.find(
+                                          c => c.channel === selectedChannel,
+                                      )?.label ?? selectedChannel.toUpperCase()
+                                  } — Waiters & Transactions`}
+                        </h3>
+                        {details ? (
+                            <p className="text-[12px] text-slate-gray">
+                                {details.totalCount} payment
+                                {details.totalCount === 1 ? "" : "s"} · Total{" "}
+                                <span className="font-semibold text-foreground">
+                                    {formatEtb(Number(details.totalAmount))}
+                                </span>
+                            </p>
+                        ) : null}
+                    </div>
+                    <div className="relative w-full sm:w-72">
+                        <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-gray" />
+                        <input
+                            type="text"
+                            value={search}
+                            onChange={e => {
+                                setSearch(e.target.value);
+                                setPage(1);
+                            }}
+                            placeholder="Search waiter, bill #, table, ref..."
+                            className="h-9 w-full rounded-lg border border-hairline bg-background pl-9 pr-3 text-[13px] outline-none focus:border-primary"
+                        />
+                    </div>
+                </div>
+
+                <div className="border-b border-hairline bg-secondary/20 px-4 py-2.5">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                        {[
+                            { channel: "all", label: "All Channels" },
+                            ...(data.collectionsByChannel ?? []).map(c => ({
+                                channel: c.channel,
+                                label: c.label,
+                            })),
+                        ].map(opt => {
+                            const active = selectedChannel === opt.channel;
+                            return (
+                                <button
+                                    key={opt.channel}
+                                    type="button"
+                                    onClick={() => {
+                                        setSelectedChannel(opt.channel);
+                                        setPage(1);
+                                    }}
+                                    className={cn(
+                                        "rounded-full border px-3 py-1 text-[12px] font-medium transition-colors cursor-pointer",
+                                        active
+                                            ? "border-foreground bg-foreground text-background"
+                                            : "border-hairline bg-card text-slate-gray hover:text-foreground",
+                                    )}
+                                >
+                                    {opt.label}
+                                </button>
+                            );
+                        })}
+                    </div>
+                </div>
+
+                {selectedChannel !== "all" && details?.waiterSummary?.length ? (
+                    <div className="border-b border-hairline bg-secondary/10 px-4 py-2.5">
+                        <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-gray">
+                            Waiters Using{" "}
+                            {data.collectionsByChannel?.find(
+                                c => c.channel === selectedChannel,
+                            )?.label ?? selectedChannel.toUpperCase()}
+                        </p>
+                        <div className="flex flex-wrap gap-2">
+                            {details.waiterSummary.map(w => (
+                                <button
+                                    key={w.waiterMembershipId}
+                                    type="button"
+                                    onClick={() => {
+                                        setSearch(prev =>
+                                            prev === w.waiterName
+                                                ? ""
+                                                : w.waiterName,
+                                        );
+                                        setPage(1);
+                                    }}
+                                    className={cn(
+                                        "inline-flex items-center gap-2 rounded-xl border px-3 py-1 text-[12px] transition-colors",
+                                        search === w.waiterName
+                                            ? "border-primary bg-primary/10 text-foreground"
+                                            : "border-hairline bg-card hover:bg-secondary/50",
+                                    )}
+                                >
+                                    <span className="font-medium">
+                                        {w.waiterName}
+                                    </span>
+                                    <span className="text-slate-gray">
+                                        {w.paymentCount}×
+                                    </span>
+                                    <span className="font-semibold text-[#e85d04]">
+                                        {formatEtb(Number(w.totalAmount))}
+                                    </span>
+                                </button>
+                            ))}
+                        </div>
+                    </div>
+                ) : null}
+
+                {loadingDetails && !details ? (
+                    <div className="flex items-center justify-center py-10 text-[13px] text-slate-gray">
+                        Loading payments...
+                    </div>
+                ) : !details?.items?.length ? (
+                    <p className="px-4 py-10 text-center text-[13px] text-slate-gray">
+                        No payments match this filter.
+                    </p>
+                ) : (
+                    <>
+                        <div className="overflow-x-auto">
+                            <table className="w-full text-left text-[13px]">
+                                <thead className="border-b border-hairline bg-secondary/30 text-[11px] uppercase tracking-wider text-slate-gray">
+                                    <tr>
+                                        <th className="px-4 py-2.5">Time</th>
+                                        <th className="px-4 py-2.5">Waiter</th>
+                                        <th className="px-4 py-2.5">Table</th>
+                                        <th className="px-4 py-2.5">Bill #</th>
+                                        <th className="px-4 py-2.5">Channel</th>
+                                        <th className="px-4 py-2.5">
+                                            Reference
+                                        </th>
+                                        <th className="px-4 py-2.5 text-right">
+                                            Amount
+                                        </th>
+                                    </tr>
+                                </thead>
+                                <tbody className="divide-y divide-hairline">
+                                    {details.items.map(item => (
+                                        <tr
+                                            key={item.id}
+                                            className="hover:bg-secondary/20"
+                                        >
+                                            <td className="whitespace-nowrap px-4 py-2.5 text-[12px] text-slate-gray">
+                                                {new Date(
+                                                    item.paidAt,
+                                                ).toLocaleString()}
+                                            </td>
+                                            <td className="px-4 py-2.5 font-medium">
+                                                {item.waiterName}
+                                            </td>
+                                            <td className="px-4 py-2.5 text-slate-gray">
+                                                {item.tableName}
+                                            </td>
+                                            <td className="px-4 py-2.5 font-mono text-[12px]">
+                                                {item.billNumber}
+                                            </td>
+                                            <td className="px-4 py-2.5">
+                                                <Badge variant="outline">
+                                                    {item.channelLabel}
+                                                </Badge>
+                                            </td>
+                                            <td className="px-4 py-2.5 font-mono text-[12px] text-slate-gray">
+                                                {item.reference || "—"}
+                                            </td>
+                                            <td className="whitespace-nowrap px-4 py-2.5 text-right font-semibold tabular-nums">
+                                                {formatEtb(Number(item.amount))}
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                        <div className="flex items-center justify-between border-t border-hairline px-4 py-2.5 text-[12px] text-slate-gray">
+                            <span>
+                                Page {details.pagination.page} of{" "}
+                                {details.pagination.totalPages} (
+                                {details.pagination.total} total)
+                            </span>
+                            <div className="flex items-center gap-2">
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    disabled={
+                                        details.pagination.page <= 1 ||
+                                        loadingDetails
+                                    }
+                                    onClick={() =>
+                                        setPage(p => Math.max(1, p - 1))
+                                    }
+                                >
+                                    Previous
+                                </Button>
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    disabled={
+                                        details.pagination.page >=
+                                            details.pagination.totalPages ||
+                                        loadingDetails
+                                    }
+                                    onClick={() => setPage(p => p + 1)}
+                                >
+                                    Next
+                                </Button>
+                            </div>
+                        </div>
+                    </>
+                )}
+            </section>
+        </>
+    );
+}
+
+function CashCustodyReport({
     data,
     t,
 }: {
