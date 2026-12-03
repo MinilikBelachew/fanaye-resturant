@@ -200,6 +200,7 @@ export default function CashierCashDropsQueue() {
     const [statusFilter, setStatusFilter] = useState<
         "ALL" | "RECEIVED" | "INITIATED" | "DISPUTED"
     >("ALL");
+    const [page, setPage] = useState(1);
     const [selectedDropForReceipt, setSelectedDropForReceipt] =
         useState<CashDrop | null>(null);
 
@@ -223,6 +224,8 @@ export default function CashierCashDropsQueue() {
         {
             status: historyStatusParam,
             dateFilter,
+            page,
+            limit: 25,
         },
         { pollingInterval: 6000, refetchOnFocus: true },
     );
@@ -531,6 +534,37 @@ export default function CashierCashDropsQueue() {
                                 })}
                             </tbody>
                         </table>
+                    </div>
+                )}
+                {historyData?.meta && historyData.meta.totalPages > 1 && (
+                    <div className="flex items-center justify-between border-t border-border/50 pt-3 text-xs text-muted-foreground">
+                        <span>
+                            Page {historyData.meta.page} of{" "}
+                            {historyData.meta.totalPages} (
+                            {historyData.meta.total})
+                        </span>
+                        <div className="flex items-center gap-2">
+                            <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                disabled={page <= 1}
+                                onClick={() => setPage(p => Math.max(1, p - 1))}
+                                className="h-7 px-2.5 text-xs"
+                            >
+                                Prev
+                            </Button>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                disabled={page >= historyData.meta.totalPages}
+                                onClick={() => setPage(p => p + 1)}
+                                className="h-7 px-2.5 text-xs"
+                            >
+                                Next
+                            </Button>
+                        </div>
                     </div>
                 )}
             </div>

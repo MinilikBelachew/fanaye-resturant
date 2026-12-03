@@ -41,11 +41,15 @@ export default function CashierLiveTablesPage() {
     const [filter, setFilter] = useState<
         "ALL" | "MISMATCH" | "NO_BILL" | "MATCHED"
     >("ALL");
+    const [page, setPage] = useState(1);
     const [selected, setSelected] = useState<CashierLiveTable | null>(null);
 
-    const { data, isFetching, refetch } = useCashierLiveTablesQuery(undefined, {
-        pollingInterval: 15000,
-    });
+    const { data, isFetching, refetch } = useCashierLiveTablesQuery(
+        { page, limit: 25 },
+        {
+            pollingInterval: 15000,
+        },
+    );
 
     const filteredRows = useMemo(() => {
         const rows = data?.data ?? [];
@@ -340,6 +344,33 @@ export default function CashierLiveTablesPage() {
                         </tbody>
                     </table>
                 </div>
+                {data?.meta && data.meta.totalPages > 1 && (
+                    <div className="flex items-center justify-between border-t border-stone-200 px-4 py-3 text-xs text-stone-600 dark:border-stone-800 dark:text-stone-400">
+                        <span>
+                            {isAm
+                                ? `ገጽ ${data.meta.page} ከ ${data.meta.totalPages} (${data.meta.total})`
+                                : `Page ${data.meta.page} of ${data.meta.totalPages} (${data.meta.total})`}
+                        </span>
+                        <div className="flex items-center gap-2">
+                            <button
+                                type="button"
+                                disabled={page <= 1}
+                                onClick={() => setPage(p => Math.max(1, p - 1))}
+                                className="rounded-lg border border-stone-200 px-2.5 py-1 disabled:opacity-40 dark:border-stone-700"
+                            >
+                                {isAm ? "ቀዳሚ" : "Prev"}
+                            </button>
+                            <button
+                                type="button"
+                                disabled={page >= data.meta.totalPages}
+                                onClick={() => setPage(p => p + 1)}
+                                className="rounded-lg border border-stone-200 px-2.5 py-1 disabled:opacity-40 dark:border-stone-700"
+                            >
+                                {isAm ? "ቀጣይ" : "Next"}
+                            </button>
+                        </div>
+                    </div>
+                )}
             </div>
 
             {/* Order vs Bill Cross-Check Side Sheet */}

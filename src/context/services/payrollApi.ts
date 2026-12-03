@@ -53,14 +53,28 @@ export const payrollApi = api.injectEndpoints({
     overrideExisting: true,
     endpoints: builder => ({
         listPayrollRuns: builder.query<
-            { data: PayrollRunSummary[] },
-            { branchId?: string } | void
+            {
+                data: PayrollRunSummary[];
+                meta?: {
+                    total: number;
+                    page: number;
+                    limit: number;
+                    totalPages: number;
+                };
+            },
+            { branchId?: string; page?: number; limit?: number } | void
         >({
             query: arg => ({
                 url: "/admin/payroll/runs",
                 params:
-                    arg && typeof arg === "object" && arg.branchId
-                        ? { branchId: arg.branchId }
+                    arg && typeof arg === "object"
+                        ? {
+                              ...(arg.branchId
+                                  ? { branchId: arg.branchId }
+                                  : {}),
+                              ...(arg.page ? { page: arg.page } : {}),
+                              ...(arg.limit ? { limit: arg.limit } : {}),
+                          }
                         : undefined,
             }),
             providesTags: ["Floor"],
@@ -134,10 +148,33 @@ export const payrollApi = api.injectEndpoints({
             }),
             invalidatesTags: ["Floor"],
         }),
-        listStaffPayHistory: builder.query<{ data: PayrollLine[] }, string>({
-            query: membershipId => ({
-                url: `/admin/payroll/staff/${membershipId}/history`,
-            }),
+        listStaffPayHistory: builder.query<
+            {
+                data: PayrollLine[];
+                meta?: {
+                    total: number;
+                    page: number;
+                    limit: number;
+                    totalPages: number;
+                };
+            },
+            string | { membershipId: string; page?: number; limit?: number }
+        >({
+            query: arg => {
+                const membershipId =
+                    typeof arg === "string" ? arg : arg.membershipId;
+                const params =
+                    typeof arg === "string"
+                        ? undefined
+                        : {
+                              ...(arg.page ? { page: arg.page } : {}),
+                              ...(arg.limit ? { limit: arg.limit } : {}),
+                          };
+                return {
+                    url: `/admin/payroll/staff/${membershipId}/history`,
+                    params,
+                };
+            },
             providesTags: ["Floor"],
         }),
     }),

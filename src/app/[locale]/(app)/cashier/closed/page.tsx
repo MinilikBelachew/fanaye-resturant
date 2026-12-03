@@ -25,20 +25,19 @@ export default function CashierClosedPage() {
         "BAKERY";
     const [page, setPage] = useState(1);
     const { data, isLoading, isFetching, isError } = useCashierPaymentsQuery(
-        undefined,
+        { page, limit: PAGE_SIZE },
         { pollingInterval: POLL_MS },
     );
     const logged = useMemo(() => data?.data ?? [], [data?.data]);
-    const totalPages = Math.max(1, Math.ceil(logged.length / PAGE_SIZE));
+    const pagination = data?.pagination;
+    const totalPages = pagination?.totalPages ?? 1;
+    const totalCount = pagination?.total ?? logged.length;
 
     useEffect(() => {
         if (page > totalPages) setPage(totalPages);
     }, [page, totalPages]);
 
-    const pageRows = useMemo(() => {
-        const start = (page - 1) * PAGE_SIZE;
-        return logged.slice(start, start + PAGE_SIZE);
-    }, [logged, page]);
+    const pageRows = logged;
 
     function methodLabel(method: string, channel: string | null) {
         const key = method.toUpperCase();
@@ -188,7 +187,7 @@ export default function CashierClosedPage() {
                                 {t("pageOfTotal", {
                                     page,
                                     totalPages,
-                                    count: logged.length,
+                                    count: totalCount,
                                 })}
                             </span>
                             <div className="flex items-center gap-1.5">

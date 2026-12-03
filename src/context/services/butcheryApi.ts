@@ -174,10 +174,22 @@ export const butcheryApi = api.injectEndpoints({
             invalidatesTags: ["Butchery"],
         }),
         listButcheryKitchenOrders: builder.query<
-            { data: ButcheryKitchenOrder[] },
-            void
+            {
+                data: ButcheryKitchenOrder[];
+                meta?: {
+                    total: number;
+                    page: number;
+                    limit: number;
+                    totalPages: number;
+                };
+            },
+            { page?: number; limit?: number } | void
         >({
-            query: () => ({ url: "/butchery/kitchen-orders", method: "GET" }),
+            query: arg => ({
+                url: "/butchery/kitchen-orders",
+                method: "GET",
+                params: arg || undefined,
+            }),
             providesTags: ["Butchery", "Order", "Station"],
         }),
         createButcheryKitchenOrder: builder.mutation<
@@ -210,10 +222,22 @@ export const butcheryApi = api.injectEndpoints({
             invalidatesTags: ["Butchery", "Order", "Station"],
         }),
         listUnclaimedMeatOrders: builder.query<
-            { data: UnclaimedMeatOrder[] },
-            void
+            {
+                data: UnclaimedMeatOrder[];
+                meta?: {
+                    total: number;
+                    page: number;
+                    limit: number;
+                    totalPages: number;
+                };
+            },
+            { page?: number; limit?: number } | void
         >({
-            query: () => ({ url: "/butchery/unclaimed-orders", method: "GET" }),
+            query: arg => ({
+                url: "/butchery/unclaimed-orders",
+                method: "GET",
+                params: arg || undefined,
+            }),
             providesTags: ["Butchery", "Order"],
         }),
         claimMeatOrderToTable: builder.mutation<

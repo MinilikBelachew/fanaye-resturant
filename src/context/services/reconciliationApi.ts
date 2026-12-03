@@ -78,12 +78,24 @@ export const reconciliationApi = api.injectEndpoints({
             }),
             invalidatesTags: ["Reconciliation", "DailyClose"],
         }),
+        setOpeningFloat: builder.mutation<
+            { data: ReconciliationPreview },
+            { amount: number }
+        >({
+            query: body => ({
+                url: "/cashier/reconciliation/opening-float",
+                method: "PATCH",
+                body,
+            }),
+            invalidatesTags: ["Reconciliation", "Cash"],
+        }),
     }),
 });
 
 export const {
     useReconciliationPreviewQuery,
     useSubmitReconciliationMutation,
+    useSetOpeningFloatMutation,
     usePendingReconciliationsQuery,
     useApproveReconciliationMutation,
     useFlagReconciliationMutation,

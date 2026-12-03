@@ -22,10 +22,22 @@ export const cashApi = api.injectEndpoints({
             }),
             providesTags: ["Cash"],
         }),
-        waiterCashDrops: builder.query<{ data: CashDrop[] }, void>({
-            query: () => ({
+        waiterCashDrops: builder.query<
+            {
+                data: CashDrop[];
+                meta?: {
+                    total: number;
+                    page: number;
+                    limit: number;
+                    totalPages: number;
+                };
+            },
+            { page?: number; limit?: number } | void
+        >({
+            query: arg => ({
                 url: "/waiter/cash-drops",
                 method: "GET",
+                params: arg || undefined,
             }),
             providesTags: ["Cash"],
         }),
@@ -39,8 +51,21 @@ export const cashApi = api.injectEndpoints({
             invalidatesTags: ["Cash"],
         }),
         cashierCashDrops: builder.query<
-            { data: CashDrop[] },
-            { status?: string; dateFilter?: string } | void
+            {
+                data: CashDrop[];
+                meta?: {
+                    total: number;
+                    page: number;
+                    limit: number;
+                    totalPages: number;
+                };
+            },
+            {
+                status?: string;
+                dateFilter?: string;
+                page?: number;
+                limit?: number;
+            } | void
         >({
             query: arg => ({
                 url: "/cashier/cash-drops",
@@ -48,6 +73,8 @@ export const cashApi = api.injectEndpoints({
                 params: {
                     ...(arg?.status ? { status: arg.status } : {}),
                     ...(arg?.dateFilter ? { dateFilter: arg.dateFilter } : {}),
+                    ...(arg?.page ? { page: arg.page } : {}),
+                    ...(arg?.limit ? { limit: arg.limit } : {}),
                 },
             }),
             providesTags: ["Cash"],

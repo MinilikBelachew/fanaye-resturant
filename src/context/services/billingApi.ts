@@ -70,10 +70,22 @@ export const billingApi = api.injectEndpoints({
                 { type: "Bill", id: arg.tableSessionId },
             ],
         }),
-        cashierActiveBills: builder.query<{ data: CashierActiveBill[] }, void>({
-            query: () => ({
+        cashierActiveBills: builder.query<
+            {
+                data: CashierActiveBill[];
+                meta?: {
+                    total: number;
+                    page: number;
+                    limit: number;
+                    totalPages: number;
+                };
+            },
+            { page?: number; limit?: number } | void
+        >({
+            query: arg => ({
                 url: "/cashier/active-bills",
                 method: "GET",
+                params: arg || undefined,
             }),
             providesTags: ["Bill"],
         }),
@@ -400,8 +412,22 @@ export const billingApi = api.injectEndpoints({
                 method: "POST",
             }),
         }),
-        cashierLiveTables: builder.query<CashierLiveTablesResponse, void>({
-            query: () => "/cashier/live-tables",
+        cashierLiveTables: builder.query<
+            CashierLiveTablesResponse & {
+                meta?: {
+                    total: number;
+                    page: number;
+                    limit: number;
+                    totalPages: number;
+                };
+            },
+            { page?: number; limit?: number } | void
+        >({
+            query: arg => ({
+                url: "/cashier/live-tables",
+                method: "GET",
+                params: arg || undefined,
+            }),
             providesTags: ["Bill", "Floor"],
         }),
     }),
