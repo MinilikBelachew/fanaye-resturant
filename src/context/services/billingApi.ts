@@ -3,6 +3,7 @@ import type {
     BillRequestCreated,
     CashierActiveBill,
     CashierBillRequest,
+    CashierLiveTablesResponse,
     CashierPaymentDetail,
     CashierPaymentLogItem,
     OutsideOrderBillRequestCreated,
@@ -399,6 +400,10 @@ export const billingApi = api.injectEndpoints({
                 method: "POST",
             }),
         }),
+        cashierLiveTables: builder.query<CashierLiveTablesResponse, void>({
+            query: () => "/cashier/live-tables",
+            providesTags: ["Bill", "Floor"],
+        }),
     }),
 });
 
@@ -409,6 +414,7 @@ export const {
     useCashierActiveBillsQuery,
     useLazyCashierActiveBillsQuery,
     useCashierBillRequestsQuery,
+    useCashierLiveTablesQuery,
     useGenerateBillMutation,
     usePayCashMutation,
     usePayTransferMutation,

@@ -57,6 +57,7 @@ export const stationsApi = api.injectEndpoints({
                 branchId: string;
                 chefAssignmentEnabled: boolean;
                 kitchenOrderSoundEnabled?: boolean;
+                kitchenOrderSoundPreset?: string;
             },
             { branchId?: string } | void
         >({
@@ -72,11 +73,13 @@ export const stationsApi = api.injectEndpoints({
                 branchId: string;
                 chefAssignmentEnabled: boolean;
                 kitchenOrderSoundEnabled?: boolean;
+                kitchenOrderSoundPreset?: string;
             },
             {
                 branchId?: string;
                 chefAssignmentEnabled?: boolean;
                 kitchenOrderSoundEnabled?: boolean;
+                kitchenOrderSoundPreset?: string;
             }
         >({
             query: body => ({

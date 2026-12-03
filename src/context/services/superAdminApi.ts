@@ -858,8 +858,190 @@ export const superAdminApi = api.injectEndpoints({
             }),
             invalidatesTags: ["Auth"],
         }),
+        getSystemMonitoringOverview: builder.query<
+            SystemMonitoringOverview,
+            { probe?: boolean } | void
+        >({
+            query: arg => ({
+                url: "/super-admin/monitoring/overview",
+                params: arg && arg.probe ? { probe: "true" } : undefined,
+            }),
+            providesTags: ["Auth"],
+        }),
+        getSystemErrors: builder.query<
+            SystemErrorListResponse,
+            {
+                page?: number;
+                limit?: number;
+                search?: string;
+                status?: string;
+                severity?: string;
+                source?: string;
+                tenantId?: string;
+                from?: string;
+                to?: string;
+                sortBy?: "lastSeenAt" | "occurrenceCount";
+            } | void
+        >({
+            query: params => ({
+                url: "/super-admin/monitoring/errors",
+                params: params || undefined,
+            }),
+            providesTags: ["Auth"],
+        }),
+        getSystemErrorDetail: builder.query<SystemErrorItem, string>({
+            query: id => `/super-admin/monitoring/errors/${id}`,
+            providesTags: ["Auth"],
+        }),
+        updateSystemErrorStatus: builder.mutation<
+            SystemErrorItem,
+            { id: string; status: "OPEN" | "ACKNOWLEDGED" | "RESOLVED" }
+        >({
+            query: ({ id, status }) => ({
+                url: `/super-admin/monitoring/errors/${id}/status`,
+                method: "PATCH",
+                body: { status },
+            }),
+            invalidatesTags: ["Auth"],
+        }),
+        bulkResolveSystemErrors: builder.mutation<
+            { resolvedCount: number },
+            { ids?: string[]; severity?: string; source?: string }
+        >({
+            query: body => ({
+                url: "/super-admin/monitoring/errors/bulk-resolve",
+                method: "POST",
+                body,
+            }),
+            invalidatesTags: ["Auth"],
+        }),
+        getSystemFailedQueueJobs: builder.query<
+            {
+                enabled: boolean;
+                jobs: Array<{
+                    id: string;
+                    queue: string;
+                    name: string;
+                    failedReason: string;
+                    attemptsMade: number;
+                    timestamp: number;
+                    finishedOn: number | null;
+                }>;
+            },
+            void
+        >({
+            query: () => "/super-admin/monitoring/queues",
+            providesTags: ["Auth"],
+        }),
+        retrySystemFailedQueueJobs: builder.mutation<
+            { retried: number },
+            string
+        >({
+            query: queueName => ({
+                url: `/super-admin/monitoring/queues/${queueName}/retry-failed`,
+                method: "POST",
+            }),
+            invalidatesTags: ["Auth"],
+        }),
     }),
 });
+
+export interface SystemMonitoringOverview {
+    overallStatus: "HEALTHY" | "DEGRADED" | "CRITICAL";
+    checkedAt: string;
+    infrastructure: {
+        postgres: {
+            status: "UP" | "DOWN";
+            latencyMs: number;
+            error: string | null;
+        };
+        redis: {
+            status: "UP" | "DOWN" | "DISABLED";
+            latencyMs: number | null;
+            error: string | null;
+        };
+        process: {
+            uptimeSec: number;
+            memoryRssMb: number;
+            heapUsedMb: number;
+            heapTotalMb: number;
+            cpuLoad1m: number;
+            nodeVersion: string;
+            dockerImage: string | null;
+        };
+    };
+    queues: Array<{
+        name: string;
+        waiting: number;
+        active: number;
+        failed: number;
+        delayed: number;
+        completed: number;
+    }>;
+    sync: {
+        pendingOutboxCount: number;
+    };
+    integrations: Array<{
+        name: string;
+        configured: boolean;
+        status: "UP" | "DOWN" | "UNCHECKED" | "NOT_CONFIGURED";
+        latencyMs: number | null;
+        detail: string;
+    }>;
+    dataHealth: {
+        staleOpenShifts: number;
+        staleUnpaidTables: number;
+        unverifiedTransfers: number;
+    };
+    errorsSummary: {
+        open: number;
+        critical: number;
+        acknowledged: number;
+        resolved: number;
+    };
+    trend: Array<{
+        date: string;
+        critical: number;
+        error: number;
+        warn: number;
+    }>;
+}
+
+export interface SystemErrorItem {
+    id: string;
+    fingerprint: string;
+    severity: "CRITICAL" | "ERROR" | "WARN";
+    source: string;
+    status: "OPEN" | "ACKNOWLEDGED" | "RESOLVED";
+    statusCode: number | null;
+    method: string | null;
+    path: string | null;
+    errorCode: string | null;
+    message: string;
+    stackTrace: string | null;
+    metadata: Record<string, unknown> | null;
+    tenantId: string | null;
+    tenantName?: string | null;
+    branchId: string | null;
+    branchName?: string | null;
+    userId: string | null;
+    userDisplayName?: string | null;
+    userContact?: string | null;
+    occurrenceCount: number;
+    firstSeenAt: string;
+    lastSeenAt: string;
+    resolvedAt: string | null;
+}
+
+export interface SystemErrorListResponse {
+    data: SystemErrorItem[];
+    meta: {
+        total: number;
+        page: number;
+        limit: number;
+        totalPages: number;
+    };
+}
 
 export const {
     useGetSuperAdminDashboardQuery,
@@ -889,4 +1071,12 @@ export const {
     useResetSuperAdminTenantDesktopLicenseMutation,
     useGetSuperAdminOfflineAccessQuery,
     useSetSuperAdminTenantOfflineAccessMutation,
+    useGetSystemMonitoringOverviewQuery,
+    useLazyGetSystemMonitoringOverviewQuery,
+    useGetSystemErrorsQuery,
+    useGetSystemErrorDetailQuery,
+    useUpdateSystemErrorStatusMutation,
+    useBulkResolveSystemErrorsMutation,
+    useGetSystemFailedQueueJobsQuery,
+    useRetrySystemFailedQueueJobsMutation,
 } = superAdminApi;

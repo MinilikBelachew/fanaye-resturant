@@ -1,12 +1,16 @@
 "use client";
 
-import { Volume2 } from "lucide-react";
+import { Check, Volume2 } from "lucide-react";
 import {
     useGetChefSettingsQuery,
     useUpdateChefSettingsMutation,
 } from "@/context/services/stationsApi";
 import { Button } from "@/components/ui/button";
-import { playKitchenNewOrderChime } from "@/lib/kitchenSound";
+import {
+    KITCHEN_SOUND_PRESETS,
+    playKitchenNewOrderChime,
+    type KitchenSoundPreset,
+} from "@/lib/kitchenSound";
 import { toast } from "@/lib/toast";
 
 export default function KitchenSoundSettingsCard({
@@ -21,6 +25,9 @@ export default function KitchenSoundSettingsCard({
         useUpdateChefSettingsMutation();
 
     const enabled = data?.kitchenOrderSoundEnabled ?? false;
+    const activePreset: KitchenSoundPreset =
+        (data?.kitchenOrderSoundPreset as KitchenSoundPreset | undefined) ??
+        "chime";
 
     const handleToggle = async () => {
         try {
@@ -30,7 +37,7 @@ export default function KitchenSoundSettingsCard({
                 kitchenOrderSoundEnabled: next,
             }).unwrap();
             if (next) {
-                playKitchenNewOrderChime();
+                playKitchenNewOrderChime(activePreset);
             }
             toast.success(
                 next
@@ -44,8 +51,27 @@ export default function KitchenSoundSettingsCard({
         }
     };
 
+    const handleSelectPreset = async (preset: KitchenSoundPreset) => {
+        playKitchenNewOrderChime(preset);
+        if (preset === activePreset) return;
+        try {
+            await updateSettings({
+                branchId,
+                kitchenOrderSoundPreset: preset,
+            }).unwrap();
+            const label =
+                KITCHEN_SOUND_PRESETS.find(p => p.id === preset)?.label ??
+                preset;
+            toast.success(`Kitchen sound updated to "${label}".`);
+        } catch (err: any) {
+            toast.error(
+                err?.data?.message || "Could not update kitchen sound preset.",
+            );
+        }
+    };
+
     return (
-        <div className="rounded-2xl border border-hairline bg-card p-5 shadow-subtle">
+        <div className="rounded-2xl border border-hairline bg-card p-5 shadow-subtle space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-4">
                 <div className="flex items-start gap-3">
                     <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-sky-500/10 text-sky-600 dark:text-sky-400 border border-sky-500/20">
@@ -69,11 +95,13 @@ export default function KitchenSoundSettingsCard({
                             type="button"
                             size="sm"
                             variant="outline"
-                            onClick={() => playKitchenNewOrderChime()}
+                            onClick={() =>
+                                playKitchenNewOrderChime(activePreset)
+                            }
                             className="h-8 text-xs"
                         >
                             <Volume2 className="mr-1.5 size-3.5" />
-                            Test Sound
+                            Test Active Sound
                         </Button>
                     ) : null}
 
@@ -108,6 +136,62 @@ export default function KitchenSoundSettingsCard({
                     </button>
                 </div>
             </div>
+
+            {enabled && (
+                <div className="border-t border-hairline pt-4">
+                    <div className="mb-2.5 text-xs font-semibold text-foreground">
+                        Select Kitchen Alert Sound
+                    </div>
+                    <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+                        {KITCHEN_SOUND_PRESETS.map(preset => {
+                            const selected = preset.id === activePreset;
+                            return (
+                                <div
+                                    key={preset.id}
+                                    onClick={() =>
+                                        void handleSelectPreset(preset.id)
+                                    }
+                                    className={`cursor-pointer rounded-xl border p-3 transition ${
+                                        selected
+                                            ? "border-emerald-500 bg-emerald-500/10"
+                                            : "border-hairline bg-background hover:border-foreground/30"
+                                    }`}
+                                >
+                                    <div className="flex items-center justify-between gap-2">
+                                        <span className="text-xs font-semibold text-foreground">
+                                            {preset.label}
+                                        </span>
+                                        <div className="flex items-center gap-1.5">
+                                            {preset.badge && (
+                                                <span className="rounded-full bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-bold text-amber-600 dark:text-amber-400">
+                                                    {preset.badge}
+                                                </span>
+                                            )}
+                                            {selected && (
+                                                <Check className="size-3.5 text-emerald-600" />
+                                            )}
+                                        </div>
+                                    </div>
+                                    <p className="mt-1 text-[11px] text-muted-foreground">
+                                        {preset.description}
+                                    </p>
+                                    <button
+                                        type="button"
+                                        onClick={e => {
+                                            e.stopPropagation();
+                                            playKitchenNewOrderChime(preset.id);
+                                        }}
+                                        className="mt-2 inline-flex items-center gap-1 rounded-md border border-hairline px-2 py-1 text-[11px] font-medium text-foreground hover:bg-muted"
+                                    >
+                                        <Volume2 className="size-3" />
+                                        Preview
+                                    </button>
+                                </div>
+                            );
+                        })}
+                    </div>
+                </div>
+            )}
         </div>
     );
 }

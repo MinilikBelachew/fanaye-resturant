@@ -135,3 +135,51 @@ export type CashierActiveBill = Bill & {
     waiterName: string;
     tableSessionVersion?: number;
 };
+
+export type CashierLiveTableItem = {
+    id: string;
+    name: string;
+    quantity: number;
+    unitPrice: number;
+    lineTotal: number;
+    state: string;
+    cancelled: boolean;
+    imageUrl?: string | null;
+};
+
+export type CashierLiveTable = {
+    tableSessionId: string;
+    tableId: string;
+    tableDisplayName: string;
+    locationName: string;
+    sessionKind: string;
+    status: string;
+    openedAt: string;
+    waiterName: string;
+    activeItemCount: number;
+    cancelledItemCount: number;
+    orderTotal: number;
+    bill: {
+        id: string;
+        billNumber: string;
+        status: string;
+        subtotalAmount: number;
+        cancelledAmount: number;
+        totalAmount: number;
+        amountPaid: number;
+        generatedAt: string;
+    } | null;
+    difference: number;
+    crossCheckStatus: "NO_BILL" | "MATCHED" | "MISMATCH";
+    items: CashierLiveTableItem[];
+};
+
+export type CashierLiveTablesResponse = {
+    summary: {
+        openTablesCount: number;
+        totalOrdersValue: number;
+        mismatchCount: number;
+        unbilledCount: number;
+    };
+    data: CashierLiveTable[];
+};

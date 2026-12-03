@@ -80,6 +80,8 @@ const NAV_LABEL_KEYS: Record<string, string> = {
     Approvals: "approvals",
     Payments: "payments",
     "Bill requests": "billRequests",
+    "Live Tables": "liveTables",
+    "System Health": "systemHealth",
     "New sale": "newSale",
     "Bakery POS": "bakeryPos",
     "Cash drops": "cashDrops",

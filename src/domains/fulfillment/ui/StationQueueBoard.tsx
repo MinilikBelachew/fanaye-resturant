@@ -331,6 +331,8 @@ function StationQueueBoardInner({ role }: { role: StationRole }) {
         useCurrentStationQueue(role);
     const { data: stationSettings } = useGetChefSettingsQuery();
     const soundEnabled = stationSettings?.kitchenOrderSoundEnabled ?? false;
+    const soundPreset = (stationSettings?.kitchenOrderSoundPreset ??
+        "chime") as Parameters<typeof playKitchenNewOrderChime>[0];
     const [soundMuted, setSoundMuted] = useState(false);
     const seenIdsRef = useRef<Set<string> | null>(null);
 
@@ -354,7 +356,7 @@ function StationQueueBoardInner({ role }: { role: StationRole }) {
 
         if (newlyQueued.length > 0 && soundEnabled) {
             if (!soundMuted) {
-                playKitchenNewOrderChime();
+                playKitchenNewOrderChime(soundPreset);
             }
             const first = newlyQueued[0];
             toast.info(
@@ -827,7 +829,8 @@ function StationQueueBoardInner({ role }: { role: StationRole }) {
                             onClick={() => {
                                 setSoundMuted(prev => {
                                     const next = !prev;
-                                    if (!next) playKitchenNewOrderChime();
+                                    if (!next)
+                                        playKitchenNewOrderChime(soundPreset);
                                     return next;
                                 });
                             }}

@@ -631,6 +631,8 @@
         "tables": "Tables",
         "activeOrders": "Active orders",
         "billRequests": "Bill requests",
+        "liveTables": "Live Tables",
+        "systemHealth": "System Health",
         "newSale": "New sale",
         "bakeryPos": "Bakery POS",
         "payments": "Payments",

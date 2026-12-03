@@ -631,6 +631,8 @@
         "tables": "ጠረጴዛዎች",
         "activeOrders": "ትዕዛዞች",
         "billRequests": "የሂሳብ ጥያቄዎች",
+        "liveTables": "ቀጥታ ጠረጴዛዎች",
+        "systemHealth": "የሲስተም ጤና",
         "newSale": "አዲስ ሽያጭ",
         "bakeryPos": "የዳቦ መሸጫ (POS)",
         "payments": "ክፍያዎች",
@@ -1209,6 +1211,8 @@
     },
     "cashier": {
         "billRequests": "የሂሳብ ጥያቄዎች",
+        "liveTables": "ቀጥታ ጠረጴዛዎች",
+        "systemHealth": "የሲስተም ጤና",
         "generateBill": "ሂሳብ አዘጋጅ",
         "generating": "በማዘጋጀት ላይ...",
         "noPendingBills": "ምንም ያልተስተናገደ የሂሳብ ጥያቄ የለም። አስተናጋጅ ሂሳብ ሲጠይቅ እዚህ ይታያል።",

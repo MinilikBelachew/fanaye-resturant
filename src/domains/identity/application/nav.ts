@@ -203,6 +203,11 @@ function navSectionsForRole(role: Role): NavSection[] {
                             icon: ScrollText,
                         },
                         {
+                            href: "/super-admin/monitoring",
+                            label: "System Health",
+                            icon: AlertTriangle,
+                        },
+                        {
                             href: "/super-admin/profile",
                             label: "Profile & Security",
                             icon: Settings,
@@ -768,6 +773,11 @@ function navSectionsForRole(role: Role): NavSection[] {
                             href: "/cashier/bills",
                             label: "Bill requests",
                             icon: ClipboardCheck,
+                        },
+                        {
+                            href: "/cashier/tables",
+                            label: "Live Tables",
+                            icon: LayoutGrid,
                         },
                         {
                             href: "/cashier/cash-drops",
