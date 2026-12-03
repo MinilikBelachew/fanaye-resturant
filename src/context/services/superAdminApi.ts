@@ -943,6 +943,29 @@ export const superAdminApi = api.injectEndpoints({
             }),
             invalidatesTags: ["Auth"],
         }),
+        resetSuperAdminTenantTransactions: builder.mutation<
+            {
+                reset: boolean;
+                tenantId: string;
+                tenantName: string;
+                branchId: string | null;
+                branchName: string | null;
+                counts: Record<string, number>;
+            },
+            {
+                tenantId: string;
+                branchId?: string;
+                confirmTenantName: string;
+                includeManualFinance?: boolean;
+            }
+        >({
+            query: ({ tenantId, ...body }) => ({
+                url: `/super-admin/tenants/${tenantId}/reset-transactions`,
+                method: "POST",
+                body,
+            }),
+            invalidatesTags: ["Auth"],
+        }),
     }),
 });
 
@@ -1054,6 +1077,7 @@ export const {
     useCreateSuperAdminTenantMutation,
     useUpdateSuperAdminTenantMutation,
     useDeleteSuperAdminTenantMutation,
+    useResetSuperAdminTenantTransactionsMutation,
     useGetSuperAdminAuditQuery,
     useGetSuperAdminLiveOpsQuery,
     useGetSuperAdminStaffQuery,

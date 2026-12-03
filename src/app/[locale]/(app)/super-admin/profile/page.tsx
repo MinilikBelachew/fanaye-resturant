@@ -1,12 +1,26 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Eye, EyeOff, KeyRound, Save, ShieldCheck, User } from "lucide-react";
+import {
+    AlertTriangle,
+    Eye,
+    EyeOff,
+    KeyRound,
+    RotateCcw,
+    Save,
+    ShieldCheck,
+    User,
+} from "lucide-react";
 import DashboardFrame from "@/components/custom/organisms/DashboardFrame";
 import PageHeader from "@/components/custom/organisms/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useMeQuery, useUpdateMeMutation } from "@/context/services/authApi";
+import {
+    useGetSuperAdminTenantByIdQuery,
+    useGetSuperAdminTenantsQuery,
+    useResetSuperAdminTenantTransactionsMutation,
+} from "@/context/services/superAdminApi";
 import { toast } from "@/lib/toast";
 
 const PASSWORD_REGEX = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/;
@@ -23,6 +37,29 @@ export default function SuperAdminProfilePage() {
     const [newPassword, setNewPassword] = useState("");
     const [confirmPassword, setConfirmPassword] = useState("");
     const [showPasswords, setShowPasswords] = useState(false);
+
+    const [resetTenantId, setResetTenantId] = useState("");
+    const [resetBranchId, setResetBranchId] = useState("");
+    const [confirmTenantName, setConfirmTenantName] = useState("");
+    const [includeManualFinance, setIncludeManualFinance] = useState(false);
+    const [lastResetResult, setLastResetResult] = useState<{
+        tenantName: string;
+        branchName: string | null;
+        totalDeleted: number;
+    } | null>(null);
+
+    const { data: tenantsRes } = useGetSuperAdminTenantsQuery();
+    const tenants = tenantsRes?.data ?? [];
+    const selectedTenant = tenants.find(t => t.id === resetTenantId) ?? null;
+
+    const { data: tenantDetailRes } = useGetSuperAdminTenantByIdQuery(
+        resetTenantId,
+        { skip: !resetTenantId },
+    );
+    const tenantBranches = tenantDetailRes?.data?.branchesList ?? [];
+
+    const [resetTenantTransactions, { isLoading: resettingTenant }] =
+        useResetSuperAdminTenantTransactionsMutation();
 
     useEffect(() => {
         if (!me?.user) return;
@@ -276,6 +313,186 @@ export default function SuperAdminProfilePage() {
                     </form>
                 </div>
             )}
+
+            {/* Reset Restaurant Orders & Money (Super Admin Only) */}
+            <div className="mt-6 rounded-2xl border border-rose-200 bg-card p-6 shadow-subtle dark:border-rose-900/60">
+                <div className="mb-4 flex items-center gap-2.5 border-b border-hairline pb-3">
+                    <div className="flex size-9 items-center justify-center rounded-xl bg-rose-500/10 text-rose-600">
+                        <AlertTriangle className="size-4" />
+                    </div>
+                    <div>
+                        <h2 className="text-[15px] font-semibold text-foreground">
+                            Reset Restaurant Orders &amp; Money
+                        </h2>
+                        <p className="text-[12px] text-slate-gray">
+                            Wipe transactional orders, bills, payments, cash
+                            drops, and daily closes so a restaurant can start
+                            fresh. Tables, staff, shifts, menu, and other
+                            tenants stay intact.
+                        </p>
+                    </div>
+                </div>
+
+                <div className="mb-4 grid grid-cols-1 gap-3 rounded-xl bg-muted/40 p-3 text-[12px] sm:grid-cols-2">
+                    <div>
+                        <p className="font-semibold text-rose-600">
+                            Will be deleted (scoped to tenant/branch):
+                        </p>
+                        <p className="mt-1 text-slate-gray">
+                            Orders, Order Items &amp; Modifiers, Table/Room
+                            Visits, Bills, Payments, Transfer Receipts, Cash
+                            Drops, Reconciliations, Daily Closes, Butchery &amp;
+                            Outside Orders.
+                        </p>
+                    </div>
+                    <div>
+                        <p className="font-semibold text-emerald-600">
+                            Kept 100% untouched:
+                        </p>
+                        <p className="mt-1 text-slate-gray">
+                            Dining Tables &amp; Floor Layout, Registered Waiters
+                            &amp; Staff, Shift Schedules &amp; Assignments, Menu
+                            Items, Settings, and all other tenants.
+                        </p>
+                    </div>
+                </div>
+
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div>
+                        <label className="mb-1 block text-[12px] font-medium text-slate-gray">
+                            1. Select Restaurant (Tenant)
+                        </label>
+                        <select
+                            value={resetTenantId}
+                            onChange={e => {
+                                setResetTenantId(e.target.value);
+                                setResetBranchId("");
+                                setConfirmTenantName("");
+                                setLastResetResult(null);
+                            }}
+                            className="h-10 w-full rounded-xl border border-hairline bg-background px-3 text-[13px]"
+                        >
+                            <option value="">-- Choose a restaurant --</option>
+                            {tenants.map(t => (
+                                <option key={t.id} value={t.id}>
+                                    {t.name} ({t.status})
+                                </option>
+                            ))}
+                        </select>
+                    </div>
+
+                    <div>
+                        <label className="mb-1 block text-[12px] font-medium text-slate-gray">
+                            2. Select Branch Scope
+                        </label>
+                        <select
+                            value={resetBranchId}
+                            disabled={!resetTenantId}
+                            onChange={e => setResetBranchId(e.target.value)}
+                            className="h-10 w-full rounded-xl border border-hairline bg-background px-3 text-[13px] disabled:opacity-50"
+                        >
+                            <option value="">All Branches of Tenant</option>
+                            {tenantBranches.map(b => (
+                                <option key={b.id} value={b.id}>
+                                    {b.name}
+                                </option>
+                            ))}
+                        </select>
+                    </div>
+                </div>
+
+                {selectedTenant && (
+                    <div className="mt-4 space-y-3">
+                        <label className="flex items-center gap-2 text-[12px] text-foreground">
+                            <input
+                                type="checkbox"
+                                checked={includeManualFinance}
+                                onChange={e =>
+                                    setIncludeManualFinance(e.target.checked)
+                                }
+                                className="size-4 rounded border-hairline"
+                            />
+                            <span>
+                                Also clear manual income &amp; expense entries
+                            </span>
+                        </label>
+
+                        <div>
+                            <label className="mb-1 block text-[12px] font-medium text-slate-gray">
+                                3. Type{" "}
+                                <span className="font-semibold text-foreground">
+                                    {selectedTenant.name}
+                                </span>{" "}
+                                to confirm reset
+                            </label>
+                            <Input
+                                value={confirmTenantName}
+                                onChange={e =>
+                                    setConfirmTenantName(e.target.value)
+                                }
+                                placeholder={selectedTenant.name}
+                                disabled={resettingTenant}
+                            />
+                        </div>
+
+                        <Button
+                            type="button"
+                            variant="destructive"
+                            disabled={
+                                resettingTenant ||
+                                confirmTenantName.trim().toLowerCase() !==
+                                    selectedTenant.name.trim().toLowerCase()
+                            }
+                            onClick={async () => {
+                                try {
+                                    const res = await resetTenantTransactions({
+                                        tenantId: selectedTenant.id,
+                                        branchId: resetBranchId || undefined,
+                                        confirmTenantName:
+                                            confirmTenantName.trim(),
+                                        includeManualFinance,
+                                    }).unwrap();
+                                    const totalDeleted = Object.values(
+                                        res.counts,
+                                    ).reduce((s, n) => s + n, 0);
+                                    setLastResetResult({
+                                        tenantName: res.tenantName,
+                                        branchName: res.branchName,
+                                        totalDeleted,
+                                    });
+                                    setConfirmTenantName("");
+                                    toast.success(
+                                        `Reset complete for ${res.tenantName}${res.branchName ? ` (${res.branchName})` : ""}: ${totalDeleted} records removed.`,
+                                    );
+                                } catch (err) {
+                                    toast.fromUnknown(
+                                        err,
+                                        "Could not reset restaurant transactions.",
+                                    );
+                                }
+                            }}
+                            className="gap-2"
+                        >
+                            <RotateCcw className="size-4" />
+                            {resettingTenant
+                                ? "Resetting..."
+                                : "Reset Orders & Money"}
+                        </Button>
+                    </div>
+                )}
+
+                {lastResetResult && (
+                    <div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50/70 px-4 py-3 text-[12px] text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950/30 dark:text-emerald-200">
+                        Reset completed for{" "}
+                        <strong>{lastResetResult.tenantName}</strong>
+                        {lastResetResult.branchName
+                            ? ` (${lastResetResult.branchName})`
+                            : " (all branches)"}
+                        : <strong>{lastResetResult.totalDeleted}</strong>{" "}
+                        transactional records deleted.
+                    </div>
+                )}
+            </div>
         </DashboardFrame>
     );
 }
