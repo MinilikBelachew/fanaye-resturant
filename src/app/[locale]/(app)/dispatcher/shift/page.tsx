@@ -54,9 +54,7 @@ export default function DispatcherShiftPage() {
     async function handleClockIn() {
         setActionError("");
         try {
-            await clockIn(
-                upcoming?.id ? { shiftAssignmentId: upcoming.id } : {},
-            ).unwrap();
+            await clockIn({}).unwrap();
         } catch {
             setActionError("Could not clock in");
         }

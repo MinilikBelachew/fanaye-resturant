@@ -265,9 +265,7 @@ export default function CashierShiftPage() {
     async function handleClockIn() {
         setActionError("");
         try {
-            await clockIn(
-                upcoming?.id ? { shiftAssignmentId: upcoming.id } : {},
-            ).unwrap();
+            await clockIn({}).unwrap();
         } catch (error) {
             setActionError(shiftErrorMessage(error));
         }
