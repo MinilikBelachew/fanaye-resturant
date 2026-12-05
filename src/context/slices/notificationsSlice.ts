@@ -37,9 +37,11 @@ const notificationsSlice = createSlice({
                     byId.set(noteKey(note), note);
                 }
             }
-            state.items = [...byId.values()].sort(
-                (a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt),
-            );
+            state.items = [...byId.values()]
+                .sort(
+                    (a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt),
+                )
+                .slice(0, 80);
             state.hydrated = true;
         },
         pushNotification: (state, action: PayloadAction<OpsNotification>) => {

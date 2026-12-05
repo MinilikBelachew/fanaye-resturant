@@ -105,6 +105,7 @@ const baseQueryWithReauth: BaseQueryFn<
 export const api = createApi({
     reducerPath: "api",
     baseQuery: baseQueryWithReauth,
+    keepUnusedDataFor: 30,
     tagTypes: [
         "Auth",
         "Shift",
