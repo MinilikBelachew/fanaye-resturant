@@ -12,6 +12,7 @@ import { roleUsesShiftClock } from "@/domains/identity/domain/role";
 import { navForRole } from "@/domains/identity/application/nav";
 import { useGetInventoryNetworkStatusQuery } from "@/context/services/inventoryApi";
 import { useGetTenantSiteQuery } from "@/context/services/siteApi";
+import { useGetChefSettingsQuery } from "@/context/services/stationsApi";
 import { homePathForRole } from "@/domains/identity/application/homePath";
 import { isStationRole } from "@/domains/identity/domain/role";
 import { parseQueueFilter } from "@/domains/fulfillment/application/queueFilter";
@@ -156,6 +157,9 @@ function AppTopBarInner({ className }: { className?: string }) {
     });
     const { data: siteRes } = useGetTenantSiteQuery();
     const site = siteRes?.data;
+    const { data: chefSettings } = useGetChefSettingsQuery(undefined, {
+        skip: staff?.role !== "cashier",
+    });
 
     const sessionHasMain = useAppSelector(
         state => state.identity.session?.hasMainWarehouse,
@@ -172,6 +176,8 @@ function AppTopBarInner({ className }: { className?: string }) {
               featureTelegramBackup: site?.featureTelegramBackup,
               featureAiAdvisor: site?.featureAiAdvisor,
               featureOutsideOrders: site?.featureOutsideOrders,
+              cashierApprovalsEnabled:
+                  chefSettings?.cashierMayDecideBillCancellations === true,
           })
         : [];
     const items = sections.flatMap(section => section.items);

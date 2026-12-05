@@ -1,6 +1,7 @@
 "use client";
 
 import { ShieldAlert } from "lucide-react";
+import { useTranslations } from "next-intl";
 import {
     useGetChefSettingsQuery,
     useUpdateChefSettingsMutation,
@@ -13,6 +14,7 @@ export default function CashierBillCancelSettingsCard({
 }: {
     branchId?: string;
 }) {
+    const t = useTranslations("managerApprovals");
     const { data, isLoading } = useGetChefSettingsQuery(
         branchId ? { branchId } : undefined,
     );
@@ -28,16 +30,9 @@ export default function CashierBillCancelSettingsCard({
                 branchId,
                 cashierMayDecideBillCancellations: next,
             }).unwrap();
-            toast.success(
-                next
-                    ? "Cashier can now decide pending cancellations when generating a bill."
-                    : "Pending cancellations now require Manager approval before billing.",
-            );
+            toast.success(next ? t("settingToastOn") : t("settingToastOff"));
         } catch (err: any) {
-            toast.error(
-                err?.data?.message ||
-                    "Could not update cashier cancellation decision setting.",
-            );
+            toast.error(err?.data?.message || t("settingToastError"));
         }
     };
 
@@ -51,20 +46,16 @@ export default function CashierBillCancelSettingsCard({
                     <div className="space-y-1">
                         <div className="flex flex-wrap items-center gap-2">
                             <h3 className="text-sm font-bold text-foreground">
-                                Cashier Decision on Pending Cancellations at
-                                Billing
+                                {t("settingTitle")}
                             </h3>
                             <Badge variant={enabled ? "success" : "secondary"}>
-                                {enabled ? "Cashier Pop-up On" : "Manager Only"}
+                                {enabled
+                                    ? t("settingBadgeOn")
+                                    : t("settingBadgeOff")}
                             </Badge>
                         </div>
                         <p className="text-xs text-muted-foreground max-w-xl leading-relaxed">
-                            Bills are always blocked while any item has an
-                            unapproved cancellation request. When enabled,
-                            clicking <strong>Generate Bill</strong> opens a
-                            pop-up allowing the Cashier to Approve (remove from
-                            bill) or Reject (keep on bill) if the Manager is
-                            away, with full audit logging.
+                            {t("settingDesc")}
                         </p>
                     </div>
                 </div>
@@ -90,7 +81,9 @@ export default function CashierBillCancelSettingsCard({
                             }`}
                         />
                     </span>
-                    <span>{enabled ? "Enabled" : "Disabled"}</span>
+                    <span>
+                        {enabled ? t("settingBadgeOn") : t("settingBadgeOff")}
+                    </span>
                 </button>
             </div>
         </div>

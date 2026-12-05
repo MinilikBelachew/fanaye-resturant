@@ -28,7 +28,7 @@ import {
     useRejectChangeRequestMutation,
     type ApprovalRequestType,
 } from "@/context/services/ordersApi";
-import { Link } from "@/i18n/navigation";
+import { Link, usePathname } from "@/i18n/navigation";
 import { formatEtb } from "@/lib/money";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
@@ -85,6 +85,12 @@ export default function ManagerApprovalDetailPage({
     const type = parseType(typeRaw);
     const t = useTranslations("managerApprovals");
     const tCommon = useTranslations("common");
+    const pathname = usePathname();
+    const backHref = pathname.startsWith("/owner/")
+        ? "/owner/approvals"
+        : pathname.startsWith("/cashier/")
+          ? "/cashier/approvals"
+          : "/manager/approvals";
     const [busy, setBusy] = useState<"approve" | "reject" | null>(null);
 
     const { data, isLoading, isError, isFetching, refetch } =
@@ -153,7 +159,7 @@ export default function ManagerApprovalDetailPage({
             <DashboardFrame>
                 <p className="text-slate-gray">{t("loadError")}</p>
                 <Link
-                    href="/manager/approvals"
+                    href={backHref}
                     className="mt-3 inline-flex items-center gap-1.5 text-[13px] text-brand"
                 >
                     <ArrowLeft className="size-3.5" />
@@ -179,9 +185,7 @@ export default function ManagerApprovalDetailPage({
                 <p className="text-destructive">{t("loadError")}</p>
                 <div className="mt-3 flex gap-2">
                     <Button variant="outline" size="sm" asChild>
-                        <Link href="/manager/approvals">
-                            {t("backToApprovals")}
-                        </Link>
+                        <Link href={backHref}>{t("backToApprovals")}</Link>
                     </Button>
                     <Button size="sm" onClick={() => void refetch()}>
                         {t("tryAgain")}
@@ -203,7 +207,7 @@ export default function ManagerApprovalDetailPage({
         <DashboardFrame>
             <div className="flex flex-col gap-3">
                 <Link
-                    href="/manager/approvals"
+                    href={backHref}
                     className="inline-flex w-fit items-center gap-1.5 text-[12px] text-slate-gray transition-colors hover:text-foreground"
                 >
                     <ArrowLeft className="size-3.5" />

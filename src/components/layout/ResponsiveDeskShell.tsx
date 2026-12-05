@@ -15,6 +15,7 @@ import BranchSwitcher from "@/components/layout/BranchSwitcher";
 import { navForRole } from "@/domains/identity/application/nav";
 import { useGetInventoryNetworkStatusQuery } from "@/context/services/inventoryApi";
 import { useGetTenantSiteQuery } from "@/context/services/siteApi";
+import { useGetChefSettingsQuery } from "@/context/services/stationsApi";
 import { homePathForRole } from "@/domains/identity/application/homePath";
 import { isStationRole, type Role } from "@/domains/identity/domain/role";
 import RoleSwitcher from "@/domains/identity/ui/RoleSwitcher";
@@ -380,6 +381,9 @@ export default function ResponsiveDeskShell({
     });
     const { data: siteRes } = useGetTenantSiteQuery();
     const site = siteRes?.data;
+    const { data: chefSettings } = useGetChefSettingsQuery(undefined, {
+        skip: role !== "cashier",
+    });
 
     const sessionHasMain = useAppSelector(
         state => state.identity.session?.hasMainWarehouse,
@@ -400,6 +404,8 @@ export default function ResponsiveDeskShell({
                 featureTelegramBackup: site?.featureTelegramBackup,
                 featureAiAdvisor: site?.featureAiAdvisor,
                 featureOutsideOrders: site?.featureOutsideOrders,
+                cashierApprovalsEnabled:
+                    chefSettings?.cashierMayDecideBillCancellations === true,
             }),
         [
             role,
@@ -411,6 +417,7 @@ export default function ResponsiveDeskShell({
             site?.featureTelegramBackup,
             site?.featureAiAdvisor,
             site?.featureOutsideOrders,
+            chefSettings?.cashierMayDecideBillCancellations,
         ],
     );
 

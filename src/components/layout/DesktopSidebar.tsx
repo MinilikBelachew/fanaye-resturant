@@ -12,6 +12,7 @@ import { useSidebarUi } from "@/components/layout/SidebarUi";
 import { navForRole } from "@/domains/identity/application/nav";
 import { useGetInventoryNetworkStatusQuery } from "@/context/services/inventoryApi";
 import { useGetTenantSiteQuery } from "@/context/services/siteApi";
+import { useGetChefSettingsQuery } from "@/context/services/stationsApi";
 import { isStationRole } from "@/domains/identity/domain/role";
 import { useCurrentStationQueue } from "@/domains/fulfillment/application/useCurrentStationQueue";
 import RoleSwitcher from "@/domains/identity/ui/RoleSwitcher";
@@ -34,6 +35,9 @@ export default function DesktopSidebar({ className }: { className?: string }) {
         staff?.role === "store_manager";
     const { data: siteRes } = useGetTenantSiteQuery();
     const site = siteRes?.data;
+    const { data: chefSettings } = useGetChefSettingsQuery(undefined, {
+        skip: staff?.role !== "cashier",
+    });
 
     const { data: networkRes } = useGetInventoryNetworkStatusQuery(undefined, {
         skip: !isInventoryRole,
@@ -52,6 +56,8 @@ export default function DesktopSidebar({ className }: { className?: string }) {
         featureTelegramBackup: site?.featureTelegramBackup,
         featureAiAdvisor: site?.featureAiAdvisor,
         featureOutsideOrders: site?.featureOutsideOrders,
+        cashierApprovalsEnabled:
+            chefSettings?.cashierMayDecideBillCancellations === true,
     });
 
     async function logOut() {

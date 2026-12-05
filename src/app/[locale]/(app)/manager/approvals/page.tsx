@@ -31,6 +31,7 @@ import {
     type ApprovalRequestType,
 } from "@/context/services/ordersApi";
 import { Link, usePathname } from "@/i18n/navigation";
+import ApprovalDetailSideSheet from "@/domains/orders/ui/ApprovalDetailSideSheet";
 import { formatEtb } from "@/lib/money";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
@@ -92,7 +93,12 @@ export default function ManagerApprovalsPage() {
     const t = useTranslations("managerApprovals");
     const tCommon = useTranslations("common");
     const pathname = usePathname();
-    const basePath = pathname.startsWith("/owner/") ? "/owner" : "/manager";
+    const isCashier = pathname.startsWith("/cashier");
+    const basePath = pathname.startsWith("/owner/")
+        ? "/owner"
+        : isCashier
+          ? "/cashier"
+          : "/manager";
     const [tab, setTab] = useState<"pending" | "history">("pending");
     const [period, setPeriod] = useState<ApprovalPeriod>("day");
     const [typeFilter, setTypeFilter] = useState<ApprovalRequestType | "ALL">(
@@ -101,6 +107,8 @@ export default function ManagerApprovalsPage() {
     const [searchQuery, setSearchQuery] = useState("");
     const [page, setPage] = useState(1);
     const [busyId, setBusyId] = useState<string | null>(null);
+    const [selectedSheetItem, setSelectedSheetItem] =
+        useState<ApprovalQueueItem | null>(null);
     const limit = 20;
 
     const { data, isLoading, isError, isFetching, refetch } =
@@ -276,12 +284,13 @@ export default function ManagerApprovalsPage() {
                         size="sm"
                         variant="outline"
                         className="h-8 rounded-full text-[12px]"
-                        asChild
+                        onClick={e => {
+                            e.stopPropagation();
+                            setSelectedSheetItem(row);
+                        }}
                     >
-                        <Link href={detailHref(row, basePath)}>
-                            {t("viewDetail")}
-                            <ChevronRight className="size-3.5" />
-                        </Link>
+                        {t("viewDetail")}
+                        <ChevronRight className="size-3.5" />
                     </Button>
                 ),
             },
@@ -304,9 +313,11 @@ export default function ManagerApprovalsPage() {
             <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                 <PageHeader
                     compact
-                    eyebrow={t("eyebrow")}
-                    title={t("title")}
-                    description={t("description")}
+                    eyebrow={isCashier ? t("cashierEyebrow") : t("eyebrow")}
+                    title={isCashier ? t("cashierTitle") : t("title")}
+                    description={
+                        isCashier ? t("cashierDescription") : t("description")
+                    }
                 />
                 <div className="flex flex-wrap items-center gap-2 self-start">
                     <div className="flex rounded-[12px] border border-hairline bg-card p-1">
@@ -578,14 +589,12 @@ export default function ManagerApprovalsPage() {
                                             size="sm"
                                             variant="ghost"
                                             className="h-8 rounded-full text-[12px]"
-                                            asChild
+                                            onClick={() =>
+                                                setSelectedSheetItem(row)
+                                            }
                                         >
-                                            <Link
-                                                href={detailHref(row, basePath)}
-                                            >
-                                                {t("viewDetail")}
-                                                <ChevronRight className="size-3.5" />
-                                            </Link>
+                                            {t("viewDetail")}
+                                            <ChevronRight className="size-3.5" />
                                         </Button>
                                     </div>
                                 </article>
@@ -635,6 +644,7 @@ export default function ManagerApprovalsPage() {
                             columns={historyColumns}
                             data={history?.data ?? []}
                             rowKey={row => `${row.type}-${row.requestId}`}
+                            onRowClick={row => setSelectedSheetItem(row)}
                             empty={
                                 historyLoading
                                     ? t("loadingHistory")
@@ -652,6 +662,15 @@ export default function ManagerApprovalsPage() {
                     )}
                 </>
             )}
+
+            <ApprovalDetailSideSheet
+                item={selectedSheetItem}
+                onClose={() => setSelectedSheetItem(null)}
+                onDecided={() => {
+                    void refetch();
+                    void refetchHistory();
+                }}
+            />
         </DashboardFrame>
     );
 }

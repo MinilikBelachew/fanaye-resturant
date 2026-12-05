@@ -4,15 +4,10 @@ import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useAppSelector } from "@/context/hooks";
 import {
-    useCancelBillRequestMutation,
     useCashierActiveBillsQuery,
     useCashierBillRequestsQuery,
     useGenerateBillMutation,
 } from "@/context/services/billingApi";
-import {
-    useApproveCancellationRequestMutation,
-    useRejectCancellationRequestMutation,
-} from "@/context/services/ordersApi";
 import { Bill, CashierActiveBill } from "@/domains/billing/domain/billingApi";
 import { CashierReceiptModal } from "@/domains/payments/ui/CashierReceiptModal";
 import WaiterPaymentPanel from "@/domains/payments/ui/WaiterPaymentPanel";
@@ -29,7 +24,6 @@ import {
     AlertTriangle,
     ArrowRight,
     ArrowRightLeft,
-    Check,
     CheckCircle2,
     Clock,
     CreditCard,
@@ -37,8 +31,8 @@ import {
     Lock,
     LogIn,
     Receipt,
+    Shield,
     Table2,
-    XCircle,
 } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { useCurrentShiftQuery } from "@/context/services/shiftsApi";
@@ -50,22 +44,10 @@ import { useRealtimePollMs } from "@/domains/notifications/application/useRealti
 type ViewMode = "table" | "cards";
 type TabMode = "requests" | "awaiting";
 
-type PendingCancellationItem = {
-    cancellationRequestId: string | null;
-    orderItemId: string;
-    expectedOrderItemVersion: number;
-    itemName: string;
-    quantity: number;
-    unitPrice: string;
-    lineTotal: string;
-    reason: string;
-    requestedByName: string;
-    requestedAt: string | null;
-};
-
 export default function CashierBillRequests() {
     const tCashier = useTranslations("cashier");
     const tCommon = useTranslations("common");
+    const tApprovals = useTranslations("managerApprovals");
     const searchParams = useSearchParams();
     const initialTab =
         searchParams.get("tab") === "awaiting" ? "awaiting" : "requests";
@@ -84,7 +66,6 @@ export default function CashierBillRequests() {
         data: requestsData,
         isLoading: requestsLoading,
         isError: requestsError,
-        refetch: refetchRequests,
     } = useCashierBillRequestsQuery(undefined, {
         pollingInterval: pollMs,
         refetchOnFocus: true,
@@ -110,20 +91,9 @@ export default function CashierBillRequests() {
     );
 
     const [generateBill, { isLoading: generating }] = useGenerateBillMutation();
-    const [cancelBillRequest] = useCancelBillRequestMutation();
-    const [approveCancellation, { isLoading: approvingCancel }] =
-        useApproveCancellationRequestMutation();
-    const [rejectCancellation, { isLoading: rejectingCancel }] =
-        useRejectCancellationRequestMutation();
     const [error, setError] = useState("");
+    const [pendingApprovalsLink, setPendingApprovalsLink] = useState(false);
     const [busyId, setBusyId] = useState("");
-    const [decidingItemId, setDecidingItemId] = useState("");
-    const [pendingCancelModal, setPendingCancelModal] = useState<{
-        request: (typeof requests)[number];
-        canDecide: boolean;
-        items: PendingCancellationItem[];
-        decisions: Record<string, "APPROVED" | "REJECTED">;
-    } | null>(null);
 
     const [activeReceipt, setActiveReceipt] = useState<{
         bill: Bill;
@@ -183,6 +153,7 @@ export default function CashierBillRequests() {
             return;
         }
         setError("");
+        setPendingApprovalsLink(false);
         setBusyId(request.billRequestId);
         try {
             const bill = await generateBill({
@@ -218,35 +189,21 @@ export default function CashierBillRequests() {
         } catch (err: any) {
             const errData = err?.data;
             if (
-                errData?.code === "PENDING_CANCELLATION_REQUESTS" ||
-                errData?.errors?.items === "PENDING_CANCELLATION_REQUESTS"
+                errData?.code === "PENDING_ORDER_APPROVALS" ||
+                errData?.code === "PENDING_CANCELLATION_REQUESTS"
             ) {
-                setPendingCancelModal({
-                    request,
-                    canDecide: Boolean(errData?.canDecide),
-                    items: Array.isArray(errData?.pendingCancellations)
-                        ? errData.pendingCancellations
-                        : [],
-                    decisions: {},
-                });
-                return;
-            }
-            if (errData?.code === "BILL_GENERATION_BLOCKED") {
-                if (request.tableSessionId) {
-                    try {
-                        await cancelBillRequest({
-                            billRequestId: request.billRequestId,
-                            tableSessionId: request.tableSessionId,
-                        }).unwrap();
-                    } catch {
-                        // ignore if already cancelled
-                    }
-                }
-                void refetchRequests();
-                toast.info(
-                    "All items cancelled",
-                    "No chargeable items remain on this order — bill request cleared.",
-                );
+                const itemsLabel = String(errData?.itemNames || "");
+                const canDecide = Boolean(errData?.canDecide);
+                const msg = canDecide
+                    ? tApprovals("pendingOrderApprovalsCanDecide", {
+                          items: itemsLabel,
+                      })
+                    : tApprovals("pendingOrderApprovalsManagerOnly", {
+                          items: itemsLabel,
+                      });
+                setError(msg);
+                setPendingApprovalsLink(canDecide);
+                toast.error(tApprovals("cashierTitle"), msg);
                 return;
             }
             const message = tCashier("billGenerateError");
@@ -254,55 +211,6 @@ export default function CashierBillRequests() {
             toast.fromUnknown(err, message);
         } finally {
             setBusyId("");
-        }
-    }
-
-    async function handleDecidePendingCancel(
-        item: PendingCancellationItem,
-        approve: boolean,
-    ) {
-        if (!pendingCancelModal || !item.cancellationRequestId) return;
-        setDecidingItemId(item.orderItemId);
-        try {
-            if (approve) {
-                await approveCancellation({
-                    requestId: item.cancellationRequestId,
-                    expectedOrderItemVersion: item.expectedOrderItemVersion,
-                    decisionReason: "Approved at bill generation",
-                }).unwrap();
-            } else {
-                await rejectCancellation({
-                    requestId: item.cancellationRequestId,
-                    expectedOrderItemVersion: item.expectedOrderItemVersion,
-                    decisionReason:
-                        "Rejected (kept on bill) at bill generation",
-                }).unwrap();
-            }
-
-            const nextDecisions: Record<string, "APPROVED" | "REJECTED"> = {
-                ...pendingCancelModal.decisions,
-                [item.orderItemId]: approve ? "APPROVED" : "REJECTED",
-            };
-            const targetRequest = pendingCancelModal.request;
-            const allResolved = pendingCancelModal.items.every(
-                it =>
-                    !it.cancellationRequestId || nextDecisions[it.orderItemId],
-            );
-
-            if (allResolved) {
-                setPendingCancelModal(null);
-                void refetchRequests();
-                await generate(targetRequest);
-            } else {
-                setPendingCancelModal({
-                    ...pendingCancelModal,
-                    decisions: nextDecisions,
-                });
-            }
-        } catch (err) {
-            toast.fromUnknown(err, "Could not resolve cancellation request.");
-        } finally {
-            setDecidingItemId("");
         }
     }
 
@@ -490,7 +398,27 @@ export default function CashierBillRequests() {
 
     return (
         <div className="space-y-5">
-            {error ? <p className="text-[12px] text-red-600">{error}</p> : null}
+            {error ? (
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs text-amber-900 dark:text-amber-200">
+                    <div className="flex items-center gap-2">
+                        <AlertTriangle className="size-4 shrink-0 text-amber-600 dark:text-amber-400" />
+                        <span>{error}</span>
+                    </div>
+                    {pendingApprovalsLink ? (
+                        <Button
+                            size="sm"
+                            variant="outline"
+                            className="h-7 gap-1.5 rounded-full text-xs"
+                            asChild
+                        >
+                            <Link href="/cashier/approvals">
+                                <Shield className="size-3.5" />
+                                {tApprovals("openApprovalsBtn")}
+                            </Link>
+                        </Button>
+                    ) : null}
+                </div>
+            ) : null}
 
             {currentShift && !currentShift.clockedIn ? (
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 rounded-2xl border border-amber-300/80 bg-gradient-to-r from-amber-500/10 via-amber-500/5 to-card p-4 dark:border-amber-600/30">
@@ -900,160 +828,6 @@ export default function CashierBillRequests() {
                                 tableSessionId={payModalBill.tableSessionId}
                                 onSuccess={() => setPayModalBill(null)}
                             />
-                        </div>
-                    </DialogContent>
-                </Dialog>
-            ) : null}
-
-            {/* PENDING CANCELLATION DECISION MODAL AT BILL GENERATION */}
-            {pendingCancelModal ? (
-                <Dialog
-                    open={Boolean(pendingCancelModal)}
-                    onOpenChange={open =>
-                        !open && !decidingItemId && setPendingCancelModal(null)
-                    }
-                >
-                    <DialogContent className="max-w-lg p-6 space-y-4">
-                        <div className="flex items-start gap-3 border-b border-hairline pb-3">
-                            <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
-                                <AlertTriangle className="size-5" />
-                            </div>
-                            <div className="space-y-0.5">
-                                <h3 className="text-base font-bold text-foreground">
-                                    Pending Cancellation Request ·{" "}
-                                    {pendingCancelModal.request
-                                        .tableDisplayName || tCommon("table")}
-                                </h3>
-                                <p className="text-xs text-muted-foreground leading-relaxed">
-                                    {pendingCancelModal.canDecide
-                                        ? "Decide whether to remove or keep each pending item before generating the customer bill."
-                                        : "Bill generation is blocked until a Manager approves or rejects the pending cancellation request(s) below."}
-                                </p>
-                            </div>
-                        </div>
-
-                        <div className="space-y-2.5 max-h-80 overflow-y-auto pr-1">
-                            {pendingCancelModal.items.map(item => {
-                                const decision =
-                                    pendingCancelModal.decisions[
-                                        item.orderItemId
-                                    ];
-                                const isDeciding =
-                                    decidingItemId === item.orderItemId;
-                                return (
-                                    <div
-                                        key={item.orderItemId}
-                                        className="rounded-xl border border-hairline bg-secondary/20 p-3.5 space-y-2.5"
-                                    >
-                                        <div className="flex items-start justify-between gap-3">
-                                            <div>
-                                                <p className="text-sm font-semibold text-foreground">
-                                                    {item.quantity}×{" "}
-                                                    {item.itemName}
-                                                </p>
-                                                <p className="text-xs text-muted-foreground">
-                                                    Requested by{" "}
-                                                    <span className="font-medium text-foreground">
-                                                        {item.requestedByName}
-                                                    </span>
-                                                    {item.reason
-                                                        ? ` · Reason: "${item.reason}"`
-                                                        : ""}
-                                                </p>
-                                            </div>
-                                            <span className="text-sm font-bold tabular-nums text-foreground shrink-0">
-                                                {formatEtb(
-                                                    Number(item.lineTotal),
-                                                )}
-                                            </span>
-                                        </div>
-
-                                        {decision ? (
-                                            <div
-                                                className={cn(
-                                                    "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold",
-                                                    decision === "APPROVED"
-                                                        ? "bg-rose-500/10 text-rose-700 dark:text-rose-300"
-                                                        : "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
-                                                )}
-                                            >
-                                                <CheckCircle2 className="size-3.5" />
-                                                {decision === "APPROVED"
-                                                    ? "Cancellation Approved (Removed from Bill)"
-                                                    : "Cancellation Rejected (Kept on Bill)"}
-                                            </div>
-                                        ) : pendingCancelModal.canDecide &&
-                                          item.cancellationRequestId ? (
-                                            <div className="flex flex-wrap items-center gap-2 pt-1">
-                                                <Button
-                                                    type="button"
-                                                    size="sm"
-                                                    variant="destructive"
-                                                    disabled={
-                                                        Boolean(
-                                                            decidingItemId,
-                                                        ) ||
-                                                        approvingCancel ||
-                                                        rejectingCancel
-                                                    }
-                                                    onClick={() =>
-                                                        void handleDecidePendingCancel(
-                                                            item,
-                                                            true,
-                                                        )
-                                                    }
-                                                    className="h-8 gap-1.5 rounded-full text-xs"
-                                                >
-                                                    <XCircle className="size-3.5" />
-                                                    {isDeciding
-                                                        ? "Saving..."
-                                                        : "Approve Cancel (Remove)"}
-                                                </Button>
-                                                <Button
-                                                    type="button"
-                                                    size="sm"
-                                                    variant="outline"
-                                                    disabled={
-                                                        Boolean(
-                                                            decidingItemId,
-                                                        ) ||
-                                                        approvingCancel ||
-                                                        rejectingCancel
-                                                    }
-                                                    onClick={() =>
-                                                        void handleDecidePendingCancel(
-                                                            item,
-                                                            false,
-                                                        )
-                                                    }
-                                                    className="h-8 gap-1.5 rounded-full text-xs"
-                                                >
-                                                    <Check className="size-3.5" />
-                                                    Reject Cancel (Keep on Bill)
-                                                </Button>
-                                            </div>
-                                        ) : (
-                                            <p className="text-xs font-medium text-amber-700 dark:text-amber-300">
-                                                Awaiting Manager decision in
-                                                Cancels &amp; Approvals
-                                            </p>
-                                        )}
-                                    </div>
-                                );
-                            })}
-                        </div>
-
-                        <div className="flex items-center justify-end gap-2 pt-2 border-t border-hairline">
-                            <Button
-                                type="button"
-                                variant="outline"
-                                size="sm"
-                                disabled={Boolean(decidingItemId)}
-                                onClick={() => setPendingCancelModal(null)}
-                                className="rounded-full text-xs"
-                            >
-                                Close
-                            </Button>
                         </div>
                     </DialogContent>
                 </Dialog>

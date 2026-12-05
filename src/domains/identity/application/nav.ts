@@ -775,6 +775,11 @@ function navSectionsForRole(role: Role): NavSection[] {
                             icon: ClipboardCheck,
                         },
                         {
+                            href: "/cashier/approvals",
+                            label: "Approvals",
+                            icon: Shield,
+                        },
+                        {
                             href: "/cashier/tables",
                             label: "Live Tables",
                             icon: LayoutGrid,
@@ -1068,6 +1073,7 @@ export type NavOptions = {
     featureTelegramBackup?: boolean | null;
     featureAiAdvisor?: boolean | null;
     featureOutsideOrders?: boolean | null;
+    cashierApprovalsEnabled?: boolean | null;
 };
 
 function navForRole(
@@ -1092,6 +1098,18 @@ function navForRole(
                 ...section,
                 items: section.items.filter(
                     item => item.href !== WAITER_ROOMS_HREF,
+                ),
+            }))
+            .filter(section => section.items.length > 0);
+    }
+
+    // Cashier Approvals only when Manager Setting enables Cashier Approvals.
+    if (role === "cashier" && options.cashierApprovalsEnabled !== true) {
+        sections = sections
+            .map(section => ({
+                ...section,
+                items: section.items.filter(
+                    item => item.href !== "/cashier/approvals",
                 ),
             }))
             .filter(section => section.items.length > 0);
