@@ -223,6 +223,22 @@ export default function CustomerBiometricsManagement({
     );
     const [testScanResult, setTestScanResult] = useState<any>(null);
 
+    useEffect(() => {
+        return () => {
+            if (createPhotoPreview?.startsWith("blob:")) {
+                URL.revokeObjectURL(createPhotoPreview);
+            }
+        };
+    }, [createPhotoPreview]);
+
+    useEffect(() => {
+        return () => {
+            if (testPhotoPreview?.startsWith("blob:")) {
+                URL.revokeObjectURL(testPhotoPreview);
+            }
+        };
+    }, [testPhotoPreview]);
+
     // Video and Canvas Refs
     const liveVideoRef = useRef<HTMLVideoElement>(null);
     const liveCanvasRef = useRef<HTMLCanvasElement>(null);
@@ -664,6 +680,8 @@ export default function CustomerBiometricsManagement({
                             <img
                                 src={c.avatarUrl}
                                 alt={c.displayName || c.customerCode}
+                                loading="lazy"
+                                decoding="async"
                                 className="w-full h-full object-cover"
                             />
                         ) : (
@@ -1717,6 +1735,8 @@ export default function CustomerBiometricsManagement({
                                                             c.displayName ||
                                                             c.customerCode
                                                         }
+                                                        loading="lazy"
+                                                        decoding="async"
                                                         className="w-full h-full object-cover"
                                                     />
                                                 ) : (
@@ -2003,7 +2023,13 @@ export default function CustomerBiometricsManagement({
             </Dialog>
 
             {/* CREATE / ENROLL CUSTOMER MODAL */}
-            <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
+            <Dialog
+                open={isCreateOpen}
+                onOpenChange={open => {
+                    setIsCreateOpen(open);
+                    if (!open) resetCreateForm();
+                }}
+            >
                 <DialogContent className="sm:max-w-lg bg-white dark:bg-slate-900">
                     <DialogHeader>
                         <DialogTitle className="flex items-center gap-2">
@@ -2229,7 +2255,10 @@ export default function CustomerBiometricsManagement({
                                 type="button"
                                 variant="outline"
                                 size="sm"
-                                onClick={() => setIsCreateOpen(false)}
+                                onClick={() => {
+                                    setIsCreateOpen(false);
+                                    resetCreateForm();
+                                }}
                             >
                                 {isAm ? "ይቅር" : "Cancel"}
                             </Button>
@@ -2249,7 +2278,17 @@ export default function CustomerBiometricsManagement({
             </Dialog>
 
             {/* UPLOAD TEST PHOTO MODAL */}
-            <Dialog open={isTestScanOpen} onOpenChange={setIsTestScanOpen}>
+            <Dialog
+                open={isTestScanOpen}
+                onOpenChange={open => {
+                    setIsTestScanOpen(open);
+                    if (!open) {
+                        setTestPhoto(null);
+                        setTestPhotoPreview(null);
+                        setTestScanResult(null);
+                    }
+                }}
+            >
                 <DialogContent className="sm:max-w-md bg-white dark:bg-slate-900">
                     <DialogHeader>
                         <DialogTitle className="flex items-center gap-2">

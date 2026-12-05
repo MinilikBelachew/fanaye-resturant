@@ -516,6 +516,8 @@ export default function CashierLiveTablesPage() {
                                                                     alt={
                                                                         item.name
                                                                     }
+                                                                    loading="lazy"
+                                                                    decoding="async"
                                                                     className="h-9 w-9 shrink-0 rounded-lg border border-stone-200 object-cover dark:border-stone-700"
                                                                 />
                                                             )}

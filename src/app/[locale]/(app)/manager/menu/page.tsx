@@ -182,6 +182,8 @@ export default function ManagerMenuPage() {
                                 <img
                                     src={row.image}
                                     alt={row.name}
+                                    loading="lazy"
+                                    decoding="async"
                                     className="size-full object-cover"
                                 />
                             </div>
@@ -463,6 +465,8 @@ export default function ManagerMenuPage() {
                                         <img
                                             src={item.image}
                                             alt={item.name}
+                                            loading="lazy"
+                                            decoding="async"
                                             className="size-full object-cover"
                                         />
                                     ) : (

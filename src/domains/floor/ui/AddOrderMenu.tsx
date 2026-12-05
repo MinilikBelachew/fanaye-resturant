@@ -747,6 +747,8 @@ export default function AddOrderMenu({
                                                 <img
                                                     src={item.image}
                                                     alt={item.name}
+                                                    loading="lazy"
+                                                    decoding="async"
                                                     className="size-full object-cover transition-transform duration-300 group-hover:scale-105"
                                                     onError={e => {
                                                         // Hide broken image link and let fallback show

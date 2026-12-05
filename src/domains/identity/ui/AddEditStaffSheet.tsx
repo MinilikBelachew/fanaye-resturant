@@ -184,7 +184,10 @@ export default function AddEditStaffSheet() {
 
     const [targetBranchId, setTargetBranchId] = useState<string | undefined>();
     useEffect(() => {
-        if (!isOpen) return;
+        if (!isOpen) {
+            setPhotoPreviewUrl(null);
+            return;
+        }
         const stored =
             typeof window !== "undefined"
                 ? sessionStorage.getItem("fanaye.staffTargetBranchId") ||
@@ -367,6 +370,14 @@ export default function AddEditStaffSheet() {
     const [showPassword, setShowPassword] = useState(false);
     const [photoPreviewUrl, setPhotoPreviewUrl] = useState<string | null>(null);
 
+    useEffect(() => {
+        return () => {
+            if (photoPreviewUrl?.startsWith("blob:")) {
+                URL.revokeObjectURL(photoPreviewUrl);
+            }
+        };
+    }, [photoPreviewUrl]);
+
     const handlePhotoFileChange = (
         event: React.ChangeEvent<HTMLInputElement>,
     ) => {
@@ -479,7 +490,10 @@ export default function AddEditStaffSheet() {
         editingStaff && isUuid(editingStaff.id) ? editingStaff.id : null;
 
     useEffect(() => {
-        if (!isOpen) return;
+        if (!isOpen) {
+            setPhotoPreviewUrl(null);
+            return;
+        }
         if (editingStaff) {
             let selectedRole = editingStaff.role || "waiter";
             if (activeStations.length > 0) {

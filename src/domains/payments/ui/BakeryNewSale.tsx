@@ -41,7 +41,15 @@ function ItemPhoto({ item }: { item: WaiterMenuItem }) {
     const src = itemImage(item);
     const sweet = /cake|pastry|cookie|dessert/i.test(item.name);
     if (src) {
-        return <img src={src} alt="" className="size-full object-cover" />;
+        return (
+            <img
+                src={src}
+                alt=""
+                loading="lazy"
+                decoding="async"
+                className="size-full object-cover"
+            />
+        );
     }
     return (
         <div
