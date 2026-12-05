@@ -1,8 +1,7 @@
 "use client";
 
 import { toast } from "@/lib/toast";
-import { toPng } from "html-to-image";
-import { jsPDF } from "jspdf";
+import type { jsPDF as JsPDFInstance } from "jspdf";
 
 interface ExportPdfOptions {
     filename?: string;
@@ -48,6 +47,10 @@ export async function exportElementToPdf(
     );
 
     try {
+        const [{ toPng }, { jsPDF }] = await Promise.all([
+            import("html-to-image"),
+            import("jspdf"),
+        ]);
         const width = element.scrollWidth || element.offsetWidth;
         const height = element.scrollHeight || element.offsetHeight;
 
@@ -84,7 +87,7 @@ export async function exportElementToPdf(
                 reject(new Error("Failed to load captured menu image."));
         });
 
-        let pdf: jsPDF;
+        let pdf: JsPDFInstance;
 
         if (isReceipt || format === "receipt") {
             // Thermal continuous slip dimensions (never slice across multiple pages)
@@ -155,6 +158,7 @@ export async function exportElementToPdf(
             }
         }
 
+        img.src = "";
         pdf.save(filename);
         toast.success("PDF Downloaded!", `Saved directly as ${filename}`);
         return true;
@@ -190,6 +194,10 @@ export async function exportElementsToMultiPagePdf(
     );
 
     try {
+        const [{ toPng }, { jsPDF }] = await Promise.all([
+            import("html-to-image"),
+            import("jspdf"),
+        ]);
         const pdf = new jsPDF({
             orientation,
             unit: "mm",
