@@ -42,6 +42,7 @@ import MenuScanSheet from "@/domains/catalog/ui/MenuScanSheet";
 import { formatEtb } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import { MenuCatalogSkeleton } from "@/components/custom/molecules/Skeletons";
+import { useRealtimePollMs } from "@/domains/notifications/application/useRealtimePollMs";
 import { useTranslations } from "next-intl";
 
 function resolveStationName(
@@ -84,12 +85,13 @@ export default function ManagerMenuPage() {
     const [selectedStation, setSelectedStation] = useState<string>("all");
     const deferredSearch = useDeferredValue(searchQuery.trim());
 
+    const pollMs = useRealtimePollMs(15_000);
     const { data, isLoading, isError, isFetching } = useAdminMenuItemsQuery(
         {
             q: deferredSearch || undefined,
             stationId: selectedStation === "all" ? undefined : selectedStation,
         },
-        { pollingInterval: 15000 },
+        { pollingInterval: pollMs, refetchOnFocus: true },
     );
     const [markSoldOut] = useMarkMenuItemSoldOutMutation();
     const [clearSoldOut] = useClearMenuItemSoldOutMutation();

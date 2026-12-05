@@ -15,6 +15,7 @@ import {
 import DashboardFrame from "@/components/custom/organisms/DashboardFrame";
 import PageHeader from "@/components/custom/organisms/PageHeader";
 import { useCashierLiveTablesQuery } from "@/context/services/billingApi";
+import { useRealtimePollMs } from "@/domains/notifications/application/useRealtimePollMs";
 import type { CashierLiveTable } from "@/domains/billing/domain/billingApi";
 import { filePublicUrl } from "@/domains/catalog/application/menuImages";
 
@@ -44,10 +45,13 @@ export default function CashierLiveTablesPage() {
     const [page, setPage] = useState(1);
     const [selected, setSelected] = useState<CashierLiveTable | null>(null);
 
+    const pollMs = useRealtimePollMs(12_000);
     const { data, isFetching, refetch } = useCashierLiveTablesQuery(
         { page, limit: 25 },
         {
-            pollingInterval: 15000,
+            pollingInterval: pollMs,
+            refetchOnFocus: true,
+            refetchOnReconnect: true,
         },
     );
 

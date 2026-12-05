@@ -155,13 +155,31 @@ export function useOpsSocket() {
         });
         socketRef.current = socket;
 
+        let hadDisconnected = false;
+
         socket.on("connect", () => {
             dispatch(setConnected(true));
+            if (hadDisconnected) {
+                hadDisconnected = false;
+                dispatch(
+                    api.util.invalidateTags([
+                        "Station",
+                        "Floor",
+                        "Order",
+                        "Bill",
+                        "Cash",
+                        "Approvals",
+                        "Notifications",
+                    ]),
+                );
+            }
         });
         socket.on("disconnect", () => {
+            hadDisconnected = true;
             dispatch(setConnected(false));
         });
         socket.on("connect_error", () => {
+            hadDisconnected = true;
             dispatch(setConnected(false));
         });
 

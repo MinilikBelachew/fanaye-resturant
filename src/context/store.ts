@@ -1,4 +1,5 @@
 import { configureStore } from "@reduxjs/toolkit";
+import { setupListeners } from "@reduxjs/toolkit/query";
 import menuReducer from "./slices/menuSlice";
 import identityReducer from "./slices/identitySlice";
 import opsReducer from "./slices/opsSlice";
@@ -43,6 +44,10 @@ export const store = configureStore({
         getDefaultMiddleware().concat(api.middleware),
     devTools: process.env.NODE_ENV !== "production" ? { maxAge: 15 } : false,
 });
+
+if (typeof window !== "undefined") {
+    setupListeners(store.dispatch);
+}
 
 export type RootState = ReturnType<typeof store.getState>;
 export type AppDispatch = typeof store.dispatch;

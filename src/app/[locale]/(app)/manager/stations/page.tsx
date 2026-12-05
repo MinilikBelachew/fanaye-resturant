@@ -36,8 +36,7 @@ import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import { useState } from "react";
 import type { PreparationStation } from "@/domains/fulfillment/domain/station";
-
-const POLL_MS = 5000;
+import { useRealtimePollMs } from "@/domains/notifications/application/useRealtimePollMs";
 
 // ── Delete confirmation modal ─────────────────────────────────────────────────
 function DeleteModal({
@@ -122,13 +121,17 @@ export default function ManagerStationsPage() {
     const tCommon = useTranslations("common");
     const dispatch = useAppDispatch();
 
+    const pollMs = useRealtimePollMs(12_000);
     const {
         data: stations = [],
         isLoading,
         isFetching,
         isError,
         refetch,
-    } = useGetStationsQuery(undefined, { pollingInterval: POLL_MS });
+    } = useGetStationsQuery(undefined, {
+        pollingInterval: pollMs,
+        refetchOnFocus: true,
+    });
 
     const [updateStation, { isLoading: isToggling }] =
         useUpdateStationMutation();

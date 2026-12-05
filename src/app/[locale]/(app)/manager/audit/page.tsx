@@ -198,7 +198,11 @@ function ManagerAuditContent() {
                 startDate,
                 endDate,
             },
-            { pollingInterval: 15000 },
+            {
+                pollingInterval: 20_000,
+                skipPollingIfUnfocused: true,
+                refetchOnFocus: true,
+            },
         );
 
     const events = data?.data ?? [];

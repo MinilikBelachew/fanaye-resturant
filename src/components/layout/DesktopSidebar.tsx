@@ -28,7 +28,8 @@ export default function DesktopSidebar({ className }: { className?: string }) {
     const dispatch = useAppDispatch();
     const tTopBar = useTranslations("topbar");
     const { collapsed } = useSidebarUi();
-    const { counts: liveCounts } = useCurrentStationQueue();
+    const isStation = Boolean(staff && isStationRole(staff.role));
+    const { counts: liveCounts } = useCurrentStationQueue(undefined, isStation);
     const isInventoryRole =
         staff?.role === "owner" ||
         staff?.role === "manager" ||

@@ -10,12 +10,12 @@ import { stationQueueCounts } from "@/domains/fulfillment/domain/stationTicket";
 import { useRealtimePollMs } from "@/domains/notifications/application/useRealtimePollMs";
 import type { StationRole } from "@/domains/identity/domain/role";
 
-export function useCurrentStationQueue(role?: StationRole) {
+export function useCurrentStationQueue(role?: StationRole, enabled = true) {
     const sessionStationId = useAppSelector(
         state => state.identity.session?.stationId,
     );
     const { data: stations = [] } = useGetStationsQuery(undefined, {
-        skip: Boolean(sessionStationId),
+        skip: !enabled || Boolean(sessionStationId),
     });
 
     const stationId = useMemo(() => {
@@ -39,7 +39,7 @@ export function useCurrentStationQueue(role?: StationRole) {
 
     const pollMs = useRealtimePollMs(12_000);
     const query = useStationQueueQuery(stationId ?? "", {
-        skip: !stationId,
+        skip: !enabled || !stationId,
         // Socket invalidates instantly; poll only as backup when disconnected.
         pollingInterval: pollMs,
         refetchOnFocus: true,

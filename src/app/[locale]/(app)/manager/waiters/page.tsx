@@ -73,7 +73,11 @@ export default function ManagerWaitersPage() {
     }, [period, customRange]);
 
     const { data, isLoading, isFetching, isError, refetch } =
-        useWaiterPerformanceQuery(queryParams, { pollingInterval: 15000 });
+        useWaiterPerformanceQuery(queryParams, {
+            pollingInterval: 20_000,
+            skipPollingIfUnfocused: true,
+            refetchOnFocus: true,
+        });
 
     const periods: Array<{ id: WaiterPeriod; label: string }> = [
         { id: "day", label: t("periodDay") },

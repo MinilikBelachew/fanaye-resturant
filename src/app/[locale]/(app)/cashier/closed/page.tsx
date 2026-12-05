@@ -8,13 +8,13 @@ import { Button } from "@/components/ui/button";
 import DashboardFrame from "@/components/custom/organisms/DashboardFrame";
 import PageHeader from "@/components/custom/organisms/PageHeader";
 import { useCashierPaymentsQuery } from "@/context/services/billingApi";
+import { useRealtimePollMs } from "@/domains/notifications/application/useRealtimePollMs";
 import { useAppSelector } from "@/context/hooks";
 import { useRouter } from "@/i18n/navigation";
 import { formatEtb } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
 const PAGE_SIZE = 10;
-const POLL_MS = 5000;
 
 export default function CashierClosedPage() {
     const t = useTranslations("cashier");
@@ -24,9 +24,10 @@ export default function CashierClosedPage() {
         useAppSelector(state => state.identity.session?.serviceMode) ===
         "BAKERY";
     const [page, setPage] = useState(1);
+    const pollMs = useRealtimePollMs(15_000);
     const { data, isLoading, isFetching, isError } = useCashierPaymentsQuery(
         { page, limit: PAGE_SIZE },
-        { pollingInterval: POLL_MS },
+        { pollingInterval: pollMs, refetchOnFocus: true },
     );
     const logged = useMemo(() => data?.data ?? [], [data?.data]);
     const pagination = data?.pagination;

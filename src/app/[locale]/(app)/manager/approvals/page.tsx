@@ -32,11 +32,10 @@ import {
 } from "@/context/services/ordersApi";
 import { Link, usePathname } from "@/i18n/navigation";
 import ApprovalDetailSideSheet from "@/domains/orders/ui/ApprovalDetailSideSheet";
+import { useRealtimePollMs } from "@/domains/notifications/application/useRealtimePollMs";
 import { formatEtb } from "@/lib/money";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
-
-const POLL_MS = 5000;
 
 function formatChangeValue(value: unknown): string {
     if (value == null || value === "") return "";
@@ -111,9 +110,13 @@ export default function ManagerApprovalsPage() {
         useState<ApprovalQueueItem | null>(null);
     const limit = 20;
 
+    const pollMs = useRealtimePollMs(10_000);
+
     const { data, isLoading, isError, isFetching, refetch } =
         useOrderMutationApprovalsQuery(undefined, {
-            pollingInterval: tab === "pending" ? POLL_MS : 0,
+            pollingInterval: tab === "pending" ? pollMs : 0,
+            refetchOnFocus: true,
+            refetchOnReconnect: true,
         });
 
     const {

@@ -60,7 +60,7 @@ export default function CashierBillRequests() {
     const [page, setPage] = useState(1);
     const [awaitingPage, setAwaitingPage] = useState(1);
     const PAGE_SIZE = 10;
-    const pollMs = useRealtimePollMs(12_000);
+    const pollMs = useRealtimePollMs(6_000);
 
     const {
         data: requestsData,
@@ -69,6 +69,7 @@ export default function CashierBillRequests() {
     } = useCashierBillRequestsQuery(undefined, {
         pollingInterval: pollMs,
         refetchOnFocus: true,
+        refetchOnReconnect: true,
     });
 
     const {
@@ -78,6 +79,7 @@ export default function CashierBillRequests() {
     } = useCashierActiveBillsQuery(undefined, {
         pollingInterval: pollMs,
         refetchOnFocus: true,
+        refetchOnReconnect: true,
     });
 
     const { data: currentShift } = useCurrentShiftQuery(undefined, {
