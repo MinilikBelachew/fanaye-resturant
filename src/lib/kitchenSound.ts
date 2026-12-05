@@ -50,6 +50,25 @@ export const KITCHEN_SOUND_PRESETS: Array<{
     },
 ];
 
+let sharedAudioCtx: AudioContext | null = null;
+
+export function getSharedAudioContext(): AudioContext | null {
+    if (typeof window === "undefined") return null;
+    if (sharedAudioCtx && sharedAudioCtx.state !== "closed") {
+        if (sharedAudioCtx.state === "suspended") {
+            void sharedAudioCtx.resume().catch(() => {});
+        }
+        return sharedAudioCtx;
+    }
+    const AudioCtx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext: typeof AudioContext })
+            .webkitAudioContext;
+    if (!AudioCtx) return null;
+    sharedAudioCtx = new AudioCtx();
+    return sharedAudioCtx;
+}
+
 function playTone(
     ctx: AudioContext,
     freq: number,
@@ -67,12 +86,16 @@ function playTone(
     gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
     osc.connect(gain);
     gain.connect(destination);
+    osc.onended = () => {
+        osc.disconnect();
+        gain.disconnect();
+    };
     osc.start(startTime);
     osc.stop(startTime + duration + 0.02);
 }
 
 /** Creates a brickwall compressor + master boost so loud presets maximize speaker output without clipping. */
-function createLoudBus(ctx: AudioContext): AudioNode {
+function createLoudBus(ctx: AudioContext, cleanupAfterSec = 1.2): AudioNode {
     const compressor = ctx.createDynamicsCompressor();
     compressor.threshold.setValueAtTime(-10, ctx.currentTime);
     compressor.knee.setValueAtTime(6, ctx.currentTime);
@@ -84,18 +107,18 @@ function createLoudBus(ctx: AudioContext): AudioNode {
     masterGain.gain.setValueAtTime(1.35, ctx.currentTime);
     compressor.connect(masterGain);
     masterGain.connect(ctx.destination);
+    setTimeout(() => {
+        compressor.disconnect();
+        masterGain.disconnect();
+    }, cleanupAfterSec * 1000);
     return compressor;
 }
 
 export function playKitchenNewOrderChime(preset: KitchenSoundPreset = "chime") {
     if (typeof window === "undefined") return;
     try {
-        const AudioCtx =
-            window.AudioContext ||
-            (window as unknown as { webkitAudioContext: typeof AudioContext })
-                .webkitAudioContext;
-        if (!AudioCtx) return;
-        const ctx = new AudioCtx();
+        const ctx = getSharedAudioContext();
+        if (!ctx) return;
         const now = ctx.currentTime;
 
         if (preset === "loud_bell") {

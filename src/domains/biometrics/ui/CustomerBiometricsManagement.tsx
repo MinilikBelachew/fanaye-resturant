@@ -74,18 +74,21 @@ import {
 import DataTable, {
     type DataTableColumn,
 } from "@/components/custom/organisms/DataTable";
+import { getSharedAudioContext } from "@/lib/kitchenSound";
 
 // Synthesizes pleasant acoustic chime on face detection without external audio files
 function playRecognitionChime(isVip: boolean) {
     try {
-        const AudioContextClass =
-            window.AudioContext || (window as any).webkitAudioContext;
-        if (!AudioContextClass) return;
-        const ctx = new AudioContextClass();
+        const ctx = getSharedAudioContext();
+        if (!ctx) return;
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
         osc.connect(gain);
         gain.connect(ctx.destination);
+        osc.onended = () => {
+            osc.disconnect();
+            gain.disconnect();
+        };
         osc.type = "sine";
         const now = ctx.currentTime;
         if (isVip) {

@@ -42,17 +42,15 @@ import {
 const KIOSK_TOKEN_KEY = "restorch_floor_kiosk_token";
 const KIOSK_TENANT_KEY = "restorch_floor_kiosk_tenant_id";
 const KIOSK_BRANCH_NAME_KEY = "restorch_floor_kiosk_branch_name";
+import { getSharedAudioContext } from "@/lib/kitchenSound";
+
 const KIOSK_PAIRED_KEY = "restorch_floor_kiosk_paired";
 
 function playReadyChime() {
     if (typeof window === "undefined") return;
     try {
-        const AudioCtx =
-            window.AudioContext ||
-            (window as unknown as { webkitAudioContext: typeof AudioContext })
-                .webkitAudioContext;
-        if (!AudioCtx) return;
-        const ctx = new AudioCtx();
+        const ctx = getSharedAudioContext();
+        if (!ctx) return;
         const now = ctx.currentTime;
         [587.33, 880].forEach((freq, i) => {
             const osc = ctx.createOscillator();
@@ -66,6 +64,10 @@ function playReadyChime() {
             );
             osc.connect(gain);
             gain.connect(ctx.destination);
+            osc.onended = () => {
+                osc.disconnect();
+                gain.disconnect();
+            };
             osc.start(now + i * 0.14);
             osc.stop(now + i * 0.14 + 0.36);
         });
