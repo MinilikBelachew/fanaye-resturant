@@ -1,4 +1,6 @@
 import type { LucideIcon } from "lucide-react";
+import type { AbilityRule } from "../domain/authContext";
+import { canDo, canDoAny, canDoExact } from "../domain/ability";
 import {
     Activity,
     AlertTriangle,
@@ -37,6 +39,7 @@ import {
     ScrollText,
     Settings,
     Shield,
+    ShoppingBag,
     Store,
     TrendingUp,
     Truck,
@@ -86,9 +89,19 @@ function stationQueueNav(home: string): NavSection[] {
             title: "Station",
             items: [
                 {
+                    href: `${home}/counter`,
+                    label: "Counter POS",
+                    icon: ShoppingBag,
+                },
+                {
                     href: `${home}/materials`,
                     label: "Returnable Materials",
                     icon: Boxes,
+                },
+                {
+                    href: `${home}/inventory`,
+                    label: "Station Stock",
+                    icon: Warehouse,
                 },
                 {
                     href: `${home}/menu`,
@@ -749,6 +762,108 @@ function navSectionsForRole(role: Role): NavSection[] {
                     ],
                 },
             ];
+        case "fnb_manager":
+            return [
+                {
+                    title: "Overview",
+                    items: [
+                        {
+                            href: "/manager/reports",
+                            label: "Reports",
+                            icon: ScrollText,
+                        },
+                    ],
+                },
+                {
+                    title: "House",
+                    items: [
+                        {
+                            href: "/manager/menu",
+                            label: "Menu",
+                            icon: UtensilsCrossed,
+                            children: [
+                                {
+                                    href: "/manager/menu",
+                                    label: "Menu Items",
+                                    icon: UtensilsCrossed,
+                                },
+                                {
+                                    href: "/manager/qr-menu",
+                                    label: "QR Menu Builder",
+                                    icon: QrCode,
+                                },
+                                {
+                                    href: "/manager/print-menu",
+                                    label: "Print Menu Builder",
+                                    icon: BookOpen,
+                                },
+                                {
+                                    href: "/manager/menu/vip-pricing",
+                                    label: "VIP Pricing",
+                                    icon: Crown,
+                                },
+                                {
+                                    href: "/manager/menu-engineering",
+                                    label: "Menu Engineering",
+                                    icon: BarChart3,
+                                },
+                            ],
+                        },
+                        {
+                            href: "/manager/stations",
+                            label: "Stations",
+                            icon: Warehouse,
+                        },
+                        {
+                            href: "/manager/inventory",
+                            label: "Inventory",
+                            icon: Package,
+                            children: [
+                                {
+                                    href: "/manager/inventory/analytics",
+                                    label: "Analytics",
+                                    icon: BarChart3,
+                                },
+                                {
+                                    href: "/manager/inventory",
+                                    label: "Stock & Items",
+                                    icon: Boxes,
+                                },
+                                {
+                                    href: "/manager/inventory/materials",
+                                    label: "Materials",
+                                    icon: UtensilsCrossed,
+                                },
+                                {
+                                    href: "/manager/inventory/receiving",
+                                    label: "Receiving & Audit",
+                                    icon: ClipboardCheck,
+                                },
+                            ],
+                        },
+                        {
+                            href: "/manager/feedback",
+                            label: "Feedback",
+                            icon: MessageSquareQuote,
+                        },
+                    ],
+                },
+                {
+                    title: "Control",
+                    items: [
+                        {
+                            href: "/manager/approvals",
+                            label: "Approvals",
+                            icon: ClipboardCheck,
+                        },
+                        {
+                            href: "/manager/notifications",
+                            label: "Notifications",
+                            icon: Bell,
+                        },
+                    ],
+                },
+            ];
         case "cashier":
             return [
                 {
@@ -981,11 +1096,6 @@ function navSectionsForRole(role: Role): NavSection[] {
                             ],
                         },
                         {
-                            href: "/store/market-prices",
-                            label: "Market Prices",
-                            icon: TrendingUp,
-                        },
-                        {
                             href: "/store/notifications",
                             label: "Notifications",
                             icon: Bell,
@@ -1020,6 +1130,19 @@ function navSectionsForRole(role: Role): NavSection[] {
                             href: "/driver",
                             label: "Shipments & Transfers",
                             icon: Truck,
+                        },
+                    ],
+                },
+            ];
+        case "purchaser":
+            return [
+                {
+                    title: "Purchasing",
+                    items: [
+                        {
+                            href: "/purchaser",
+                            label: "Purchases & Handover",
+                            icon: ShoppingBag,
                         },
                     ],
                 },
@@ -1074,6 +1197,9 @@ export type NavOptions = {
     featureAiAdvisor?: boolean | null;
     featureOutsideOrders?: boolean | null;
     cashierApprovalsEnabled?: boolean | null;
+    stationInventoryEnabled?: boolean | null;
+    directOrderEnabled?: boolean | null;
+    abilityRules?: readonly AbilityRule[] | null;
 };
 
 function navForRole(
@@ -1110,6 +1236,43 @@ function navForRole(
                 ...section,
                 items: section.items.filter(
                     item => item.href !== "/cashier/approvals",
+                ),
+            }))
+            .filter(section => section.items.length > 0);
+    }
+
+    // Station Stock sidebar item only when branch setting stationInventoryEnabled is ON.
+    if (
+        (role === "kitchen" ||
+            role === "barista" ||
+            role === "cakes" ||
+            role === "soft_drinks" ||
+            role === "chef") &&
+        options.stationInventoryEnabled !== true
+    ) {
+        sections = sections
+            .map(section => ({
+                ...section,
+                items: section.items.filter(
+                    item => !item.href.endsWith("/inventory"),
+                ),
+            }))
+            .filter(section => section.items.length > 0);
+    }
+
+    // Station Counter POS only when station directOrderEnabled is ON.
+    if (
+        (role === "kitchen" ||
+            role === "barista" ||
+            role === "cakes" ||
+            role === "soft_drinks") &&
+        options.directOrderEnabled !== true
+    ) {
+        sections = sections
+            .map(section => ({
+                ...section,
+                items: section.items.filter(
+                    item => !item.href.endsWith("/counter"),
                 ),
             }))
             .filter(section => section.items.length > 0);
@@ -1217,6 +1380,84 @@ function navForRole(
             }))
             .filter(section => section.items.length > 0);
     }
+
+    // CASL ability-driven filtering for Inventory navigation & sub-links.
+    const rules = options.abilityRules;
+    const canReadInv = canDo(rules, "read", "Inventory");
+    const canReceiveInv = canDo(rules, "receive", "Inventory");
+    const canAuditOrWasteInv =
+        canDoAny(rules, [["receive", "Inventory"]]) ||
+        canDoExact(rules, "count", "Inventory") ||
+        canDoExact(rules, "waste", "Inventory");
+    const canTransferInv = canDoAny(rules, [
+        ["request", "Inventory"],
+        ["initiate", "Inventory"],
+        ["receive", "Inventory"],
+        ["approve", "Inventory"],
+    ]);
+    const canProduceInv = canDo(rules, "create", "Inventory");
+    const canMaterialsInv = canDoAny(rules, [
+        ["read", "InventoryMaterial"],
+        ["issue", "InventoryMaterial"],
+        ["return", "InventoryMaterial"],
+        ["approve", "InventoryMaterial"],
+    ]);
+
+    sections = sections
+        .map(section => ({
+            ...section,
+            items: section.items
+                .map(item => {
+                    if (!item.href.endsWith("/inventory")) return item;
+                    if (
+                        (role === "kitchen" ||
+                            role === "barista" ||
+                            role === "cakes" ||
+                            role === "soft_drinks") &&
+                        options.stationInventoryEnabled === true
+                    ) {
+                        return item;
+                    }
+                    if (!item.children || item.children.length === 0) {
+                        return canReadInv ? item : null;
+                    }
+                    const nextChildren = item.children
+                        .filter(child => {
+                            if (child.href.endsWith("/inventory/analytics"))
+                                return canReadInv;
+                            if (child.href.endsWith("/inventory"))
+                                return canReadInv;
+                            if (child.href.endsWith("/inventory/materials"))
+                                return canMaterialsInv;
+                            if (child.href.endsWith("/inventory/transfers"))
+                                return canTransferInv;
+                            if (child.href.endsWith("/inventory/receiving"))
+                                return canAuditOrWasteInv;
+                            if (child.href.endsWith("/inventory/prep"))
+                                return canProduceInv;
+                            return true;
+                        })
+                        .map(child =>
+                            child.href.endsWith("/inventory/receiving") &&
+                            !canReceiveInv
+                                ? { ...child, label: "Counts & Wastage" }
+                                : child,
+                        );
+                    if (nextChildren.length === 0) return null;
+                    const primaryHref = nextChildren.some(
+                        c => c.href === item.href,
+                    )
+                        ? item.href
+                        : nextChildren[0].href;
+                    return {
+                        ...item,
+                        href: primaryHref,
+                        children: nextChildren,
+                    };
+                })
+                .filter((item): item is NavItem => item !== null),
+        }))
+        .filter(section => section.items.length > 0);
 
     if (options.serviceMode !== "BAKERY") return sections;
 

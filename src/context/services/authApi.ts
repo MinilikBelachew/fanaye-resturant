@@ -1,4 +1,5 @@
 import type {
+    AuthAbilityResponse,
     AuthMeResponse,
     LoginResponse,
 } from "@/domains/identity/domain/authContext";
@@ -97,6 +98,13 @@ export const authApi = api.injectEndpoints({
             }),
             providesTags: ["Auth"],
         }),
+        ability: builder.query<AuthAbilityResponse, void>({
+            query: () => ({
+                url: "/auth/ability",
+                method: "GET",
+            }),
+            providesTags: ["Auth"],
+        }),
         logout: builder.mutation<void, void>({
             query: () => ({
                 url: "/auth/logout",
@@ -145,6 +153,7 @@ export const {
     usePinLoginMutation,
     useGetTerminalStaffQuery,
     useMeQuery,
+    useAbilityQuery,
     useUpdateMeMutation,
     useLogoutMutation,
     useRefreshMutation,

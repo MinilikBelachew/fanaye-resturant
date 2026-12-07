@@ -1,7 +1,15 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Camera, ChevronDown, ChevronUp, ImagePlus, X } from "lucide-react";
+import {
+    Camera,
+    Check,
+    ChevronDown,
+    ChevronUp,
+    ImagePlus,
+    RotateCcw,
+    X,
+} from "lucide-react";
 import {
     useExtractReceiptMutation,
     usePayCashMutation,
@@ -25,6 +33,43 @@ function dataUrlToFile(dataUrl: string, name: string): File {
         bytes[i] = binary.charCodeAt(i);
     }
     return new File([bytes], name, { type: mime });
+}
+
+async function prepareReceiptPhotoDraft(
+    rawFile: File,
+): Promise<{ file: File; previewUrl: string }> {
+    const objectUrl = URL.createObjectURL(rawFile);
+    try {
+        const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+            const el = new Image();
+            el.onload = () => resolve(el);
+            el.onerror = () => reject(new Error("decode_failed"));
+            el.src = objectUrl;
+        });
+        const width = img.naturalWidth || img.width;
+        const height = img.naturalHeight || img.height;
+        if (!width || !height) {
+            return { file: rawFile, previewUrl: objectUrl };
+        }
+        const maxDim = 1600;
+        const scale = Math.min(1, maxDim / Math.max(width, height));
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(width * scale));
+        canvas.height = Math.max(1, Math.round(height * scale));
+        const ctx = canvas.getContext("2d");
+        if (!ctx) {
+            return { file: rawFile, previewUrl: objectUrl };
+        }
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        const dataUrl = canvas.toDataURL("image/jpeg", 0.85);
+        URL.revokeObjectURL(objectUrl);
+        return {
+            file: dataUrlToFile(dataUrl, "receipt-photo.jpg"),
+            previewUrl: dataUrl,
+        };
+    } catch {
+        return { file: rawFile, previewUrl: objectUrl };
+    }
 }
 
 function readTransferUnderDue(err: unknown): {
@@ -63,7 +108,14 @@ function isVerifierUnreachable(err: unknown): boolean {
     );
 }
 
-type BankProvider = "cbe" | "boa" | "telebirr" | "dashen" | "awash" | "cbebirr";
+type BankProvider =
+    | "cbe"
+    | "boa"
+    | "telebirr"
+    | "dashen"
+    | "awash"
+    | "cbebirr"
+    | "other";
 
 const BANK_OPTIONS: BankProvider[] = [
     "cbe",
@@ -72,7 +124,18 @@ const BANK_OPTIONS: BankProvider[] = [
     "awash",
     "boa",
     "cbebirr",
+    "other",
 ];
+
+const BANK_PROVIDER_LABELS: Record<BankProvider, string> = {
+    cbe: "CBE",
+    telebirr: "Telebirr",
+    dashen: "Dashen",
+    awash: "Awash",
+    boa: "Bank of Abyssinia",
+    cbebirr: "CBE Birr",
+    other: "Other",
+};
 
 function asBankProvider(value: string | null | undefined): BankProvider | null {
     if (!value) return null;
@@ -125,6 +188,12 @@ export default function WaiterPaymentPanel({
     const [accountSuffix, setAccountSuffix] = useState("");
     const [cameraOpen, setCameraOpen] = useState(false);
     const [photoModalOpen, setPhotoModalOpen] = useState(false);
+    const [photoOnlyDraft, setPhotoOnlyDraft] = useState<{
+        file: File;
+        previewUrl: string;
+    } | null>(null);
+    const [preparingPhoto, setPreparingPhoto] = useState(false);
+    const [photoModalError, setPhotoModalError] = useState("");
     const [showManual, setShowManual] = useState(false);
     const [error, setError] = useState("");
     const photoCameraInputRef = useRef<HTMLInputElement>(null);
@@ -144,8 +213,36 @@ export default function WaiterPaymentPanel({
     const [extractReceipt, { isLoading: extracting }] =
         useExtractReceiptMutation();
 
-    const busy = payingCash || payingTransfer || uploading || extracting;
+    const busy =
+        payingCash ||
+        payingTransfer ||
+        uploading ||
+        extracting ||
+        preparingPhoto;
     const paid = bill.status === "PAID" || bill.status === "CLOSED" || due <= 0;
+
+    useEffect(() => {
+        return () => {
+            if (photoOnlyDraft?.previewUrl.startsWith("blob:")) {
+                URL.revokeObjectURL(photoOnlyDraft.previewUrl);
+            }
+        };
+    }, [photoOnlyDraft]);
+
+    function clearPhotoDraft() {
+        setPhotoOnlyDraft(prev => {
+            if (prev?.previewUrl.startsWith("blob:")) {
+                URL.revokeObjectURL(prev.previewUrl);
+            }
+            return null;
+        });
+    }
+
+    function closePhotoModal() {
+        clearPhotoDraft();
+        setPhotoModalError("");
+        setPhotoModalOpen(false);
+    }
 
     useEffect(() => {
         setAmount(due.toFixed(2));
@@ -191,6 +288,7 @@ export default function WaiterPaymentPanel({
         portion: string;
         allowUnverifiedFallback?: boolean;
     }) {
+        const isPhotoOnly = args.reference === "PHOTO_ONLY";
         const result = await payTransfer({
             billId: bill.billId,
             tableSessionId,
@@ -201,11 +299,13 @@ export default function WaiterPaymentPanel({
             reference: args.reference,
             bankProvider: args.bank,
             accountSuffix:
-                args.channel === "BANK" && args.bank === "boa"
+                !isPhotoOnly && args.channel === "BANK" && args.bank === "boa"
                     ? accountSuffix.trim() || undefined
                     : undefined,
             phoneNumber:
-                args.channel === "BANK" && args.bank === "cbebirr"
+                !isPhotoOnly &&
+                args.channel === "BANK" &&
+                args.bank === "cbebirr"
                     ? phoneNumber.trim() || undefined
                     : undefined,
             allowUnverifiedFallback: args.allowUnverifiedFallback,
@@ -217,6 +317,12 @@ export default function WaiterPaymentPanel({
         if (remaining <= 0) {
             onSuccess?.();
         }
+        const recordedTitle =
+            args.channel === "TELEBIRR"
+                ? t("telebirrRecorded")
+                : args.bank === "other"
+                  ? "Other payment recorded"
+                  : t("bankTransferRecorded");
         if (result.tipAmount && Number(result.tipAmount) > 0) {
             toast.success(
                 t("transferPaidWithTip", {
@@ -228,18 +334,11 @@ export default function WaiterPaymentPanel({
             );
         } else if (remaining > 0) {
             toast.success(
-                args.channel === "TELEBIRR"
-                    ? t("telebirrRecorded")
-                    : t("bankTransferRecorded"),
+                recordedTitle,
                 t("remainingDue", { amount: formatEtb(remaining) }),
             );
         } else {
-            toast.success(
-                args.channel === "TELEBIRR"
-                    ? t("telebirrRecorded")
-                    : t("bankTransferRecorded"),
-                formatEtb(Number(args.portion)),
-            );
+            toast.success(recordedTitle, formatEtb(Number(args.portion)));
         }
     }
 
@@ -257,43 +356,48 @@ export default function WaiterPaymentPanel({
             let resolvedReference = "";
             let resolvedBank: BankProvider = bankProvider;
 
-            toast.info(t("readingReceipt"));
-            try {
-                const extracted = await extractReceipt({
-                    file: receiptFile,
-                    transferChannel:
-                        bankProvider === "telebirr" ? "TELEBIRR" : "BANK",
-                    bankProvider,
-                }).unwrap();
-                if (extracted.reference && extracted.reference.length >= 4) {
-                    resolvedReference = extracted.reference.trim();
-                    setReference(resolvedReference);
+            if (bankProvider !== "other") {
+                toast.info(t("readingReceipt"));
+                try {
+                    const extracted = await extractReceipt({
+                        file: receiptFile,
+                        transferChannel:
+                            bankProvider === "telebirr" ? "TELEBIRR" : "BANK",
+                        bankProvider,
+                    }).unwrap();
+                    if (
+                        extracted.reference &&
+                        extracted.reference.length >= 4
+                    ) {
+                        resolvedReference = extracted.reference.trim();
+                        setReference(resolvedReference);
+                    }
+                    const detected =
+                        asBankProvider(extracted.bankProvider) ??
+                        (resolvedReference
+                            ? inferBankFromReference(resolvedReference)
+                            : null);
+                    if (detected) {
+                        resolvedBank = detected;
+                        setBankProvider(detected);
+                    }
+                    if (resolvedReference) {
+                        toast.info(
+                            t("referenceExtracted", {
+                                reference: resolvedReference,
+                            }),
+                        );
+                    }
+                } catch (extractErr) {
+                    toast.fromUnknown(extractErr, t("couldNotReadReference"));
                 }
-                const detected =
-                    asBankProvider(extracted.bankProvider) ??
-                    (resolvedReference
-                        ? inferBankFromReference(resolvedReference)
-                        : null);
-                if (detected) {
-                    resolvedBank = detected;
-                    setBankProvider(detected);
-                }
-                if (resolvedReference) {
-                    toast.info(
-                        t("referenceExtracted", {
-                            reference: resolvedReference,
-                        }),
-                    );
-                }
-            } catch (extractErr) {
-                toast.fromUnknown(extractErr, t("couldNotReadReference"));
             }
 
             if (!resolvedReference && reference.trim().length >= 4) {
                 resolvedReference = reference.trim();
             }
 
-            if (resolvedReference.length < 4) {
+            if (resolvedBank !== "other" && resolvedReference.length < 4) {
                 setError(t("referenceRequired"));
                 setShowManual(true);
                 setCameraOpen(false);
@@ -307,9 +411,14 @@ export default function WaiterPaymentPanel({
             const transferPayload = {
                 channel,
                 fileId: uploaded.file.id,
-                reference: resolvedReference,
+                reference:
+                    resolvedReference.length >= 4
+                        ? resolvedReference
+                        : "PHOTO_ONLY",
                 bank: resolvedBank,
                 portion,
+                allowUnverifiedFallback:
+                    resolvedBank === "other" ? true : undefined,
             };
             try {
                 await settleTransfer(transferPayload);
@@ -345,17 +454,39 @@ export default function WaiterPaymentPanel({
         }
     }
 
-    async function handlePhotoOnlyFile(file: File | null) {
-        if (!file) return;
+    async function selectPhotoOnlyFile(rawFile: File | null) {
+        if (!rawFile) return;
+        setPhotoModalError("");
+        setError("");
+        setPreparingPhoto(true);
+        try {
+            const prepared = await prepareReceiptPhotoDraft(rawFile);
+            setPhotoOnlyDraft(prev => {
+                if (prev?.previewUrl.startsWith("blob:")) {
+                    URL.revokeObjectURL(prev.previewUrl);
+                }
+                return prepared;
+            });
+        } catch {
+            setPhotoModalError(
+                "Could not load photo preview. Please try again.",
+            );
+        } finally {
+            setPreparingPhoto(false);
+        }
+    }
+
+    async function savePhotoOnlySettlement() {
+        if (!photoOnlyDraft) return;
+        setPhotoModalError("");
         setError("");
         const portion = clampMoney(amount, due);
         if (!portion) {
-            setError(t("portionAmountRequired"));
-            setPhotoModalOpen(false);
+            setPhotoModalError(t("portionAmountRequired"));
             return;
         }
         try {
-            const uploaded = await uploadReceipt(file).unwrap();
+            const uploaded = await uploadReceipt(photoOnlyDraft.file).unwrap();
             const channel: "TELEBIRR" | "BANK" =
                 bankProvider === "telebirr" ? "TELEBIRR" : "BANK";
             await settleTransfer({
@@ -366,12 +497,11 @@ export default function WaiterPaymentPanel({
                 portion,
                 allowUnverifiedFallback: true,
             });
-            setPhotoModalOpen(false);
+            closePhotoModal();
         } catch (err) {
             const message = t("couldNotSubmitTransfer");
-            setError(message);
+            setPhotoModalError(message);
             toast.fromUnknown(err, message);
-            setPhotoModalOpen(false);
         }
     }
 
@@ -527,12 +657,11 @@ export default function WaiterPaymentPanel({
                                 )
                             }
                         >
-                            <option value="cbe">CBE</option>
-                            <option value="telebirr">Telebirr</option>
-                            <option value="dashen">Dashen</option>
-                            <option value="awash">Awash</option>
-                            <option value="boa">Bank of Abyssinia</option>
-                            <option value="cbebirr">CBE Birr</option>
+                            {BANK_OPTIONS.map(opt => (
+                                <option key={opt} value={opt}>
+                                    {BANK_PROVIDER_LABELS[opt]}
+                                </option>
+                            ))}
                         </select>
                     </div>
                     {bankProvider === "boa" ? (
@@ -576,6 +705,7 @@ export default function WaiterPaymentPanel({
                             disabled={busy}
                             onClick={() => {
                                 setError("");
+                                setPhotoModalError("");
                                 setPhotoModalOpen(true);
                             }}
                         >
@@ -701,12 +831,11 @@ export default function WaiterPaymentPanel({
                                         )
                                     }
                                 >
-                                    <option value="telebirr">Telebirr</option>
-                                    <option value="cbe">CBE</option>
-                                    <option value="boa">
-                                        Bank of Abyssinia
-                                    </option>
-                                    <option value="cbebirr">CBE Birr</option>
+                                    {BANK_OPTIONS.map(opt => (
+                                        <option key={opt} value={opt}>
+                                            {BANK_PROVIDER_LABELS[opt]}
+                                        </option>
+                                    ))}
                                 </select>
                             </div>
                             <div>
@@ -759,7 +888,7 @@ export default function WaiterPaymentPanel({
                 onChange={event => {
                     const file = event.target.files?.[0] ?? null;
                     event.target.value = "";
-                    void handlePhotoOnlyFile(file);
+                    void selectPhotoOnlyFile(file);
                 }}
             />
             <input
@@ -770,7 +899,7 @@ export default function WaiterPaymentPanel({
                 onChange={event => {
                     const file = event.target.files?.[0] ?? null;
                     event.target.value = "";
-                    void handlePhotoOnlyFile(file);
+                    void selectPhotoOnlyFile(file);
                 }}
             />
             {photoModalOpen ? (
@@ -787,7 +916,7 @@ export default function WaiterPaymentPanel({
                             </div>
                             <button
                                 type="button"
-                                onClick={() => setPhotoModalOpen(false)}
+                                onClick={closePhotoModal}
                                 disabled={busy}
                                 className="rounded-lg p-1 text-slate-gray hover:bg-secondary/60 hover:text-foreground"
                                 aria-label="Close"
@@ -795,33 +924,148 @@ export default function WaiterPaymentPanel({
                                 <X className="h-4 w-4" />
                             </button>
                         </div>
-                        <p className="text-[13px] text-slate-gray">
-                            Take a photo or choose from gallery to save the
-                            receipt and settle without bank verification.
-                        </p>
-                        <div className="flex flex-col gap-2.5">
-                            <Button
-                                className="h-11 w-full gap-2 text-[13px]"
+
+                        <div className="rounded-xl border border-hairline bg-secondary/35 p-3 space-y-2">
+                            <div className="flex items-center justify-between gap-2">
+                                <span className="text-[11.5px] font-medium text-slate-gray">
+                                    {t("bankProvider")}
+                                </span>
+                                <span className="inline-flex items-center rounded-full bg-primary/10 px-2.5 py-0.5 text-[11px] font-semibold text-primary">
+                                    Selected:{" "}
+                                    {BANK_PROVIDER_LABELS[bankProvider]}
+                                </span>
+                            </div>
+                            <select
+                                className="flex h-10 w-full rounded-lg border border-input bg-background px-3 text-[13px] font-medium"
+                                value={bankProvider}
                                 disabled={busy}
-                                onClick={() =>
-                                    photoCameraInputRef.current?.click()
+                                onChange={event =>
+                                    setBankProvider(
+                                        event.target.value as BankProvider,
+                                    )
                                 }
+                                aria-label={t("bankProvider")}
                             >
-                                <Camera className="h-4 w-4" />
-                                {busy ? t("recording") : "Take Picture"}
-                            </Button>
-                            <Button
-                                variant="outline"
-                                className="h-11 w-full gap-2 text-[13px]"
-                                disabled={busy}
-                                onClick={() =>
-                                    photoGalleryInputRef.current?.click()
-                                }
-                            >
-                                <ImagePlus className="h-4 w-4" />
-                                {busy ? t("recording") : "Choose from Gallery"}
-                            </Button>
+                                {BANK_OPTIONS.map(opt => (
+                                    <option key={opt} value={opt}>
+                                        {BANK_PROVIDER_LABELS[opt]}
+                                    </option>
+                                ))}
+                            </select>
                         </div>
+
+                        {photoOnlyDraft ? (
+                            <div className="space-y-3">
+                                <div className="overflow-hidden rounded-xl border border-hairline bg-black/5">
+                                    <img
+                                        src={photoOnlyDraft.previewUrl}
+                                        alt="Receipt preview"
+                                        className="max-h-56 w-full object-contain bg-black/85"
+                                    />
+                                    <div className="flex items-center justify-between border-t border-hairline bg-card px-3 py-2 text-[12px]">
+                                        <span className="text-slate-gray">
+                                            Save as{" "}
+                                            <strong className="text-foreground">
+                                                {
+                                                    BANK_PROVIDER_LABELS[
+                                                        bankProvider
+                                                    ]
+                                                }
+                                            </strong>
+                                        </span>
+                                        <span className="font-semibold tabular-nums">
+                                            {formatEtb(Number(amount) || 0)}
+                                        </span>
+                                    </div>
+                                </div>
+
+                                {photoModalError ? (
+                                    <p className="text-[12.5px] text-red-600">
+                                        {photoModalError}
+                                    </p>
+                                ) : null}
+
+                                <Button
+                                    className="h-11 w-full gap-2 text-[13px] font-semibold"
+                                    disabled={busy}
+                                    onClick={() =>
+                                        void savePhotoOnlySettlement()
+                                    }
+                                >
+                                    <Check className="h-4 w-4" />
+                                    {busy
+                                        ? t("recording")
+                                        : `Save & Settle · ${BANK_PROVIDER_LABELS[bankProvider]}`}
+                                </Button>
+
+                                <div className="grid grid-cols-2 gap-2">
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        className="h-10 w-full gap-1.5 text-[12.5px]"
+                                        disabled={busy}
+                                        onClick={() =>
+                                            photoCameraInputRef.current?.click()
+                                        }
+                                    >
+                                        <RotateCcw className="h-3.5 w-3.5" />
+                                        Retake Photo
+                                    </Button>
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        className="h-10 w-full gap-1.5 text-[12.5px]"
+                                        disabled={busy}
+                                        onClick={() =>
+                                            photoGalleryInputRef.current?.click()
+                                        }
+                                    >
+                                        <ImagePlus className="h-3.5 w-3.5" />
+                                        Change Photo
+                                    </Button>
+                                </div>
+                            </div>
+                        ) : (
+                            <>
+                                <p className="text-[13px] text-slate-gray">
+                                    Take a photo or choose from gallery to
+                                    preview the receipt and settle without bank
+                                    verification.
+                                </p>
+                                {photoModalError ? (
+                                    <p className="text-[12.5px] text-red-600">
+                                        {photoModalError}
+                                    </p>
+                                ) : null}
+                                <div className="flex flex-col gap-2.5">
+                                    <Button
+                                        className="h-11 w-full gap-2 text-[13px]"
+                                        disabled={busy}
+                                        onClick={() =>
+                                            photoCameraInputRef.current?.click()
+                                        }
+                                    >
+                                        <Camera className="h-4 w-4" />
+                                        {preparingPhoto
+                                            ? "Preparing preview…"
+                                            : "Take Picture"}
+                                    </Button>
+                                    <Button
+                                        variant="outline"
+                                        className="h-11 w-full gap-2 text-[13px]"
+                                        disabled={busy}
+                                        onClick={() =>
+                                            photoGalleryInputRef.current?.click()
+                                        }
+                                    >
+                                        <ImagePlus className="h-4 w-4" />
+                                        {preparingPhoto
+                                            ? "Preparing preview…"
+                                            : "Choose from Gallery"}
+                                    </Button>
+                                </div>
+                            </>
+                        )}
                     </div>
                 </div>
             ) : null}

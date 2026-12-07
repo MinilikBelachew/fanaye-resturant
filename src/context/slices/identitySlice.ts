@@ -1,6 +1,9 @@
 import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
 import type { Staff } from "@/domains/identity/domain/staff";
-import type { AuthContext } from "@/domains/identity/domain/authContext";
+import type {
+    AbilityRule,
+    AuthContext,
+} from "@/domains/identity/domain/authContext";
 import type { CurrentShiftResponse } from "@/domains/identity/domain/shift";
 import { authApi } from "@/context/services/authApi";
 import { syncApi } from "@/context/services/syncApi";
@@ -22,6 +25,7 @@ interface IdentityState {
     accessToken: string | null;
     tokenExpires: number | null;
     session: AuthContext | null;
+    abilityRules: AbilityRule[] | null;
     impersonation: ImpersonationState | null;
     staffMembers: Staff[];
     hydrated: boolean;
@@ -36,6 +40,7 @@ const initialState: IdentityState = {
     accessToken: null,
     tokenExpires: null,
     session: null,
+    abilityRules: null,
     impersonation: null,
     staffMembers: [],
     hydrated: false,
@@ -74,6 +79,7 @@ export const identitySlice = createSlice({
             state.session = null;
             state.accessToken = null;
             state.tokenExpires = null;
+            state.abilityRules = null;
             state.impersonation = null;
             try {
                 sessionStorage.removeItem(IMPERSONATION_STORAGE_KEY);
@@ -102,6 +108,7 @@ export const identitySlice = createSlice({
             state.accessToken = action.payload.token;
             state.tokenExpires = action.payload.tokenExpires;
             state.session = action.payload.context;
+            state.abilityRules = null;
             state.impersonation = imp;
             try {
                 sessionStorage.setItem(
@@ -122,6 +129,7 @@ export const identitySlice = createSlice({
         },
         stopImpersonation: state => {
             state.impersonation = null;
+            state.abilityRules = null;
             try {
                 sessionStorage.removeItem(IMPERSONATION_STORAGE_KEY);
             } catch {
@@ -235,6 +243,7 @@ export const identitySlice = createSlice({
                     return;
                 }
                 state.session = action.payload.context;
+                state.abilityRules = null;
                 state.accessToken = action.payload.token;
                 state.tokenExpires = action.payload.tokenExpires;
             },
@@ -246,6 +255,7 @@ export const identitySlice = createSlice({
                     return;
                 }
                 state.session = action.payload.context;
+                state.abilityRules = null;
                 state.accessToken = action.payload.token;
                 state.tokenExpires = action.payload.tokenExpires;
             },
@@ -257,6 +267,7 @@ export const identitySlice = createSlice({
                     return;
                 }
                 state.session = action.payload.context;
+                state.abilityRules = null;
                 state.accessToken = action.payload.token;
                 state.tokenExpires = action.payload.tokenExpires;
             },
@@ -274,8 +285,15 @@ export const identitySlice = createSlice({
                 state.session = action.payload.context;
             },
         );
+        builder.addMatcher(
+            authApi.endpoints.ability.matchFulfilled,
+            (state, action) => {
+                state.abilityRules = action.payload.data.rules;
+            },
+        );
         builder.addMatcher(authApi.endpoints.logout.matchFulfilled, state => {
             state.session = null;
+            state.abilityRules = null;
             state.accessToken = null;
             state.tokenExpires = null;
             state.impersonation = null;

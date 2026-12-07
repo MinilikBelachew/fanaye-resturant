@@ -55,7 +55,9 @@ export default function CashierPaymentDetail({
             ? t("cash")
             : payment.transferChannel === "TELEBIRR"
               ? t("telebirr")
-              : t("transfer");
+              : (payment.bankProvider || "").toLowerCase() === "other"
+                ? "Other"
+                : t("transfer");
     const slipUrl = filePublicUrl(payment.receiptImagePath);
 
     return (

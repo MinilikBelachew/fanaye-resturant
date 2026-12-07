@@ -197,6 +197,7 @@ export const billingApi = api.injectEndpoints({
             }),
             invalidatesTags: (_result, _error, arg) => [
                 "OutsideOrders",
+                "Station",
                 "Bill",
                 { type: "Bill", id: arg.outsideOrderId },
                 { type: "Order", id: arg.outsideOrderId },

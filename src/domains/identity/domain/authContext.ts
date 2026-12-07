@@ -45,6 +45,19 @@ export type LoginResponse = {
     context: AuthContext;
 };
 
+export type AbilityRule = {
+    action: string | string[];
+    subject?: string | string[];
+    inverted?: boolean;
+};
+
+export type AuthAbilityResponse = {
+    data: {
+        roleCode: string;
+        rules: AbilityRule[];
+    };
+};
+
 export type AuthMeResponse = {
     user: AuthUserSummary;
     context: AuthContext;

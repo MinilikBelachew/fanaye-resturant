@@ -32,6 +32,7 @@ import PageHeader from "@/components/custom/organisms/PageHeader";
 import FloorKioskSettingsCard from "@/domains/floor/ui/FloorKioskSettingsCard";
 import WaiterAppQrCard from "@/domains/floor/ui/WaiterAppQrCard";
 import ChefAssignmentSettingsCard from "@/domains/fulfillment/ui/ChefAssignmentSettingsCard";
+import StationInventorySettingsCard from "@/domains/fulfillment/ui/StationInventorySettingsCard";
 import KitchenSoundSettingsCard from "@/domains/fulfillment/ui/KitchenSoundSettingsCard";
 import CashierBillCancelSettingsCard from "@/domains/payments/ui/CashierBillCancelSettingsCard";
 import ButcherySettingsCard from "@/domains/butchery/ui/ButcherySettingsCard";
@@ -549,6 +550,7 @@ export default function OwnerSettingsPage() {
                     <FloorKioskSettingsCard />
                     <WaiterAppQrCard />
                     <ChefAssignmentSettingsCard reportHref="/owner/reports/chefs" />
+                    <StationInventorySettingsCard />
                     <KitchenSoundSettingsCard />
                     <ButcherySettingsCard />
                 </div>

@@ -121,6 +121,7 @@ export type CashierPaymentLogItem = PaymentSummary & {
     hasTransferReceipt?: boolean;
     receiptImagePath?: string | null;
     receiptCapturedAt?: string | null;
+    bankProvider?: string | null;
     verifiedAmount?: string | null;
     extraGap?: string;
 };

@@ -24,20 +24,25 @@ import { cn } from "@/lib/utils";
 export default function DesktopSidebar({ className }: { className?: string }) {
     const staff = useAppSelector(selectCurrentStaff);
     const session = useAppSelector(state => state.identity.session);
+    const abilityRules = useAppSelector(state => state.identity.abilityRules);
     const router = useRouter();
     const dispatch = useAppDispatch();
     const tTopBar = useTranslations("topbar");
     const { collapsed } = useSidebarUi();
     const isStation = Boolean(staff && isStationRole(staff.role));
-    const { counts: liveCounts } = useCurrentStationQueue(undefined, isStation);
+    const { counts: liveCounts, directOrderEnabled } = useCurrentStationQueue(
+        staff?.role,
+        isStation,
+    );
     const isInventoryRole =
         staff?.role === "owner" ||
         staff?.role === "manager" ||
+        staff?.role === "fnb_manager" ||
         staff?.role === "store_manager";
     const { data: siteRes } = useGetTenantSiteQuery();
     const site = siteRes?.data;
     const { data: chefSettings } = useGetChefSettingsQuery(undefined, {
-        skip: staff?.role !== "cashier",
+        skip: staff?.role !== "cashier" && !isStation,
     });
 
     const { data: networkRes } = useGetInventoryNetworkStatusQuery(undefined, {
@@ -59,6 +64,9 @@ export default function DesktopSidebar({ className }: { className?: string }) {
         featureOutsideOrders: site?.featureOutsideOrders,
         cashierApprovalsEnabled:
             chefSettings?.cashierMayDecideBillCancellations === true,
+        stationInventoryEnabled: chefSettings?.stationInventoryEnabled === true,
+        directOrderEnabled,
+        abilityRules,
     });
 
     async function logOut() {

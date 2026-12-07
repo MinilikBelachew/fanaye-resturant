@@ -10,6 +10,7 @@ import DesktopSidebar from "@/components/layout/DesktopSidebar";
 import SidebarNav from "@/components/layout/SidebarNav";
 import StationKdsNav from "@/components/layout/StationKdsNav";
 import StationTopBarTools from "@/components/layout/StationTopBarTools";
+import { useCurrentStationQueue } from "@/domains/fulfillment/application/useCurrentStationQueue";
 import OpsNotificationsBell from "@/domains/notifications/ui/OpsNotificationsBell";
 import BranchSwitcher from "@/components/layout/BranchSwitcher";
 import { navForRole } from "@/domains/identity/application/nav";
@@ -85,6 +86,7 @@ const NAV_LABEL_KEYS: Record<string, string> = {
     "System Health": "systemHealth",
     "New sale": "newSale",
     "Bakery POS": "bakeryPos",
+    "Counter POS": "counterPos",
     "Cash drops": "cashDrops",
     "Closed Bills": "closedBills",
     Reconciliation: "reconciliation",
@@ -115,6 +117,7 @@ const NAV_LABEL_KEYS: Record<string, string> = {
     "Automated Backups": "automatedBackups",
     "Backup & Restore": "backupRestore",
     "AI Advisor": "aiAdvisor",
+    "Station Stock": "stationStock",
     "Station menu": "stationMenu",
     "Customers & Loyalty": "customersLoyalty",
     Outside: "outside",
@@ -374,15 +377,21 @@ export default function ResponsiveDeskShell({
         state => state.identity.session?.roomsEnabled,
     );
     const isInventoryRole =
-        role === "owner" || role === "manager" || role === "store_manager";
+        role === "owner" ||
+        role === "manager" ||
+        role === "fnb_manager" ||
+        role === "store_manager";
+    const abilityRules = useAppSelector(state => state.identity.abilityRules);
 
     const { data: networkRes } = useGetInventoryNetworkStatusQuery(undefined, {
         skip: !isInventoryRole,
     });
     const { data: siteRes } = useGetTenantSiteQuery();
     const site = siteRes?.data;
+    const isStation = isStationRole(role);
+    const { directOrderEnabled } = useCurrentStationQueue(role, isStation);
     const { data: chefSettings } = useGetChefSettingsQuery(undefined, {
-        skip: role !== "cashier",
+        skip: role !== "cashier" && !isStation,
     });
 
     const sessionHasMain = useAppSelector(
@@ -406,6 +415,10 @@ export default function ResponsiveDeskShell({
                 featureOutsideOrders: site?.featureOutsideOrders,
                 cashierApprovalsEnabled:
                     chefSettings?.cashierMayDecideBillCancellations === true,
+                stationInventoryEnabled:
+                    chefSettings?.stationInventoryEnabled === true,
+                directOrderEnabled,
+                abilityRules,
             }),
         [
             role,
@@ -418,6 +431,9 @@ export default function ResponsiveDeskShell({
             site?.featureAiAdvisor,
             site?.featureOutsideOrders,
             chefSettings?.cashierMayDecideBillCancellations,
+            chefSettings?.stationInventoryEnabled,
+            directOrderEnabled,
+            abilityRules,
         ],
     );
 

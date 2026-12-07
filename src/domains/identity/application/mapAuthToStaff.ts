@@ -22,6 +22,8 @@ export function mapRoleCodeToRole(
             return "owner";
         case "MANAGER":
             return "manager";
+        case "FNB_MANAGER":
+            return "fnb_manager";
         case "STORE_MANAGER":
             return "store_manager";
         case "CASHIER":
@@ -34,6 +36,8 @@ export function mapRoleCodeToRole(
             return "receptionist";
         case "DRIVER":
             return "driver";
+        case "PURCHASER":
+            return "purchaser";
         case "BUTCHER":
             return "butcher";
         case "STATION_OPERATOR": {

@@ -2,12 +2,14 @@
 
 import { useEffect } from "react";
 import { useAppSelector } from "@/context/hooks";
+import { useAbilityQuery } from "@/context/services/authApi";
 import {
     homePathForRole,
     roleAllowsPath,
 } from "@/domains/identity/application/homePath";
 import DispatcherShell from "@/components/layout/DispatcherShell";
 import DriverShell from "@/components/layout/DriverShell";
+import PurchaserShell from "@/components/layout/PurchaserShell";
 import ResponsiveDeskShell from "@/components/layout/ResponsiveDeskShell";
 import WaiterShell from "@/components/layout/WaiterShell";
 import { SidebarUiProvider } from "@/components/layout/SidebarUi";
@@ -33,6 +35,8 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     const serviceMode = useAppSelector(
         state => state.identity.session?.serviceMode,
     );
+    const abilityRules = useAppSelector(state => state.identity.abilityRules);
+    useAbilityQuery(undefined, { skip: !staff });
     const pathname = usePathname();
     const router = useRouter();
 
@@ -42,8 +46,9 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             router.replace("/sign-in");
             return;
         }
+        if (abilityRules === null) return;
         const home = homePathForRole(staff.role);
-        if (!roleAllowsPath(staff.role, pathname)) {
+        if (!roleAllowsPath(staff.role, pathname, abilityRules)) {
             router.replace(home);
             return;
         }
@@ -56,7 +61,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                 }
             }
         }
-    }, [hydrated, staff, pathname, router, serviceMode]);
+    }, [hydrated, staff, pathname, router, serviceMode, abilityRules]);
 
     if (!hydrated) {
         return (
@@ -80,6 +85,8 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             <DispatcherShell>{children}</DispatcherShell>
         ) : staff.role === "driver" ? (
             <DriverShell>{children}</DriverShell>
+        ) : staff.role === "purchaser" ? (
+            <PurchaserShell>{children}</PurchaserShell>
         ) : (
             <ResponsiveDeskShell role={staff.role}>
                 {children}

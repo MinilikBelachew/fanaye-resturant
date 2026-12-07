@@ -18,9 +18,13 @@ const CHANNEL_COLORS = {
 export type CashierMoneyChannel = "cash" | "telebirr" | "bank" | "other";
 
 export function paymentChannel(
-    payment: Pick<CashierPaymentLogItem, "method" | "transferChannel">,
+    payment: Pick<
+        CashierPaymentLogItem,
+        "method" | "transferChannel" | "bankProvider"
+    >,
 ): CashierMoneyChannel {
     if (payment.method === "CASH") return "cash";
+    if ((payment.bankProvider || "").toLowerCase() === "other") return "other";
     const ch = (payment.transferChannel || "").toUpperCase();
     if (ch.includes("TELEBIRR")) return "telebirr";
     if (ch.includes("BANK") || ch.includes("CBE") || ch.includes("TRANSFER")) {

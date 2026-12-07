@@ -10,8 +10,12 @@ import {
     CalendarDays,
     Boxes,
     History,
+    ShoppingBag,
+    Warehouse,
 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { useGetTenantSiteQuery } from "@/context/services/siteApi";
+import { useGetChefSettingsQuery } from "@/context/services/stationsApi";
 import { Suspense } from "react";
 import {
     parseQueueFilter,
@@ -62,9 +66,11 @@ function StationKdsNavInner({
     const view = parseQueueView(searchParams.get("view"));
     const q = searchParams.get("q") ?? "";
     const onHome = pathname === home;
-    const { counts } = useCurrentStationQueue();
+    const { counts, directOrderEnabled } = useCurrentStationQueue(role);
     const { data: siteRes } = useGetTenantSiteQuery();
     const site = siteRes?.data;
+    const { data: chefSettings } = useGetChefSettingsQuery();
+    const tNav = useTranslations("appNav");
     const tabCount: Record<QueueFilter, number | null> = {
         all: null,
         new: counts.new,
@@ -141,6 +147,41 @@ function StationKdsNavInner({
                 <UtensilsCrossed className="size-3.5 sm:size-4" />
                 <span className="whitespace-nowrap">Menu</span>
             </Link>
+
+            {/* Station Direct Counter POS link (only when station directOrderEnabled is ON) */}
+            {directOrderEnabled && (
+                <Link
+                    href={`${home}/counter`}
+                    className={cn(
+                        "flex shrink-0 items-center gap-1.5 rounded-[12px] border px-2.5 py-1.5 text-[12px] font-medium sm:gap-2 sm:rounded-[16px] sm:px-3 sm:py-2 sm:text-[13px]",
+                        pathname === `${home}/counter`
+                            ? "border-transparent bg-accent text-accent-foreground"
+                            : "border-hairline bg-card text-slate-gray hover:text-foreground",
+                    )}
+                >
+                    <ShoppingBag className="size-3.5 sm:size-4 text-primary" />
+                    <span className="whitespace-nowrap">
+                        {tNav("counterPos")}
+                    </span>
+                </Link>
+            )}
+
+            {chefSettings?.stationInventoryEnabled === true && (
+                <Link
+                    href={`${home}/inventory`}
+                    className={cn(
+                        "flex shrink-0 items-center gap-1.5 rounded-[12px] border px-2.5 py-1.5 text-[12px] font-medium sm:gap-2 sm:rounded-[16px] sm:px-3 sm:py-2 sm:text-[13px]",
+                        pathname === `${home}/inventory`
+                            ? "border-transparent bg-accent text-accent-foreground"
+                            : "border-hairline bg-card text-slate-gray hover:text-foreground",
+                    )}
+                >
+                    <Warehouse className="size-3.5 sm:size-4 text-emerald-600" />
+                    <span className="whitespace-nowrap">
+                        {tNav("stationStock")}
+                    </span>
+                </Link>
+            )}
 
             {/* Returnable Materials link (if feature enabled) */}
             {site?.featureOutsideOrders !== false && (

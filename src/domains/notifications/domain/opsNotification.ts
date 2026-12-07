@@ -55,6 +55,8 @@ export function isNotificationVisibleForRole(
             type === "production.exception" ||
             type === "leave.request.decided" ||
             type === "material.issue.returned" ||
+            type === "inventory.transfer.sent" ||
+            normalized === "INVENTORY_TRANSFER_SENT" ||
             normalized === "MATERIAL_ISSUE_RETURNED" ||
             normalized === "TICKET_QUEUED" ||
             normalized === "TICKET_UNACKNOWLEDGED" ||
@@ -120,30 +122,39 @@ export function isNotificationVisibleForRole(
         return (
             type === "leave.request.decided" ||
             type === "material.issue.returned" ||
+            type === "inventory.purchase_handover.created" ||
+            type === "inventory.supply_request.created" ||
+            normalized === "INVENTORY_PURCHASE_HANDOVER_CREATED" ||
+            normalized === "INVENTORY_SUPPLY_REQUEST_CREATED" ||
             normalized === "MATERIAL_ISSUE_RETURNED" ||
             normalized === "LEAVE_REQUEST_DECIDED"
         );
     }
 
-    if (role === "manager" || role === "owner") {
+    if (role === "manager" || role === "owner" || role === "fnb_manager") {
+        const isFnb = role === "fnb_manager";
         return (
             type === "approval.requested" ||
             type === "production.exception" ||
-            type === "cash_drop.pending" ||
-            type === "bill.request.created" ||
+            (!isFnb && type === "inventory.purchase_handover.created") ||
+            (!isFnb && type === "inventory.supply_request.created") ||
+            (!isFnb && normalized === "INVENTORY_PURCHASE_HANDOVER_CREATED") ||
+            (!isFnb && normalized === "INVENTORY_SUPPLY_REQUEST_CREATED") ||
+            (!isFnb && type === "cash_drop.pending") ||
+            (!isFnb && type === "bill.request.created") ||
             type === "ticket.queued" ||
             type === "ticket.unacknowledged" ||
             type === "item.delayed" ||
             type === "branch.rush_mode.toggled" ||
             type === "menu.item.availability" ||
-            type === "leave.request.created" ||
-            type === "leave.request.decided" ||
+            (!isFnb && type === "leave.request.created") ||
+            (!isFnb && type === "leave.request.decided") ||
             type === "material.issue.returned" ||
             normalized === "MATERIAL_ISSUE_RETURNED" ||
             type.startsWith("approval") ||
-            type.startsWith("cash_drop") ||
-            type.startsWith("bill.") ||
-            type.startsWith("leave.")
+            (!isFnb && type.startsWith("cash_drop")) ||
+            (!isFnb && type.startsWith("bill.")) ||
+            (!isFnb && type.startsWith("leave."))
         );
     }
 
@@ -191,7 +202,12 @@ export function notificationHref(
                 if (role === "soft_drinks") return "/soft-drinks";
                 return `/${role}`;
             }
-            if (role === "manager" || role === "owner") return "/manager/live";
+            if (
+                role === "manager" ||
+                role === "owner" ||
+                role === "fnb_manager"
+            )
+                return "/manager/live";
             return null;
         case "item.delayed":
             if (role === "waiter") {
@@ -207,7 +223,12 @@ export function notificationHref(
                 if (role === "soft_drinks") return "/soft-drinks";
                 return `/${role}`;
             }
-            if (role === "manager" || role === "owner") return "/manager/live";
+            if (
+                role === "manager" ||
+                role === "owner" ||
+                role === "fnb_manager"
+            )
+                return "/manager/live";
             return null;
         case "branch.rush_mode.toggled":
             if (role === "manager" || role === "owner")
@@ -224,7 +245,12 @@ export function notificationHref(
             if (role === "dispatcher") return "/dispatcher/cash";
             return null;
         case "approval.requested": {
-            if (role !== "manager" && role !== "owner") return null;
+            if (
+                role !== "manager" &&
+                role !== "owner" &&
+                role !== "fnb_manager"
+            )
+                return null;
             const requestType =
                 typeof payload.requestType === "string"
                     ? payload.requestType.toUpperCase()
@@ -265,7 +291,11 @@ export function notificationHref(
             }
             return null;
         case "production.exception":
-            if (role === "manager" || role === "owner") {
+            if (
+                role === "manager" ||
+                role === "owner" ||
+                role === "fnb_manager"
+            ) {
                 return "/manager/approvals";
             }
             if (role === "waiter" && tableId) {
@@ -291,7 +321,11 @@ export function notificationHref(
                     ? "/soft-drinks/materials"
                     : `/${role}/materials`;
             }
-            if (role === "manager" || role === "owner")
+            if (
+                role === "manager" ||
+                role === "owner" ||
+                role === "fnb_manager"
+            )
                 return "/manager/outside";
             return null;
         case "leave.request.decided":
@@ -305,6 +339,42 @@ export function notificationHref(
             if (role === "soft_drinks") return "/soft-drinks/leave";
             if (role === "manager") return "/manager/staff/leave";
             if (role === "owner") return "/owner/staff/leave";
+            return null;
+        case "inventory.purchase_handover.created":
+        case "INVENTORY_PURCHASE_HANDOVER_CREATED":
+            if (role === "store_manager")
+                return "/store/inventory/receiving?tab=handovers";
+            if (role === "manager")
+                return "/manager/inventory/receiving?tab=handovers";
+            if (role === "owner")
+                return "/owner/inventory/receiving?tab=handovers";
+            return null;
+        case "inventory.supply_request.created":
+        case "INVENTORY_SUPPLY_REQUEST_CREATED":
+            if (payload.isStationRequest) {
+                if (role === "store_manager")
+                    return "/store/inventory/receiving?tab=station-issue";
+                if (role === "manager")
+                    return "/manager/inventory/receiving?tab=station-issue";
+                if (role === "owner")
+                    return "/owner/inventory/receiving?tab=station-issue";
+                return null;
+            }
+            if (role === "manager") return "/manager/inventory/transfers";
+            if (role === "owner") return "/owner/inventory/transfers";
+            return null;
+        case "inventory.transfer.sent":
+        case "INVENTORY_TRANSFER_SENT":
+            if (
+                role === "kitchen" ||
+                role === "barista" ||
+                role === "cakes" ||
+                role === "soft_drinks"
+            ) {
+                return role === "soft_drinks"
+                    ? "/soft-drinks/inventory"
+                    : `/${role}/inventory`;
+            }
             return null;
         default:
             return tableSessionId || tableId ? null : null;

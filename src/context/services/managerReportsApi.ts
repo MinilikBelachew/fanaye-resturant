@@ -125,6 +125,26 @@ export type FbReportItemOrderInstance = {
     paymentMethods?: string[];
 };
 
+export type FbReportStockVarianceRow = {
+    ingredientId: string;
+    name: string;
+    unit: string;
+    theoreticalQty: number;
+    wasteQty: number;
+    countAdjustQty: number;
+    actualQty: number;
+    varianceQty: number;
+    varianceCost: string;
+};
+
+export type FbReportHourlyPoint = {
+    hourLabel: string;
+    itemCount: number;
+    revenue: string;
+    delayedCount: number;
+    avgPrepMinutes: number | null;
+};
+
 export type FbReportData = {
     period: ReportsPeriod;
     from: string;
@@ -162,6 +182,12 @@ export type FbReportData = {
     dailyVolumes?: FbReportDailyVolume[];
     soldItems?: FbReportSoldItem[];
     orderInstances?: FbReportItemOrderInstance[];
+    stockVariance?: FbReportStockVarianceRow[];
+    hourlyBreakdown?: FbReportHourlyPoint[];
+    targets?: {
+        foodCostPctTarget: number;
+        beverageCostPctTarget: number;
+    };
 };
 
 export type ManagerReportsData = {

@@ -151,7 +151,9 @@ function AppTopBarInner({ className }: { className?: string }) {
     const isInventoryRole =
         staff?.role === "owner" ||
         staff?.role === "manager" ||
+        staff?.role === "fnb_manager" ||
         staff?.role === "store_manager";
+    const abilityRules = useAppSelector(state => state.identity.abilityRules);
     const { data: networkRes } = useGetInventoryNetworkStatusQuery(undefined, {
         skip: !isInventoryRole,
     });
@@ -178,6 +180,7 @@ function AppTopBarInner({ className }: { className?: string }) {
               featureOutsideOrders: site?.featureOutsideOrders,
               cashierApprovalsEnabled:
                   chefSettings?.cashierMayDecideBillCancellations === true,
+              abilityRules,
           })
         : [];
     const items = sections.flatMap(section => section.items);

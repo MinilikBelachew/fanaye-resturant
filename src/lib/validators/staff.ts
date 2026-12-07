@@ -49,7 +49,8 @@ export const staffFormSchema = z
         pin: z
             .string()
             .trim()
-            .refine(value => value === "" || /^\d{4}$/.test(value), {
+            .optional()
+            .refine(value => !value || /^\d{4}$/.test(value), {
                 message: "PIN must be exactly 4 digits.",
             }),
         password: z.string().trim().optional(),
@@ -60,7 +61,7 @@ export const staffFormSchema = z
         active: z.boolean(),
         isEditMode: z.boolean().optional(),
         /** Per weekday: shift definition id, or "" for off */
-        dayShiftByDay: z.record(z.string(), z.string()),
+        dayShiftByDay: z.record(z.string(), z.string().catch("")),
         /** Tables assigned per shift window id */
         assignedTablesByShift: z.record(z.string(), z.array(z.string())),
         /** Which shift's floor map is being edited */
@@ -70,8 +71,12 @@ export const staffFormSchema = z
         const isManagerOrOwner = [
             "manager",
             "owner",
+            "store_manager",
+            "fnb_manager",
             "MANAGER",
             "OWNER_ADMIN",
+            "STORE_MANAGER",
+            "FNB_MANAGER",
         ].includes(data.role);
         if (isManagerOrOwner) {
             if (data.password && data.password.length > 0) {

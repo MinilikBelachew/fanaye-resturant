@@ -1,3 +1,5 @@
+import type { AbilityRule } from "../domain/authContext";
+import { canDo, canDoAny } from "../domain/ability";
 import type { Role } from "../domain/role";
 
 export function homePathForRole(role: Role): string {
@@ -10,6 +12,8 @@ export function homePathForRole(role: Role): string {
             return "/owner";
         case "manager":
             return "/manager";
+        case "fnb_manager":
+            return "/manager/reports";
         case "store_manager":
             return "/store";
         case "cashier":
@@ -22,6 +26,8 @@ export function homePathForRole(role: Role): string {
             return "/receptionist";
         case "driver":
             return "/driver";
+        case "purchaser":
+            return "/purchaser";
         case "butcher":
             return "/butchery";
         case "kitchen":
@@ -37,7 +43,23 @@ export function homePathForRole(role: Role): string {
     }
 }
 
-export function roleAllowsPath(role: Role, pathname: string): boolean {
+const FNB_MANAGER_ALLOWED_PREFIXES = [
+    "/manager/menu",
+    "/manager/menu-engineering",
+    "/manager/qr-menu",
+    "/manager/print-menu",
+    "/manager/stations",
+    "/manager/approvals",
+    "/manager/feedback",
+    "/manager/reports",
+    "/manager/notifications",
+] as const;
+
+export function roleAllowsPath(
+    role: Role,
+    pathname: string,
+    abilityRules?: readonly AbilityRule[] | null,
+): boolean {
     const rest = pathname.replace(/^\/(en|ru|uz|am)/, "") || "/";
     if (rest === "/" || rest === "") return true;
     if (
@@ -61,11 +83,51 @@ export function roleAllowsPath(role: Role, pathname: string): boolean {
     if (role === "driver") {
         return rest.startsWith("/driver");
     }
+    if (role === "purchaser") {
+        return rest.startsWith("/purchaser");
+    }
     if (role === "butcher") {
         return rest.startsWith("/butchery");
     }
     if (role === "super_admin") {
         return rest.startsWith("/super-admin");
+    }
+    if (role === "fnb_manager") {
+        if (
+            rest === "/manager/inventory" ||
+            rest.startsWith("/manager/inventory/")
+        ) {
+            if (rest.startsWith("/manager/inventory/materials")) {
+                return canDoAny(abilityRules, [
+                    ["read", "InventoryMaterial"],
+                    ["issue", "InventoryMaterial"],
+                    ["return", "InventoryMaterial"],
+                    ["approve", "InventoryMaterial"],
+                ]);
+            }
+            if (rest.startsWith("/manager/inventory/transfers")) {
+                return canDoAny(abilityRules, [
+                    ["request", "Inventory"],
+                    ["initiate", "Inventory"],
+                    ["receive", "Inventory"],
+                    ["approve", "Inventory"],
+                ]);
+            }
+            if (rest.startsWith("/manager/inventory/receiving")) {
+                return canDoAny(abilityRules, [
+                    ["receive", "Inventory"],
+                    ["count", "Inventory"],
+                    ["waste", "Inventory"],
+                ]);
+            }
+            if (rest.startsWith("/manager/inventory/prep")) {
+                return canDo(abilityRules, "create", "Inventory");
+            }
+            return canDo(abilityRules, "read", "Inventory");
+        }
+        return FNB_MANAGER_ALLOWED_PREFIXES.some(
+            prefix => rest === prefix || rest.startsWith(`${prefix}/`),
+        );
     }
     if (role === "market_reporter") {
         return rest.startsWith("/super-admin/market-prices");
@@ -82,6 +144,7 @@ export function stationOrderPath(role: Role, itemId: string): string {
 export function notificationsPathForRole(role: Role): string {
     if (role === "waiter") return "/waiter/notifications";
     if (role === "dispatcher") return "/dispatcher/notifications";
+    if (role === "fnb_manager") return "/manager/notifications";
     if (role === "super_admin") return "/super-admin";
     return `${homePathForRole(role)}/notifications`;
 }

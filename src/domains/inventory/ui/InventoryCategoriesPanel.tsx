@@ -22,11 +22,14 @@ import {
     type InventoryCategoryItem,
 } from "@/context/services/inventoryApi";
 import { PresetCategoryImportModal } from "@/domains/inventory/ui/PresetCategoryImportModal";
+import { useAppAbility } from "@/domains/identity/domain/ability";
 import { toast } from "@/lib/toast";
 
 export function InventoryCategoriesPanel() {
     const locale = useLocale();
     const isAm = locale === "am";
+    const { can } = useAppAbility();
+    const canManageInventory = can("catalog", "Inventory");
 
     const { data: categoriesRes, isLoading } =
         useListInventoryCategoriesQuery();
@@ -162,26 +165,28 @@ export function InventoryCategoriesPanel() {
                     />
                 </div>
 
-                <div className="flex items-center gap-2 shrink-0">
-                    <button
-                        type="button"
-                        onClick={() => setPresetImportOpen(true)}
-                        className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-emerald-600/30 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 px-3.5 text-[13px] font-semibold shadow-xs transition-colors shrink-0"
-                    >
-                        <Sparkles className="size-4" />
-                        <span>
-                            {isAm ? "የተዘጋጁ ምድቦች" : "Standard Categories"}
-                        </span>
-                    </button>
-                    <button
-                        type="button"
-                        onClick={openCreate}
-                        className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white px-4 text-[13px] font-semibold shadow-xs transition-colors shrink-0"
-                    >
-                        <Plus className="size-4 stroke-[2.5]" />
-                        <span>{isAm ? "አዲስ ምድብ" : "Add Category"}</span>
-                    </button>
-                </div>
+                {canManageInventory ? (
+                    <div className="flex items-center gap-2 shrink-0">
+                        <button
+                            type="button"
+                            onClick={() => setPresetImportOpen(true)}
+                            className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-emerald-600/30 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 px-3.5 text-[13px] font-semibold shadow-xs transition-colors shrink-0"
+                        >
+                            <Sparkles className="size-4" />
+                            <span>
+                                {isAm ? "የተዘጋጁ ምድቦች" : "Standard Categories"}
+                            </span>
+                        </button>
+                        <button
+                            type="button"
+                            onClick={openCreate}
+                            className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white px-4 text-[13px] font-semibold shadow-xs transition-colors shrink-0"
+                        >
+                            <Plus className="size-4 stroke-[2.5]" />
+                            <span>{isAm ? "አዲስ ምድብ" : "Add Category"}</span>
+                        </button>
+                    </div>
+                ) : null}
             </div>
 
             {/* Table */}
@@ -205,16 +210,18 @@ export function InventoryCategoriesPanel() {
                                 <th className="px-4 py-3">
                                     {isAm ? "ደረጃ" : "Sort"}
                                 </th>
-                                <th className="px-5 py-3 text-right">
-                                    {isAm ? "ተግባራት" : "Actions"}
-                                </th>
+                                {canManageInventory ? (
+                                    <th className="px-5 py-3 text-right">
+                                        {isAm ? "ተግባራት" : "Actions"}
+                                    </th>
+                                ) : null}
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-hairline">
                             {isLoading ? (
                                 <tr>
                                     <td
-                                        colSpan={6}
+                                        colSpan={canManageInventory ? 6 : 5}
                                         className="py-12 text-center text-slate-gray"
                                     >
                                         <RestorchSpinner className="mx-auto size-6 text-emerald-600 mb-2" />
@@ -228,7 +235,7 @@ export function InventoryCategoriesPanel() {
                             ) : filteredCategories.length === 0 ? (
                                 <tr>
                                     <td
-                                        colSpan={6}
+                                        colSpan={canManageInventory ? 6 : 5}
                                         className="py-12 text-center text-slate-gray"
                                     >
                                         <Tag className="mx-auto size-10 stroke-[1.2] opacity-30 text-emerald-600 mb-2" />
@@ -250,7 +257,7 @@ export function InventoryCategoriesPanel() {
                                                   ? "ለምግብ ቤትዎ የሚስማሙ የቁሳቁስ ምድቦችን ይምረጡ፣ ወይም ብጁ ምድብ ይጨምሩ።"
                                                   : "Select which standard Ethiopian & general categories match your restaurant, or add custom ones."}
                                         </p>
-                                        {!searchQuery && (
+                                        {!searchQuery && canManageInventory && (
                                             <div className="flex items-center justify-center gap-2.5 mt-4">
                                                 <button
                                                     type="button"
@@ -322,38 +329,42 @@ export function InventoryCategoriesPanel() {
                                         <td className="px-4 py-3.5 text-slate-gray tabular-nums">
                                             {cat.sortOrder}
                                         </td>
-                                        <td className="px-5 py-3.5 text-right">
-                                            <div className="flex items-center justify-end gap-1">
-                                                <button
-                                                    type="button"
-                                                    onClick={() =>
-                                                        openEdit(cat)
-                                                    }
-                                                    className="p-1.5 rounded-lg text-slate-gray hover:text-foreground hover:bg-secondary transition-colors"
-                                                    title={
-                                                        isAm
-                                                            ? "ምድብ አርትዕ"
-                                                            : "Edit category"
-                                                    }
-                                                >
-                                                    <Pencil className="size-4" />
-                                                </button>
-                                                <button
-                                                    type="button"
-                                                    onClick={() =>
-                                                        setDeletingCategory(cat)
-                                                    }
-                                                    className="p-1.5 rounded-lg text-slate-gray hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors"
-                                                    title={
-                                                        isAm
-                                                            ? "ምድብ ሰርዝ"
-                                                            : "Delete category"
-                                                    }
-                                                >
-                                                    <Trash2 className="size-4" />
-                                                </button>
-                                            </div>
-                                        </td>
+                                        {canManageInventory ? (
+                                            <td className="px-5 py-3.5 text-right">
+                                                <div className="flex items-center justify-end gap-1">
+                                                    <button
+                                                        type="button"
+                                                        onClick={() =>
+                                                            openEdit(cat)
+                                                        }
+                                                        className="p-1.5 rounded-lg text-slate-gray hover:text-foreground hover:bg-secondary transition-colors"
+                                                        title={
+                                                            isAm
+                                                                ? "ምድብ አርትዕ"
+                                                                : "Edit category"
+                                                        }
+                                                    >
+                                                        <Pencil className="size-4" />
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() =>
+                                                            setDeletingCategory(
+                                                                cat,
+                                                            )
+                                                        }
+                                                        className="p-1.5 rounded-lg text-slate-gray hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors"
+                                                        title={
+                                                            isAm
+                                                                ? "ምድብ ሰርዝ"
+                                                                : "Delete category"
+                                                        }
+                                                    >
+                                                        <Trash2 className="size-4" />
+                                                    </button>
+                                                </div>
+                                            </td>
+                                        ) : null}
                                     </tr>
                                 ))
                             )}

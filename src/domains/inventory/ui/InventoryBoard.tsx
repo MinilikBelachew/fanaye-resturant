@@ -16,7 +16,10 @@ import {
     useListInventoryLedgerQuery,
     useListInventoryLocationsQuery,
     useListInventoryUnitsQuery,
+    useListInventoryUnitConversionsQuery,
     useListInventoryCategoriesQuery,
+    useListPurchaseHandoversQuery,
+    useGetStoreStationQueueQuery,
     usePostInventoryCountMutation,
     useReceiveInventoryStockMutation,
     useStartInventoryCountMutation,
@@ -87,9 +90,13 @@ import { InventoryVendorsPanel } from "@/domains/inventory/ui/InventoryVendorsPa
 import { InventoryDriversPanel } from "@/domains/inventory/ui/InventoryDriversPanel";
 import { ReceiveStockSheet } from "@/domains/inventory/ui/ReceiveStockSheet";
 import { ReceiveHistoryView } from "@/domains/inventory/ui/ReceiveHistoryView";
+import { PurchaseHandoversPanel } from "@/domains/inventory/ui/PurchaseHandoversPanel";
+import { StoreStationQueuePanel } from "@/domains/inventory/ui/StoreStationQueuePanel";
 import { UnitPicker } from "@/domains/inventory/ui/UnitPicker";
 import type { InventoryPreset } from "@/domains/inventory/application/inventoryPresets";
 import { formatEtb, formatQty } from "@/lib/money";
+import { formatStockWithConversion } from "@/domains/inventory/application/unitFormat";
+import { useAppAbility } from "@/domains/identity/domain/ability";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import {
@@ -123,6 +130,8 @@ type Tab =
     | "vendors"
     | "drivers"
     | "receive"
+    | "handovers"
+    | "station-issue"
     | "waste"
     | "yield"
     | "counts"
@@ -156,6 +165,21 @@ export default function InventoryBoard({
     const router = useRouter();
     const pathname = usePathname();
     const staff = useAppSelector(selectCurrentStaff);
+    const { can, canAny } = useAppAbility();
+    const canReadInventory = can("read", "Inventory");
+    const canManageInventory = can("manage", "Inventory");
+    const canManageCatalog = can("catalog", "Inventory");
+    const canReceiveStock = can("receive", "Inventory");
+    const canCountStock = can("count", "Inventory");
+    const canWasteStock = can("waste", "Inventory");
+    const canProduce = can("create", "Inventory");
+    const canTransfer = canAny([
+        ["request", "Inventory"],
+        ["initiate", "Inventory"],
+        ["receive", "Inventory"],
+        ["approve", "Inventory"],
+    ]);
+    const canManageVendors = canManageInventory || canReceiveStock;
     const inventoryBasePath = useMemo(() => {
         const cleaned = pathname.replace(/\/$/, "");
         const invIdx = cleaned.split("/").lastIndexOf("inventory");
@@ -171,16 +195,41 @@ export default function InventoryBoard({
         if (cleaned.includes("/store/")) return "/store/inventory";
         return "/owner/inventory";
     }, [pathname]);
-    const [tab, setTab] = useState<Tab>(initialTab || "stock");
+    const [tab, setTab] = useState<Tab>(() => {
+        if (initialTab) return initialTab;
+        if (typeof window !== "undefined") {
+            const urlTab = new URLSearchParams(window.location.search).get(
+                "tab",
+            );
+            if (urlTab === "handovers") return "handovers";
+            if (urlTab === "station-issue") return "station-issue";
+        }
+        return "stock";
+    });
 
     useEffect(() => {
         if (initialTab) {
             setTab(initialTab);
+            return;
         }
-    }, [initialTab]);
+        if (typeof window !== "undefined") {
+            const urlTab = new URLSearchParams(window.location.search).get(
+                "tab",
+            );
+            if (urlTab === "handovers") {
+                setTab("handovers");
+            } else if (urlTab === "station-issue") {
+                setTab("station-issue");
+            }
+        }
+    }, [initialTab, pathname]);
     const [q, setQ] = useState("");
     const [page, setPage] = useState(1);
-    const [lowStockOnly, setLowStockOnly] = useState(false);
+    const [lowStockOnly, setLowStockOnly] = useState(
+        () =>
+            typeof window !== "undefined" &&
+            new URLSearchParams(window.location.search).get("lowStock") === "1",
+    );
     const [selectedCategoryId, setSelectedCategoryId] = useState("");
     const [categoryModalOpen, setCategoryModalOpen] = useState(false);
     const [unitModalOpen, setUnitModalOpen] = useState(false);
@@ -223,6 +272,11 @@ export default function InventoryBoard({
 
     const { data: unitsRes } = useListInventoryUnitsQuery();
     const unitOptions = unitsRes?.data ?? [];
+    const { data: conversionsRes } = useListInventoryUnitConversionsQuery();
+    const conversions = useMemo(
+        () => conversionsRes?.data ?? [],
+        [conversionsRes?.data],
+    );
     const { data: categoriesRes } = useListInventoryCategoriesQuery();
     const dbCategories = categoriesRes?.data ?? [];
     const { data: networkRes } = useGetInventoryNetworkStatusQuery();
@@ -231,28 +285,32 @@ export default function InventoryBoard({
     const locations = locationsRes?.data ?? [];
     const isNetwork = network?.mode === "NETWORK";
     const canOperateCentral =
-        network?.canOperateCentral ??
-        (staff?.role === "owner" || staff?.role === "store_manager");
+        network?.canOperateCentral ?? staff?.role === "owner";
     const canManageLocations = network?.canManageLocations ?? canOperateCentral;
     const canEnableMain = network?.canEnableMain ?? canOperateCentral;
-    const isBranchScoped = !canOperateCentral;
     const mainLocation =
         locations.find(l => l.type === "MAIN_WAREHOUSE") ??
         network?.mainLocation ??
         null;
     const branchStores = locations.filter(l => l.type === "BRANCH_STORE");
+    const isBranchScoped = !canOperateCentral && locations.length <= 1;
     const myBranchStore = isBranchScoped ? (branchStores[0] ?? null) : null;
+    const singleLocation = isBranchScoped ? (locations[0] ?? null) : null;
     const selectedLocation = locations.find(l => l.id === locationId);
     const stockTargetName = selectedLocation
         ? selectedLocation.type === "MAIN_WAREHOUSE"
             ? `${selectedLocation.name} (${t("locationMain")})`
-            : selectedLocation.branch?.name
-              ? `${selectedLocation.name} · ${selectedLocation.branch.name}`
-              : selectedLocation.name
-        : myBranchStore
-          ? myBranchStore.branch?.name
-              ? `${myBranchStore.name} · ${myBranchStore.branch.name}`
-              : myBranchStore.name
+            : selectedLocation.type === "STATION_STORE"
+              ? `${selectedLocation.station?.name ?? selectedLocation.name} (${t("storeCardStationBadge")})`
+              : selectedLocation.branch?.name
+                ? `${selectedLocation.name} · ${selectedLocation.branch.name}`
+                : selectedLocation.name
+        : singleLocation
+          ? singleLocation.type === "STATION_STORE"
+              ? `${singleLocation.station?.name ?? singleLocation.name} (${t("storeCardStationBadge")})`
+              : singleLocation.branch?.name
+                ? `${singleLocation.name} · ${singleLocation.branch.name}`
+                : singleLocation.name
           : t("stockTargetDefaultBranch");
 
     function selectStockLocation(nextId: string) {
@@ -261,24 +319,30 @@ export default function InventoryBoard({
     }
 
     useEffect(() => {
-        if (
-            isBranchScoped &&
-            myBranchStore &&
-            locationId !== myBranchStore.id
-        ) {
-            setLocationId(myBranchStore.id);
-        } else if (
-            canOperateCentral &&
-            mainLocation &&
-            (!locationId || locationId === "")
-        ) {
-            setLocationId(mainLocation.id);
+        if (locations.length === 0) return;
+        const stillValid = locations.some(l => l.id === locationId);
+        if (isBranchScoped && singleLocation) {
+            if (locationId !== singleLocation.id) {
+                setLocationId(singleLocation.id);
+            }
+            return;
+        }
+        if (!locationId || !stillValid) {
+            if (canOperateCentral && mainLocation) {
+                setLocationId(mainLocation.id);
+            } else if (branchStores[0]) {
+                setLocationId(branchStores[0].id);
+            } else {
+                setLocationId(locations[0].id);
+            }
         }
     }, [
         isBranchScoped,
-        myBranchStore,
+        singleLocation,
         canOperateCentral,
         mainLocation,
+        branchStores,
+        locations,
         locationId,
     ]);
 
@@ -290,28 +354,41 @@ export default function InventoryBoard({
                 icon?: any;
                 iconColor?: string;
             }[] = [
-                { id: "stock", label: t("tabs.stock") },
-                { id: "ingredients", label: t("tabs.ingredients") },
-                { id: "ledger", label: t("tabs.ledger") },
-                {
-                    id: "categories",
-                    label: t("tabs.categories"),
-                    icon: Tag,
-                    iconColor: "text-emerald-600 dark:text-emerald-400",
-                },
-                {
-                    id: "units",
-                    label: t("tabs.units"),
-                    icon: Ruler,
-                    iconColor: "text-sky-600 dark:text-sky-400",
-                },
-                {
-                    id: "vendors",
-                    label: t("tabs.vendors"),
-                    icon: Store,
-                    iconColor: "text-emerald-600 dark:text-emerald-400",
-                },
-                ...(canOperateCentral
+                ...(canReadInventory
+                    ? [
+                          { id: "stock" as Tab, label: t("tabs.stock") },
+                          {
+                              id: "ingredients" as Tab,
+                              label: t("tabs.ingredients"),
+                          },
+                          { id: "ledger" as Tab, label: t("tabs.ledger") },
+                          {
+                              id: "categories" as Tab,
+                              label: t("tabs.categories"),
+                              icon: Tag,
+                              iconColor:
+                                  "text-emerald-600 dark:text-emerald-400",
+                          },
+                          {
+                              id: "units" as Tab,
+                              label: t("tabs.units"),
+                              icon: Ruler,
+                              iconColor: "text-sky-600 dark:text-sky-400",
+                          },
+                      ]
+                    : []),
+                ...(canManageVendors
+                    ? [
+                          {
+                              id: "vendors" as Tab,
+                              label: t("tabs.vendors"),
+                              icon: Store,
+                              iconColor:
+                                  "text-emerald-600 dark:text-emerald-400",
+                          },
+                      ]
+                    : []),
+                ...(canOperateCentral && canManageInventory
                     ? [
                           {
                               id: "drivers" as Tab,
@@ -321,38 +398,111 @@ export default function InventoryBoard({
                           },
                       ]
                     : []),
-                { id: "receive", label: t("tabs.receive") },
-                { id: "waste", label: t("tabs.waste") },
-                { id: "yield", label: t("tabs.yield") },
-                { id: "counts", label: t("tabs.counts") },
+                ...(canReceiveStock
+                    ? [
+                          { id: "receive" as Tab, label: t("tabs.receive") },
+                          {
+                              id: "handovers" as Tab,
+                              label: t("tabs.handovers"),
+                          },
+                          ...(locationsRes?.meta?.stationInventoryEnabled
+                              ? [
+                                    {
+                                        id: "station-issue" as Tab,
+                                        label: t("tabs.stationIssue"),
+                                    },
+                                ]
+                              : []),
+                      ]
+                    : []),
+                ...(canWasteStock
+                    ? [{ id: "waste" as Tab, label: t("tabs.waste") }]
+                    : []),
+                ...(canProduce
+                    ? [{ id: "yield" as Tab, label: t("tabs.yield") }]
+                    : []),
+                ...(canCountStock
+                    ? [{ id: "counts" as Tab, label: t("tabs.counts") }]
+                    : []),
             ];
             if (!isNetwork) return base;
-            if (canOperateCentral) {
-                return [
-                    ...base,
-                    { id: "produce", label: t("tabs.produce") },
-                    { id: "send", label: t("tabs.send") },
-                    { id: "request", label: t("tabs.request") },
-                    { id: "pending-supply", label: t("tabs.pendingSupply") },
-                    { id: "my-requests", label: t("tabs.myRequests") },
-                    { id: "outgoing", label: t("tabs.outgoing") },
-                ];
+            const networkTabs: {
+                id: Tab;
+                label: string;
+                icon?: any;
+                iconColor?: string;
+            }[] = [];
+            if (canProduce) {
+                networkTabs.push({ id: "produce", label: t("tabs.produce") });
             }
-            return [
-                ...base,
-                { id: "produce", label: t("tabs.produce") },
-                { id: "request", label: t("tabs.request") },
-                { id: "my-requests", label: t("tabs.myRequests") },
-                { id: "incoming", label: t("tabs.incoming") },
-            ];
-        }, [t, isNetwork, canOperateCentral]);
+            if (canTransfer) {
+                if (canOperateCentral) {
+                    networkTabs.push(
+                        { id: "send", label: t("tabs.send") },
+                        { id: "request", label: t("tabs.request") },
+                        {
+                            id: "pending-supply",
+                            label: t("tabs.pendingSupply"),
+                        },
+                        { id: "my-requests", label: t("tabs.myRequests") },
+                        { id: "outgoing", label: t("tabs.outgoing") },
+                    );
+                } else {
+                    networkTabs.push(
+                        { id: "request", label: t("tabs.request") },
+                        { id: "my-requests", label: t("tabs.myRequests") },
+                        { id: "incoming", label: t("tabs.incoming") },
+                    );
+                }
+            }
+            return [...base, ...networkTabs];
+        }, [
+            t,
+            isNetwork,
+            canOperateCentral,
+            canReadInventory,
+            canManageVendors,
+            canManageInventory,
+            canReceiveStock,
+            canWasteStock,
+            canProduce,
+            canCountStock,
+            canTransfer,
+            locationsRes?.meta?.stationInventoryEnabled,
+        ]);
 
     const categories: CategoryMeta[] = useMemo(() => {
         const branchSupplyTabs: Tab[] = canOperateCentral
             ? ["pending-supply", "send", "outgoing"]
             : ["request", "my-requests", "incoming"];
 
-        const centralPrepTabs: Tab[] = ["produce", "yield"];
+        const centralPrepTabs: Tab[] = canProduce ? ["produce", "yield"] : [];
+        const stockTabs: Tab[] = canReadInventory
+            ? [
+                  "stock",
+                  "ingredients",
+                  "ledger",
+                  "categories",
+                  "units",
+                  ...(canManageVendors ? (["vendors"] as Tab[]) : []),
+                  ...(canOperateCentral && canManageInventory
+                      ? (["drivers"] as Tab[])
+                      : []),
+              ]
+            : [];
+        const receivingAuditTabs: Tab[] = [
+            ...(canReceiveStock
+                ? ([
+                      "receive",
+                      "handovers",
+                      ...(locationsRes?.meta?.stationInventoryEnabled
+                          ? (["station-issue"] as Tab[])
+                          : []),
+                  ] as Tab[])
+                : []),
+            ...(canCountStock ? (["counts"] as Tab[]) : []),
+            ...(canWasteStock ? (["waste"] as Tab[]) : []),
+        ];
 
         const allCats: CategoryMeta[] = [
             {
@@ -360,29 +510,21 @@ export default function InventoryBoard({
                 label: t("categories.stockItems"),
                 hint: t("categoryHints.stockItems"),
                 icon: Boxes,
-                tabs: [
-                    "stock",
-                    "ingredients",
-                    "ledger",
-                    "categories",
-                    "units",
-                    "vendors",
-                    ...(canOperateCentral ? (["drivers"] as Tab[]) : []),
-                ],
+                tabs: stockTabs,
             },
             {
                 id: "branch_supply",
                 label: t("categories.branchSupply"),
                 hint: t("categoryHints.branchSupply"),
                 icon: Truck,
-                tabs: isNetwork ? branchSupplyTabs : [],
+                tabs: isNetwork && canTransfer ? branchSupplyTabs : [],
             },
             {
                 id: "receiving_audit",
                 label: t("categories.receivingAudit"),
                 hint: t("categoryHints.receivingAudit"),
                 icon: ClipboardCheck,
-                tabs: ["receive", "counts", "waste"],
+                tabs: receivingAuditTabs,
             },
             {
                 id: "central_prep",
@@ -394,7 +536,20 @@ export default function InventoryBoard({
         ];
 
         return allCats.filter(cat => cat.tabs.length > 0);
-    }, [canOperateCentral, isNetwork, t]);
+    }, [
+        canOperateCentral,
+        isNetwork,
+        t,
+        canReadInventory,
+        canManageVendors,
+        canManageInventory,
+        canTransfer,
+        canReceiveStock,
+        canCountStock,
+        canWasteStock,
+        canProduce,
+        locationsRes?.meta?.stationInventoryEnabled,
+    ]);
 
     const routeCategory = useMemo<InventoryCategory>(() => {
         if (pathname.includes("/inventory/materials")) return "materials";
@@ -460,8 +615,8 @@ export default function InventoryBoard({
 
     useEffect(() => {
         if (routeCategory === "materials" || tab === "materials") return;
-        if (!tabs.some(item => item.id === tab)) {
-            setTab("stock");
+        if (tabs.length > 0 && !tabs.some(item => item.id === tab)) {
+            setTab(tabs[0].id);
         }
     }, [tabs, tab, routeCategory]);
 
@@ -523,18 +678,45 @@ export default function InventoryBoard({
         ...(locationId ? { locationId } : {}),
     });
     const counts = useListInventoryCountsQuery(
-        { page, limit: 25 },
-        { skip: tab !== "counts" },
+        { page, limit: 25, ...(locationId ? { locationId } : {}) },
+        { skip: tab !== "counts" || !canCountStock },
     );
-    const countsMeta = useListInventoryCountsQuery({ page: 1, limit: 1 });
+    const countsMeta = useListInventoryCountsQuery(
+        { page: 1, limit: 1, ...(locationId ? { locationId } : {}) },
+        { skip: !canCountStock },
+    );
     const countDetail = useGetInventoryCountQuery(activeCountId ?? "", {
         skip: !activeCountId,
     });
     const pendingSupply = useListSupplyRequestsQuery(
         { page: 1, limit: 1, direction: "pending" },
-        { skip: !isNetwork || !canOperateCentral },
+        { skip: !isNetwork || !canOperateCentral || !canTransfer },
     );
     const pendingSupplyCount = pendingSupply.data?.meta?.total ?? 0;
+
+    const pendingHandoversQuery = useListPurchaseHandoversQuery(
+        {
+            status: "PENDING",
+            limit: 1,
+            ...(locationId ? { locationId } : {}),
+        },
+        { skip: !canReceiveStock, pollingInterval: 15000 },
+    );
+    const pendingHandoversCount =
+        pendingHandoversQuery.data?.meta?.pendingCount ?? 0;
+
+    const stationInventoryEnabled = Boolean(
+        locationsRes?.meta?.stationInventoryEnabled,
+    );
+    const stationQueueQuery = useGetStoreStationQueueQuery(
+        locationId ? { locationId } : undefined,
+        {
+            skip: !canReceiveStock || !stationInventoryEnabled,
+            pollingInterval: 15000,
+        },
+    );
+    const pendingStationRequestsCount =
+        stationQueueQuery.data?.data?.pendingRequests?.length ?? 0;
 
     function getTabBadge(tabId: Tab): number | undefined {
         if (tabId === "stock") return tabCounts.data?.summary?.skuCount;
@@ -543,6 +725,16 @@ export default function InventoryBoard({
         if (tabId === "counts") return countsMeta.data?.meta?.total;
         if (tabId === "pending-supply") {
             return pendingSupplyCount > 0 ? pendingSupplyCount : undefined;
+        }
+        if (tabId === "handovers") {
+            return pendingHandoversCount > 0
+                ? pendingHandoversCount
+                : undefined;
+        }
+        if (tabId === "station-issue") {
+            return pendingStationRequestsCount > 0
+                ? pendingStationRequestsCount
+                : undefined;
         }
         return undefined;
     }
@@ -827,6 +1019,7 @@ export default function InventoryBoard({
                 ingredientId: wasteForm.ingredientId,
                 quantity: qty,
                 ...(wasteForm.unit ? { unit: wasteForm.unit } : {}),
+                ...(locationId ? { locationId } : {}),
                 note: wasteForm.note || undefined,
             }).unwrap();
             toast.success(t("toastWasteLogged"));
@@ -969,7 +1162,9 @@ export default function InventoryBoard({
 
     async function onStartCount() {
         try {
-            const res = await startCount({}).unwrap();
+            const res = await startCount(
+                locationId ? { locationId } : {},
+            ).unwrap();
             setActiveCountId(res.data.id);
             toast.success(t("toastCountStarted"));
         } catch (err) {
@@ -1069,69 +1264,93 @@ export default function InventoryBoard({
 
     return (
         <div className="space-y-4">
-            {network ? (
+            {network || locations.length > 0 ? (
                 <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-hairline bg-card/40 p-2">
-                    {isBranchScoped && myBranchStore ? (
+                    {isBranchScoped && singleLocation ? (
                         <div className="inline-flex items-center gap-2 rounded-lg border border-hairline bg-card px-3 py-1.5 text-[12px] shadow-2xs">
                             <span className="size-2 rounded-full bg-emerald-500" />
                             <span className="font-semibold text-foreground">
-                                {myBranchStore.branch?.name ??
-                                    myBranchStore.name}
+                                {singleLocation.type === "STATION_STORE"
+                                    ? (singleLocation.station?.name ??
+                                      singleLocation.name)
+                                    : (singleLocation.branch?.name ??
+                                      singleLocation.name)}
                             </span>
                             <span className="text-[11px] text-slate-gray">
-                                {t("storeCardBranchBadge")}
+                                {singleLocation.type === "STATION_STORE"
+                                    ? t("storeCardStationBadge")
+                                    : t("storeCardBranchBadge")}
                             </span>
                         </div>
                     ) : null}
 
                     {!isBranchScoped ? (
                         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
-                            {isNetwork && mainLocation ? (
-                                <div
-                                    className={cn(
-                                        "group inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[12px] transition-all",
-                                        locationId === mainLocation.id
-                                            ? "border border-hairline bg-card text-foreground font-semibold shadow-xs ring-1 ring-black/5 dark:ring-white/10"
-                                            : "text-slate-gray hover:bg-card/60 hover:text-foreground",
-                                    )}
-                                >
-                                    <button
-                                        type="button"
-                                        className="inline-flex items-center gap-1.5"
-                                        onClick={() =>
-                                            selectStockLocation(mainLocation.id)
-                                        }
+                            {locations.map(loc => {
+                                const active = locationId === loc.id;
+                                const isMain = loc.type === "MAIN_WAREHOUSE";
+                                const isStation = loc.type === "STATION_STORE";
+                                const displayName = isStation
+                                    ? (loc.station?.name ?? loc.name)
+                                    : isMain
+                                      ? loc.name
+                                      : loc.branch?.name
+                                        ? `${loc.name} · ${loc.branch.name}`
+                                        : loc.name;
+                                const badgeLabel = isMain
+                                    ? t("storeCardMainBadge")
+                                    : isStation
+                                      ? t("storeCardStationBadge")
+                                      : t("storeCardBranchBadge");
+
+                                return (
+                                    <div
+                                        key={loc.id}
+                                        className={cn(
+                                            "group inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[12px] transition-all",
+                                            active
+                                                ? "border border-hairline bg-card text-foreground font-semibold shadow-xs ring-1 ring-black/5 dark:ring-white/10"
+                                                : "text-slate-gray hover:bg-card/60 hover:text-foreground",
+                                        )}
                                     >
-                                        <span>{mainLocation.name}</span>
-                                        <span
-                                            className={cn(
-                                                "rounded px-1.5 py-0.2 text-[10px] font-medium leading-tight",
-                                                locationId === mainLocation.id
-                                                    ? "bg-emerald-600/10 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-400"
-                                                    : "bg-secondary text-slate-gray",
-                                            )}
-                                        >
-                                            {t("storeCardMainBadge")}
-                                        </span>
-                                    </button>
-                                    {canManageLocations ? (
                                         <button
                                             type="button"
-                                            aria-label={t("editStore")}
-                                            className="opacity-0 transition-opacity group-hover:opacity-100 text-slate-gray hover:text-foreground"
+                                            className="inline-flex items-center gap-1.5"
                                             onClick={() =>
-                                                openEditLocation(mainLocation)
+                                                selectStockLocation(loc.id)
                                             }
                                         >
-                                            <Pencil className="size-3" />
+                                            <span>{displayName}</span>
+                                            <span
+                                                className={cn(
+                                                    "rounded px-1.5 py-0.2 text-[10px] font-medium leading-tight",
+                                                    active
+                                                        ? "bg-emerald-600/10 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-400"
+                                                        : "bg-secondary text-slate-gray",
+                                                )}
+                                            >
+                                                {badgeLabel}
+                                            </span>
                                         </button>
-                                    ) : null}
-                                </div>
-                            ) : null}
+                                        {isMain && canManageLocations ? (
+                                            <button
+                                                type="button"
+                                                aria-label={t("editStore")}
+                                                className="opacity-0 transition-opacity group-hover:opacity-100 text-slate-gray hover:text-foreground"
+                                                onClick={() =>
+                                                    openEditLocation(loc)
+                                                }
+                                            >
+                                                <Pencil className="size-3" />
+                                            </button>
+                                        ) : null}
+                                    </div>
+                                );
+                            })}
                         </div>
                     ) : null}
 
-                    {canOperateCentral ? (
+                    {network && canOperateCentral ? (
                         <div className="flex items-center gap-2 rounded-lg border border-hairline bg-card/60 px-2.5 py-1 text-[12px]">
                             <span className="text-[11px] font-medium text-slate-gray">
                                 {t("mainInventoryLabel")}
@@ -1508,6 +1727,73 @@ export default function InventoryBoard({
                 </div>
             ) : null}
 
+            {canReceiveStock &&
+            pendingHandoversCount > 0 &&
+            tab !== "handovers" ? (
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-[13px]">
+                    <div className="flex items-center gap-2.5">
+                        <span className="inline-flex size-6 items-center justify-center rounded-full bg-amber-500 text-[12px] font-bold text-white tabular-nums">
+                            {pendingHandoversCount}
+                        </span>
+                        <span className="font-medium text-foreground">
+                            {pendingHandoversCount === 1
+                                ? t("handoversBannerOne")
+                                : t("handoversBannerMany", {
+                                      count: pendingHandoversCount,
+                                  })}
+                        </span>
+                    </div>
+                    <button
+                        type="button"
+                        onClick={() => {
+                            const receivingPath = `${inventoryBasePath}/receiving`;
+                            setTab("handovers");
+                            if (pathname !== receivingPath) {
+                                router.push(`${receivingPath}?tab=handovers`);
+                            }
+                        }}
+                        className="inline-flex h-8 items-center rounded-xl bg-amber-600 px-3 text-[12px] font-semibold text-white hover:bg-amber-700"
+                    >
+                        {t("reviewAndAccept")}
+                    </button>
+                </div>
+            ) : null}
+
+            {canReceiveStock &&
+            stationInventoryEnabled &&
+            pendingStationRequestsCount > 0 &&
+            tab !== "station-issue" ? (
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-[13px]">
+                    <div className="flex items-center gap-2.5">
+                        <span className="inline-flex size-6 items-center justify-center rounded-full bg-amber-500 text-[12px] font-bold text-white tabular-nums">
+                            {pendingStationRequestsCount}
+                        </span>
+                        <span className="font-medium text-foreground">
+                            {pendingStationRequestsCount === 1
+                                ? t("stationAsksBannerOne")
+                                : t("stationAsksBannerMany", {
+                                      count: pendingStationRequestsCount,
+                                  })}
+                        </span>
+                    </div>
+                    <button
+                        type="button"
+                        onClick={() => {
+                            const receivingPath = `${inventoryBasePath}/receiving`;
+                            setTab("station-issue");
+                            if (pathname !== receivingPath) {
+                                router.push(
+                                    `${receivingPath}?tab=station-issue`,
+                                );
+                            }
+                        }}
+                        className="inline-flex h-8 items-center rounded-xl bg-amber-600 px-3 text-[12px] font-semibold text-white hover:bg-amber-700"
+                    >
+                        {t("reviewStationAsks")}
+                    </button>
+                </div>
+            ) : null}
+
             {/* Sub-Views Pill Bar (Displaying only the views for active category) */}
             {!(routeCategory === "branch_supply" && !isNetwork) &&
             !(routeCategory === "central_prep" && !isNetwork) &&
@@ -1553,7 +1839,11 @@ export default function InventoryBoard({
                                             active
                                                 ? "bg-background/20 text-background"
                                                 : tabItem.id ===
-                                                    "pending-supply"
+                                                        "pending-supply" ||
+                                                    tabItem.id ===
+                                                        "handovers" ||
+                                                    tabItem.id ===
+                                                        "station-issue"
                                                   ? "bg-emerald-600 text-white"
                                                   : "bg-secondary text-slate-gray",
                                         )}
@@ -1624,15 +1914,17 @@ export default function InventoryBoard({
                                     <Ruler className="size-3.5 text-sky-600 dark:text-sky-400" />
                                     <span>{t("tabs.units")}</span>
                                 </button>
-                                <button
-                                    type="button"
-                                    onClick={() => setTab("vendors")}
-                                    className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-hairline bg-card px-3 text-[13px] font-medium text-slate-gray hover:bg-secondary hover:text-foreground transition-colors"
-                                >
-                                    <Store className="size-3.5 text-emerald-600 dark:text-emerald-400" />
-                                    <span>{t("tabs.vendors")}</span>
-                                </button>
-                                {canOperateCentral && (
+                                {canManageVendors && (
+                                    <button
+                                        type="button"
+                                        onClick={() => setTab("vendors")}
+                                        className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-hairline bg-card px-3 text-[13px] font-medium text-slate-gray hover:bg-secondary hover:text-foreground transition-colors"
+                                    >
+                                        <Store className="size-3.5 text-emerald-600 dark:text-emerald-400" />
+                                        <span>{t("tabs.vendors")}</span>
+                                    </button>
+                                )}
+                                {canOperateCentral && canManageInventory && (
                                     <button
                                         type="button"
                                         onClick={() => setTab("drivers")}
@@ -1737,8 +2029,11 @@ export default function InventoryBoard({
                                             </div>
                                         </td>
                                         <td className="px-4 py-3 tabular-nums">
-                                            {formatQty(row.onHandQty)}{" "}
-                                            {row.unit}
+                                            {formatStockWithConversion(
+                                                row.onHandQty,
+                                                row.unit,
+                                                conversions,
+                                            )}
                                         </td>
                                         <td className="px-4 py-3 tabular-nums">
                                             {formatQty(row.parLevel)} {row.unit}
@@ -1783,7 +2078,12 @@ export default function InventoryBoard({
             ) : null}
 
             {tab === "ingredients" ? (
-                <div className="grid gap-5 lg:grid-cols-[1fr_320px]">
+                <div
+                    className={cn(
+                        "grid gap-5",
+                        canManageCatalog ? "lg:grid-cols-[1fr_320px]" : "",
+                    )}
+                >
                     <div className="overflow-hidden rounded-2xl border border-hairline">
                         {ingredients.isLoading ? (
                             <LoadingRow />
@@ -1806,9 +2106,11 @@ export default function InventoryBoard({
                                         <th className="px-4 py-3 font-medium">
                                             {t("colValue")}
                                         </th>
-                                        <th className="px-4 py-3 font-medium text-right">
-                                            {t("colActions")}
-                                        </th>
+                                        {canManageCatalog ? (
+                                            <th className="px-4 py-3 font-medium text-right">
+                                                {t("colActions")}
+                                            </th>
+                                        ) : null}
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -1849,7 +2151,11 @@ export default function InventoryBoard({
                                                 {row.unit}
                                             </td>
                                             <td className="px-4 py-3 tabular-nums">
-                                                {formatQty(row.onHandQty)}
+                                                {formatStockWithConversion(
+                                                    row.onHandQty,
+                                                    row.unit,
+                                                    conversions,
+                                                )}
                                             </td>
                                             <td className="px-4 py-3 tabular-nums text-slate-gray">
                                                 <span>
@@ -1878,238 +2184,258 @@ export default function InventoryBoard({
                                                             row.unitCost,
                                                 )}
                                             </td>
-                                            <td className="px-4 py-3">
-                                                <div className="flex items-center justify-end gap-1">
-                                                    <button
-                                                        type="button"
-                                                        aria-label={t(
-                                                            "editIngredient",
-                                                        )}
-                                                        className="rounded-lg p-1.5 text-slate-gray hover:bg-secondary hover:text-foreground"
-                                                        onClick={() =>
-                                                            openEditIngredient(
-                                                                row,
-                                                            )
-                                                        }
-                                                    >
-                                                        <Pencil className="size-3.5" />
-                                                    </button>
-                                                    <button
-                                                        type="button"
-                                                        aria-label={t(
-                                                            "deleteIngredient",
-                                                        )}
-                                                        className="rounded-lg p-1.5 text-slate-gray hover:bg-rose-500/10 hover:text-rose-600"
-                                                        onClick={() =>
-                                                            askDeleteIngredient(
-                                                                row,
-                                                            )
-                                                        }
-                                                    >
-                                                        <Trash2 className="size-3.5" />
-                                                    </button>
-                                                </div>
-                                            </td>
+                                            {canManageCatalog ? (
+                                                <td className="px-4 py-3">
+                                                    <div className="flex items-center justify-end gap-1">
+                                                        <button
+                                                            type="button"
+                                                            aria-label={t(
+                                                                "editIngredient",
+                                                            )}
+                                                            className="rounded-lg p-1.5 text-slate-gray hover:bg-secondary hover:text-foreground"
+                                                            onClick={() =>
+                                                                openEditIngredient(
+                                                                    row,
+                                                                )
+                                                            }
+                                                        >
+                                                            <Pencil className="size-3.5" />
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            aria-label={t(
+                                                                "deleteIngredient",
+                                                            )}
+                                                            className="rounded-lg p-1.5 text-slate-gray hover:bg-rose-500/10 hover:text-rose-600"
+                                                            onClick={() =>
+                                                                askDeleteIngredient(
+                                                                    row,
+                                                                )
+                                                            }
+                                                        >
+                                                            <Trash2 className="size-3.5" />
+                                                        </button>
+                                                    </div>
+                                                </td>
+                                            ) : null}
                                         </tr>
                                     ))}
                                     {(ingredients.data?.data ?? []).length ===
                                     0 ? (
                                         <EmptyRow
                                             text={t("emptyIngredients")}
-                                            colSpan={6}
+                                            colSpan={canManageCatalog ? 6 : 5}
                                         />
                                     ) : null}
                                 </tbody>
                             </table>
                         )}
                     </div>
-                    <form
-                        onSubmit={onCreateIngredient}
-                        className="space-y-3 rounded-2xl border border-hairline p-4"
-                    >
-                        <h3 className="text-[14px] font-semibold">
-                            {t("addIngredient")}
-                        </h3>
-                        {canOperateCentral && isNetwork ? (
-                            <p className="rounded-xl bg-secondary/50 px-3 py-2 text-[11px] text-slate-gray">
-                                {t("stockTargetHint", {
-                                    name: stockTargetName,
-                                })}
-                            </p>
-                        ) : null}
-                        <div className="space-y-1 text-[12px]">
-                            <div className="flex items-center justify-between">
-                                <span className="font-medium text-slate-gray">
-                                    Category
-                                </span>
-                                <button
-                                    type="button"
-                                    onClick={() => setCategoryModalOpen(true)}
-                                    className="text-[11px] text-emerald-600 hover:underline"
-                                >
-                                    + New Category
-                                </button>
-                            </div>
-                            <InventoryNiceSelect
-                                value={ingForm.categoryId || "__none__"}
-                                placeholder="Select category..."
-                                options={[
-                                    {
-                                        value: "__none__",
-                                        label: "Select category...",
-                                    },
-                                    ...dbCategories.map(c => ({
-                                        value: c.id,
-                                        label: c.amharicName
-                                            ? `${c.name} (${c.amharicName})`
-                                            : c.name,
-                                    })),
-                                ]}
-                                onChange={v =>
-                                    setIngForm(s => ({
-                                        ...s,
-                                        categoryId: v === "__none__" ? "" : v,
-                                    }))
-                                }
-                            />
-                        </div>
-
-                        <div className="space-y-1 text-[12px]">
-                            <span className="font-medium text-slate-gray">
-                                {t("fieldImage")}
-                            </span>
-                            <ItemImagePicker
-                                value={ingForm.imageUrl}
-                                onChange={url =>
-                                    setIngForm(s => ({ ...s, imageUrl: url }))
-                                }
-                                itemName={ingForm.name}
-                                onSelectPreset={(preset: InventoryPreset) => {
-                                    const matchingDbCat = dbCategories.find(
-                                        c => c.code === preset.category,
-                                    );
-                                    setIngForm(s => ({
-                                        ...s,
-                                        name: preset.name,
-                                        unit: preset.unit,
-                                        itemKind: preset.itemKind,
-                                        imageUrl: preset.imageUrl,
-                                        ...(matchingDbCat
-                                            ? { categoryId: matchingDbCat.id }
-                                            : {}),
-                                    }));
-                                }}
-                            />
-                        </div>
-                        <Field
-                            label={t("fieldName")}
-                            value={ingForm.name}
-                            onChange={v => setIngForm(s => ({ ...s, name: v }))}
-                            required
-                        />
-                        <div className="space-y-1 text-[12px]">
-                            <span className="font-medium text-slate-gray">
-                                {t("fieldUnit")}
-                            </span>
-                            <InventoryNiceSelect
-                                value={ingForm.unit}
-                                placeholder={t("fieldUnit")}
-                                options={
-                                    unitOptions.length === 0
-                                        ? [{ value: "kg", label: "kg" }]
-                                        : unitOptions.map(u => ({
-                                              value: u.code,
-                                              label: `${u.name} (${u.code})`,
-                                          }))
-                                }
-                                onChange={v =>
-                                    setIngForm(s => ({ ...s, unit: v }))
-                                }
-                            />
-                            <span className="text-[11px] text-slate-gray">
-                                {t("fieldUnitHint")}
-                            </span>
-                        </div>
-                        <div className="space-y-1 text-[12px]">
-                            <span className="font-medium text-slate-gray">
-                                {t("fieldItemKind")}
-                            </span>
-                            <InventoryNiceSelect
-                                value={ingForm.itemKind}
-                                placeholder={t("fieldItemKind")}
-                                options={[
-                                    { value: "RAW", label: t("itemKindRaw") },
-                                    {
-                                        value: "PRODUCED",
-                                        label: t("itemKindProduced"),
-                                    },
-                                    {
-                                        value: "FINISHED",
-                                        label: t("itemKindFinished"),
-                                    },
-                                ]}
-                                onChange={v =>
-                                    setIngForm(s => ({
-                                        ...s,
-                                        itemKind: v as InventoryItemKind,
-                                    }))
-                                }
-                            />
-                            <span className="text-[11px] text-slate-gray">
-                                {t("fieldItemKindHint")}
-                            </span>
-                        </div>
-                        <Field
-                            label={t("fieldUnitCost")}
-                            value={ingForm.unitCost}
-                            onChange={v =>
-                                setIngForm(s => ({ ...s, unitCost: v }))
-                            }
-                            type="number"
-                        />
-                        <Field
-                            label={t("fieldParLevel")}
-                            hint={t("fieldParHint")}
-                            value={ingForm.parLevel}
-                            onChange={v =>
-                                setIngForm(s => ({ ...s, parLevel: v }))
-                            }
-                            type="number"
-                        />
-                        <Field
-                            label={t("fieldInitialQty")}
-                            hint={t("fieldInitialHint")}
-                            value={ingForm.initialQty}
-                            onChange={v =>
-                                setIngForm(s => ({ ...s, initialQty: v }))
-                            }
-                            type="number"
-                        />
-                        {openingQty > 0 ? (
-                            <div className="rounded-xl bg-secondary/60 px-3 py-2 text-[12px]">
-                                <span className="text-slate-gray">
-                                    {t("openingValue")}
-                                </span>
-                                <span className="ml-2 font-medium tabular-nums text-foreground">
-                                    {formatEtb(openingValue)}
-                                </span>
-                            </div>
-                        ) : null}
-                        <button
-                            type="submit"
-                            disabled={creating.isLoading}
-                            className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-[13px] font-semibold text-white disabled:opacity-60"
+                    {canManageCatalog ? (
+                        <form
+                            onSubmit={onCreateIngredient}
+                            className="space-y-3 rounded-2xl border border-hairline p-4"
                         >
-                            {creating.isLoading ? (
-                                <RestorchSpinner className="size-4 " />
+                            <h3 className="text-[14px] font-semibold">
+                                {t("addIngredient")}
+                            </h3>
+                            {canOperateCentral && isNetwork ? (
+                                <p className="rounded-xl bg-secondary/50 px-3 py-2 text-[11px] text-slate-gray">
+                                    {t("stockTargetHint", {
+                                        name: stockTargetName,
+                                    })}
+                                </p>
                             ) : null}
-                            {t("create")}
-                        </button>
-                    </form>
+                            <div className="space-y-1 text-[12px]">
+                                <div className="flex items-center justify-between">
+                                    <span className="font-medium text-slate-gray">
+                                        Category
+                                    </span>
+                                    <button
+                                        type="button"
+                                        onClick={() =>
+                                            setCategoryModalOpen(true)
+                                        }
+                                        className="text-[11px] text-emerald-600 hover:underline"
+                                    >
+                                        + New Category
+                                    </button>
+                                </div>
+                                <InventoryNiceSelect
+                                    value={ingForm.categoryId || "__none__"}
+                                    placeholder="Select category..."
+                                    options={[
+                                        {
+                                            value: "__none__",
+                                            label: "Select category...",
+                                        },
+                                        ...dbCategories.map(c => ({
+                                            value: c.id,
+                                            label: c.amharicName
+                                                ? `${c.name} (${c.amharicName})`
+                                                : c.name,
+                                        })),
+                                    ]}
+                                    onChange={v =>
+                                        setIngForm(s => ({
+                                            ...s,
+                                            categoryId:
+                                                v === "__none__" ? "" : v,
+                                        }))
+                                    }
+                                />
+                            </div>
+
+                            <div className="space-y-1 text-[12px]">
+                                <span className="font-medium text-slate-gray">
+                                    {t("fieldImage")}
+                                </span>
+                                <ItemImagePicker
+                                    value={ingForm.imageUrl}
+                                    onChange={url =>
+                                        setIngForm(s => ({
+                                            ...s,
+                                            imageUrl: url,
+                                        }))
+                                    }
+                                    itemName={ingForm.name}
+                                    onSelectPreset={(
+                                        preset: InventoryPreset,
+                                    ) => {
+                                        const matchingDbCat = dbCategories.find(
+                                            c => c.code === preset.category,
+                                        );
+                                        setIngForm(s => ({
+                                            ...s,
+                                            name: preset.name,
+                                            unit: preset.unit,
+                                            itemKind: preset.itemKind,
+                                            imageUrl: preset.imageUrl,
+                                            ...(matchingDbCat
+                                                ? {
+                                                      categoryId:
+                                                          matchingDbCat.id,
+                                                  }
+                                                : {}),
+                                        }));
+                                    }}
+                                />
+                            </div>
+                            <Field
+                                label={t("fieldName")}
+                                value={ingForm.name}
+                                onChange={v =>
+                                    setIngForm(s => ({ ...s, name: v }))
+                                }
+                                required
+                            />
+                            <div className="space-y-1 text-[12px]">
+                                <span className="font-medium text-slate-gray">
+                                    {t("fieldUnit")}
+                                </span>
+                                <InventoryNiceSelect
+                                    value={ingForm.unit}
+                                    placeholder={t("fieldUnit")}
+                                    options={
+                                        unitOptions.length === 0
+                                            ? [{ value: "kg", label: "kg" }]
+                                            : unitOptions.map(u => ({
+                                                  value: u.code,
+                                                  label: `${u.name} (${u.code})`,
+                                              }))
+                                    }
+                                    onChange={v =>
+                                        setIngForm(s => ({ ...s, unit: v }))
+                                    }
+                                />
+                                <span className="text-[11px] text-slate-gray">
+                                    {t("fieldUnitHint")}
+                                </span>
+                            </div>
+                            <div className="space-y-1 text-[12px]">
+                                <span className="font-medium text-slate-gray">
+                                    {t("fieldItemKind")}
+                                </span>
+                                <InventoryNiceSelect
+                                    value={ingForm.itemKind}
+                                    placeholder={t("fieldItemKind")}
+                                    options={[
+                                        {
+                                            value: "RAW",
+                                            label: t("itemKindRaw"),
+                                        },
+                                        {
+                                            value: "PRODUCED",
+                                            label: t("itemKindProduced"),
+                                        },
+                                        {
+                                            value: "FINISHED",
+                                            label: t("itemKindFinished"),
+                                        },
+                                    ]}
+                                    onChange={v =>
+                                        setIngForm(s => ({
+                                            ...s,
+                                            itemKind: v as InventoryItemKind,
+                                        }))
+                                    }
+                                />
+                                <span className="text-[11px] text-slate-gray">
+                                    {t("fieldItemKindHint")}
+                                </span>
+                            </div>
+                            <Field
+                                label={t("fieldUnitCost")}
+                                value={ingForm.unitCost}
+                                onChange={v =>
+                                    setIngForm(s => ({ ...s, unitCost: v }))
+                                }
+                                type="number"
+                            />
+                            <Field
+                                label={t("fieldParLevel")}
+                                hint={t("fieldParHint")}
+                                value={ingForm.parLevel}
+                                onChange={v =>
+                                    setIngForm(s => ({ ...s, parLevel: v }))
+                                }
+                                type="number"
+                            />
+                            <Field
+                                label={t("fieldInitialQty")}
+                                hint={t("fieldInitialHint")}
+                                value={ingForm.initialQty}
+                                onChange={v =>
+                                    setIngForm(s => ({ ...s, initialQty: v }))
+                                }
+                                type="number"
+                            />
+                            {openingQty > 0 ? (
+                                <div className="rounded-xl bg-secondary/60 px-3 py-2 text-[12px]">
+                                    <span className="text-slate-gray">
+                                        {t("openingValue")}
+                                    </span>
+                                    <span className="ml-2 font-medium tabular-nums text-foreground">
+                                        {formatEtb(openingValue)}
+                                    </span>
+                                </div>
+                            ) : null}
+                            <button
+                                type="submit"
+                                disabled={creating.isLoading}
+                                className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-[13px] font-semibold text-white disabled:opacity-60"
+                            >
+                                {creating.isLoading ? (
+                                    <RestorchSpinner className="size-4 " />
+                                ) : null}
+                                {t("create")}
+                            </button>
+                        </form>
+                    ) : null}
                 </div>
             ) : null}
 
-            {tab === "receive" ? (
+            {tab === "receive" && canReceiveStock ? (
                 <>
                     <ReceiveHistoryView
                         locationId={locationId}
@@ -2129,7 +2455,20 @@ export default function InventoryBoard({
                 </>
             ) : null}
 
-            {tab === "waste" ? (
+            {tab === "handovers" && canReceiveStock ? (
+                <PurchaseHandoversPanel
+                    locationId={locationId}
+                    stockTargetName={stockTargetName}
+                />
+            ) : null}
+
+            {tab === "station-issue" &&
+            canReceiveStock &&
+            stationInventoryEnabled ? (
+                <StoreStationQueuePanel locationId={locationId || undefined} />
+            ) : null}
+
+            {tab === "waste" && canWasteStock ? (
                 <form
                     onSubmit={onWaste}
                     className="max-w-lg space-y-3 rounded-2xl border border-hairline p-4"
@@ -2212,7 +2551,7 @@ export default function InventoryBoard({
                 </form>
             ) : null}
 
-            {tab === "yield" ? (
+            {tab === "yield" && canProduce ? (
                 <div className="space-y-6">
                     <form
                         onSubmit={onYieldTest}
@@ -2523,7 +2862,7 @@ export default function InventoryBoard({
                 </div>
             ) : null}
 
-            {tab === "counts" ? (
+            {tab === "counts" && canCountStock ? (
                 <div className="space-y-4">
                     <div className="flex items-center gap-3">
                         <button
@@ -2750,7 +3089,7 @@ export default function InventoryBoard({
                 </div>
             ) : null}
 
-            {tab === "produce" && isNetwork ? (
+            {tab === "produce" && isNetwork && canProduce ? (
                 <InventoryProductionPanel
                     locationId={
                         locationId ||
@@ -2761,20 +3100,28 @@ export default function InventoryBoard({
                     locationLabel={stockTargetName}
                 />
             ) : null}
-            {tab === "send" && isNetwork && canOperateCentral ? (
+            {tab === "send" && isNetwork && canOperateCentral && canTransfer ? (
                 <SendTransferPanel />
             ) : null}
-            {tab === "request" && isNetwork ? <RequestSupplyPanel /> : null}
-            {tab === "pending-supply" && isNetwork && canOperateCentral ? (
+            {tab === "request" && isNetwork && canTransfer ? (
+                <RequestSupplyPanel />
+            ) : null}
+            {tab === "pending-supply" &&
+            isNetwork &&
+            canOperateCentral &&
+            canTransfer ? (
                 <PendingSupplyPanel />
             ) : null}
-            {tab === "my-requests" && isNetwork ? (
+            {tab === "my-requests" && isNetwork && canTransfer ? (
                 <MySupplyRequestsPanel />
             ) : null}
-            {tab === "incoming" && isNetwork ? (
+            {tab === "incoming" && isNetwork && canTransfer ? (
                 <IncomingTransfersPanel />
             ) : null}
-            {tab === "outgoing" && isNetwork && canOperateCentral ? (
+            {tab === "outgoing" &&
+            isNetwork &&
+            canOperateCentral &&
+            canTransfer ? (
                 <OutgoingTransfersPanel />
             ) : null}
 
@@ -2849,10 +3196,11 @@ export default function InventoryBoard({
                                                     {row.quantityDelta > 0
                                                         ? "+"
                                                         : ""}
-                                                    {formatQty(
+                                                    {formatStockWithConversion(
                                                         row.quantityDelta,
-                                                    )}{" "}
-                                                    {row.ingredient.unit}
+                                                        row.ingredient.unit,
+                                                        conversions,
+                                                    )}
                                                 </td>
                                                 <td className="px-4 py-3 tabular-nums text-slate-gray">
                                                     {formatEtb(unitCost)}
@@ -2889,8 +3237,10 @@ export default function InventoryBoard({
             {tab === "materials" ? <InventoryMaterialsPanel /> : null}
             {tab === "categories" ? <InventoryCategoriesPanel /> : null}
             {tab === "units" ? <InventoryUnitsPanel /> : null}
-            {tab === "vendors" ? <InventoryVendorsPanel /> : null}
-            {tab === "drivers" && canOperateCentral ? (
+            {tab === "vendors" && canManageVendors ? (
+                <InventoryVendorsPanel />
+            ) : null}
+            {tab === "drivers" && canOperateCentral && canManageInventory ? (
                 <InventoryDriversPanel />
             ) : null}
 

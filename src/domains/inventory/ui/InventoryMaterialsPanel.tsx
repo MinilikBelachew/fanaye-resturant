@@ -28,6 +28,7 @@ import {
     type InventoryMaterial,
 } from "@/context/services/inventoryApi";
 import { cn } from "@/lib/utils";
+import { useAppAbility } from "@/domains/identity/domain/ability";
 import { useTranslations } from "next-intl";
 
 const CATEGORIES = [
@@ -159,6 +160,8 @@ const PRESET_IMAGES = [
 
 export function InventoryMaterialsPanel() {
     const t = useTranslations("inventory.materials");
+    const { can } = useAppAbility();
+    const canManageMaterials = can("manage", "InventoryMaterial");
     const [selectedCategory, setSelectedCategory] = useState<string>("");
     const [searchQuery, setSearchQuery] = useState("");
     const [isAddOpen, setIsAddOpen] = useState(false);
@@ -310,14 +313,16 @@ export function InventoryMaterialsPanel() {
                         />
                     </Button>
 
-                    <Button
-                        size="sm"
-                        onClick={() => setIsAddOpen(true)}
-                        className="h-8 gap-1.5 px-3 text-xs font-medium"
-                    >
-                        <Plus className="size-3.5" />
-                        <span>{t("addMaterial")}</span>
-                    </Button>
+                    {canManageMaterials ? (
+                        <Button
+                            size="sm"
+                            onClick={() => setIsAddOpen(true)}
+                            className="h-8 gap-1.5 px-3 text-xs font-medium"
+                        >
+                            <Plus className="size-3.5" />
+                            <span>{t("addMaterial")}</span>
+                        </Button>
+                    ) : null}
                 </div>
             </div>
 
@@ -338,15 +343,17 @@ export function InventoryMaterialsPanel() {
                             ? t("noMaterialsHint")
                             : t("noMaterialsEmptyHint")}
                     </p>
-                    <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => setIsAddOpen(true)}
-                        className="mt-2 h-7.5 gap-1.5 text-xs font-medium"
-                    >
-                        <Plus className="size-3.5" />
-                        <span>{t("addFirstMaterial")}</span>
-                    </Button>
+                    {canManageMaterials ? (
+                        <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => setIsAddOpen(true)}
+                            className="mt-2 h-7.5 gap-1.5 text-xs font-medium"
+                        >
+                            <Plus className="size-3.5" />
+                            <span>{t("addFirstMaterial")}</span>
+                        </Button>
+                    ) : null}
                 </div>
             ) : (
                 <div className="overflow-x-auto rounded-xl border border-border/60 bg-card/20">
@@ -371,9 +378,11 @@ export function InventoryMaterialsPanel() {
                                 <th className="px-3 py-2.5 text-right font-medium">
                                     Lost
                                 </th>
-                                <th className="px-3.5 py-2.5 text-right font-medium">
-                                    Actions
-                                </th>
+                                {canManageMaterials ? (
+                                    <th className="px-3.5 py-2.5 text-right font-medium">
+                                        Actions
+                                    </th>
+                                ) : null}
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-border/40">
@@ -464,50 +473,54 @@ export function InventoryMaterialsPanel() {
                                             {item.lostQty}
                                         </span>
                                     </td>
-                                    <td className="px-3.5 py-2.5 text-right">
-                                        <div className="flex items-center justify-end gap-1.5">
-                                            <Button
-                                                size="sm"
-                                                variant="outline"
-                                                onClick={() =>
-                                                    setAdjustingMaterial(item)
-                                                }
-                                                className="h-7 border-border/60 px-2 text-[11px] font-medium"
-                                                title="Adjust stock balance"
-                                            >
-                                                <SlidersHorizontal className="size-3 mr-1" />
-                                                Stock
-                                            </Button>
-                                            <Button
-                                                size="sm"
-                                                variant="outline"
-                                                onClick={() =>
-                                                    setEditingMaterial(item)
-                                                }
-                                                className="h-7 border-border/60 px-2 text-[11px] font-medium"
-                                            >
-                                                Edit
-                                            </Button>
-                                            <button
-                                                type="button"
-                                                onClick={async () => {
-                                                    if (
-                                                        confirm(
-                                                            `Archive "${item.name}" from active materials?`,
+                                    {canManageMaterials ? (
+                                        <td className="px-3.5 py-2.5 text-right">
+                                            <div className="flex items-center justify-end gap-1.5">
+                                                <Button
+                                                    size="sm"
+                                                    variant="outline"
+                                                    onClick={() =>
+                                                        setAdjustingMaterial(
+                                                            item,
                                                         )
-                                                    ) {
-                                                        await deleteMaterial(
-                                                            item.id,
-                                                        );
                                                     }
-                                                }}
-                                                className="rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-rose-500/10 hover:text-rose-600"
-                                                title="Archive material"
-                                            >
-                                                <Trash2 className="size-3.5" />
-                                            </button>
-                                        </div>
-                                    </td>
+                                                    className="h-7 border-border/60 px-2 text-[11px] font-medium"
+                                                    title="Adjust stock balance"
+                                                >
+                                                    <SlidersHorizontal className="size-3 mr-1" />
+                                                    Stock
+                                                </Button>
+                                                <Button
+                                                    size="sm"
+                                                    variant="outline"
+                                                    onClick={() =>
+                                                        setEditingMaterial(item)
+                                                    }
+                                                    className="h-7 border-border/60 px-2 text-[11px] font-medium"
+                                                >
+                                                    Edit
+                                                </Button>
+                                                <button
+                                                    type="button"
+                                                    onClick={async () => {
+                                                        if (
+                                                            confirm(
+                                                                `Archive "${item.name}" from active materials?`,
+                                                            )
+                                                        ) {
+                                                            await deleteMaterial(
+                                                                item.id,
+                                                            );
+                                                        }
+                                                    }}
+                                                    className="rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-rose-500/10 hover:text-rose-600"
+                                                    title="Archive material"
+                                                >
+                                                    <Trash2 className="size-3.5" />
+                                                </button>
+                                            </div>
+                                        </td>
+                                    ) : null}
                                 </tr>
                             ))}
                         </tbody>

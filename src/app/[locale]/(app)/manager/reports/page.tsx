@@ -48,6 +48,8 @@ import ChefReportBoard from "@/domains/fulfillment/ui/ChefReportBoard";
 import { useGetChefSettingsQuery } from "@/context/services/stationsApi";
 import IngredientStockPanel from "@/domains/finance/ui/IngredientStockPanel";
 import { Link, usePathname, useRouter } from "@/i18n/navigation";
+import { useAppSelector } from "@/context/hooks";
+import { selectCurrentStaff } from "@/domains/ordering/application/selectors";
 import { formatEtb } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
@@ -87,13 +89,29 @@ function ManagerReportsContent() {
 
     const { data: chefSettings } = useGetChefSettingsQuery();
     const chefEnabled = chefSettings?.chefAssignmentEnabled ?? false;
+    const currentStaff = useAppSelector(selectCurrentStaff);
+    const isFnbManager = currentStaff?.role === "fnb_manager";
+    const visibleSections = useMemo(
+        () =>
+            isFnbManager
+                ? SECTIONS.filter(
+                      s =>
+                          s.id !== "cash" &&
+                          s.id !== "custody" &&
+                          s.id !== "waiters",
+                  )
+                : SECTIONS,
+        [isFnbManager],
+    );
 
     const section: ReportTab =
         sectionParam === "chefs" && chefEnabled
             ? "chefs"
-            : SECTIONS.some(s => s.id === sectionParam)
+            : visibleSections.some(s => s.id === sectionParam)
               ? (sectionParam as ReportTab)
-              : "waiters";
+              : isFnbManager
+                ? "fb"
+                : "waiters";
 
     const period: ReportsPeriod =
         periodParam && VALID_PERIODS.includes(periodParam as ReportsPeriod)
@@ -183,8 +201,11 @@ function ManagerReportsContent() {
     ];
 
     const sectionMeta = useMemo(
-        () => SECTIONS.find(s => s.id === section)!,
-        [section],
+        () =>
+            visibleSections.find(s => s.id === section) ??
+            visibleSections[0] ??
+            SECTIONS[0],
+        [section, visibleSections],
     );
 
     const rangeLabel = isCustomRange ? `${fromDate} → ${toDate}` : null;
@@ -318,7 +339,7 @@ function ManagerReportsContent() {
 
             {/* Minimal Modern Section Segmented Bar */}
             <div className="flex items-center gap-1.5 overflow-x-auto rounded-2xl border border-hairline bg-card p-1.5 shadow-2xs">
-                {SECTIONS.map(entry => {
+                {visibleSections.map(entry => {
                     const Icon = entry.icon;
                     const active = section === entry.id;
                     return (

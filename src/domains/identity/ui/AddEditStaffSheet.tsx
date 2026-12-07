@@ -10,7 +10,29 @@ function validateStrongPassword(pass: string): string | null {
     return null;
 }
 
-import { useEffect, useMemo, useState } from "react";
+function extractFirstFormError(
+    errors: Record<string, unknown>,
+    prefix = "",
+): { field: string; message: string | null } | null {
+    for (const key of Object.keys(errors)) {
+        const entry = errors[key];
+        if (!entry || typeof entry !== "object") continue;
+        const path = prefix ? `${prefix}.${key}` : key;
+        const maybeMsg = (entry as { message?: unknown }).message;
+        if (typeof maybeMsg === "string" && maybeMsg.trim()) {
+            return { field: path, message: maybeMsg };
+        }
+        const nested = extractFirstFormError(
+            entry as Record<string, unknown>,
+            path,
+        );
+        if (nested) return nested;
+        return { field: path, message: null };
+    }
+    return null;
+}
+
+import { useEffect, useMemo, useRef, useState } from "react";
 import { RestorchSpinner } from "@/components/common/RestorchSpinner";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Controller, useForm } from "react-hook-form";
@@ -180,6 +202,9 @@ export default function AddEditStaffSheet() {
     const sessionRoleCode = useAppSelector(
         state => state.identity.session?.roleCode,
     );
+    const hasMainWarehouse = useAppSelector(
+        state => state.identity.session?.hasMainWarehouse === true,
+    );
     const isEditMode = Boolean(editingStaff && editingStaff.name);
 
     const [targetBranchId, setTargetBranchId] = useState<string | undefined>();
@@ -236,6 +261,7 @@ export default function AddEditStaffSheet() {
             sessionRoleCode === "OWNER_ADMIN" ||
             editingStaff?.role === "manager" ||
             editingStaff?.role === "store_manager";
+        const canAssignBranchStore = !hasMainWarehouse;
 
         const baseRoles = [
             ...(isOwner
@@ -250,13 +276,36 @@ export default function AddEditStaffSheet() {
                                   "Full branch operations, floor oversight, approvals, cash custody drops & daily close",
                           }),
                       },
+                  ]
+                : []),
+            ...(isOwner || canAssignBranchStore
+                ? [
                       {
                           id: "store_manager",
-                          label: t("roleStoreManager"),
-                          description: t("roleStoreManagerDesc"),
+                          label: hasMainWarehouse
+                              ? t("roleStoreManager")
+                              : t("roleBranchStorekeeper", {
+                                    defaultValue: "Branch Storekeeper",
+                                }),
+                          description: hasMainWarehouse
+                              ? t("roleStoreManagerDesc")
+                              : t("roleBranchStorekeeperDesc", {
+                                    defaultValue:
+                                        "Manages this branch's inventory, supplier receiving, stock counts, and materials",
+                                }),
                       },
                   ]
                 : []),
+            {
+                id: "fnb_manager",
+                label: t("roleFnbManager", {
+                    defaultValue: "F&B Manager",
+                }),
+                description: t("roleFnbManagerDesc", {
+                    defaultValue:
+                        "Live floor, menu & engineering, kitchen/bar stations, table coverage, order approvals & F&B reports",
+                }),
+            },
             {
                 id: "waiter",
                 label: t("roleWaiter"),
@@ -283,6 +332,16 @@ export default function AddEditStaffSheet() {
                 label: "Driver / Transit",
                 description:
                     "Inter-branch stock delivery & fleet transport across all branches",
+            },
+            {
+                id: "purchaser",
+                label: t("rolePurchaser", {
+                    defaultValue: "Purchaser",
+                }),
+                description: t("rolePurchaserDesc", {
+                    defaultValue:
+                        "Buys goods, registers vendors & new catalog items, and hands deliveries to the Storekeeper",
+                }),
             },
             ...(chefSettings?.chefAssignmentEnabled ||
             editingStaff?.role === "chef"
@@ -353,7 +412,14 @@ export default function AddEditStaffSheet() {
             ...baseRoles,
             ...(activeStations.length > 0 ? stationRoles : fallbackStations),
         ];
-    }, [activeStations, editingStaff?.role, serviceMode, sessionRoleCode, t]);
+    }, [
+        activeStations,
+        editingStaff?.role,
+        hasMainWarehouse,
+        serviceMode,
+        sessionRoleCode,
+        t,
+    ]);
 
     const [saving, setSaving] = useState(false);
     const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
@@ -488,12 +554,32 @@ export default function AddEditStaffSheet() {
 
     const editingMembershipId =
         editingStaff && isUuid(editingStaff.id) ? editingStaff.id : null;
+    const lastInitKeyRef = useRef<string | null>(null);
 
     useEffect(() => {
         if (!isOpen) {
+            lastInitKeyRef.current = null;
             setPhotoPreviewUrl(null);
             return;
         }
+        const member = editingMembershipId
+            ? staffData?.data.find(row => row.id === editingMembershipId)
+            : undefined;
+        const initKey = editingStaff
+            ? `edit:${editingStaff.id}:${member ? "m1" : "m0"}:${activeStations.length > 0 ? "s1" : "s0"}`
+            : "create";
+        if (lastInitKeyRef.current === initKey) {
+            return;
+        }
+        const prefix = editingStaff ? `edit:${editingStaff.id}:` : "create";
+        if (
+            lastInitKeyRef.current?.startsWith(prefix) &&
+            form.formState.isDirty
+        ) {
+            return;
+        }
+        lastInitKeyRef.current = initKey;
+
         if (editingStaff) {
             let selectedRole = editingStaff.role || "waiter";
             if (activeStations.length > 0) {
@@ -513,9 +599,6 @@ export default function AddEditStaffSheet() {
                 }
             }
 
-            const member = staffData?.data.find(
-                row => row.id === editingMembershipId,
-            );
             const dayMap: Record<string, string> = {
                 Mon: "",
                 Tue: "",
@@ -900,6 +983,31 @@ export default function AddEditStaffSheet() {
         form.setValue("assignedTablesByShift", flatMap, { shouldDirty: true });
     }
 
+    function focusAndScrollToField(fieldName: string) {
+        const baseField = fieldName.split(".")[0];
+        requestAnimationFrame(() => {
+            try {
+                form.setFocus(baseField as keyof StaffFormValues);
+            } catch {
+                // Non-input fields (e.g. role grid, dayShiftByDay) fall back to DOM focus
+            }
+            const el = document.querySelector(
+                `[name="${fieldName}"], [name="${baseField}"], #staff-${baseField}, #${baseField}, [data-field="${baseField}"], [aria-invalid="true"]`,
+            );
+            if (!el) return;
+            el.scrollIntoView({
+                behavior: "smooth",
+                block: "center",
+            });
+            if (
+                "focus" in el &&
+                typeof (el as HTMLElement).focus === "function"
+            ) {
+                (el as HTMLElement).focus({ preventScroll: true });
+            }
+        });
+    }
+
     async function onSubmit(values: StaffFormValues) {
         let stationCode: string | undefined = undefined;
         let preparationStationId: string | undefined = undefined;
@@ -933,26 +1041,32 @@ export default function AddEditStaffSheet() {
             const isManagerOrOwner = [
                 "manager",
                 "owner",
+                "store_manager",
+                "fnb_manager",
                 "MANAGER",
                 "OWNER_ADMIN",
-                "store_manager",
                 "STORE_MANAGER",
+                "FNB_MANAGER",
             ].includes(values.role);
             if (isManagerOrOwner) {
                 const isPromotingToManager =
                     isEditMode &&
                     editingStaff?.role !== "manager" &&
                     editingStaff?.role !== "owner" &&
-                    editingStaff?.role !== "store_manager";
+                    editingStaff?.role !== "store_manager" &&
+                    editingStaff?.role !== "fnb_manager";
                 if (
                     (!isEditMode || isPromotingToManager) &&
                     !values.password?.trim()
                 ) {
+                    const pwdRequiredMsg =
+                        "A password is required when creating or promoting to a Manager account.";
                     form.setError("password", {
                         type: "manual",
-                        message:
-                            "A password is required when creating or promoting to a Manager account.",
+                        message: pwdRequiredMsg,
                     });
+                    focusAndScrollToField("password");
+                    toast.error(pwdRequiredMsg);
                     setSaving(false);
                     return;
                 }
@@ -965,27 +1079,22 @@ export default function AddEditStaffSheet() {
                             type: "manual",
                             message: strongErr,
                         });
+                        focusAndScrollToField("password");
+                        toast.error(strongErr);
                         setSaving(false);
                         return;
                     }
                 }
             } else {
-                if (!isEditMode && !values.pin.trim()) {
+                if (!isEditMode && !(values.pin || "").trim()) {
+                    const pinErr = t("pinValidationError");
                     form.setError("pin", {
                         type: "manual",
-                        message: t("pinValidationError"),
+                        message: pinErr,
                     });
+                    focusAndScrollToField("pin");
+                    toast.error(pinErr);
                     setSaving(false);
-                    const el = document.querySelector(
-                        `[name="pin"], #staff-pin, input[name="pin"]`,
-                    );
-                    if (el) {
-                        el.scrollIntoView({
-                            behavior: "smooth",
-                            block: "center",
-                        });
-                        (el as HTMLElement).focus?.();
-                    }
                     return;
                 }
             }
@@ -1078,7 +1187,11 @@ export default function AddEditStaffSheet() {
                 dispatch(closeAddEditStaff());
             } else {
                 const isCentralRole =
-                    apiRole === "store_manager" || apiRole === "driver";
+                    apiRole === "store_manager" ||
+                    apiRole === "driver" ||
+                    (apiRole === "purchaser" &&
+                        sessionRoleCode === "OWNER_ADMIN" &&
+                        hasMainWarehouse);
                 const targetBranchId =
                     !isCentralRole && typeof window !== "undefined"
                         ? sessionStorage.getItem(
@@ -1092,7 +1205,7 @@ export default function AddEditStaffSheet() {
                     email: values.email.trim(),
                     ...(isManagerOrOwner
                         ? { password: values.password?.trim() }
-                        : { pin: values.pin.trim() }),
+                        : { pin: (values.pin || "").trim() }),
                     active: values.active,
                     dayShifts,
                     stationCode,
@@ -1126,6 +1239,68 @@ export default function AddEditStaffSheet() {
                 dispatch(closeAddEditStaff());
             }
         } catch (err) {
+            const errData =
+                err && typeof err === "object"
+                    ? (
+                          err as {
+                              data?: {
+                                  message?: string | string[];
+                                  errors?: Record<string, string>;
+                              };
+                          }
+                      ).data
+                    : undefined;
+            const fieldErrors = errData?.errors;
+            const knownFields: Array<keyof StaffFormValues> = [
+                "name",
+                "phone",
+                "password",
+                "pin",
+                "email",
+                "role",
+                "licencePlate",
+            ];
+            let focusedServerField = false;
+            if (fieldErrors && typeof fieldErrors === "object") {
+                for (const key of knownFields) {
+                    const msg = fieldErrors[key];
+                    if (typeof msg === "string" && msg.trim()) {
+                        form.setError(key, { type: "server", message: msg });
+                        if (!focusedServerField) {
+                            focusAndScrollToField(key);
+                            focusedServerField = true;
+                        }
+                    }
+                }
+            }
+            if (!focusedServerField && errData?.message) {
+                const rawText = Array.isArray(errData.message)
+                    ? errData.message.join(" ")
+                    : String(errData.message);
+                const lower = rawText.toLowerCase();
+                const matchedField: keyof StaffFormValues | null =
+                    lower.includes("email")
+                        ? "email"
+                        : lower.includes("password")
+                          ? "password"
+                          : lower.includes("pin")
+                            ? "pin"
+                            : lower.includes("phone")
+                              ? "phone"
+                              : lower.includes("licence") ||
+                                  lower.includes("plate")
+                                ? "licencePlate"
+                                : lower.includes("name")
+                                  ? "name"
+                                  : null;
+                if (matchedField) {
+                    form.setError(matchedField, {
+                        type: "server",
+                        message: rawText,
+                    });
+                    focusAndScrollToField(matchedField);
+                }
+            }
             toast.fromUnknown(
                 err,
                 isEditMode ? t("toastUpdateError") : t("toastRegisterError"),
@@ -1194,37 +1369,13 @@ export default function AddEditStaffSheet() {
                         onSubmit={form.handleSubmit(
                             values => void onSubmit(values),
                             errors => {
-                                const errorKeys = Object.keys(errors);
-                                if (errorKeys.length > 0) {
-                                    const firstKey = errorKeys[0];
-                                    const el = document.querySelector(
-                                        `[name="${firstKey}"], #${firstKey}, #staff-${firstKey}, [data-field="${firstKey}"], [aria-invalid="true"]`,
-                                    );
-                                    if (el) {
-                                        el.scrollIntoView({
-                                            behavior: "smooth",
-                                            block: "center",
-                                        });
-                                        if (
-                                            "focus" in el &&
-                                            typeof (el as HTMLElement).focus ===
-                                                "function"
-                                        ) {
-                                            (el as HTMLElement).focus();
-                                        }
-                                    }
-                                    const errObj = errors as Record<
-                                        string,
-                                        { message?: string } | undefined
-                                    >;
-                                    const rawMsg = errObj[firstKey]?.message;
-                                    const specificMsg =
-                                        typeof rawMsg === "string" &&
-                                        rawMsg.trim()
-                                            ? rawMsg
-                                            : null;
+                                const firstErr = extractFirstFormError(
+                                    errors as Record<string, unknown>,
+                                );
+                                if (firstErr) {
+                                    focusAndScrollToField(firstErr.field);
                                     toast.error(
-                                        specificMsg ||
+                                        firstErr.message ||
                                             (isAmharic
                                                 ? "እባክዎ የተሳሳቱ መረጃዎችን አስተካክለው እንደገና ይሞክሩ።"
                                                 : "Please correct the highlighted fields before saving."),
@@ -1422,6 +1573,8 @@ export default function AddEditStaffSheet() {
                                             <FormControl>
                                                 <EthiopianPhoneInput
                                                     id="staff-phone"
+                                                    name={field.name}
+                                                    ref={field.ref}
                                                     value={field.value || ""}
                                                     onChange={val => {
                                                         const digits =
@@ -1447,10 +1600,12 @@ export default function AddEditStaffSheet() {
                                 {[
                                     "manager",
                                     "owner",
+                                    "store_manager",
+                                    "fnb_manager",
                                     "MANAGER",
                                     "OWNER_ADMIN",
-                                    "store_manager",
                                     "STORE_MANAGER",
+                                    "FNB_MANAGER",
                                 ].includes(role) ? (
                                     <FormField
                                         control={form.control}
@@ -1466,7 +1621,9 @@ export default function AddEditStaffSheet() {
                                                         editingStaff?.role !==
                                                             "owner" &&
                                                         editingStaff?.role !==
-                                                            "store_manager") ? (
+                                                            "store_manager" &&
+                                                        editingStaff?.role !==
+                                                            "fnb_manager") ? (
                                                         <span className="text-primary">
                                                             *
                                                         </span>
@@ -1489,7 +1646,9 @@ export default function AddEditStaffSheet() {
                                                                     editingStaff?.role ===
                                                                         "owner" ||
                                                                     editingStaff?.role ===
-                                                                        "store_manager")
+                                                                        "store_manager" ||
+                                                                    editingStaff?.role ===
+                                                                        "fnb_manager")
                                                                     ? "Leave blank to keep current"
                                                                     : "Enter strong password (min 8 chars)"
                                                             }
@@ -1674,7 +1833,12 @@ export default function AddEditStaffSheet() {
                                                 *
                                             </span>
                                         </FormLabel>
-                                        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                                        <div
+                                            id="staff-role"
+                                            data-field="role"
+                                            tabIndex={-1}
+                                            className="grid grid-cols-1 gap-2 sm:grid-cols-2 outline-none"
+                                        >
                                             {allRoles.map(entry => {
                                                 const selected =
                                                     field.value === entry.id;
@@ -1808,8 +1972,9 @@ export default function AddEditStaffSheet() {
                             <div
                                 id="staff-dayShiftByDay"
                                 data-field="dayShiftByDay"
+                                tabIndex={-1}
                                 className={cn(
-                                    "space-y-4 rounded-2xl border p-4 transition-colors",
+                                    "space-y-4 rounded-2xl border p-4 transition-colors outline-none",
                                     form.formState.errors.dayShiftByDay
                                         ? "border-red-500/60 bg-red-500/5 dark:bg-red-950/10 shadow-xs"
                                         : "border-hairline/80 bg-surface-ivory/40 dark:bg-card/40",
@@ -2598,6 +2763,9 @@ export default function AddEditStaffSheet() {
                                             </p>
                                         </div>
                                         <button
+                                            id="staff-active"
+                                            name={field.name}
+                                            ref={field.ref}
                                             type="button"
                                             onClick={() =>
                                                 field.onChange(!field.value)

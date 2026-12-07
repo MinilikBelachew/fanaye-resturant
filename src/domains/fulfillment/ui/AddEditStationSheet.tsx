@@ -69,6 +69,7 @@ export default function AddEditStationSheet() {
                     editingStation.workflowMode === "QUICK_SERVE"
                         ? "QUICK_SERVE"
                         : "FULL_PREP",
+                directOrderEnabled: Boolean(editingStation.directOrderEnabled),
                 enabled:
                     editingStation.enabled ??
                     editingStation.status === "ACTIVE",
@@ -93,6 +94,7 @@ export default function AddEditStationSheet() {
                     code: values.code || undefined,
                     avgPrepMin: values.avgPrepMin,
                     workflowMode: values.workflowMode,
+                    directOrderEnabled: values.directOrderEnabled,
                     enabled: values.enabled,
                 }).unwrap();
                 toast.success(t("toastUpdated"), values.name);
@@ -102,6 +104,7 @@ export default function AddEditStationSheet() {
                     code: values.code || undefined,
                     avgPrepMin: values.avgPrepMin,
                     workflowMode: values.workflowMode,
+                    directOrderEnabled: values.directOrderEnabled,
                     status: values.enabled ? "ACTIVE" : "DISABLED",
                 }).unwrap();
                 toast.success(t("toastCreated"), values.name);
@@ -310,6 +313,46 @@ export default function AddEditStationSheet() {
                                         </p>
                                         <p className="text-[12px] text-slate-gray">
                                             {t("stationOnlineDesc")}
+                                        </p>
+                                    </div>
+                                    <button
+                                        type="button"
+                                        role="switch"
+                                        aria-checked={field.value}
+                                        onClick={() =>
+                                            field.onChange(!field.value)
+                                        }
+                                        className={cn(
+                                            "relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none",
+                                            field.value
+                                                ? "bg-primary"
+                                                : "bg-zinc-300",
+                                        )}
+                                    >
+                                        <span
+                                            className={cn(
+                                                "pointer-events-none inline-block size-5 transform rounded-full bg-white shadow-sm ring-0 transition duration-200 ease-in-out",
+                                                field.value
+                                                    ? "translate-x-5"
+                                                    : "translate-x-0",
+                                            )}
+                                        />
+                                    </button>
+                                </div>
+                            )}
+                        />
+
+                        <Controller
+                            control={form.control}
+                            name="directOrderEnabled"
+                            render={({ field }) => (
+                                <div className="flex items-center justify-between rounded-xl border border-hairline bg-surface-ivory p-4">
+                                    <div className="pr-3">
+                                        <p className="text-[14px] font-medium text-foreground">
+                                            {t("directOrderEnabled")}
+                                        </p>
+                                        <p className="text-[12px] text-slate-gray">
+                                            {t("directOrderEnabledDesc")}
                                         </p>
                                     </div>
                                     <button

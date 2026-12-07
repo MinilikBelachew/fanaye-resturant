@@ -56,6 +56,7 @@ export const stationsApi = api.injectEndpoints({
             {
                 branchId: string;
                 chefAssignmentEnabled: boolean;
+                stationInventoryEnabled?: boolean;
                 kitchenOrderSoundEnabled?: boolean;
                 kitchenOrderSoundPreset?: string;
                 cashierMayDecideBillCancellations?: boolean;
@@ -73,6 +74,7 @@ export const stationsApi = api.injectEndpoints({
             {
                 branchId: string;
                 chefAssignmentEnabled: boolean;
+                stationInventoryEnabled?: boolean;
                 kitchenOrderSoundEnabled?: boolean;
                 kitchenOrderSoundPreset?: string;
                 cashierMayDecideBillCancellations?: boolean;
@@ -80,6 +82,7 @@ export const stationsApi = api.injectEndpoints({
             {
                 branchId?: string;
                 chefAssignmentEnabled?: boolean;
+                stationInventoryEnabled?: boolean;
                 kitchenOrderSoundEnabled?: boolean;
                 kitchenOrderSoundPreset?: string;
                 cashierMayDecideBillCancellations?: boolean;
@@ -138,6 +141,7 @@ export const stationsApi = api.injectEndpoints({
                 description?: string;
                 status?: string;
                 workflowMode?: string;
+                directOrderEnabled?: boolean;
                 defaultDelayThresholdMinutes?: number;
                 avgPrepMin?: number;
                 color?: string;
@@ -153,6 +157,7 @@ export const stationsApi = api.injectEndpoints({
                     code: body.code,
                     status: body.status ?? "ACTIVE",
                     workflowMode: body.workflowMode ?? "FULL_PREP",
+                    directOrderEnabled: body.directOrderEnabled ?? false,
                     defaultDelayThresholdMinutes:
                         body.defaultDelayThresholdMinutes ??
                         body.avgPrepMin ??
@@ -172,6 +177,7 @@ export const stationsApi = api.injectEndpoints({
                 status?: string;
                 enabled?: boolean;
                 workflowMode?: string;
+                directOrderEnabled?: boolean;
                 defaultDelayThresholdMinutes?: number;
                 avgPrepMin?: number;
                 color?: string;
@@ -364,8 +370,180 @@ export const stationsApi = api.injectEndpoints({
             }),
             invalidatesTags: ["Station", "Menu", "Order"],
         }),
+        getStationDirectContext: builder.query<
+            StationDirectContextResponse,
+            string
+        >({
+            query: stationId => ({
+                url: `/stations/${stationId}/direct-context`,
+                method: "GET",
+            }),
+            providesTags: ["Station", "Bill", "Cash", "Order", "Menu"],
+        }),
+        createStationDirectOrder: builder.mutation<
+            CreateStationDirectOrderResponse,
+            {
+                stationId: string;
+                outsideOrderId?: string;
+                customerLabel?: string;
+                customerName?: string;
+                assignedWaiterMembershipId?: string;
+                sendToPrepQueue?: boolean;
+                items: Array<{
+                    menuItemId: string;
+                    quantity: number;
+                    modifierOptionIds?: string[];
+                    specialInstruction?: string;
+                }>;
+            }
+        >({
+            query: ({ stationId, ...body }) => ({
+                url: `/stations/${stationId}/direct-orders`,
+                method: "POST",
+                body,
+            }),
+            invalidatesTags: [
+                "Station",
+                "Order",
+                "Inventory",
+                "OutsideOrders",
+                "Menu",
+            ],
+        }),
+        ensureStationDirectOrderBill: builder.mutation<
+            import("@/domains/billing/domain/billingApi").Bill,
+            { stationId: string; outsideOrderId: string }
+        >({
+            query: ({ stationId, outsideOrderId }) => ({
+                url: `/stations/${stationId}/direct-orders/${outsideOrderId}/bill`,
+                method: "POST",
+            }),
+            invalidatesTags: ["Station", "Bill", "OutsideOrders"],
+        }),
+        assignStationDirectOrderWaiter: builder.mutation<
+            {
+                outsideOrderId: string;
+                version: number;
+                assignedWaiter: { membershipId: string; displayName: string };
+            },
+            {
+                stationId: string;
+                outsideOrderId: string;
+                waiterMembershipId: string;
+            }
+        >({
+            query: ({ stationId, outsideOrderId, waiterMembershipId }) => ({
+                url: `/stations/${stationId}/direct-orders/${outsideOrderId}/assign-waiter`,
+                method: "POST",
+                body: { waiterMembershipId },
+            }),
+            invalidatesTags: ["Station", "OutsideOrders", "Bill"],
+        }),
     }),
 });
+
+export type StationDirectModifierOption = {
+    id: string;
+    name: string;
+    priceDelta: string;
+    currencyCode: string;
+};
+
+export type StationDirectModifierGroup = {
+    id: string;
+    name: string;
+    required: boolean;
+    minSelections: number;
+    maxSelections: number;
+    options: StationDirectModifierOption[];
+};
+
+export type StationDirectMenuItem = {
+    id: string;
+    name: string;
+    description: string | null;
+    price: string;
+    currencyCode: string;
+    soldOut: boolean;
+    remainingQty: number | null;
+    categoryName: string | null;
+    imageUrl: string | null;
+    modifierGroups: StationDirectModifierGroup[];
+};
+
+export type StationDirectWaiter = {
+    membershipId: string;
+    shiftSessionId: string;
+    displayName: string;
+    roleCode: string;
+};
+
+export type StationDirectOrderRow = {
+    id: string;
+    destinationName: string;
+    customerName: string | null;
+    status: string;
+    openedAt: string;
+    closedAt: string | null;
+    version: number;
+    isSelfOwned: boolean;
+    assignedOwner: {
+        membershipId: string;
+        displayName: string;
+    };
+    estimatedTotal: string;
+    items: Array<{
+        id: string;
+        itemName: string;
+        quantity: number;
+        unitPrice: string;
+        lineTotal: string;
+        state: string;
+        specialInstruction: string | null;
+        modifiers: string[];
+    }>;
+    billRequest: {
+        billRequestId: string;
+        status: string;
+        requestedAt: string;
+    } | null;
+    bill:
+        | (import("@/domains/billing/domain/billingApi").Bill & {
+              payments?: Array<{
+                  paymentId: string;
+                  method: string;
+                  status: string;
+                  amount: string;
+                  hasReceipt: boolean;
+                  collectedAt: string | null;
+              }>;
+          })
+        | null;
+};
+
+export type StationDirectContextResponse = {
+    station: {
+        id: string;
+        name: string;
+        code: string | null;
+        workflowMode: string;
+        directOrderEnabled: boolean;
+    };
+    callerMembershipId: string | null;
+    callerShiftSessionId: string | null;
+    items: StationDirectMenuItem[];
+    waiters: StationDirectWaiter[];
+    orders: StationDirectOrderRow[];
+};
+
+export type CreateStationDirectOrderResponse = {
+    outsideOrderId: string;
+    orderId: string;
+    status: string;
+    version: number;
+    destinationName: string;
+    assignedToWaiter: boolean;
+};
 
 export type StationMenuItem = {
     id: string;
@@ -385,6 +563,7 @@ export type StationMenuItem = {
 export type StationMenuResponse = {
     stationId: string;
     stationName: string;
+    directOrderEnabled?: boolean;
     data: StationMenuItem[];
 };
 
@@ -498,4 +677,8 @@ export const {
     useListBranchChefsQuery,
     useAssignChefToItemMutation,
     useGetChefReportQuery,
+    useGetStationDirectContextQuery,
+    useCreateStationDirectOrderMutation,
+    useEnsureStationDirectOrderBillMutation,
+    useAssignStationDirectOrderWaiterMutation,
 } = stationsApi;

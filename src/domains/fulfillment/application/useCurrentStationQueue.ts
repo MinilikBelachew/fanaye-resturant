@@ -10,7 +10,10 @@ import { stationQueueCounts } from "@/domains/fulfillment/domain/stationTicket";
 import { useRealtimePollMs } from "@/domains/notifications/application/useRealtimePollMs";
 import type { StationRole } from "@/domains/identity/domain/role";
 
-export function useCurrentStationQueue(role?: StationRole, enabled = true) {
+export function useCurrentStationQueue(
+    role?: StationRole | string,
+    enabled = true,
+) {
     const sessionStationId = useAppSelector(
         state => state.identity.session?.stationId,
     );
@@ -49,6 +52,7 @@ export function useCurrentStationQueue(role?: StationRole, enabled = true) {
 
     return {
         stationId: stationId ?? null,
+        directOrderEnabled: query.data?.directOrderEnabled === true,
         tickets,
         counts: stationQueueCounts(tickets),
         ...query,

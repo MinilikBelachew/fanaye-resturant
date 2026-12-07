@@ -27,6 +27,7 @@ import {
     type InventoryUnitConversion,
 } from "@/context/services/inventoryApi";
 import { InventoryNiceSelect } from "@/domains/inventory/ui/InventoryFormControls";
+import { useAppAbility } from "@/domains/identity/domain/ability";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 
@@ -48,6 +49,8 @@ export function InventoryUnitsPanel() {
     const locale = useLocale();
     const isAm = locale === "am";
     const t = useTranslations("inventory.units");
+    const { can } = useAppAbility();
+    const canManageInventory = can("manage", "Inventory");
     const [subTab, setSubTab] = useState<"units" | "conversions">("units");
     const [searchQuery, setSearchQuery] = useState("");
 
@@ -322,22 +325,24 @@ export function InventoryUnitsPanel() {
                     </div>
                 </div>
 
-                <button
-                    type="button"
-                    onClick={openCreate}
-                    className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white px-4 text-[13px] font-semibold shadow-xs transition-colors shrink-0"
-                >
-                    <Plus className="size-4 stroke-[2.5]" />
-                    <span>
-                        {subTab === "units"
-                            ? isAm
-                                ? "መለኪያ ጨምር"
-                                : "Add Unit"
-                            : isAm
-                              ? "ለውጥ ጨምር"
-                              : "Add Conversion"}
-                    </span>
-                </button>
+                {canManageInventory ? (
+                    <button
+                        type="button"
+                        onClick={openCreate}
+                        className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white px-4 text-[13px] font-semibold shadow-xs transition-colors shrink-0"
+                    >
+                        <Plus className="size-4 stroke-[2.5]" />
+                        <span>
+                            {subTab === "units"
+                                ? isAm
+                                    ? "መለኪያ ጨምር"
+                                    : "Add Unit"
+                                : isAm
+                                  ? "ለውጥ ጨምር"
+                                  : "Add Conversion"}
+                        </span>
+                    </button>
+                ) : null}
             </div>
 
             {/* Table */}
@@ -359,16 +364,18 @@ export function InventoryUnitsPanel() {
                                     <th className="px-4 py-3">
                                         {isAm ? "ዓይነት" : "Type"}
                                     </th>
-                                    <th className="px-5 py-3 text-right">
-                                        {isAm ? "ተግባራት" : "Actions"}
-                                    </th>
+                                    {canManageInventory ? (
+                                        <th className="px-5 py-3 text-right">
+                                            {isAm ? "ተግባራት" : "Actions"}
+                                        </th>
+                                    ) : null}
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-hairline">
                                 {unitsLoading ? (
                                     <tr>
                                         <td
-                                            colSpan={5}
+                                            colSpan={canManageInventory ? 5 : 4}
                                             className="py-12 text-center text-slate-gray"
                                         >
                                             <RestorchSpinner className="mx-auto size-6 text-sky-600 mb-2" />
@@ -382,7 +389,7 @@ export function InventoryUnitsPanel() {
                                 ) : filteredUnits.length === 0 ? (
                                     <tr>
                                         <td
-                                            colSpan={5}
+                                            colSpan={canManageInventory ? 5 : 4}
                                             className="py-12 text-center text-slate-gray"
                                         >
                                             <Ruler className="mx-auto size-10 stroke-[1.2] opacity-30 text-sky-600 mb-2" />
@@ -432,44 +439,46 @@ export function InventoryUnitsPanel() {
                                                     </span>
                                                 )}
                                             </td>
-                                            <td className="px-5 py-3.5 text-right">
-                                                {!unit.isBuiltIn ? (
-                                                    <div className="flex items-center justify-end gap-1">
-                                                        <button
-                                                            type="button"
-                                                            onClick={() =>
-                                                                openEditUnit(
-                                                                    unit,
-                                                                )
-                                                            }
-                                                            className="p-1.5 rounded-lg text-slate-gray hover:text-foreground hover:bg-secondary transition-colors"
-                                                            title="Edit unit"
-                                                        >
-                                                            <Pencil className="size-4" />
-                                                        </button>
-                                                        <button
-                                                            type="button"
-                                                            onClick={() =>
-                                                                setDeletingItem(
-                                                                    {
-                                                                        type: "unit",
-                                                                        id: unit.id,
-                                                                        title: `Unit "${unit.name}" (${unit.code})`,
-                                                                    },
-                                                                )
-                                                            }
-                                                            className="p-1.5 rounded-lg text-slate-gray hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors"
-                                                            title="Delete unit"
-                                                        >
-                                                            <Trash2 className="size-4" />
-                                                        </button>
-                                                    </div>
-                                                ) : (
-                                                    <span className="text-[11px] text-slate-gray italic">
-                                                        Locked
-                                                    </span>
-                                                )}
-                                            </td>
+                                            {canManageInventory ? (
+                                                <td className="px-5 py-3.5 text-right">
+                                                    {!unit.isBuiltIn ? (
+                                                        <div className="flex items-center justify-end gap-1">
+                                                            <button
+                                                                type="button"
+                                                                onClick={() =>
+                                                                    openEditUnit(
+                                                                        unit,
+                                                                    )
+                                                                }
+                                                                className="p-1.5 rounded-lg text-slate-gray hover:text-foreground hover:bg-secondary transition-colors"
+                                                                title="Edit unit"
+                                                            >
+                                                                <Pencil className="size-4" />
+                                                            </button>
+                                                            <button
+                                                                type="button"
+                                                                onClick={() =>
+                                                                    setDeletingItem(
+                                                                        {
+                                                                            type: "unit",
+                                                                            id: unit.id,
+                                                                            title: `Unit "${unit.name}" (${unit.code})`,
+                                                                        },
+                                                                    )
+                                                                }
+                                                                className="p-1.5 rounded-lg text-slate-gray hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors"
+                                                                title="Delete unit"
+                                                            >
+                                                                <Trash2 className="size-4" />
+                                                            </button>
+                                                        </div>
+                                                    ) : (
+                                                        <span className="text-[11px] text-slate-gray italic">
+                                                            Locked
+                                                        </span>
+                                                    )}
+                                                </td>
+                                            ) : null}
                                         </tr>
                                     ))
                                 )}
@@ -493,16 +502,18 @@ export function InventoryUnitsPanel() {
                                     <th className="px-4 py-3">
                                         {isAm ? "ወደ መለኪያ" : "To Base Unit"}
                                     </th>
-                                    <th className="px-5 py-3 text-right">
-                                        {isAm ? "ተግባራት" : "Actions"}
-                                    </th>
+                                    {canManageInventory ? (
+                                        <th className="px-5 py-3 text-right">
+                                            {isAm ? "ተግባራት" : "Actions"}
+                                        </th>
+                                    ) : null}
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-hairline">
                                 {convLoading ? (
                                     <tr>
                                         <td
-                                            colSpan={5}
+                                            colSpan={canManageInventory ? 5 : 4}
                                             className="py-12 text-center text-slate-gray"
                                         >
                                             <RestorchSpinner className="mx-auto size-6 text-sky-600 mb-2" />
@@ -516,7 +527,7 @@ export function InventoryUnitsPanel() {
                                 ) : filteredConversions.length === 0 ? (
                                     <tr>
                                         <td
-                                            colSpan={5}
+                                            colSpan={canManageInventory ? 5 : 4}
                                             className="py-12 text-center text-slate-gray"
                                         >
                                             <ArrowLeftRight className="mx-auto size-10 stroke-[1.2] opacity-30 text-sky-600 mb-2" />
@@ -556,34 +567,40 @@ export function InventoryUnitsPanel() {
                                             <td className="px-4 py-3.5 font-mono text-slate-gray">
                                                 {conv.toUnit}
                                             </td>
-                                            <td className="px-5 py-3.5 text-right">
-                                                <div className="flex items-center justify-end gap-1">
-                                                    <button
-                                                        type="button"
-                                                        onClick={() =>
-                                                            openEditConv(conv)
-                                                        }
-                                                        className="p-1.5 rounded-lg text-slate-gray hover:text-foreground hover:bg-secondary transition-colors"
-                                                        title="Edit conversion"
-                                                    >
-                                                        <Pencil className="size-4" />
-                                                    </button>
-                                                    <button
-                                                        type="button"
-                                                        onClick={() =>
-                                                            setDeletingItem({
-                                                                type: "conv",
-                                                                id: conv.id,
-                                                                title: `Conversion 1 ${conv.fromUnit} = ${conv.factor} ${conv.toUnit}`,
-                                                            })
-                                                        }
-                                                        className="p-1.5 rounded-lg text-slate-gray hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors"
-                                                        title="Delete conversion"
-                                                    >
-                                                        <Trash2 className="size-4" />
-                                                    </button>
-                                                </div>
-                                            </td>
+                                            {canManageInventory ? (
+                                                <td className="px-5 py-3.5 text-right">
+                                                    <div className="flex items-center justify-end gap-1">
+                                                        <button
+                                                            type="button"
+                                                            onClick={() =>
+                                                                openEditConv(
+                                                                    conv,
+                                                                )
+                                                            }
+                                                            className="p-1.5 rounded-lg text-slate-gray hover:text-foreground hover:bg-secondary transition-colors"
+                                                            title="Edit conversion"
+                                                        >
+                                                            <Pencil className="size-4" />
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() =>
+                                                                setDeletingItem(
+                                                                    {
+                                                                        type: "conv",
+                                                                        id: conv.id,
+                                                                        title: `Conversion 1 ${conv.fromUnit} = ${conv.factor} ${conv.toUnit}`,
+                                                                    },
+                                                                )
+                                                            }
+                                                            className="p-1.5 rounded-lg text-slate-gray hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors"
+                                                            title="Delete conversion"
+                                                        >
+                                                            <Trash2 className="size-4" />
+                                                        </button>
+                                                    </div>
+                                                </td>
+                                            ) : null}
                                         </tr>
                                     ))
                                 )}

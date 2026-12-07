@@ -11,6 +11,7 @@ import {
     CircleDollarSign,
     Clock,
     Coffee,
+    Download,
     ExternalLink,
     FileSpreadsheet,
     Flame,
@@ -19,6 +20,7 @@ import {
     Package,
     PieChart,
     Receipt,
+    Scale,
     Trash2,
     TrendingUp,
     UserRound,
@@ -33,13 +35,37 @@ import { Button } from "@/components/ui/button";
 import type {
     FbReportDailyVolume,
     FbReportData,
+    FbReportHourlyPoint,
     FbReportItemIngredient,
     FbReportItemOrderInstance,
     FbReportSoldItem,
+    FbReportStockVarianceRow,
 } from "@/context/services/managerReportsApi";
 import { imageForDish } from "@/domains/catalog/application/menuImages";
 import { formatEtb } from "@/lib/money";
 import { cn } from "@/lib/utils";
+
+function downloadCsv(
+    filename: string,
+    headers: string[],
+    rows: Array<Array<string | number>>,
+) {
+    const escape = (val: string | number) => {
+        const s = String(val ?? "");
+        return /[",\n]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s;
+    };
+    const csv = [
+        headers.map(escape).join(","),
+        ...rows.map(r => r.map(escape).join(",")),
+    ].join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(url);
+}
 
 interface FbReportViewProps {
     data?: FbReportData;
@@ -48,7 +74,13 @@ interface FbReportViewProps {
     onRetry?: () => void;
 }
 
-type FbSubTab = "overview" | "sold-items" | "daily-volume" | "order-audit";
+type FbSubTab =
+    | "overview"
+    | "sold-items"
+    | "daily-volume"
+    | "hourly"
+    | "variance"
+    | "order-audit";
 
 export default function FbReportView({
     data,
@@ -68,6 +100,8 @@ export default function FbReportView({
     // Pagination states for DataTables
     const [soldItemsPage, setSoldItemsPage] = useState(1);
     const [dailyPage, setDailyPage] = useState(1);
+    const [hourlyPage, setHourlyPage] = useState(1);
+    const [variancePage, setVariancePage] = useState(1);
     const [auditPage, setAuditPage] = useState(1);
     const [dishDetailPage, setDishDetailPage] = useState(1);
 
@@ -179,10 +213,15 @@ export default function FbReportView({
         topSellingItems = [],
         topProfitableItems = [],
         dailyVolumes = [],
+        stockVariance = [],
+        hourlyBreakdown = [],
+        targets,
     } = data;
 
-    const isFoodCostHealthy = food.costPct <= 32;
-    const isBevCostHealthy = beverage.costPct <= 22;
+    const foodTarget = targets?.foodCostPctTarget ?? 32;
+    const bevTarget = targets?.beverageCostPctTarget ?? 22;
+    const isFoodCostHealthy = food.costPct <= foodTarget;
+    const isBevCostHealthy = beverage.costPct <= bevTarget;
 
     // Format ISO string to readable date & time
     const formatDateTime = (iso: string) => {
@@ -195,6 +234,135 @@ export default function FbReportView({
             hour12: true,
         });
     };
+
+    const varianceColumns: DataTableColumn<FbReportStockVarianceRow>[] = [
+        {
+            id: "name",
+            header: "Ingredient",
+            sortValue: row => row.name,
+            cell: row => (
+                <div>
+                    <span className="font-medium text-foreground">
+                        {row.name}
+                    </span>
+                    <span className="ml-1.5 text-[11px] text-slate-gray">
+                        ({row.unit})
+                    </span>
+                </div>
+            ),
+        },
+        {
+            id: "theoreticalQty",
+            header: "Expected Usage",
+            sortValue: row => row.theoreticalQty,
+            className: "text-right font-mono text-xs",
+            headerClassName: "text-right",
+            cell: row => `${row.theoreticalQty} ${row.unit}`,
+        },
+        {
+            id: "wasteQty",
+            header: "Logged Waste",
+            sortValue: row => row.wasteQty,
+            className:
+                "text-right font-mono text-xs text-amber-700 dark:text-amber-300",
+            headerClassName: "text-right",
+            cell: row => `${row.wasteQty} ${row.unit}`,
+        },
+        {
+            id: "countAdjustQty",
+            header: "Count Adjust",
+            sortValue: row => row.countAdjustQty,
+            className: "text-right font-mono text-xs",
+            headerClassName: "text-right",
+            cell: row =>
+                row.countAdjustQty === 0
+                    ? "0"
+                    : `${row.countAdjustQty > 0 ? "+" : ""}${row.countAdjustQty} ${row.unit}`,
+        },
+        {
+            id: "actualQty",
+            header: "Actual Usage",
+            sortValue: row => row.actualQty,
+            className:
+                "text-right font-mono text-xs font-semibold text-foreground",
+            headerClassName: "text-right",
+            cell: row => `${row.actualQty} ${row.unit}`,
+        },
+        {
+            id: "varianceCost",
+            header: "Variance Impact",
+            sortValue: row => Math.abs(Number(row.varianceCost)),
+            className: "text-right font-mono text-xs font-semibold",
+            headerClassName: "text-right",
+            cell: row => {
+                const v = Number(row.varianceCost);
+                return (
+                    <span
+                        className={cn(
+                            v > 0
+                                ? "text-destructive"
+                                : v < 0
+                                  ? "text-emerald-600 dark:text-emerald-400"
+                                  : "text-muted-foreground",
+                        )}
+                    >
+                        {v > 0 ? `+${formatEtb(v)}` : formatEtb(v)}
+                    </span>
+                );
+            },
+        },
+    ];
+
+    const hourlyColumns: DataTableColumn<FbReportHourlyPoint>[] = [
+        {
+            id: "hour",
+            header: "Hour",
+            sortValue: row => row.hourLabel,
+            className: "font-mono text-xs font-semibold text-foreground",
+            cell: row => row.hourLabel,
+        },
+        {
+            id: "items",
+            header: "Items Ordered",
+            sortValue: row => row.itemCount,
+            className: "text-right font-mono text-xs",
+            headerClassName: "text-right",
+            cell: row => row.itemCount,
+        },
+        {
+            id: "revenue",
+            header: "Revenue",
+            sortValue: row => Number(row.revenue),
+            className:
+                "text-right font-mono text-xs font-semibold text-foreground",
+            headerClassName: "text-right",
+            cell: row => formatEtb(Number(row.revenue)),
+        },
+        {
+            id: "avgPrep",
+            header: "Avg Prep",
+            sortValue: row => row.avgPrepMinutes ?? 0,
+            className: "text-right font-mono text-xs text-muted-foreground",
+            headerClassName: "text-right",
+            cell: row =>
+                row.avgPrepMinutes != null ? `${row.avgPrepMinutes} min` : "—",
+        },
+        {
+            id: "delayed",
+            header: "Delayed",
+            sortValue: row => row.delayedCount,
+            className: "text-right font-mono text-xs",
+            headerClassName: "text-right",
+            cell: row =>
+                row.delayedCount > 0 ? (
+                    <span className="rounded-full bg-destructive-soft px-2 py-0.5 text-[11px] font-semibold text-destructive">
+                        {row.delayedCount}
+                    </span>
+                ) : (
+                    <span className="text-muted-foreground">0</span>
+                ),
+        },
+    ];
 
     // -------------------------------------------------------------
     // DataTable Column Definitions
@@ -872,7 +1040,7 @@ export default function FbReportView({
             {/* CLEAN, MINIMAL & MODERN SEGMENTED TABS BAR */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-hairline/80 pb-3">
                 <nav
-                    className="inline-flex items-center gap-1 rounded-xl bg-secondary/50 p-1 border border-hairline/60"
+                    className="flex flex-wrap items-center gap-1 rounded-xl bg-secondary/50 p-1 border border-hairline/60"
                     aria-label="F&B sections"
                 >
                     <button
@@ -935,6 +1103,39 @@ export default function FbReportView({
                     >
                         <FileSpreadsheet className="size-3.5" />
                         <span>Order Audit Log</span>
+                    </button>
+
+                    <button
+                        type="button"
+                        onClick={() => setSubTab("hourly")}
+                        className={cn(
+                            "inline-flex items-center gap-2 rounded-lg px-3.5 py-1.5 text-[13px] transition-all cursor-pointer",
+                            subTab === "hourly"
+                                ? "bg-card text-foreground font-semibold shadow-2xs border border-hairline/80"
+                                : "text-muted-foreground hover:text-foreground font-medium",
+                        )}
+                    >
+                        <Clock className="size-3.5" />
+                        <span>Peak Hours</span>
+                    </button>
+
+                    <button
+                        type="button"
+                        onClick={() => setSubTab("variance")}
+                        className={cn(
+                            "inline-flex items-center gap-2 rounded-lg px-3.5 py-1.5 text-[13px] transition-all cursor-pointer",
+                            subTab === "variance"
+                                ? "bg-card text-foreground font-semibold shadow-2xs border border-hairline/80"
+                                : "text-muted-foreground hover:text-foreground font-medium",
+                        )}
+                    >
+                        <Scale className="size-3.5" />
+                        <span>Stock Variance</span>
+                        {stockVariance.length > 0 ? (
+                            <span className="rounded-full bg-secondary px-1.5 py-0.2 text-[10.5px] font-mono text-muted-foreground">
+                                {stockVariance.length}
+                            </span>
+                        ) : null}
                     </button>
                 </nav>
 
@@ -1357,7 +1558,7 @@ export default function FbReportView({
 
                     {/* Data Table */}
                     <div className="rounded-xl border border-hairline bg-card p-5 shadow-2xs">
-                        <div className="flex items-center justify-between pb-3">
+                        <div className="flex flex-wrap items-center justify-between gap-2 pb-3">
                             <div>
                                 <h3 className="font-semibold text-sm text-foreground">
                                     Sold Dishes & Drinks{" "}
@@ -1371,6 +1572,43 @@ export default function FbReportView({
                                     receipts
                                 </p>
                             </div>
+                            <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                disabled={filteredSoldItems.length === 0}
+                                onClick={() =>
+                                    downloadCsv(
+                                        `fb-sold-items-${data.from}-to-${data.to}.csv`,
+                                        [
+                                            "Item",
+                                            "Category",
+                                            "Station",
+                                            "Qty",
+                                            "Unit Price",
+                                            "Revenue",
+                                            "Recipe Cost",
+                                            "Profit",
+                                            "Margin %",
+                                        ],
+                                        filteredSoldItems.map(i => [
+                                            i.name,
+                                            i.categoryName,
+                                            i.station,
+                                            i.quantitySold,
+                                            i.unitPrice,
+                                            i.revenue,
+                                            i.cost,
+                                            i.profit,
+                                            i.marginPct,
+                                        ]),
+                                    )
+                                }
+                                className="h-8 gap-1.5 text-xs"
+                            >
+                                <Download className="size-3.5" />
+                                Export CSV
+                            </Button>
                         </div>
 
                         <DataTable<FbReportSoldItem>
@@ -1466,7 +1704,7 @@ export default function FbReportView({
                     )}
 
                     <div className="rounded-xl border border-hairline bg-card p-5 shadow-2xs space-y-3">
-                        <div className="flex items-center justify-between pb-2 border-b border-hairline/80">
+                        <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-hairline/80">
                             <div>
                                 <h3 className="font-semibold text-sm text-foreground">
                                     All Order Instances & Receipt Audit
@@ -1477,6 +1715,43 @@ export default function FbReportView({
                                     number, and payment status
                                 </p>
                             </div>
+                            <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                disabled={filteredOrderInstances.length === 0}
+                                onClick={() =>
+                                    downloadCsv(
+                                        `fb-order-audit-${data.from}-to-${data.to}.csv`,
+                                        [
+                                            "Time",
+                                            "Item",
+                                            "Category",
+                                            "Qty",
+                                            "Total",
+                                            "Location",
+                                            "Server",
+                                            "Bill #",
+                                            "Payment",
+                                        ],
+                                        filteredOrderInstances.map(o => [
+                                            o.confirmedAt,
+                                            o.itemName,
+                                            o.categoryName,
+                                            o.quantity,
+                                            o.totalPrice,
+                                            o.tableLabel,
+                                            o.waiterName,
+                                            o.billNumber ?? "",
+                                            o.paymentStatus ?? "",
+                                        ]),
+                                    )
+                                }
+                                className="h-8 gap-1.5 text-xs"
+                            >
+                                <Download className="size-3.5" />
+                                Export CSV
+                            </Button>
                         </div>
 
                         <DataTable<FbReportItemOrderInstance>
@@ -1508,6 +1783,152 @@ export default function FbReportView({
                             }
                         />
                     </div>
+                </div>
+            )}
+
+            {/* TAB 5: PEAK HOURS & PREP SLA */}
+            {subTab === "hourly" && (
+                <div className="rounded-xl border border-hairline bg-card p-5 shadow-2xs space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-hairline/80">
+                        <div>
+                            <h3 className="font-semibold text-sm text-foreground">
+                                Peak Hours & Station Prep SLA
+                            </h3>
+                            <p className="text-[11.5px] text-muted-foreground">
+                                Hour-by-hour demand volume, revenue, average
+                                prep speed, and delayed items
+                            </p>
+                        </div>
+                        <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            disabled={hourlyBreakdown.length === 0}
+                            onClick={() =>
+                                downloadCsv(
+                                    `fb-peak-hours-${data.from}-to-${data.to}.csv`,
+                                    [
+                                        "Hour",
+                                        "Items",
+                                        "Revenue",
+                                        "Avg Prep (min)",
+                                        "Delayed",
+                                    ],
+                                    hourlyBreakdown.map(h => [
+                                        h.hourLabel,
+                                        h.itemCount,
+                                        h.revenue,
+                                        h.avgPrepMinutes ?? "",
+                                        h.delayedCount,
+                                    ]),
+                                )
+                            }
+                            className="h-8 gap-1.5 text-xs"
+                        >
+                            <Download className="size-3.5" />
+                            Export CSV
+                        </Button>
+                    </div>
+
+                    <DataTable<FbReportHourlyPoint>
+                        columns={hourlyColumns}
+                        data={hourlyBreakdown}
+                        rowKey={row => row.hourLabel}
+                        searchPlaceholder="Filter hour (e.g. 12:00)..."
+                        searchText={row => row.hourLabel}
+                        pagination={{
+                            page: hourlyPage,
+                            totalPages: Math.max(
+                                1,
+                                Math.ceil(hourlyBreakdown.length / PAGE_SIZE),
+                            ),
+                            total: hourlyBreakdown.length,
+                            limit: PAGE_SIZE,
+                            onPageChange: p => setHourlyPage(p),
+                        }}
+                        empty={
+                            <div className="py-10 text-center text-xs text-muted-foreground">
+                                No hourly order data recorded for this period.
+                            </div>
+                        }
+                    />
+                </div>
+            )}
+
+            {/* TAB 6: THEORETICAL VS ACTUAL STOCK VARIANCE */}
+            {subTab === "variance" && (
+                <div className="rounded-xl border border-hairline bg-card p-5 shadow-2xs space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-hairline/80">
+                        <div>
+                            <h3 className="font-semibold text-sm text-foreground">
+                                Theoretical vs. Actual Ingredient Usage
+                                (Variance)
+                            </h3>
+                            <p className="text-[11.5px] text-muted-foreground">
+                                Compares expected recipe consumption against
+                                physical count adjustments and logged wastage
+                            </p>
+                        </div>
+                        <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            disabled={stockVariance.length === 0}
+                            onClick={() =>
+                                downloadCsv(
+                                    `fb-stock-variance-${data.from}-to-${data.to}.csv`,
+                                    [
+                                        "Ingredient",
+                                        "Unit",
+                                        "Expected Usage",
+                                        "Logged Waste",
+                                        "Count Adjust",
+                                        "Actual Usage",
+                                        "Variance Qty",
+                                        "Variance Cost",
+                                    ],
+                                    stockVariance.map(v => [
+                                        v.name,
+                                        v.unit,
+                                        v.theoreticalQty,
+                                        v.wasteQty,
+                                        v.countAdjustQty,
+                                        v.actualQty,
+                                        v.varianceQty,
+                                        v.varianceCost,
+                                    ]),
+                                )
+                            }
+                            className="h-8 gap-1.5 text-xs"
+                        >
+                            <Download className="size-3.5" />
+                            Export CSV
+                        </Button>
+                    </div>
+
+                    <DataTable<FbReportStockVarianceRow>
+                        columns={varianceColumns}
+                        data={stockVariance}
+                        rowKey={row => row.ingredientId}
+                        searchPlaceholder="Search ingredient..."
+                        searchText={row => `${row.name} ${row.unit}`}
+                        pagination={{
+                            page: variancePage,
+                            totalPages: Math.max(
+                                1,
+                                Math.ceil(stockVariance.length / PAGE_SIZE),
+                            ),
+                            total: stockVariance.length,
+                            limit: PAGE_SIZE,
+                            onPageChange: p => setVariancePage(p),
+                        }}
+                        empty={
+                            <div className="py-10 text-center text-xs text-muted-foreground">
+                                No ingredient consumption, waste, or count
+                                adjustments logged in this period.
+                            </div>
+                        }
+                    />
                 </div>
             )}
         </div>

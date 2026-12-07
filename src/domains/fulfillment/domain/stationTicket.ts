@@ -36,6 +36,7 @@ export type StationQueueResponse = {
     workflowMode?: StationWorkflowMode | string;
     stationOffline?: boolean;
     chefAssignmentEnabled?: boolean;
+    directOrderEnabled?: boolean;
     data: StationTicket[];
 };
 

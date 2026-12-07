@@ -365,7 +365,7 @@ export default function OwnerAiPage() {
             </div>
 
             {/* PURE VOICE CANVAS: Apple Emotion-Inspired Concentric Circular Wave Canvas */}
-            <div className="flex-1 flex flex-col items-center justify-between rounded-[36px] border border-slate-200/80 dark:border-white/10 bg-gradient-to-b from-sky-50/70 via-slate-50/50 to-indigo-50/40 dark:from-slate-900/90 dark:via-slate-950 dark:to-black p-6 sm:p-12 shadow-xl relative overflow-hidden transition-colors">
+            <div className="flex-1 flex flex-col items-center justify-between rounded-[36px] border border-slate-200/80 dark:border-white/10 bg-gradient-to-b from-orange-50/75 via-slate-50/50 to-amber-50/40 dark:from-slate-900/90 dark:via-slate-950 dark:to-black p-6 sm:p-12 shadow-xl relative overflow-hidden transition-colors">
                 {/* Ambient Glow Orbs */}
                 <div
                     className={cn(
@@ -373,10 +373,10 @@ export default function OwnerAiPage() {
                         isRecording
                             ? "bg-rose-400 dark:bg-rose-600"
                             : isPlayingAudio
-                              ? "bg-sky-400 dark:bg-sky-500"
+                              ? "bg-orange-400 dark:bg-orange-500"
                               : isLoading || isTranscribing
-                                ? "bg-indigo-400 dark:bg-indigo-600"
-                                : "bg-sky-300 dark:bg-sky-600/60",
+                                ? "bg-amber-400 dark:bg-amber-600"
+                                : "bg-orange-300 dark:bg-orange-600/60",
                     )}
                 />
                 <div
@@ -384,7 +384,7 @@ export default function OwnerAiPage() {
                         "absolute -bottom-32 -right-32 size-96 rounded-full blur-3xl pointer-events-none transition-all duration-700 opacity-30 dark:opacity-20",
                         isRecording
                             ? "bg-red-400 dark:bg-red-600"
-                            : "bg-cyan-300 dark:bg-cyan-600/50",
+                            : "bg-amber-300 dark:bg-amber-600/50",
                     )}
                 />
 
@@ -396,9 +396,9 @@ export default function OwnerAiPage() {
                             isRecording
                                 ? "text-rose-500 animate-pulse"
                                 : isPlayingAudio
-                                  ? "text-sky-500 dark:text-sky-400 animate-pulse"
+                                  ? "text-orange-500 dark:text-orange-400 animate-pulse"
                                   : isLoading || isTranscribing
-                                    ? "text-indigo-500 dark:text-indigo-400 animate-spin"
+                                    ? "text-amber-500 dark:text-amber-400 animate-spin"
                                     : "text-emerald-500",
                         )}
                     />
@@ -421,9 +421,9 @@ export default function OwnerAiPage() {
                         {/* Animated Sound Wave Ripples radiating outward */}
                         {isPlayingAudio && (
                             <>
-                                <div className="absolute size-72 sm:size-96 rounded-full border border-sky-400/50 dark:border-sky-400/30 animate-ping" />
-                                <div className="absolute size-88 sm:size-[400px] rounded-full border border-cyan-400/40 dark:border-cyan-400/20 animate-pulse" />
-                                <div className="absolute size-64 sm:size-80 rounded-full bg-sky-400/10 dark:bg-sky-500/10 blur-xl animate-pulse" />
+                                <div className="absolute size-72 sm:size-96 rounded-full border border-orange-400/50 dark:border-orange-400/30 animate-ping" />
+                                <div className="absolute size-88 sm:size-[400px] rounded-full border border-amber-400/40 dark:border-amber-400/20 animate-pulse" />
+                                <div className="absolute size-64 sm:size-80 rounded-full bg-orange-400/10 dark:bg-orange-500/10 blur-xl animate-pulse" />
                             </>
                         )}
                         {isRecording && (
@@ -434,7 +434,7 @@ export default function OwnerAiPage() {
                             </>
                         )}
                         {(isLoading || isTranscribing) && (
-                            <div className="absolute size-72 sm:size-96 rounded-full border-2 border-dashed border-sky-400/40 dark:border-sky-400/30 animate-spin" />
+                            <div className="absolute size-72 sm:size-96 rounded-full border-2 border-dashed border-orange-400/40 dark:border-orange-400/30 animate-spin" />
                         )}
 
                         {/* Concentric Layer 1: Outer Translucent Glass Disk */}
@@ -444,8 +444,8 @@ export default function OwnerAiPage() {
                                 isRecording
                                     ? "border-rose-300/70 bg-gradient-to-br from-rose-100/60 via-rose-50/40 to-white/50 dark:from-rose-950/40 dark:via-slate-900/40 dark:to-rose-950/20 dark:border-rose-500/30 shadow-rose-500/20"
                                     : isPlayingAudio
-                                      ? "border-sky-300/70 bg-gradient-to-br from-sky-100/60 via-cyan-50/40 to-white/50 dark:from-sky-950/50 dark:via-slate-900/50 dark:to-sky-950/30 dark:border-sky-400/30 shadow-sky-500/25 scale-105"
-                                      : "border-sky-200/60 bg-gradient-to-br from-sky-100/40 via-white/50 to-sky-50/30 dark:from-sky-950/40 dark:via-slate-900/40 dark:to-sky-950/20 dark:border-sky-500/20 shadow-sky-500/10",
+                                      ? "border-orange-300/70 bg-gradient-to-br from-orange-100/60 via-amber-50/40 to-white/50 dark:from-orange-950/50 dark:via-slate-900/50 dark:to-orange-950/30 dark:border-orange-400/30 shadow-orange-500/25 scale-105"
+                                      : "border-orange-200/60 bg-gradient-to-br from-orange-100/40 via-white/50 to-orange-50/30 dark:from-orange-950/40 dark:via-slate-900/40 dark:to-orange-950/20 dark:border-orange-500/20 shadow-orange-500/10",
                             )}
                         >
                             {/* Concentric Layer 2: Middle Soft Ripple Ring */}
@@ -455,8 +455,8 @@ export default function OwnerAiPage() {
                                     isRecording
                                         ? "border-rose-300/80 bg-gradient-to-br from-rose-200/60 via-rose-100/40 to-white/60 dark:from-rose-900/50 dark:via-rose-950/40 dark:to-slate-900/40 dark:border-rose-400/30"
                                         : isPlayingAudio
-                                          ? "border-sky-300/80 bg-gradient-to-br from-sky-200/60 via-cyan-100/40 to-white/60 dark:from-sky-900/60 dark:via-cyan-950/40 dark:to-slate-900/50 dark:border-sky-300/40"
-                                          : "border-sky-200/70 bg-gradient-to-br from-sky-200/40 via-sky-100/40 to-white/50 dark:from-sky-900/40 dark:via-sky-950/30 dark:to-slate-900/40 dark:border-sky-400/20",
+                                          ? "border-orange-300/80 bg-gradient-to-br from-orange-200/60 via-amber-100/40 to-white/60 dark:from-orange-900/60 dark:via-amber-950/40 dark:to-slate-900/50 dark:border-orange-300/40"
+                                          : "border-orange-200/70 bg-gradient-to-br from-orange-200/40 via-orange-100/40 to-white/50 dark:from-orange-900/40 dark:via-orange-950/30 dark:to-slate-900/40 dark:border-orange-400/20",
                                 )}
                             >
                                 {/* Concentric Layer 3: Inner Focal Ring */}
@@ -466,8 +466,8 @@ export default function OwnerAiPage() {
                                         isRecording
                                             ? "border-rose-400/80 bg-gradient-to-tr from-rose-300/60 to-rose-100/40 dark:from-rose-800/60 dark:to-rose-900/30 dark:border-rose-400/50"
                                             : isPlayingAudio
-                                              ? "border-sky-400/80 bg-gradient-to-tr from-sky-300/60 to-cyan-100/50 dark:from-sky-700/60 dark:to-sky-900/40 dark:border-sky-300/50 scale-105"
-                                              : "border-sky-300/70 bg-gradient-to-tr from-sky-300/30 to-sky-100/30 dark:from-sky-800/30 dark:to-sky-900/20 dark:border-sky-400/30",
+                                              ? "border-orange-400/80 bg-gradient-to-tr from-orange-300/60 to-amber-100/50 dark:from-orange-700/60 dark:to-orange-900/40 dark:border-orange-300/50 scale-105"
+                                              : "border-orange-300/70 bg-gradient-to-tr from-orange-300/30 to-orange-100/30 dark:from-orange-800/30 dark:to-orange-900/20 dark:border-orange-400/30",
                                     )}
                                 >
                                     {/* Interactive Core Center Orb (Press & Hold to talk) */}
@@ -503,10 +503,10 @@ export default function OwnerAiPage() {
                                             isRecording
                                                 ? "bg-gradient-to-tr from-rose-600 to-rose-500 scale-110 ring-4 ring-rose-400/60 shadow-rose-600/50"
                                                 : isPlayingAudio
-                                                  ? "bg-gradient-to-tr from-sky-500 via-sky-400 to-cyan-300 text-slate-950 scale-105 ring-4 ring-sky-300/60 shadow-sky-400/40"
+                                                  ? "bg-gradient-to-tr from-orange-600 via-orange-500 to-amber-400 text-white scale-105 ring-4 ring-orange-300/60 shadow-orange-500/40"
                                                   : isTranscribing || isLoading
-                                                    ? "bg-gradient-to-tr from-sky-600 to-indigo-600 ring-4 ring-sky-400/30"
-                                                    : "bg-gradient-to-tr from-sky-500 via-sky-400 to-cyan-400 hover:from-sky-400 hover:to-cyan-300 ring-4 ring-sky-400/30 active:scale-95 shadow-sky-500/30",
+                                                    ? "bg-gradient-to-tr from-orange-600 to-amber-600 ring-4 ring-orange-400/30"
+                                                    : "bg-gradient-to-tr from-orange-600 via-orange-500 to-amber-400 hover:from-orange-500 hover:to-amber-300 ring-4 ring-orange-400/30 active:scale-95 shadow-orange-500/30",
                                         )}
                                     >
                                         {isRecording ? (
@@ -570,7 +570,7 @@ export default function OwnerAiPage() {
 
                         <div className="flex items-start justify-between gap-3 pt-1 border-t border-slate-200/60 dark:border-white/10">
                             <div className="space-y-1.5 flex-1">
-                                <div className="flex items-center gap-1.5 text-xs font-bold text-sky-600 dark:text-sky-400">
+                                <div className="flex items-center gap-1.5 text-xs font-bold text-orange-600 dark:text-orange-400">
                                     <Bot className="size-3.5" />
                                     <span>AI Advisor</span>
                                 </div>
@@ -593,7 +593,7 @@ export default function OwnerAiPage() {
                                         "size-8 rounded-full flex items-center justify-center shrink-0 transition-colors shadow-2xs",
                                         isPlayingAudio
                                             ? "bg-rose-500 text-white animate-pulse"
-                                            : "bg-sky-100 dark:bg-sky-950/80 text-sky-700 dark:text-sky-300 hover:bg-sky-200",
+                                            : "bg-orange-100 dark:bg-orange-950/80 text-orange-700 dark:text-orange-300 hover:bg-orange-200",
                                     )}
                                     title={
                                         isPlayingAudio
@@ -620,7 +620,7 @@ export default function OwnerAiPage() {
                                     }
                                     className="flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 font-mono"
                                 >
-                                    <Terminal className="size-3 text-sky-600 dark:text-sky-400" />
+                                    <Terminal className="size-3 text-orange-600 dark:text-orange-400" />
                                     <span>
                                         {expandedSqlIds[latestAssistantMsg.id]
                                             ? latestAssistantMsg.sqlQuery.startsWith(
@@ -671,7 +671,7 @@ export default function OwnerAiPage() {
                     <div className="relative z-10 w-full max-w-md rounded-[24px] border border-slate-200 dark:border-white/10 bg-white dark:bg-slate-900 p-6 shadow-2xl space-y-5 animate-in zoom-in-95">
                         <div className="flex items-center justify-between border-b border-slate-100 dark:border-white/10 pb-3">
                             <div className="flex items-center gap-2">
-                                <div className="size-8 rounded-full bg-sky-100 dark:bg-sky-950 text-sky-600 dark:text-sky-400 flex items-center justify-center">
+                                <div className="size-8 rounded-full bg-orange-100 dark:bg-orange-950 text-orange-600 dark:text-orange-400 flex items-center justify-center">
                                     <Sliders className="size-4" />
                                 </div>
                                 <div>
@@ -705,7 +705,7 @@ export default function OwnerAiPage() {
                                     className={cn(
                                         "p-3 rounded-xl border text-left transition-all",
                                         engine === "tools"
-                                            ? "border-sky-500 bg-sky-50/60 dark:bg-sky-950/40 text-sky-900 dark:text-sky-200 font-semibold ring-2 ring-sky-500/20"
+                                            ? "border-orange-500 bg-orange-50/60 dark:bg-orange-950/40 text-orange-900 dark:text-orange-200 font-semibold ring-2 ring-orange-500/20"
                                             : "border-slate-200 dark:border-white/10 text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800",
                                     )}
                                 >
@@ -722,7 +722,7 @@ export default function OwnerAiPage() {
                                     className={cn(
                                         "p-3 rounded-xl border text-left transition-all",
                                         engine === "sql"
-                                            ? "border-sky-500 bg-sky-50/60 dark:bg-sky-950/40 text-sky-900 dark:text-sky-200 font-semibold ring-2 ring-sky-500/20"
+                                            ? "border-orange-500 bg-orange-50/60 dark:bg-orange-950/40 text-orange-900 dark:text-orange-200 font-semibold ring-2 ring-orange-500/20"
                                             : "border-slate-200 dark:border-white/10 text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800",
                                     )}
                                 >
@@ -750,7 +750,7 @@ export default function OwnerAiPage() {
                                         className={cn(
                                             "p-2.5 rounded-xl border text-center transition-all",
                                             voice === v.id
-                                                ? "border-sky-500 bg-sky-500 text-white font-bold shadow-xs"
+                                                ? "border-orange-500 bg-orange-500 text-white font-bold shadow-xs"
                                                 : "border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800",
                                         )}
                                     >
@@ -759,7 +759,7 @@ export default function OwnerAiPage() {
                                             className={cn(
                                                 "text-[10px] mt-0.5 truncate",
                                                 voice === v.id
-                                                    ? "text-sky-100"
+                                                    ? "text-orange-100"
                                                     : "text-slate-400",
                                             )}
                                         >
@@ -789,7 +789,7 @@ export default function OwnerAiPage() {
                                 className={cn(
                                     "px-3 py-1.5 rounded-full text-xs font-bold transition-all",
                                     autoSpeak
-                                        ? "bg-sky-600 text-white shadow-xs"
+                                        ? "bg-orange-600 text-white shadow-xs"
                                         : "bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300",
                                 )}
                             >

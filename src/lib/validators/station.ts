@@ -11,6 +11,7 @@ export const stationFormSchema = z.object({
         .min(1, "Prep time must be at least 1 minute.")
         .max(120, "Prep time looks too high."),
     workflowMode: z.enum(stationWorkflowModes),
+    directOrderEnabled: z.boolean(),
     enabled: z.boolean(),
 });
 
@@ -21,5 +22,6 @@ export const stationFormDefaults: StationFormValues = {
     code: "",
     avgPrepMin: 10,
     workflowMode: "FULL_PREP",
+    directOrderEnabled: false,
     enabled: true,
 };

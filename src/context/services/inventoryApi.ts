@@ -144,10 +144,17 @@ export interface InventoryLocation {
     id: string;
     code: string;
     name: string;
-    type: "MAIN_WAREHOUSE" | "BRANCH_STORE" | "SHARED_STORE" | string;
+    type:
+        | "MAIN_WAREHOUSE"
+        | "BRANCH_STORE"
+        | "SHARED_STORE"
+        | "STATION_STORE"
+        | string;
     isDefault: boolean;
     status: string;
     branchId: string | null;
+    stationId?: string | null;
+    station?: { id: string; name: string; code: string | null } | null;
     branch: { id: string; name: string; displayCode: string } | null;
     createdAt: string;
     updatedAt: string;
@@ -294,6 +301,7 @@ export interface InventoryTransfer {
     driverId?: string | null;
     driver?: InventoryDriver | null;
     pushDropId?: string | null;
+    rejectionReason?: string | null;
     createdAt: string;
     lines: InventoryTransferLine[];
 }
@@ -693,6 +701,103 @@ export interface UpsertMaterialBalancePayload {
     setLost?: number;
 }
 
+export type PurchaseHandoverStatus = "PENDING" | "ACCEPTED" | "REJECTED";
+
+export interface PurchaseHandoverLine {
+    id: string;
+    ingredientId: string;
+    ingredientName: string;
+    ingredientUnit: string;
+    ingredientImageUrl?: string | null;
+    itemKind: InventoryItemKind | string;
+    quantity: number;
+    unit: string;
+    unitCost: number | null;
+    lineTotal: number | null;
+}
+
+export interface PurchaseHandover {
+    id: string;
+    tenantId: string;
+    locationId: string;
+    location: {
+        id: string;
+        name: string;
+        code: string;
+        type: string;
+        branchId: string | null;
+        branch?: {
+            id: string;
+            name: string;
+            displayCode?: string | null;
+        } | null;
+    };
+    vendorId: string | null;
+    vendor: {
+        id: string;
+        name: string;
+        type: string;
+        phone?: string | null;
+    } | null;
+    status: PurchaseHandoverStatus | string;
+    invoiceRef?: string | null;
+    receiptUrl?: string | null;
+    note?: string | null;
+    rejectionReason?: string | null;
+    purchasedBy?: { id: string; name: string } | null;
+    decidedBy?: { id: string; name: string } | null;
+    totalAmount: number;
+    lines: PurchaseHandoverLine[];
+    createdAt: string;
+    decidedAt?: string | null;
+}
+
+export interface CreatePurchaseHandoverPayload {
+    vendorId?: string;
+    locationId?: string;
+    invoiceRef?: string;
+    receiptUrl?: string;
+    note?: string;
+    items: Array<{
+        ingredientId: string;
+        quantity: number;
+        unit?: string;
+        unitCost?: number;
+    }>;
+}
+
+export interface StationStockItem {
+    ingredientId: string;
+    name: string;
+    unit: string;
+    itemKind: string;
+    imageUrl?: string | null;
+    categoryName?: string | null;
+    onHandQty: number;
+    usedAtStation: boolean;
+}
+
+export interface MyStationStockResponse {
+    stationInventoryEnabled: boolean;
+    station: { id: string; name: string; code: string | null };
+    location: InventoryLocation | null;
+    items: StationStockItem[];
+    pendingRequests: InventorySupplyRequest[];
+    rejectedRequests?: InventorySupplyRequest[];
+    incomingTransfers: InventoryTransfer[];
+    historyTransfers: InventoryTransfer[];
+}
+
+export interface StoreStationQueueResponse {
+    stationInventoryEnabled: boolean;
+    backStore: InventoryLocation | null;
+    stationStores: InventoryLocation[];
+    pendingRequests: InventorySupplyRequest[];
+    rejectedRequests?: InventorySupplyRequest[];
+    sentTransfers: InventoryTransfer[];
+    backStoreBalances?: Record<string, number>;
+}
+
 export const inventoryApi = api.injectEndpoints({
     endpoints: builder => ({
         getBranchAnalytics: builder.query<
@@ -848,7 +953,11 @@ export const inventoryApi = api.injectEndpoints({
         listInventoryLocations: builder.query<
             {
                 data: InventoryLocation[];
-                meta: { hasMainWarehouse: boolean; mode: string };
+                meta: {
+                    hasMainWarehouse: boolean;
+                    mode: string;
+                    stationInventoryEnabled?: boolean;
+                };
             },
             void
         >({
@@ -1225,6 +1334,7 @@ export const inventoryApi = api.injectEndpoints({
                 quantity: number;
                 unit?: string;
                 note?: string;
+                locationId?: string;
             }
         >({
             query: body => ({
@@ -1328,7 +1438,7 @@ export const inventoryApi = api.injectEndpoints({
         }),
         startInventoryCount: builder.mutation<
             { data: InventoryCountDetail },
-            { notes?: string } | void
+            { notes?: string; locationId?: string } | void
         >({
             query: body => ({
                 url: "/inventory/counts",
@@ -1573,13 +1683,160 @@ export const inventoryApi = api.injectEndpoints({
             invalidatesTags: ["Inventory"],
         }),
         upsertMaterialBalance: builder.mutation<
-            { data: any },
+            { data: unknown },
             UpsertMaterialBalancePayload
         >({
             query: body => ({
                 url: "/inventory/materials/balances",
                 method: "POST",
                 body,
+            }),
+            invalidatesTags: ["Inventory"],
+        }),
+        listPurchaseHandovers: builder.query<
+            {
+                data: PurchaseHandover[];
+                meta: InventoryPageMeta & { pendingCount?: number };
+            },
+            InventoryListParams | void
+        >({
+            query: params => ({
+                url: "/inventory/purchase-handovers",
+                params: params ?? undefined,
+            }),
+            providesTags: ["Inventory"],
+        }),
+        createPurchaseHandover: builder.mutation<
+            { data: PurchaseHandover },
+            CreatePurchaseHandoverPayload
+        >({
+            query: body => ({
+                url: "/inventory/purchase-handovers",
+                method: "POST",
+                body,
+            }),
+            invalidatesTags: ["Inventory"],
+        }),
+        acceptPurchaseHandover: builder.mutation<
+            { data: PurchaseHandover },
+            string
+        >({
+            query: id => ({
+                url: `/inventory/purchase-handovers/${id}/accept`,
+                method: "POST",
+            }),
+            invalidatesTags: ["Inventory"],
+        }),
+        rejectPurchaseHandover: builder.mutation<
+            { data: PurchaseHandover },
+            { id: string; reason?: string }
+        >({
+            query: ({ id, reason }) => ({
+                url: `/inventory/purchase-handovers/${id}/reject`,
+                method: "POST",
+                body: reason ? { reason } : {},
+            }),
+            invalidatesTags: ["Inventory"],
+        }),
+        getMyStationStock: builder.query<
+            { data: MyStationStockResponse },
+            { stationId?: string } | void
+        >({
+            query: params => ({
+                url: "/inventory/station/my-stock",
+                params: params ?? undefined,
+            }),
+            providesTags: ["Inventory"],
+        }),
+        createStationRequest: builder.mutation<
+            { data: InventorySupplyRequest },
+            {
+                stationId?: string;
+                note?: string;
+                lines: Array<{
+                    ingredientId: string;
+                    quantity: number;
+                    unit?: string;
+                }>;
+            }
+        >({
+            query: body => ({
+                url: "/inventory/station/requests",
+                method: "POST",
+                body,
+            }),
+            invalidatesTags: ["Inventory"],
+        }),
+        getStoreStationQueue: builder.query<
+            { data: StoreStationQueueResponse },
+            { locationId?: string } | void
+        >({
+            query: params => ({
+                url: "/inventory/station/store-queue",
+                params: params ?? undefined,
+            }),
+            providesTags: ["Inventory"],
+        }),
+        sendStationRequest: builder.mutation<
+            { data: InventoryTransfer },
+            { id: string; note?: string }
+        >({
+            query: ({ id, note }) => ({
+                url: `/inventory/station/requests/${id}/send`,
+                method: "POST",
+                body: note ? { note } : {},
+            }),
+            invalidatesTags: ["Inventory"],
+        }),
+        rejectStationRequest: builder.mutation<
+            { data: InventorySupplyRequest },
+            { id: string; reason?: string }
+        >({
+            query: ({ id, reason }) => ({
+                url: `/inventory/station/requests/${id}/reject`,
+                method: "POST",
+                body: reason ? { reason } : {},
+            }),
+            invalidatesTags: ["Inventory"],
+        }),
+        sendToStationStore: builder.mutation<
+            { data: InventoryTransfer },
+            {
+                toLocationId?: string;
+                stationId?: string;
+                note?: string;
+                lines: Array<{
+                    ingredientId: string;
+                    quantity: number;
+                    unit?: string;
+                }>;
+            }
+        >({
+            query: body => ({
+                url: "/inventory/station/send",
+                method: "POST",
+                body,
+            }),
+            invalidatesTags: ["Inventory"],
+        }),
+        acceptStationTransfer: builder.mutation<
+            { data: InventoryTransfer },
+            string
+        >({
+            query: id => ({
+                url: `/inventory/station/transfers/${id}/accept`,
+                method: "POST",
+            }),
+            invalidatesTags: ["Inventory"],
+        }),
+        rejectStationTransfer: builder.mutation<
+            { data: InventoryTransfer },
+            { id: string; reason?: string }
+        >({
+            query: ({ id, reason }) => ({
+                url: `/inventory/station/transfers/${id}/reject`,
+                method: "POST",
+                body: reason ? { reason } : {},
             }),
             invalidatesTags: ["Inventory"],
         }),
@@ -1660,4 +1917,16 @@ export const {
     useUpdateInventoryMaterialMutation,
     useDeleteInventoryMaterialMutation,
     useUpsertMaterialBalanceMutation,
+    useListPurchaseHandoversQuery,
+    useCreatePurchaseHandoverMutation,
+    useAcceptPurchaseHandoverMutation,
+    useRejectPurchaseHandoverMutation,
+    useGetMyStationStockQuery,
+    useCreateStationRequestMutation,
+    useGetStoreStationQueueQuery,
+    useSendStationRequestMutation,
+    useRejectStationRequestMutation,
+    useSendToStationStoreMutation,
+    useAcceptStationTransferMutation,
+    useRejectStationTransferMutation,
 } = inventoryApi;

@@ -76,9 +76,14 @@ export default function CashierPaymentsLog() {
         if (page > totalPages) setPage(totalPages);
     }, [page, totalPages]);
 
-    function methodLabel(method: string, channel: string | null) {
+    function methodLabel(
+        method: string,
+        channel: string | null,
+        bankProvider?: string | null,
+    ) {
         if (method === "CASH") return tCashier("cash");
         if (channel === "TELEBIRR") return tCashier("telebirr");
+        if ((bankProvider || "").toLowerCase() === "other") return "Other";
         if (channel === "BANK") return tCashier("transfer");
         return tCashier("transfer");
     }
@@ -204,8 +209,18 @@ export default function CashierPaymentsLog() {
             {
                 id: "method",
                 header: tCommon("method"),
-                cell: row => methodLabel(row.method, row.transferChannel),
-                sortValue: row => methodLabel(row.method, row.transferChannel),
+                cell: row =>
+                    methodLabel(
+                        row.method,
+                        row.transferChannel,
+                        row.bankProvider,
+                    ),
+                sortValue: row =>
+                    methodLabel(
+                        row.method,
+                        row.transferChannel,
+                        row.bankProvider,
+                    ),
             },
             {
                 id: "bill",
@@ -401,6 +416,7 @@ export default function CashierPaymentsLog() {
                                     {methodLabel(
                                         payment.method,
                                         payment.transferChannel,
+                                        payment.bankProvider,
                                     )}
                                     {isBakery
                                         ? null

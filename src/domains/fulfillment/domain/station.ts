@@ -18,6 +18,7 @@ export interface PreparationStation {
     enabled: boolean;
     /** FULL_PREP = kitchen; QUICK_SERVE = bar/soft drinks ready in one step */
     workflowMode?: StationWorkflowMode | string;
+    directOrderEnabled?: boolean;
     color?: string;
     category?: string;
     avgPrepMin?: number;

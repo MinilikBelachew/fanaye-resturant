@@ -96,6 +96,8 @@ function mapRoleCode(code: string): Role {
             return "owner";
         case "MANAGER":
             return "manager";
+        case "FNB_MANAGER":
+            return "fnb_manager";
         case "STORE_MANAGER":
             return "store_manager";
         case "CASHIER":
@@ -106,6 +108,8 @@ function mapRoleCode(code: string): Role {
             return "dispatcher";
         case "DRIVER":
             return "driver";
+        case "PURCHASER":
+            return "purchaser";
         case "STATION_OPERATOR":
             return "kitchen";
         case "CHEF":
@@ -303,6 +307,7 @@ export default function StaffDirectory({
                 ![
                     "OWNER_ADMIN",
                     "MANAGER",
+                    "FNB_MANAGER",
                     "CASHIER",
                     "STORE_MANAGER",
                 ].includes(member.roleCode)
@@ -650,6 +655,7 @@ export default function StaffDirectory({
                                             member.roleCode === "WAITER";
                                         const isManagerOrOwner = [
                                             "MANAGER",
+                                            "FNB_MANAGER",
                                             "BRANCH_MANAGER",
                                             "STORE_MANAGER",
                                             "OWNER_ADMIN",

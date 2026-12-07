@@ -98,6 +98,11 @@ export default function SessionHydrator({
                                 forceRefetch: true,
                             }),
                         ).unwrap();
+                        await dispatch(
+                            authApi.endpoints.ability.initiate(undefined, {
+                                forceRefetch: true,
+                            }),
+                        ).unwrap();
                         return;
                     } catch {
                         // Impersonation token no longer valid — fall back to Super Admin session
@@ -110,6 +115,11 @@ export default function SessionHydrator({
 
                 await dispatch(
                     authApi.endpoints.me.initiate(undefined, {
+                        forceRefetch: true,
+                    }),
+                ).unwrap();
+                await dispatch(
+                    authApi.endpoints.ability.initiate(undefined, {
                         forceRefetch: true,
                     }),
                 ).unwrap();

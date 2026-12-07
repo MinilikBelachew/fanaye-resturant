@@ -98,6 +98,8 @@ function mapRoleCode(code: string): Role {
             return "dispatcher";
         case "DRIVER":
             return "driver";
+        case "PURCHASER":
+            return "purchaser";
         case "STATION_OPERATOR":
             return "kitchen";
         default:

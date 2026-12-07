@@ -346,7 +346,9 @@ export default function CashierHomeStats() {
                 <KpiCard
                     compact
                     label={t("digital")}
-                    value={formatEtb(totals.telebirr + totals.bank)}
+                    value={formatEtb(
+                        totals.telebirr + totals.bank + totals.other,
+                    )}
                     hint={t("telebirrAndBank")}
                     tone="emerald"
                     sparkline={{

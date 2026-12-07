@@ -768,6 +768,7 @@ export default function AddMenuItemSheet({
                 {/* Form Body */}
                 <form
                     id="add-menu-item-form"
+                    noValidate
                     onSubmit={handleSubmit}
                     className="sidebar-scroll flex-1 space-y-5 overflow-y-auto p-5"
                 >
@@ -1629,8 +1630,8 @@ export default function AddMenuItemSheet({
                                                 </span>
                                                 <input
                                                     type="number"
-                                                    min={0}
-                                                    step="0.01"
+                                                    min={0.0001}
+                                                    step="any"
                                                     value={
                                                         line.quantityPerServing
                                                     }

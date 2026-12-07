@@ -83,7 +83,7 @@ export function ReceiveStockSheet({
     );
 
     const fallbackQuery = useListInventoryIngredientsQuery(
-        { page: 1, limit: 300 },
+        { page: 1, limit: 100 },
         { skip: !open || (ingredients != null && ingredients.length > 0) },
     );
     const resolvedIngredients = useMemo(() => {
