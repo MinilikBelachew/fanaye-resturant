@@ -546,10 +546,12 @@ export default function AddEditStaffSheet() {
                 if (!initialTablesByShiftDay[sId]) {
                     initialTablesByShiftDay[sId] = {};
                 }
-                const dCode = coverage.dayCode || "Mon";
-                initialTablesByShiftDay[sId][dCode] = coverage.tables.map(
-                    table => table.tableId,
-                );
+                const dCode = coverage.dayCode || "";
+                const nextIds = coverage.tables.map(table => table.tableId);
+                const prevIds = initialTablesByShiftDay[sId][dCode];
+                if (!prevIds || prevIds.length === 0 || nextIds.length > 0) {
+                    initialTablesByShiftDay[sId][dCode] = nextIds;
+                }
             }
             for (const sId of Object.keys(initialTablesByShiftDay)) {
                 const legacy = initialTablesByShiftDay[sId][""];
