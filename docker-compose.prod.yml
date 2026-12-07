@@ -21,6 +21,8 @@ services:
       NEXT_PUBLIC_SOCKET_URL: ${NEXT_PUBLIC_SOCKET_URL:-https://restaurant.learnica.net}
     networks:
       - restaurant-frontend-network
+    labels:
+      - io.portainer.accesscontrol.teams=restaurant
 
 networks:
   restaurant-frontend-network:
