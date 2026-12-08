@@ -45,6 +45,8 @@ import {
 } from "@/domains/reporting/ui/ManagerReportCharts";
 import FbReportView from "@/domains/reporting/ui/FbReportView";
 import ChefReportBoard from "@/domains/fulfillment/ui/ChefReportBoard";
+import { ButcheryCashHandoverPanel } from "@/domains/butchery/ui/ButcheryCashHandoverPanel";
+import { useGetButcheryCashSummaryQuery } from "@/context/services/butcheryApi";
 import { useGetChefSettingsQuery } from "@/context/services/stationsApi";
 import IngredientStockPanel from "@/domains/finance/ui/IngredientStockPanel";
 import { Link, usePathname, useRouter } from "@/i18n/navigation";
@@ -188,6 +190,16 @@ function ManagerReportsContent() {
     const activeLoading = section === "fb" ? isFbLoading : isLoading;
     const activeFetching = section === "fb" ? isFbFetching : isFetching;
     const activeError = section === "fb" ? isFbError : isError;
+    const { data: butcheryCashRes } = useGetButcheryCashSummaryQuery(
+        isCustomRange ? { from: fromDate, to: toDate } : undefined,
+        { skip: isFnbManager, pollingInterval: 20_000 },
+    );
+    const pendingButcheryCash =
+        butcheryCashRes?.data?.enabled &&
+        (butcheryCashRes.data.drawer.pendingHandoverTotal ?? 0) > 0.01
+            ? butcheryCashRes.data.drawer.pendingHandoverTotal
+            : 0;
+
     const handleRefresh = () => {
         if (section === "fb") refetchFb();
         else refetch();
@@ -390,6 +402,28 @@ function ManagerReportsContent() {
                 ) : null}
             </div>
 
+            {pendingButcheryCash > 0 && section !== "custody" && (
+                <button
+                    type="button"
+                    onClick={() => updateUrl({ section: "custody" })}
+                    className="flex w-full items-center justify-between gap-3 rounded-2xl border border-amber-300/70 bg-amber-50/70 px-4 py-2.5 text-left text-[12px] text-amber-950 transition-colors hover:bg-amber-50 dark:border-amber-700/50 dark:bg-amber-950/30 dark:text-amber-100"
+                >
+                    <span className="inline-flex items-center gap-2 font-medium">
+                        <Banknote className="size-4 shrink-0 text-amber-600 dark:text-amber-400" />
+                        <span>
+                            Pending Butchery cash handover:{" "}
+                            <strong className="tabular-nums">
+                                {formatEtb(pendingButcheryCash)}
+                            </strong>{" "}
+                            waiting for confirmation
+                        </span>
+                    </span>
+                    <span className="shrink-0 font-semibold underline">
+                        Review &amp; confirm →
+                    </span>
+                </button>
+            )}
+
             {section === "chefs" ? (
                 <ChefReportBoard />
             ) : activeLoading ? (
@@ -459,7 +493,12 @@ function ManagerReportsContent() {
                         />
                     ) : null}
                     {section === "custody" && report?.cash ? (
-                        <CashCustodyReport data={report!.cash} t={t} />
+                        <CashCustodyReport
+                            data={report!.cash}
+                            t={t}
+                            from={report?.from}
+                            to={report?.to}
+                        />
                     ) : null}
                     {section === "stations" && report?.stations ? (
                         <StationsReport
@@ -1311,9 +1350,13 @@ function CashReport({
 function CashCustodyReport({
     data,
     t,
+    from,
+    to,
 }: {
     data: NonNullable<ManagerReportsData["cash"]>;
     t: TReports;
+    from?: string;
+    to?: string;
 }) {
     return (
         <>
@@ -1404,6 +1447,12 @@ function CashCustodyReport({
                     </div>
                 )}
             </section>
+            <ButcheryCashHandoverPanel
+                from={from}
+                to={to}
+                allowSubmit={false}
+                hideWhenDisabled
+            />
         </>
     );
 }

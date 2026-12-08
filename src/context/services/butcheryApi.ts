@@ -69,6 +69,43 @@ export type UnclaimedMeatOrder = {
     }>;
 };
 
+export type ButcheryCashHandover = {
+    id: string;
+    businessDate: string;
+    amount: number;
+    note: string | null;
+    status: "PENDING" | "CONFIRMED" | string;
+    handedOverByName: string | null;
+    receivedByName: string | null;
+    handedOverAt: string;
+    confirmedAt: string | null;
+};
+
+export type ButcheryCashSummary = {
+    enabled: boolean;
+    range: {
+        from: string;
+        to: string;
+        approvedCash: number;
+        approvedTransfer: number;
+        approvedCount: number;
+        pendingCount: number;
+        rejectedCount: number;
+        transferByChannel: Array<{
+            channel: string;
+            count: number;
+            total: number;
+        }>;
+    };
+    drawer: {
+        allTimeApprovedCash: number;
+        confirmedHandoverTotal: number;
+        pendingHandoverTotal: number;
+        cashInDrawer: number;
+    };
+    handovers: ButcheryCashHandover[];
+};
+
 export const butcheryApi = api.injectEndpoints({
     overrideExisting: true,
     endpoints: builder => ({
@@ -264,6 +301,41 @@ export const butcheryApi = api.injectEndpoints({
                 { type: "Order", id: arg.tableSessionId },
             ],
         }),
+        getButcheryCashSummary: builder.query<
+            { data: ButcheryCashSummary },
+            { from?: string; to?: string } | void
+        >({
+            query: arg => ({
+                url: "/butchery/cash-summary",
+                method: "GET",
+                params:
+                    arg && (arg.from || arg.to)
+                        ? { from: arg.from, to: arg.to }
+                        : undefined,
+            }),
+            providesTags: ["Butchery"],
+        }),
+        createButcheryCashHandover: builder.mutation<
+            { data: ButcheryCashHandover },
+            { amount: number; note?: string }
+        >({
+            query: body => ({
+                url: "/butchery/cash-handovers",
+                method: "POST",
+                body,
+            }),
+            invalidatesTags: ["Butchery"],
+        }),
+        confirmButcheryCashHandover: builder.mutation<
+            { data: ButcheryCashHandover },
+            string
+        >({
+            query: id => ({
+                url: `/butchery/cash-handovers/${id}/confirm`,
+                method: "POST",
+            }),
+            invalidatesTags: ["Butchery"],
+        }),
     }),
 });
 
@@ -279,4 +351,7 @@ export const {
     useCreateButcheryKitchenOrderMutation,
     useListUnclaimedMeatOrdersQuery,
     useClaimMeatOrderToTableMutation,
+    useGetButcheryCashSummaryQuery,
+    useCreateButcheryCashHandoverMutation,
+    useConfirmButcheryCashHandoverMutation,
 } = butcheryApi;
