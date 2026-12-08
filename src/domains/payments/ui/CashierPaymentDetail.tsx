@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { RestorchSpinner } from "@/components/common/RestorchSpinner";
 import { ArrowLeft, ImageOff, Receipt } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -24,9 +24,75 @@ export default function CashierPaymentDetail({
     const isBakery =
         useAppSelector(state => state.identity.session?.serviceMode) ===
         "BAKERY";
+    const accessToken = useAppSelector(state => state.identity.accessToken);
     const { data, isLoading, isError } =
         useCashierPaymentDetailQuery(paymentId);
     const [showBillReceipt, setShowBillReceipt] = useState(false);
+    const [resolvedSlipUrl, setResolvedSlipUrl] = useState<string | null>(null);
+    const [slipLoading, setSlipLoading] = useState(false);
+    const [slipLoadFailed, setSlipLoadFailed] = useState(false);
+
+    const rawSlipUrl = data?.payment?.receiptImagePath
+        ? (filePublicUrl(data.payment.receiptImagePath) ?? null)
+        : null;
+
+    useEffect(() => {
+        if (!rawSlipUrl) {
+            setResolvedSlipUrl(null);
+            setSlipLoading(false);
+            setSlipLoadFailed(false);
+            return;
+        }
+
+        // External CDN URLs (e.g. Cloudinary) load directly in <img> without auth headers.
+        // Local offline receipts (/backend/v1/files/...) require the Bearer token header.
+        const needsAuthFetch = rawSlipUrl.includes("/files/");
+        if (!needsAuthFetch) {
+            setResolvedSlipUrl(rawSlipUrl);
+            setSlipLoading(false);
+            setSlipLoadFailed(false);
+            return;
+        }
+
+        let cancelled = false;
+        let objectUrl: string | null = null;
+        setSlipLoading(true);
+        setSlipLoadFailed(false);
+
+        (async () => {
+            try {
+                const headers: Record<string, string> = {};
+                if (accessToken) {
+                    headers.Authorization = `Bearer ${accessToken}`;
+                }
+                const res = await fetch(rawSlipUrl, {
+                    headers,
+                    credentials: "include",
+                });
+                if (!res.ok) {
+                    throw new Error(`HTTP ${res.status}`);
+                }
+                const blob = await res.blob();
+                if (cancelled) return;
+                objectUrl = URL.createObjectURL(blob);
+                setResolvedSlipUrl(objectUrl);
+                setSlipLoading(false);
+            } catch {
+                if (!cancelled) {
+                    setResolvedSlipUrl(null);
+                    setSlipLoading(false);
+                    setSlipLoadFailed(true);
+                }
+            }
+        })();
+
+        return () => {
+            cancelled = true;
+            if (objectUrl) {
+                URL.revokeObjectURL(objectUrl);
+            }
+        };
+    }, [rawSlipUrl, accessToken]);
 
     if (isLoading) {
         return (
@@ -58,7 +124,6 @@ export default function CashierPaymentDetail({
               : (payment.bankProvider || "").toLowerCase() === "other"
                 ? "Other"
                 : t("transfer");
-    const slipUrl = filePublicUrl(payment.receiptImagePath);
 
     return (
         <div className="space-y-4">
@@ -191,14 +256,27 @@ export default function CashierPaymentDetail({
                             ? t("waiterSlipPhoto")
                             : t("cashNoSlipPhoto")}
                     </p>
-                    {isDigital && slipUrl ? (
-                        <div className="mt-3 overflow-hidden rounded-[12px] border border-hairline bg-black/5">
-                            <img
-                                src={slipUrl}
-                                alt={t("waiterSlipPhoto")}
-                                className="max-h-[70vh] w-full object-contain"
-                            />
-                        </div>
+                    {isDigital && rawSlipUrl ? (
+                        slipLoading ? (
+                            <div className="mt-3 flex min-h-[220px] items-center justify-center gap-2 rounded-[12px] border border-hairline bg-black/5 text-[13px] text-slate-gray">
+                                <RestorchSpinner className="size-4" />
+                                {tCommon("loading")}
+                            </div>
+                        ) : resolvedSlipUrl && !slipLoadFailed ? (
+                            <div className="mt-3 overflow-hidden rounded-[12px] border border-hairline bg-black/5">
+                                <img
+                                    src={resolvedSlipUrl}
+                                    alt={t("waiterSlipPhoto")}
+                                    onError={() => setSlipLoadFailed(true)}
+                                    className="max-h-[70vh] w-full object-contain"
+                                />
+                            </div>
+                        ) : (
+                            <div className="mt-3 flex min-h-[220px] flex-col items-center justify-center gap-2 rounded-[12px] border border-dashed border-hairline text-[13px] text-slate-gray">
+                                <ImageOff className="size-6 opacity-60" />
+                                {t("noSlipOnFile")}
+                            </div>
+                        )
                     ) : isDigital ? (
                         <div className="mt-3 flex min-h-[220px] flex-col items-center justify-center gap-2 rounded-[12px] border border-dashed border-hairline text-[13px] text-slate-gray">
                             <ImageOff className="size-6 opacity-60" />
