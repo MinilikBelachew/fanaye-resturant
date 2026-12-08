@@ -7,6 +7,7 @@ import {
     useCashierActiveBillsQuery,
     useCashierBillRequestsQuery,
     useGenerateBillMutation,
+    usePostBillToRoomFolioMutation,
 } from "@/context/services/billingApi";
 import { Bill, CashierActiveBill } from "@/domains/billing/domain/billingApi";
 import { CashierReceiptModal } from "@/domains/payments/ui/CashierReceiptModal";
@@ -24,6 +25,7 @@ import {
     AlertTriangle,
     ArrowRight,
     ArrowRightLeft,
+    BedDouble,
     CheckCircle2,
     Clock,
     CreditCard,
@@ -93,9 +95,30 @@ export default function CashierBillRequests() {
     );
 
     const [generateBill, { isLoading: generating }] = useGenerateBillMutation();
+    const [postBillToRoom, { isLoading: postingToRoom }] =
+        usePostBillToRoomFolioMutation();
     const [error, setError] = useState("");
     const [pendingApprovalsLink, setPendingApprovalsLink] = useState(false);
     const [busyId, setBusyId] = useState("");
+
+    async function handlePostToRoom(bill: CashierActiveBill) {
+        if (!bill.roomSessionId) return;
+        const ok = window.confirm(
+            `Post Bill #${bill.billNumber} (${formatEtb(Number(bill.total) - Number(bill.amountPaid || 0))}) to ${bill.tableDisplayName}'s hotel stay folio? Reception will collect payment at check-out.`,
+        );
+        if (!ok) return;
+        setBusyId(bill.billId);
+        try {
+            const res = await postBillToRoom(bill.billId).unwrap();
+            toast.success(
+                `Posted ${formatEtb(Number(res.data.amountPosted))} to Room ${res.data.roomNumber} folio`,
+            );
+        } catch (err) {
+            toast.fromUnknown(err, "Could not post bill to room folio");
+        } finally {
+            setBusyId("");
+        }
+    }
 
     const [activeReceipt, setActiveReceipt] = useState<{
         bill: Bill;
@@ -375,6 +398,20 @@ export default function CashierBillRequests() {
                             <Receipt className="size-3" />
                             <span>{tCashier("receipt")}</span>
                         </Button>
+                        {row.roomSessionId ? (
+                            <Button
+                                size="sm"
+                                variant="outline"
+                                disabled={
+                                    postingToRoom && busyId === row.billId
+                                }
+                                className="h-7 gap-1 rounded-full border-brand/40 bg-brand-soft px-2.5 text-[11px] font-medium text-brand hover:bg-brand/15"
+                                onClick={() => void handlePostToRoom(row)}
+                            >
+                                <BedDouble className="size-3" />
+                                <span>To room</span>
+                            </Button>
+                        ) : null}
                         <Button
                             size="sm"
                             className="h-7 gap-1.5 rounded-full bg-primary px-3 text-[11px] font-semibold text-white shadow-xs hover:bg-primary/90"
@@ -775,6 +812,23 @@ export default function CashierBillRequests() {
                                             <Receipt className="size-3.5" />
                                             <span>{tCashier("receipt")}</span>
                                         </Button>
+                                        {bill.roomSessionId ? (
+                                            <Button
+                                                size="sm"
+                                                variant="outline"
+                                                disabled={
+                                                    postingToRoom &&
+                                                    busyId === bill.billId
+                                                }
+                                                className="h-8 flex-1 gap-1 rounded-full border-brand/40 bg-brand-soft text-xs font-medium text-brand hover:bg-brand/15"
+                                                onClick={() =>
+                                                    void handlePostToRoom(bill)
+                                                }
+                                            >
+                                                <BedDouble className="size-3.5" />
+                                                <span>To room</span>
+                                            </Button>
+                                        ) : null}
                                         <Button
                                             size="sm"
                                             className="h-8 flex-1 gap-1.5 rounded-full bg-primary text-xs font-semibold text-white shadow-xs hover:bg-primary/90"
@@ -806,7 +860,10 @@ export default function CashierBillRequests() {
             )}
 
             {/* COLLECT PAYMENT MODAL */}
-            {payModalBill && payModalBill.tableSessionId ? (
+            {payModalBill &&
+            (payModalBill.tableSessionId ||
+                payModalBill.roomSessionId ||
+                payModalBill.outsideOrderId) ? (
                 <Dialog
                     open={Boolean(payModalBill)}
                     onOpenChange={open => !open && setPayModalBill(null)}
@@ -827,7 +884,12 @@ export default function CashierBillRequests() {
                         <div className="pt-2">
                             <WaiterPaymentPanel
                                 bill={payModalBill}
-                                tableSessionId={payModalBill.tableSessionId}
+                                tableSessionId={
+                                    payModalBill.tableSessionId ||
+                                    payModalBill.roomSessionId ||
+                                    payModalBill.outsideOrderId ||
+                                    ""
+                                }
                                 onSuccess={() => setPayModalBill(null)}
                             />
                         </div>

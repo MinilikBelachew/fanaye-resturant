@@ -1111,12 +1111,22 @@ function navSectionsForRole(role: Role): NavSection[] {
         case "receptionist":
             return [
                 {
-                    title: "Front desk",
+                    title: "Hotel & Front Desk",
                     items: [
                         {
                             href: "/receptionist",
-                            label: "In house",
+                            label: "Front desk",
                             icon: ConciergeBell,
+                        },
+                        {
+                            href: "/receptionist/rooms",
+                            label: "Rooms & Rates",
+                            icon: BedDouble,
+                        },
+                        {
+                            href: "/receptionist/reports",
+                            label: "Revenue & Cash",
+                            icon: BarChart3,
                         },
                     ],
                 },

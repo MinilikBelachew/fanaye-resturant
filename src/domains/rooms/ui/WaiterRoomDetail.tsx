@@ -1,7 +1,13 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { ArrowLeft, Plus, Receipt } from "lucide-react";
+import {
+    ArrowLeft,
+    BedDouble,
+    CheckCircle2,
+    Plus,
+    Receipt,
+} from "lucide-react";
 import {
     useMyRoomsQuery,
     useOpenRoomSessionMutation,
@@ -11,10 +17,14 @@ import {
     useRoomSessionOrdersQuery,
 } from "@/context/services/ordersApi";
 import {
+    useCloseRoomSessionMutation,
+    usePostBillToRoomFolioMutation,
+    usePostRoomSessionToFolioMutation,
     useRequestRoomBillMutation,
     useRoomSessionBillQuery,
 } from "@/context/services/billingApi";
 import AddOrderMenu from "@/domains/floor/ui/AddOrderMenu";
+import WaiterPaymentPanel from "@/domains/payments/ui/WaiterPaymentPanel";
 import { Button } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
 import { formatEtb } from "@/lib/money";
@@ -29,7 +39,7 @@ export default function WaiterRoomDetail({
     const clockedIn = Boolean(
         useAppSelector(state => state.identity.session?.shiftSessionId),
     );
-    const { data: roomsRes } = useMyRoomsQuery();
+    const { data: roomsRes, refetch: refetchRooms } = useMyRoomsQuery();
     const room = useMemo(
         () => roomsRes?.data?.find(r => r.hotelRoomId === hotelRoomId) ?? null,
         [roomsRes?.data, hotelRoomId],
@@ -39,12 +49,21 @@ export default function WaiterRoomDetail({
         useRoomSessionOrdersQuery(roomSessionId ?? "", {
             skip: !roomSessionId,
         });
-    const { data: billRes } = useRoomSessionBillQuery(roomSessionId ?? "", {
-        skip: !roomSessionId,
-    });
+    const { data: billRes, refetch: refetchBill } = useRoomSessionBillQuery(
+        roomSessionId ?? "",
+        {
+            skip: !roomSessionId,
+        },
+    );
     const [openSession] = useOpenRoomSessionMutation();
     const [requestBill, { isLoading: requesting }] =
         useRequestRoomBillMutation();
+    const [postSessionToFolio, { isLoading: postingSession }] =
+        usePostRoomSessionToFolioMutation();
+    const [postBillToFolio, { isLoading: postingBill }] =
+        usePostBillToRoomFolioMutation();
+    const [closeRoomSession, { isLoading: closing }] =
+        useCloseRoomSessionMutation();
     const [markServed] = useMarkOrderItemServedMutation();
     const [menuOpen, setMenuOpen] = useState(false);
 
@@ -57,6 +76,39 @@ export default function WaiterRoomDetail({
         [ordersRes?.data],
     );
 
+    const activeItems = useMemo(
+        () => items.filter(i => i.state !== "CANCELLED"),
+        [items],
+    );
+    const bill = billRes?.bill ?? null;
+    const sessionStatus = room?.sessionStatus ?? null;
+    const isPaid =
+        sessionStatus === "PAID" ||
+        bill?.status === "PAID" ||
+        bill?.status === "CLOSED";
+    const canCollectPayment = Boolean(
+        bill &&
+            roomSessionId &&
+            (bill.status === "GENERATED" || bill.status === "PAYMENT_PENDING"),
+    );
+    const canPostToRoom = Boolean(
+        roomSessionId &&
+            !isPaid &&
+            (canCollectPayment || activeItems.length > 0),
+    );
+    const canCloseSession = Boolean(
+        roomSessionId &&
+            (isPaid || (sessionStatus === "OPEN" && activeItems.length === 0)),
+    );
+    const canRequestBill = Boolean(
+        roomSessionId &&
+            !bill &&
+            billRes?.billRequest?.status !== "PENDING" &&
+            !isPaid &&
+            activeItems.length > 0,
+    );
+    const posting = postingSession || postingBill;
+
     async function ensureSession() {
         if (roomSessionId || !room?.stayId) return roomSessionId;
         if (!clockedIn) {
@@ -64,6 +116,7 @@ export default function WaiterRoomDetail({
             return null;
         }
         const res = await openSession({ roomStayId: room.stayId }).unwrap();
+        void refetchRooms();
         return res.data.roomSessionId;
     }
 
@@ -87,9 +140,43 @@ export default function WaiterRoomDetail({
                 roomSessionId,
                 expectedRoomSessionVersion: sessionVersion,
             }).unwrap();
-            toast.success("Bill requested");
+            toast.success("Bill requested from cashier");
+            void refetchBill();
+            void refetchRooms();
         } catch (err) {
             toast.fromUnknown(err, "Bill request failed");
+        }
+    }
+
+    async function onChargeToRoom() {
+        if (!room || !roomSessionId) return;
+        const ok = window.confirm(
+            `Charge Room ${room.roomNumber}'s order to ${room.guestName || "the guest"}'s hotel room folio? Reception will collect payment at check-out.`,
+        );
+        if (!ok) return;
+        try {
+            const res = bill
+                ? await postBillToFolio(bill.billId).unwrap()
+                : await postSessionToFolio(roomSessionId).unwrap();
+            toast.success(
+                `Charged ${formatEtb(Number(res.data.amountPosted))} to Room ${res.data.roomNumber} folio`,
+            );
+            void refetchRooms();
+            void refetchOrders();
+            void refetchBill();
+        } catch (err) {
+            toast.fromUnknown(err, "Could not charge to room folio");
+        }
+    }
+
+    async function onCloseSession() {
+        if (!roomSessionId) return;
+        try {
+            await closeRoomSession(roomSessionId).unwrap();
+            toast.success("Room service session closed");
+            void refetchRooms();
+        } catch (err) {
+            toast.fromUnknown(err, "Could not close room session");
         }
     }
 
@@ -109,7 +196,7 @@ export default function WaiterRoomDetail({
 
     return (
         <div className="space-y-6 pb-12">
-            <div className="flex items-start justify-between gap-3">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                 <div>
                     <Link
                         href="/waiter/rooms"
@@ -126,33 +213,100 @@ export default function WaiterRoomDetail({
                             .join(" · ")}
                     </p>
                 </div>
-                <div className="flex flex-col gap-2 sm:flex-row">
-                    <Button
-                        type="button"
-                        onClick={onAddOrder}
-                        className="gap-1.5"
-                    >
-                        <Plus className="h-4 w-4" /> Add order
-                    </Button>
-                    <Button
-                        type="button"
-                        variant="outline"
-                        disabled={!roomSessionId || requesting}
-                        onClick={onRequestBill}
-                        className="gap-1.5"
-                    >
-                        <Receipt className="h-4 w-4" /> Request bill
-                    </Button>
+                <div className="flex flex-wrap gap-2">
+                    {!isPaid && !bill && room.stayId && (
+                        <Button
+                            type="button"
+                            onClick={onAddOrder}
+                            className="gap-1.5"
+                        >
+                            <Plus className="h-4 w-4" /> Add order
+                        </Button>
+                    )}
+                    {canRequestBill && (
+                        <Button
+                            type="button"
+                            variant="outline"
+                            disabled={requesting}
+                            onClick={onRequestBill}
+                            className="gap-1.5"
+                        >
+                            <Receipt className="h-4 w-4" />
+                            {requesting ? "Requesting…" : "Request bill"}
+                        </Button>
+                    )}
+                    {canPostToRoom && (
+                        <Button
+                            type="button"
+                            variant="outline"
+                            disabled={posting}
+                            onClick={onChargeToRoom}
+                            className="gap-1.5 border-brand/40 bg-brand-soft text-brand hover:bg-brand/15"
+                        >
+                            <BedDouble className="h-4 w-4" />
+                            {posting ? "Posting…" : "Charge to room"}
+                        </Button>
+                    )}
+                    {canCloseSession && (
+                        <Button
+                            type="button"
+                            disabled={closing}
+                            onClick={onCloseSession}
+                            className="gap-1.5 bg-emerald-600 text-white hover:bg-emerald-700"
+                        >
+                            <CheckCircle2 className="h-4 w-4" />
+                            {closing ? "Closing…" : "Close room session"}
+                        </Button>
+                    )}
                 </div>
             </div>
 
-            {billRes?.billRequest ? (
-                <p className="text-[13px] text-slate-gray">
-                    Bill request · {billRes.billRequest.status}
-                    {billRes.bill
-                        ? ` · Bill ${billRes.bill.billNumber} ${formatEtb(Number(billRes.bill.total))}`
-                        : ""}
-                </p>
+            {billRes?.billRequest && !bill ? (
+                <div className="rounded-xl border border-amber-300/60 bg-amber-50/70 px-4 py-3 text-[13px] text-amber-900 dark:border-amber-700/40 dark:bg-amber-950/30 dark:text-amber-200">
+                    Bill request · <strong>{billRes.billRequest.status}</strong>{" "}
+                    — waiting for cashier to generate bill, or tap{" "}
+                    <strong>Charge to room</strong> to post directly to guest
+                    folio.
+                </div>
+            ) : null}
+
+            {isPaid && roomSessionId ? (
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-300/60 bg-emerald-50/70 px-4 py-3 text-[13px] text-emerald-900 dark:border-emerald-700/40 dark:bg-emerald-950/30 dark:text-emerald-200">
+                    <span>
+                        <CheckCircle2 className="mr-1.5 inline size-4" />
+                        Bill paid
+                        {bill
+                            ? ` · #${bill.billNumber} (${formatEtb(Number(bill.total))})`
+                            : ""}
+                        . Close the session when done so front desk can check
+                        the guest out.
+                    </span>
+                </div>
+            ) : null}
+
+            {canCollectPayment && bill && roomSessionId ? (
+                <section className="rounded-2xl border border-hairline bg-card p-4 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline pb-3">
+                        <div>
+                            <h2 className="text-[14px] font-semibold">
+                                Collect Now · Bill #{bill.billNumber}
+                            </h2>
+                            <p className="text-[12px] text-slate-gray">
+                                Total {formatEtb(Number(bill.total))} · or tap{" "}
+                                <strong>Charge to room</strong> above to pay at
+                                check-out
+                            </p>
+                        </div>
+                    </div>
+                    <WaiterPaymentPanel
+                        bill={bill}
+                        tableSessionId={roomSessionId}
+                        onSuccess={() => {
+                            void refetchBill();
+                            void refetchRooms();
+                        }}
+                    />
+                </section>
             ) : null}
 
             <section className="space-y-2">
@@ -216,6 +370,7 @@ export default function WaiterRoomDetail({
                     onClose={() => {
                         setMenuOpen(false);
                         void refetchOrders();
+                        void refetchRooms();
                     }}
                 />
             ) : null}

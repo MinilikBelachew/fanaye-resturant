@@ -175,6 +175,75 @@ export const billingApi = api.injectEndpoints({
                 { type: "Order", id: arg.roomSessionId },
             ],
         }),
+        closeRoomSession: builder.mutation<
+            {
+                data: {
+                    roomSessionId: string;
+                    status: string;
+                    version: number;
+                    roomNumber: string;
+                };
+            },
+            string
+        >({
+            query: roomSessionId => ({
+                url: `/room-sessions/${roomSessionId}/close`,
+                method: "POST",
+            }),
+            invalidatesTags: (_result, _error, roomSessionId) => [
+                "Rooms",
+                "Bill",
+                "DailyClose",
+                { type: "Bill", id: roomSessionId },
+                { type: "Order", id: roomSessionId },
+            ],
+        }),
+        postRoomSessionToFolio: builder.mutation<
+            {
+                data: {
+                    chargeId: string;
+                    billId: string;
+                    billNumber: string;
+                    roomStayId: string;
+                    roomNumber: string;
+                    amountPosted: string;
+                    roomSessionStatus: string;
+                };
+            },
+            string
+        >({
+            query: roomSessionId => ({
+                url: `/room-sessions/${roomSessionId}/post-to-room`,
+                method: "POST",
+            }),
+            invalidatesTags: (_result, _error, roomSessionId) => [
+                "Rooms",
+                "Bill",
+                "DailyClose",
+                { type: "Bill", id: roomSessionId },
+                { type: "Order", id: roomSessionId },
+            ],
+        }),
+        postBillToRoomFolio: builder.mutation<
+            {
+                data: {
+                    chargeId: string;
+                    billId: string;
+                    billNumber: string;
+                    roomStayId: string;
+                    roomNumber: string;
+                    amountPosted: string;
+                    roomSessionStatus: string;
+                };
+            },
+            string
+        >({
+            query: billId => ({
+                url: `/bills/${billId}/post-to-room`,
+                method: "POST",
+            }),
+            invalidatesTags: ["Rooms", "Bill", "Order", "DailyClose"],
+        }),
         outsideOrderBill: builder.query<OutsideOrderBillResponse, string>({
             query: outsideOrderId => ({
                 url: `/outside-orders/${outsideOrderId}/bill`,
@@ -455,6 +524,9 @@ export const {
     useLazyGetBillQuery,
     useRoomSessionBillQuery,
     useRequestRoomBillMutation,
+    useCloseRoomSessionMutation,
+    usePostRoomSessionToFolioMutation,
+    usePostBillToRoomFolioMutation,
     useOutsideOrderBillQuery,
     useRequestOutsideOrderBillMutation,
 } = billingApi;

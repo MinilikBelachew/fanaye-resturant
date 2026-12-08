@@ -1,35 +1,53 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { RestorchSpinner } from "@/components/common/RestorchSpinner";
 import {
+    AlertTriangle,
+    BarChart3,
     BedDouble,
     Calendar,
+    CalendarPlus,
     CheckCircle2,
     Coffee,
+    History,
     LogIn,
     LogOut,
     Phone,
     Plus,
+    Receipt,
+    Sparkles,
     Upload,
-    User,
-    Users,
+    UtensilsCrossed,
     X,
 } from "lucide-react";
 import {
+    useCancelRoomStayMutation,
+    useCheckInReservationMutation,
     useCheckInStayMutation,
     useCheckOutStayMutation,
+    useCreateReservationMutation,
     useHotelRoomsQuery,
-    useInHouseStaysQuery,
+    useMarkRoomCleanMutation,
     useRedeemBreakfastMutation,
+    useRoomAvailabilityQuery,
+    useRoomSettingsQuery,
+    useRoomStaysQuery,
+    useRoomSummaryQuery,
+    type HotelRoom,
     type RoomStay,
 } from "@/context/services/roomsApi";
 import { useUploadMenuImageMutation } from "@/context/services/menuApi";
+import { filePublicUrl } from "@/domains/catalog/application/menuImages";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import DashboardFrame from "@/components/custom/organisms/DashboardFrame";
 import PageHeader from "@/components/custom/organisms/PageHeader";
+import DataTable, {
+    type DataTableColumn,
+} from "@/components/custom/organisms/DataTable";
+import { Link, usePathname } from "@/i18n/navigation";
+import { formatEtb } from "@/lib/money";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import { useAppSelector } from "@/context/hooks";
@@ -37,8 +55,43 @@ import {
     getEthiopianDateDetails,
     type CalendarMode,
 } from "@/lib/ethiopian-calendar";
+import {
+    draftToPaymentInput,
+    emptyPaymentDraft,
+    formatRoomType,
+    PaymentStatusBadge,
+    RoomPaymentFields,
+    StayStatusBadge,
+} from "./RoomPaymentFields";
+import StayFolioSheet from "./StayFolioSheet";
 
-// ── Ethiopian alias helper ─────────────────────────────────────────────────────
+function todayYmd(offsetDays = 0) {
+    const d = new Date();
+    d.setDate(d.getDate() + offsetDays);
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${y}-${m}-${day}`;
+}
+
+function fmtShortDate(iso: string | null | undefined) {
+    if (!iso) return "—";
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return "—";
+    return d.toLocaleDateString("en-GB", {
+        day: "numeric",
+        month: "short",
+    });
+}
+
+function calcNights(fromYmd: string, toYmd: string) {
+    if (!fromYmd || !toYmd) return 1;
+    const a = new Date(`${fromYmd}T00:00:00`).getTime();
+    const b = new Date(`${toYmd}T00:00:00`).getTime();
+    if (isNaN(a) || isNaN(b) || b <= a) return 1;
+    return Math.max(1, Math.round((b - a) / (24 * 60 * 60 * 1000)));
+}
+
 function EthAlias({
     isoDate,
     mode,
@@ -51,13 +104,12 @@ function EthAlias({
     if (isNaN(d.getTime())) return null;
     const eth = getEthiopianDateDetails(d);
     return (
-        <p className="mt-0.5 text-[11px] text-amber-600 dark:text-amber-400">
-            {eth.formattedEn}
-        </p>
+        <span className="ml-1 text-[10px] text-amber-600 dark:text-amber-400">
+            ({eth.formattedEn})
+        </span>
     );
 }
 
-// ── ID image upload ────────────────────────────────────────────────────────────
 function IdImageField({
     value,
     onChange,
@@ -65,7 +117,6 @@ function IdImageField({
     value: string;
     onChange: (url: string) => void;
 }) {
-    const t = useTranslations("rooms");
     const [upload, { isLoading }] = useUploadMenuImageMutation();
     const fileRef = useRef<HTMLInputElement>(null);
 
@@ -75,27 +126,27 @@ function IdImageField({
         try {
             const res = await upload(file).unwrap();
             onChange(res.file.path);
-            toast.success(t("idUploaded"));
+            toast.success("ID photo uploaded");
         } catch (err) {
-            toast.fromUnknown(err, t("uploadFailed"));
+            toast.fromUnknown(err, "Upload failed");
         }
         e.target.value = "";
     }
 
+    const preview = value ? filePublicUrl(value) || value : "";
+
     return (
         <div className="space-y-1.5">
-            <Label>
-                Guest ID photo{" "}
-                <span className="text-[11px] text-slate-gray">
-                    {t("optional")}
-                </span>
+            <Label className="text-[12px]">
+                Guest ID / passport photo{" "}
+                <span className="text-[11px] text-slate-gray">(optional)</span>
             </Label>
-            {value ? (
+            {preview ? (
                 <div className="relative overflow-hidden rounded-xl border border-hairline">
                     <img
-                        src={value}
+                        src={preview}
                         alt="Guest ID"
-                        className="h-32 w-full object-cover"
+                        className="h-24 w-full object-cover"
                     />
                     <button
                         type="button"
@@ -110,25 +161,20 @@ function IdImageField({
                     type="button"
                     onClick={() => fileRef.current?.click()}
                     disabled={isLoading}
-                    className="flex h-24 w-full flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-hairline bg-secondary/40 text-slate-gray hover:border-foreground/30 hover:bg-secondary/80 disabled:opacity-50 transition-colors"
+                    className="flex h-12 w-full items-center justify-center gap-2 rounded-xl border border-dashed border-hairline bg-secondary/40 text-[12px] text-slate-gray hover:border-foreground/30 hover:text-foreground disabled:opacity-50"
                 >
                     {isLoading ? (
-                        <RestorchSpinner className="size-5 " />
+                        <RestorchSpinner className="size-4" />
                     ) : (
-                        <>
-                            <Upload className="size-5" />
-                            <span className="text-[12px] font-medium">
-                                Upload ID / passport photo
-                            </span>
-                        </>
+                        <Upload className="size-4" />
                     )}
+                    Upload guest ID / passport photo
                 </button>
             )}
             <input
                 ref={fileRef}
                 type="file"
                 accept="image/*"
-                capture="environment"
                 className="hidden"
                 onChange={onFile}
             />
@@ -136,112 +182,220 @@ function IdImageField({
     );
 }
 
-// ── Check-in side sheet ────────────────────────────────────────────────────────
-function CheckInSheet({
+// ── Unified Walk-In Check-In & Advance Reservation Sheet ─────────────────────
+function BookingSheet({
+    mode,
     open,
     rooms,
-    calendarMode,
+    breakfastEnabled,
     onClose,
+    onCreated,
 }: {
+    mode: "checkin" | "reserve";
     open: boolean;
-    rooms: Array<{ id: string; roomNumber: string; floor?: string | null }>;
-    calendarMode: CalendarMode;
+    rooms: HotelRoom[];
+    breakfastEnabled: boolean;
     onClose: () => void;
+    onCreated?: (stayId: string) => void;
 }) {
-    const t = useTranslations("rooms");
-    const [checkIn, { isLoading }] = useCheckInStayMutation();
+    const isReserve = mode === "reserve";
+    const [checkIn, { isLoading: checkingIn }] = useCheckInStayMutation();
+    const [createReservation, { isLoading: reserving }] =
+        useCreateReservationMutation();
+    const busy = checkingIn || reserving;
 
-    const [hotelRoomId, setHotelRoomId] = useState(rooms[0]?.id ?? "");
+    const [checkInDate, setCheckInDate] = useState(() =>
+        todayYmd(isReserve ? 1 : 0),
+    );
+    const [checkOutDate, setCheckOutDate] = useState(() =>
+        todayYmd(isReserve ? 2 : 1),
+    );
+    const [hotelRoomId, setHotelRoomId] = useState("");
     const [guestName, setGuestName] = useState("");
     const [guestPhone, setGuestPhone] = useState("");
     const [adults, setAdults] = useState("1");
     const [kids, setKids] = useState("0");
     const [mealPlan, setMealPlan] = useState<"NONE" | "BREAKFAST">("NONE");
-    const [checkInDate, setCheckInDate] = useState("");
-    const [checkInTime, setCheckInTime] = useState("12:00");
-    const [checkOutDate, setCheckOutDate] = useState("");
-    const [checkOutTime, setCheckOutTime] = useState("12:00");
+    const [customRate, setCustomRate] = useState("");
+    const [discount, setDiscount] = useState("");
+    const [notes, setNotes] = useState("");
     const [idImageUrl, setIdImageUrl] = useState("");
+    const [collectNow, setCollectNow] = useState(false);
+    const [payDraft, setPayDraft] = useState(() => emptyPaymentDraft());
 
-    function reset() {
-        setHotelRoomId(rooms[0]?.id ?? "");
+    useEffect(() => {
+        if (!open) return;
+        const start = todayYmd(isReserve ? 1 : 0);
+        const end = todayYmd(isReserve ? 2 : 1);
+        setCheckInDate(start);
+        setCheckOutDate(end);
         setGuestName("");
         setGuestPhone("");
         setAdults("1");
         setKids("0");
         setMealPlan("NONE");
-        setCheckInDate("");
-        setCheckInTime("12:00");
-        setCheckOutDate("");
-        setCheckOutTime("12:00");
+        setCustomRate("");
+        setDiscount("");
+        setNotes("");
         setIdImageUrl("");
-    }
+        setCollectNow(false);
+        setPayDraft(emptyPaymentDraft());
+        setHotelRoomId("");
+    }, [open, isReserve]);
 
-    async function onSubmit(e: React.FormEvent) {
+    const datesValid = Boolean(
+        checkInDate && checkOutDate && checkOutDate > checkInDate,
+    );
+    const { data: availRes, isFetching: checkingAvail } =
+        useRoomAvailabilityQuery(
+            { from: checkInDate, to: checkOutDate },
+            { skip: !open || !datesValid },
+        );
+
+    const selectableRooms = useMemo(() => {
+        if (availRes?.data) {
+            return availRes.data.map(r => ({
+                ...r,
+                selectable: isReserve
+                    ? r.availableForDates
+                    : r.availableForDates && r.status === "AVAILABLE",
+            }));
+        }
+        return rooms.map(r => ({
+            ...r,
+            availableForDates: r.status !== "OOO",
+            conflicts: [] as Array<{ guestName: string; status: string }>,
+            selectable: isReserve
+                ? r.status !== "OOO"
+                : r.status === "AVAILABLE",
+        }));
+    }, [availRes?.data, rooms, isReserve]);
+
+    useEffect(() => {
+        if (!open) return;
+        const currentOk = selectableRooms.some(
+            r => r.id === hotelRoomId && r.selectable,
+        );
+        if (!currentOk) {
+            const first = selectableRooms.find(r => r.selectable);
+            setHotelRoomId(first?.id ?? "");
+        }
+    }, [open, selectableRooms, hotelRoomId]);
+
+    const selectedRoom = selectableRooms.find(r => r.id === hotelRoomId);
+    const nights = calcNights(checkInDate, checkOutDate);
+    const effectiveRate =
+        customRate.trim() !== ""
+            ? Math.max(0, Number(customRate) || 0)
+            : (selectedRoom?.pricePerNight ?? 0);
+    const breakfastExtra =
+        mealPlan === "BREAKFAST"
+            ? (selectedRoom?.breakfastRatePerNight ?? 0)
+            : 0;
+    const discountNum = Math.max(0, Number(discount) || 0);
+    const estimatedTotal = Math.max(
+        0,
+        Math.round(
+            (nights * (effectiveRate + breakfastExtra) - discountNum) * 100,
+        ) / 100,
+    );
+
+    async function handleSubmit(e: React.FormEvent) {
         e.preventDefault();
-        if (!hotelRoomId || !guestName.trim() || !checkOutDate) {
-            toast.error(t("checkInRequired"));
+        if (!hotelRoomId || !guestName.trim() || !datesValid) {
+            toast.error(
+                "Select an available room, valid dates, and guest name",
+            );
             return;
         }
-        const plannedCheckOutAt = `${checkOutDate}T${checkOutTime}:00`;
+        const payment = collectNow
+            ? draftToPaymentInput(payDraft, isReserve ? "DEPOSIT" : "CHECK_IN")
+            : undefined;
+        if (collectNow && !payment) {
+            toast.error(
+                "Enter a payment amount or switch off 'Collect payment now'",
+            );
+            return;
+        }
         try {
-            await checkIn({
-                hotelRoomId,
-                guestName: guestName.trim(),
-                guestPhone: guestPhone.trim() || undefined,
-                adults: Number(adults) || 1,
-                kids: Number(kids) || 0,
-                mealPlan,
-                plannedCheckOutAt,
-                guestIdImageUrl: idImageUrl || undefined,
-            }).unwrap();
-            toast.success(t("checkInSuccess", { name: guestName.trim() }));
-            reset();
-            onClose();
+            if (isReserve) {
+                const res = await createReservation({
+                    hotelRoomId,
+                    guestName: guestName.trim(),
+                    guestPhone: guestPhone.trim() || undefined,
+                    adults: Number(adults) || 1,
+                    kids: Number(kids) || 0,
+                    mealPlan,
+                    plannedCheckInAt: `${checkInDate}T14:00:00`,
+                    plannedCheckOutAt: `${checkOutDate}T12:00:00`,
+                    guestIdImageUrl: idImageUrl || undefined,
+                    ratePerNight: effectiveRate,
+                    discountAmount: discountNum,
+                    notes: notes.trim() || undefined,
+                    depositPayment: payment,
+                }).unwrap();
+                toast.success(
+                    `Reservation ${res.data.reservationCode || ""} created for ${guestName.trim()}`,
+                );
+                onClose();
+                onCreated?.(res.data.id);
+            } else {
+                const res = await checkIn({
+                    hotelRoomId,
+                    guestName: guestName.trim(),
+                    guestPhone: guestPhone.trim() || undefined,
+                    adults: Number(adults) || 1,
+                    kids: Number(kids) || 0,
+                    mealPlan,
+                    plannedCheckOutAt: `${checkOutDate}T12:00:00`,
+                    guestIdImageUrl: idImageUrl || undefined,
+                    ratePerNight: effectiveRate,
+                    discountAmount: discountNum,
+                    notes: notes.trim() || undefined,
+                    initialPayment: payment,
+                }).unwrap();
+                toast.success(`Checked in ${guestName.trim()}`);
+                onClose();
+                onCreated?.(res.data.id);
+            }
         } catch (err) {
-            toast.fromUnknown(err, t("checkInFailed"));
+            toast.fromUnknown(
+                err,
+                isReserve ? "Reservation failed" : "Check-in failed",
+            );
         }
     }
-
-    const checkInEth = checkInDate
-        ? (() => {
-              const d = new Date(`${checkInDate}T${checkInTime}:00`);
-              return isNaN(d.getTime()) ? null : d;
-          })()
-        : null;
-    const checkOutEth = checkOutDate
-        ? (() => {
-              const d = new Date(`${checkOutDate}T${checkOutTime}:00`);
-              return isNaN(d.getTime()) ? null : d;
-          })()
-        : null;
 
     if (!open) return null;
 
     return (
         <div className="fixed inset-0 z-50">
-            {/* backdrop */}
             <button
                 type="button"
                 className="absolute inset-0 bg-black/50 backdrop-blur-[2px]"
                 onClick={onClose}
                 aria-label="Close"
             />
-
-            {/* sheet */}
-            <aside className="absolute inset-y-0 right-0 z-10 flex h-full w-[32rem] max-w-[calc(100vw-1rem)] flex-col border-l border-hairline bg-background shadow-2xl animate-in slide-in-from-right duration-300">
-                {/* Header */}
-                <div className="flex items-start justify-between border-b border-hairline px-6 py-4">
+            <aside className="absolute inset-y-0 right-0 z-10 flex h-full w-[34rem] max-w-[calc(100vw-0.5rem)] flex-col border-l border-hairline bg-background shadow-2xl animate-in slide-in-from-right duration-250">
+                <div className="flex items-start justify-between border-b border-hairline px-5 py-4">
                     <div className="flex items-center gap-3">
-                        <div className="flex size-9 items-center justify-center rounded-xl bg-brand-soft">
-                            <LogIn className="size-4 text-brand" />
+                        <div className="flex size-9 items-center justify-center rounded-xl bg-brand-soft text-brand">
+                            {isReserve ? (
+                                <CalendarPlus className="size-4" />
+                            ) : (
+                                <LogIn className="size-4" />
+                            )}
                         </div>
                         <div>
                             <h2 className="text-[16px] font-semibold">
-                                Check in guest
+                                {isReserve
+                                    ? "New Advance Reservation"
+                                    : "Walk-In Check In"}
                             </h2>
-                            <p className="mt-0.5 text-[12px] text-slate-gray">
-                                Fill in guest details
+                            <p className="text-[12px] text-slate-gray">
+                                {isReserve
+                                    ? "Book a room for future dates with optional deposit"
+                                    : "Check guest in now — pay upfront, deposit, or at check-out"}
                             </p>
                         </div>
                     </div>
@@ -255,214 +409,295 @@ function CheckInSheet({
                 </div>
 
                 <form
-                    onSubmit={onSubmit}
+                    onSubmit={handleSubmit}
                     className="flex min-h-0 flex-1 flex-col"
                 >
-                    <div className="app-scroll flex-1 space-y-4 overflow-y-auto px-6 py-5">
-                        {/* Room picker */}
-                        <div className="space-y-1.5">
-                            <Label>
-                                Room <span className="text-destructive">*</span>
-                            </Label>
+                    <div className="flex-1 space-y-4 overflow-y-auto px-5 py-4">
+                        {/* Dates first so room availability updates live */}
+                        <div className="grid grid-cols-2 gap-3">
+                            <div className="space-y-1">
+                                <Label className="text-[12px]">
+                                    {isReserve ? "Arrival date *" : "Check-in"}
+                                </Label>
+                                <Input
+                                    type="date"
+                                    value={checkInDate}
+                                    disabled={!isReserve}
+                                    onChange={e => {
+                                        const next = e.target.value;
+                                        setCheckInDate(next);
+                                        if (checkOutDate <= next) {
+                                            const d = new Date(
+                                                `${next}T00:00:00`,
+                                            );
+                                            d.setDate(d.getDate() + 1);
+                                            setCheckOutDate(
+                                                d.toISOString().slice(0, 10),
+                                            );
+                                        }
+                                    }}
+                                    className="h-9 rounded-xl"
+                                />
+                            </div>
+                            <div className="space-y-1">
+                                <Label className="text-[12px]">
+                                    Check-out date *
+                                </Label>
+                                <Input
+                                    type="date"
+                                    min={checkInDate}
+                                    value={checkOutDate}
+                                    onChange={e =>
+                                        setCheckOutDate(e.target.value)
+                                    }
+                                    className="h-9 rounded-xl"
+                                />
+                            </div>
+                        </div>
+
+                        {/* Room selector with live availability */}
+                        <div className="space-y-1">
+                            <div className="flex items-center justify-between">
+                                <Label className="text-[12px]">Room *</Label>
+                                {checkingAvail && (
+                                    <span className="inline-flex items-center gap-1 text-[11px] text-slate-gray">
+                                        <RestorchSpinner className="size-3" />
+                                        Checking conflicts…
+                                    </span>
+                                )}
+                            </div>
                             <select
                                 value={hotelRoomId}
                                 onChange={e => setHotelRoomId(e.target.value)}
-                                className="h-10 w-full rounded-xl border border-hairline bg-card px-3 text-[13px] focus:outline-none focus:ring-1 focus:ring-brand"
+                                className="h-10 w-full rounded-xl border border-input bg-background px-3 text-[13px]"
                             >
-                                <option value="">{t("selectRoom")}</option>
-                                {rooms.map(room => (
-                                    <option key={room.id} value={room.id}>
-                                        {t("roomNumber", {
-                                            number: room.roomNumber,
-                                        })}
-                                        {room.floor
-                                            ? ` · Floor ${room.floor}`
+                                <option value="">Select available room…</option>
+                                {selectableRooms.map(r => (
+                                    <option
+                                        key={r.id}
+                                        value={r.id}
+                                        disabled={!r.selectable}
+                                    >
+                                        Room {r.roomNumber} ·{" "}
+                                        {formatRoomType(r.roomType)} ·{" "}
+                                        {formatEtb(r.pricePerNight)}/night
+                                        {!r.selectable
+                                            ? r.status === "CLEANING"
+                                                ? " (Needs cleaning)"
+                                                : r.status === "OOO"
+                                                  ? " (Out of order)"
+                                                  : r.conflicts[0]
+                                                    ? ` (Conflict: ${r.conflicts[0].guestName})`
+                                                    : " (Unavailable)"
                                             : ""}
                                     </option>
                                 ))}
                             </select>
                         </div>
 
-                        {/* Guest name */}
-                        <div className="space-y-1.5">
-                            <Label htmlFor="fd-name">
-                                Guest name{" "}
-                                <span className="text-destructive">*</span>
-                            </Label>
-                            <div className="relative">
-                                <User className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-gray" />
+                        {/* Guest info */}
+                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                            <div className="space-y-1">
+                                <Label className="text-[12px]">
+                                    Guest full name *
+                                </Label>
                                 <Input
-                                    id="fd-name"
                                     value={guestName}
                                     onChange={e => setGuestName(e.target.value)}
-                                    placeholder={t("guestNamePlaceholder")}
-                                    className="h-10 rounded-xl pl-9"
-                                    autoFocus
+                                    placeholder="Abebe Kebede"
+                                    className="h-9 rounded-xl"
+                                />
+                            </div>
+                            <div className="space-y-1">
+                                <Label className="text-[12px]">Phone</Label>
+                                <Input
+                                    value={guestPhone}
+                                    onChange={e =>
+                                        setGuestPhone(e.target.value)
+                                    }
+                                    placeholder="09..."
+                                    className="h-9 rounded-xl"
                                 />
                             </div>
                         </div>
 
-                        {/* Phone + Adults */}
-                        <div className="grid grid-cols-2 gap-3">
-                            <div className="space-y-1.5">
-                                <Label htmlFor="fd-phone">Phone</Label>
-                                <div className="relative">
-                                    <Phone className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-gray" />
-                                    <Input
-                                        id="fd-phone"
-                                        value={guestPhone}
-                                        onChange={e =>
-                                            setGuestPhone(e.target.value)
-                                        }
-                                        placeholder="+251 9…"
-                                        className="h-10 rounded-xl pl-9"
-                                    />
-                                </div>
-                            </div>
-                            <div className="space-y-1.5">
-                                <Label htmlFor="fd-adults">Adults</Label>
-                                <div className="relative">
-                                    <Users className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-gray" />
-                                    <Input
-                                        id="fd-adults"
-                                        type="number"
-                                        min={1}
-                                        max={10}
-                                        value={adults}
-                                        onChange={e =>
-                                            setAdults(e.target.value)
-                                        }
-                                        className="h-10 rounded-xl pl-9"
-                                    />
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* Kids + Meal plan */}
-                        <div className="grid grid-cols-2 gap-3">
-                            <div className="space-y-1.5">
-                                <Label htmlFor="fd-kids">Children</Label>
+                        <div className="grid grid-cols-3 gap-2.5">
+                            <div className="space-y-1">
+                                <Label className="text-[12px]">Adults</Label>
                                 <Input
-                                    id="fd-kids"
+                                    type="number"
+                                    min={1}
+                                    value={adults}
+                                    onChange={e => setAdults(e.target.value)}
+                                    className="h-9 rounded-xl"
+                                />
+                            </div>
+                            <div className="space-y-1">
+                                <Label className="text-[12px]">Kids</Label>
+                                <Input
                                     type="number"
                                     min={0}
-                                    max={10}
                                     value={kids}
                                     onChange={e => setKids(e.target.value)}
-                                    className="h-10 rounded-xl"
+                                    className="h-9 rounded-xl"
                                 />
                             </div>
-                            <div className="space-y-1.5">
-                                <Label>Meal plan</Label>
-                                <div className="grid grid-cols-2 gap-1.5">
-                                    {(["NONE", "BREAKFAST"] as const).map(
-                                        opt => (
-                                            <button
-                                                key={opt}
-                                                type="button"
-                                                onClick={() => setMealPlan(opt)}
-                                                className={cn(
-                                                    "h-10 rounded-xl border text-[12px] font-medium transition-all",
-                                                    mealPlan === opt
-                                                        ? "border-foreground bg-foreground text-background"
-                                                        : "border-hairline bg-card hover:border-foreground/30",
-                                                )}
-                                            >
-                                                {opt === "NONE" ? (
-                                                    "None"
-                                                ) : (
-                                                    <span className="flex items-center justify-center gap-1">
-                                                        <Coffee className="size-3" />
-                                                        Bfast
-                                                    </span>
-                                                )}
-                                            </button>
-                                        ),
+                            <div className="space-y-1">
+                                <Label className="text-[12px]">Meal plan</Label>
+                                <select
+                                    value={mealPlan}
+                                    disabled={!breakfastEnabled}
+                                    onChange={e =>
+                                        setMealPlan(
+                                            e.target.value as
+                                                | "NONE"
+                                                | "BREAKFAST",
+                                        )
+                                    }
+                                    className="h-9 w-full rounded-xl border border-input bg-background px-2 text-[12px] disabled:opacity-60"
+                                >
+                                    <option value="NONE">Room only</option>
+                                    {breakfastEnabled && (
+                                        <option value="BREAKFAST">
+                                            Breakfast
+                                        </option>
                                     )}
-                                </div>
+                                </select>
                             </div>
                         </div>
 
-                        {/* Check-in date + time */}
-                        <div className="space-y-1.5">
-                            <Label>Check-in date & time</Label>
-                            <div className="grid grid-cols-2 gap-2">
-                                <div className="relative">
-                                    <Calendar className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-gray" />
+                        {/* Rate override + discount + estimate */}
+                        <div className="space-y-2.5 rounded-2xl border border-hairline bg-secondary/30 p-3.5">
+                            <div className="grid grid-cols-2 gap-3">
+                                <div className="space-y-1">
+                                    <Label className="text-[11px]">
+                                        Rate / night (ETB)
+                                    </Label>
                                     <Input
-                                        type="date"
-                                        value={checkInDate}
+                                        type="number"
+                                        min={0}
+                                        step="0.01"
+                                        value={customRate}
                                         onChange={e =>
-                                            setCheckInDate(e.target.value)
+                                            setCustomRate(e.target.value)
                                         }
-                                        className="h-10 rounded-xl pl-9"
+                                        placeholder={String(
+                                            selectedRoom?.pricePerNight ?? 0,
+                                        )}
+                                        className="h-8 rounded-xl bg-background text-[12px] tabular-nums"
                                     />
                                 </div>
-                                <Input
-                                    type="time"
-                                    value={checkInTime}
-                                    onChange={e =>
-                                        setCheckInTime(e.target.value)
-                                    }
-                                    className="h-10 rounded-xl"
-                                />
+                                <div className="space-y-1">
+                                    <Label className="text-[11px]">
+                                        Discount (ETB)
+                                    </Label>
+                                    <Input
+                                        type="number"
+                                        min={0}
+                                        step="0.01"
+                                        value={discount}
+                                        onChange={e =>
+                                            setDiscount(e.target.value)
+                                        }
+                                        placeholder="0"
+                                        className="h-8 rounded-xl bg-background text-[12px] tabular-nums"
+                                    />
+                                </div>
                             </div>
-                            {calendarMode === "ETHIOPIAN" && checkInEth && (
-                                <p className="text-[11px] text-amber-600 dark:text-amber-400">
-                                    {
-                                        getEthiopianDateDetails(checkInEth)
-                                            .formattedEn
+                            <div className="flex items-center justify-between border-t border-hairline pt-2 text-[13px]">
+                                <span className="text-slate-gray">
+                                    {nights} night{nights === 1 ? "" : "s"} ×{" "}
+                                    {formatEtb(effectiveRate + breakfastExtra)}
+                                    {discountNum > 0
+                                        ? ` − ${formatEtb(discountNum)}`
+                                        : ""}
+                                </span>
+                                <span className="text-[15px] font-bold tabular-nums">
+                                    {formatEtb(estimatedTotal)}
+                                </span>
+                            </div>
+                        </div>
+
+                        {/* Optional Payment / Deposit Now */}
+                        <div className="space-y-3 rounded-2xl border border-hairline bg-card p-3.5">
+                            <label className="flex cursor-pointer items-center justify-between gap-3">
+                                <div>
+                                    <p className="text-[13px] font-semibold">
+                                        {isReserve
+                                            ? "Collect advance deposit now"
+                                            : "Collect payment now (full or deposit)"}
+                                    </p>
+                                    <p className="text-[11px] text-slate-gray">
+                                        Leave off if guest will pay at check-out
+                                    </p>
+                                </div>
+                                <input
+                                    type="checkbox"
+                                    checked={collectNow}
+                                    onChange={e => {
+                                        const next = e.target.checked;
+                                        setCollectNow(next);
+                                        if (
+                                            next &&
+                                            !payDraft.amount &&
+                                            estimatedTotal > 0
+                                        ) {
+                                            setPayDraft(prev => ({
+                                                ...prev,
+                                                amount: String(
+                                                    isReserve
+                                                        ? Math.round(
+                                                              effectiveRate ||
+                                                                  estimatedTotal,
+                                                          )
+                                                        : estimatedTotal,
+                                                ),
+                                            }));
+                                        }
+                                    }}
+                                    className="size-4 accent-brand"
+                                />
+                            </label>
+                            {collectNow && (
+                                <RoomPaymentFields
+                                    compact
+                                    value={payDraft}
+                                    onChange={setPayDraft}
+                                    suggestedFull={estimatedTotal}
+                                    suggestedOneNight={
+                                        effectiveRate + breakfastExtra
                                     }
-                                </p>
+                                    amountLabel={
+                                        isReserve
+                                            ? "Deposit amount (ETB)"
+                                            : "Amount paid now (ETB)"
+                                    }
+                                />
                             )}
                         </div>
 
-                        {/* Checkout date + time */}
-                        <div className="space-y-1.5">
-                            <Label>
-                                Planned checkout{" "}
-                                <span className="text-destructive">*</span>
+                        <div className="space-y-1">
+                            <Label className="text-[12px]">
+                                Notes{" "}
+                                <span className="text-[11px] text-slate-gray">
+                                    (optional)
+                                </span>
                             </Label>
-                            <div className="grid grid-cols-2 gap-2">
-                                <div className="relative">
-                                    <Calendar className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-gray" />
-                                    <Input
-                                        type="date"
-                                        value={checkOutDate}
-                                        onChange={e =>
-                                            setCheckOutDate(e.target.value)
-                                        }
-                                        className="h-10 rounded-xl pl-9"
-                                    />
-                                </div>
-                                <Input
-                                    type="time"
-                                    value={checkOutTime}
-                                    onChange={e =>
-                                        setCheckOutTime(e.target.value)
-                                    }
-                                    className="h-10 rounded-xl"
-                                />
-                            </div>
-                            {calendarMode === "ETHIOPIAN" && checkOutEth && (
-                                <p className="text-[11px] text-amber-600 dark:text-amber-400">
-                                    {
-                                        getEthiopianDateDetails(checkOutEth)
-                                            .formattedEn
-                                    }
-                                </p>
-                            )}
+                            <Input
+                                value={notes}
+                                onChange={e => setNotes(e.target.value)}
+                                placeholder="ETA, special request, company name…"
+                                className="h-9 rounded-xl"
+                            />
                         </div>
 
-                        {/* ID image */}
                         <IdImageField
                             value={idImageUrl}
                             onChange={setIdImageUrl}
                         />
                     </div>
 
-                    {/* Footer */}
-                    <div className="flex items-center justify-end gap-2 border-t border-hairline px-6 py-4">
+                    <div className="flex items-center justify-end gap-2 border-t border-hairline px-5 py-3.5">
                         <button
                             type="button"
                             onClick={onClose}
@@ -473,19 +708,17 @@ function CheckInSheet({
                         <button
                             type="submit"
                             disabled={
-                                isLoading ||
+                                busy ||
                                 !hotelRoomId ||
                                 !guestName.trim() ||
-                                !checkOutDate
+                                !datesValid
                             }
-                            className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-brand px-5 text-[13px] font-semibold text-white hover:bg-brand/90 disabled:opacity-50"
+                            className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-foreground px-5 text-[13px] font-semibold text-background hover:bg-foreground/90 disabled:opacity-50"
                         >
-                            {isLoading ? (
-                                <RestorchSpinner className="size-4 " />
-                            ) : (
-                                <LogIn className="size-4" />
-                            )}
-                            Check in
+                            {busy && <RestorchSpinner className="size-3.5" />}
+                            {isReserve
+                                ? "Confirm reservation"
+                                : "Check in guest"}
                         </button>
                     </div>
                 </form>
@@ -494,247 +727,1246 @@ function CheckInSheet({
     );
 }
 
-// ── Stay row ───────────────────────────────────────────────────────────────────
-function StayRow({
+// ── Reservation Arrival Check-In Modal ───────────────────────────────────────
+function CheckInReservationModal({
     stay,
-    calendarMode,
+    onClose,
 }: {
-    stay: RoomStay;
-    calendarMode: CalendarMode;
+    stay: RoomStay | null;
+    onClose: () => void;
 }) {
-    const [checkOut, { isLoading: checkingOut }] = useCheckOutStayMutation();
-    const [redeem, { isLoading: redeeming }] = useRedeemBreakfastMutation();
+    const [checkInRes, { isLoading }] = useCheckInReservationMutation();
+    const [collectNow, setCollectNow] = useState(false);
+    const [payDraft, setPayDraft] = useState(() => emptyPaymentDraft());
 
-    const fmtDate = (iso: string) =>
-        new Date(iso).toLocaleDateString("en-GB", {
-            day: "numeric",
-            month: "short",
-        });
+    useEffect(() => {
+        if (!stay) return;
+        setCollectNow(false);
+        setPayDraft(
+            emptyPaymentDraft(
+                stay.balanceRemaining > 0 ? String(stay.balanceRemaining) : "",
+            ),
+        );
+    }, [stay]);
 
-    async function handleCheckOut() {
-        if (!confirm(`Check out ${stay.guestName}?`)) return;
+    if (!stay) return null;
+
+    async function handleConfirm(e: React.FormEvent) {
+        e.preventDefault();
+        if (!stay) return;
+        const payment = collectNow
+            ? draftToPaymentInput(payDraft, "CHECK_IN")
+            : undefined;
+        if (collectNow && !payment) {
+            toast.error("Enter a valid payment amount");
+            return;
+        }
         try {
-            await checkOut(stay.id).unwrap();
-            toast.success(`${stay.guestName} checked out`);
+            await checkInRes({
+                stayId: stay.id,
+                body: { initialPayment: payment },
+            }).unwrap();
+            toast.success(
+                `${stay.guestName} checked into Room ${stay.roomNumber}`,
+            );
+            onClose();
+        } catch (err) {
+            toast.fromUnknown(err, "Check-in failed");
+        }
+    }
+
+    return (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+            <button
+                type="button"
+                className="absolute inset-0 bg-black/50 backdrop-blur-[2px]"
+                onClick={onClose}
+                aria-label="Close"
+            />
+            <form
+                onSubmit={handleConfirm}
+                className="relative z-10 w-full max-w-md space-y-4 rounded-2xl border border-hairline bg-background p-5 shadow-2xl"
+            >
+                <div className="flex items-start justify-between">
+                    <div>
+                        <h3 className="text-[16px] font-semibold">
+                            Check In Reservation · Room {stay.roomNumber}
+                        </h3>
+                        <p className="text-[12px] text-slate-gray">
+                            {stay.guestName} · {stay.nights} night(s) · Out{" "}
+                            {fmtShortDate(stay.plannedCheckOutAt)}
+                        </p>
+                    </div>
+                    <button
+                        type="button"
+                        onClick={onClose}
+                        className="rounded-full p-1 text-slate-gray hover:bg-secondary"
+                    >
+                        <X className="size-4" />
+                    </button>
+                </div>
+
+                <div className="grid grid-cols-3 gap-2 rounded-xl bg-secondary/40 p-3 text-center text-[12px]">
+                    <div>
+                        <p className="text-[10px] text-slate-gray">Total</p>
+                        <p className="font-semibold tabular-nums">
+                            {formatEtb(stay.totalDue)}
+                        </p>
+                    </div>
+                    <div>
+                        <p className="text-[10px] text-slate-gray">Deposit</p>
+                        <p className="font-semibold tabular-nums text-emerald-700 dark:text-emerald-400">
+                            {formatEtb(stay.amountPaid)}
+                        </p>
+                    </div>
+                    <div>
+                        <p className="text-[10px] text-slate-gray">Remaining</p>
+                        <p className="font-semibold tabular-nums">
+                            {formatEtb(Math.max(0, stay.balanceRemaining))}
+                        </p>
+                    </div>
+                </div>
+
+                {stay.balanceRemaining > 0.01 && (
+                    <div className="space-y-3 rounded-xl border border-hairline p-3">
+                        <label className="flex cursor-pointer items-center justify-between text-[13px] font-medium">
+                            <span>Collect payment on arrival</span>
+                            <input
+                                type="checkbox"
+                                checked={collectNow}
+                                onChange={e => setCollectNow(e.target.checked)}
+                                className="size-4 accent-brand"
+                            />
+                        </label>
+                        {collectNow && (
+                            <RoomPaymentFields
+                                compact
+                                value={payDraft}
+                                onChange={setPayDraft}
+                                suggestedFull={stay.balanceRemaining}
+                                suggestedOneNight={stay.ratePerNight}
+                            />
+                        )}
+                    </div>
+                )}
+
+                <div className="flex justify-end gap-2">
+                    <button
+                        type="button"
+                        onClick={onClose}
+                        className="h-9 rounded-xl px-4 text-[13px] font-medium text-slate-gray hover:bg-secondary"
+                    >
+                        Cancel
+                    </button>
+                    <button
+                        type="submit"
+                        disabled={isLoading}
+                        className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-foreground px-4 text-[13px] font-semibold text-background hover:bg-foreground/90 disabled:opacity-50"
+                    >
+                        {isLoading && <RestorchSpinner className="size-3.5" />}
+                        Confirm check in
+                    </button>
+                </div>
+            </form>
+        </div>
+    );
+}
+
+// ── Check-Out Modal (with inline final payment + cleaning option) ────────────
+function CheckOutModal({
+    stay,
+    canUnpaidOverride,
+    onClose,
+    onOpenFolio,
+}: {
+    stay: RoomStay | null;
+    canUnpaidOverride: boolean;
+    onClose: () => void;
+    onOpenFolio: (stayId: string) => void;
+}) {
+    const [checkOut, { isLoading }] = useCheckOutStayMutation();
+    const [collectFinal, setCollectFinal] = useState(true);
+    const [payDraft, setPayDraft] = useState(() => emptyPaymentDraft());
+    const [markCleanImmediately, setMarkCleanImmediately] = useState(false);
+    const [allowOverride, setAllowOverride] = useState(false);
+    const [overrideReason, setOverrideReason] = useState("");
+
+    useEffect(() => {
+        if (!stay) return;
+        const owes = stay.balanceRemaining > 0.01;
+        setCollectFinal(owes);
+        setPayDraft(
+            emptyPaymentDraft(owes ? String(stay.balanceRemaining) : ""),
+        );
+        setMarkCleanImmediately(false);
+        setAllowOverride(false);
+        setOverrideReason("");
+    }, [stay]);
+
+    if (!stay) return null;
+
+    const hasOpenFoodSession = Boolean(stay.openSessionId);
+    const owes = stay.balanceRemaining > 0.01;
+
+    async function handleConfirm(e: React.FormEvent) {
+        e.preventDefault();
+        if (!stay) return;
+        const finalPayment =
+            owes && collectFinal
+                ? draftToPaymentInput(payDraft, "CHECK_OUT")
+                : undefined;
+        try {
+            await checkOut({
+                stayId: stay.id,
+                finalPayment,
+                markCleanImmediately,
+                allowUnpaidOverride: allowOverride || undefined,
+                overrideReason: overrideReason.trim() || undefined,
+            }).unwrap();
+            toast.success(
+                `${stay.guestName} checked out · Room ${stay.roomNumber} marked ${markCleanImmediately ? "Available" : "Cleaning"}`,
+            );
+            onClose();
         } catch (err) {
             toast.fromUnknown(err, "Check-out failed");
         }
     }
 
-    async function handleRedeem() {
+    return (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
+            <button
+                type="button"
+                className="absolute inset-0 bg-black/60 backdrop-blur-[2px]"
+                onClick={onClose}
+                aria-label="Close"
+            />
+            <form
+                onSubmit={handleConfirm}
+                className="relative z-10 flex max-h-[92vh] w-full max-w-md flex-col overflow-hidden rounded-2xl border border-hairline bg-background shadow-2xl"
+            >
+                <div className="flex items-start justify-between border-b border-hairline px-5 py-4">
+                    <div>
+                        <h3 className="text-[16px] font-semibold">
+                            Check Out · Room {stay.roomNumber}
+                        </h3>
+                        <p className="text-[12px] text-slate-gray">
+                            {stay.guestName} · {stay.nights} night(s)
+                        </p>
+                    </div>
+                    <button
+                        type="button"
+                        onClick={onClose}
+                        className="rounded-full p-1 text-slate-gray hover:bg-secondary"
+                    >
+                        <X className="size-4" />
+                    </button>
+                </div>
+
+                <div className="space-y-4 overflow-y-auto px-5 py-4">
+                    {hasOpenFoodSession && (
+                        <div className="rounded-xl border border-amber-400/60 bg-amber-50 p-3 text-[12px] text-amber-900 dark:bg-amber-950/30 dark:text-amber-200">
+                            <div className="flex items-center gap-1.5 font-semibold">
+                                <AlertTriangle className="size-4" />
+                                Open room service order (
+                                {stay.openSessionStatus})
+                            </div>
+                            <p className="mt-1">
+                                Post the food order to the room folio or close
+                                the paid session before checking out.
+                            </p>
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    onClose();
+                                    onOpenFolio(stay.id);
+                                }}
+                                className="mt-2 text-[12px] font-semibold underline"
+                            >
+                                Open Folio to resolve →
+                            </button>
+                        </div>
+                    )}
+
+                    <div className="space-y-1.5 rounded-xl bg-secondary/40 p-3 text-[12px]">
+                        <div className="flex justify-between">
+                            <span className="text-slate-gray">Room nights</span>
+                            <span className="tabular-nums">
+                                {formatEtb(stay.roomChargesTotal)}
+                            </span>
+                        </div>
+                        {stay.breakfastChargesTotal > 0 && (
+                            <div className="flex justify-between">
+                                <span className="text-slate-gray">
+                                    Breakfast
+                                </span>
+                                <span className="tabular-nums">
+                                    {formatEtb(stay.breakfastChargesTotal)}
+                                </span>
+                            </div>
+                        )}
+                        {stay.foodChargesTotal > 0 && (
+                            <div className="flex justify-between">
+                                <span className="text-slate-gray">
+                                    Room service food posted
+                                </span>
+                                <span className="tabular-nums">
+                                    {formatEtb(stay.foodChargesTotal)}
+                                </span>
+                            </div>
+                        )}
+                        {stay.extraChargesTotal > 0 && (
+                            <div className="flex justify-between">
+                                <span className="text-slate-gray">Extras</span>
+                                <span className="tabular-nums">
+                                    {formatEtb(stay.extraChargesTotal)}
+                                </span>
+                            </div>
+                        )}
+                        {stay.discountTotal > 0 && (
+                            <div className="flex justify-between text-emerald-700 dark:text-emerald-400">
+                                <span>Discount</span>
+                                <span className="tabular-nums">
+                                    -{formatEtb(stay.discountTotal)}
+                                </span>
+                            </div>
+                        )}
+                        <div className="flex justify-between border-t border-hairline pt-1.5 font-semibold">
+                            <span>Total due</span>
+                            <span className="tabular-nums">
+                                {formatEtb(stay.totalDue)}
+                            </span>
+                        </div>
+                        <div className="flex justify-between text-emerald-700 dark:text-emerald-400">
+                            <span>Already paid</span>
+                            <span className="tabular-nums">
+                                {formatEtb(stay.amountPaid)}
+                            </span>
+                        </div>
+                        <div className="flex justify-between border-t border-hairline pt-1.5 text-[14px] font-bold">
+                            <span>
+                                {stay.balanceRemaining < -0.01
+                                    ? "Credit owed to guest"
+                                    : "Remaining balance"}
+                            </span>
+                            <span
+                                className={cn(
+                                    "tabular-nums",
+                                    owes
+                                        ? "text-rose-600 dark:text-rose-400"
+                                        : "text-emerald-700 dark:text-emerald-400",
+                                )}
+                            >
+                                {formatEtb(Math.abs(stay.balanceRemaining))}
+                            </span>
+                        </div>
+                    </div>
+
+                    {owes && (
+                        <div className="space-y-3 rounded-xl border border-hairline p-3">
+                            <label className="flex cursor-pointer items-center justify-between text-[13px] font-semibold">
+                                <span>Collect final payment now</span>
+                                <input
+                                    type="checkbox"
+                                    checked={collectFinal}
+                                    onChange={e =>
+                                        setCollectFinal(e.target.checked)
+                                    }
+                                    className="size-4 accent-brand"
+                                />
+                            </label>
+                            {collectFinal && (
+                                <RoomPaymentFields
+                                    compact
+                                    value={payDraft}
+                                    onChange={setPayDraft}
+                                    suggestedFull={stay.balanceRemaining}
+                                    amountLabel="Final payment (ETB)"
+                                />
+                            )}
+                            {canUnpaidOverride && (
+                                <div className="space-y-2 border-t border-hairline pt-2.5">
+                                    <label className="flex cursor-pointer items-center gap-2 text-[12px] text-amber-700 dark:text-amber-300">
+                                        <input
+                                            type="checkbox"
+                                            checked={allowOverride}
+                                            onChange={e =>
+                                                setAllowOverride(
+                                                    e.target.checked,
+                                                )
+                                            }
+                                            className="size-3.5"
+                                        />
+                                        Manager override: check out with unpaid
+                                        balance
+                                    </label>
+                                    {allowOverride && (
+                                        <Input
+                                            value={overrideReason}
+                                            onChange={e =>
+                                                setOverrideReason(
+                                                    e.target.value,
+                                                )
+                                            }
+                                            placeholder="e.g. Company invoice billing"
+                                            className="h-8 rounded-xl text-[12px]"
+                                        />
+                                    )}
+                                </div>
+                            )}
+                        </div>
+                    )}
+
+                    <label className="flex cursor-pointer items-center gap-2 text-[12px] text-slate-gray">
+                        <input
+                            type="checkbox"
+                            checked={markCleanImmediately}
+                            onChange={e =>
+                                setMarkCleanImmediately(e.target.checked)
+                            }
+                            className="size-4 accent-brand"
+                        />
+                        Mark room Available immediately (skip Cleaning queue)
+                    </label>
+                </div>
+
+                <div className="flex items-center justify-end gap-2 border-t border-hairline px-5 py-3.5">
+                    <button
+                        type="button"
+                        onClick={onClose}
+                        className="h-9 rounded-xl px-4 text-[13px] font-medium text-slate-gray hover:bg-secondary"
+                    >
+                        Cancel
+                    </button>
+                    <button
+                        type="submit"
+                        disabled={isLoading || hasOpenFoodSession}
+                        className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-foreground px-4 text-[13px] font-semibold text-background hover:bg-foreground/90 disabled:opacity-50"
+                    >
+                        {isLoading ? (
+                            <RestorchSpinner className="size-3.5" />
+                        ) : (
+                            <LogOut className="size-3.5" />
+                        )}
+                        Complete check out
+                    </button>
+                </div>
+            </form>
+        </div>
+    );
+}
+
+// ── Main Front Desk Board ────────────────────────────────────────────────────
+type DeskTab = "in_house" | "reservations" | "cleaning" | "history";
+
+export default function FrontDeskBoard() {
+    const pathname = usePathname();
+    const isReceptionist = pathname.startsWith("/receptionist");
+    const roomsHref = isReceptionist
+        ? "/receptionist/rooms"
+        : pathname.startsWith("/owner/")
+          ? "/owner/rooms"
+          : "/manager/rooms";
+    const reportsHref = isReceptionist
+        ? "/receptionist/reports"
+        : pathname.startsWith("/owner/")
+          ? "/owner/rooms/reports"
+          : "/manager/rooms/reports";
+
+    const session = useAppSelector(state => state.identity.session);
+    const roleCode = session?.roleCode ?? "";
+    const canUnpaidOverride =
+        roleCode === "OWNER_ADMIN" || roleCode === "MANAGER";
+    const calendarMode =
+        ((session as Record<string, unknown> | null)
+            ?.calendarPreference as CalendarMode) ?? "ETHIOPIAN";
+
+    const { data: settingsRes } = useRoomSettingsQuery();
+    const { data: roomsRes } = useHotelRoomsQuery();
+    const { data: inHouseRes, isLoading: loadingInHouse } = useRoomStaysQuery({
+        status: "IN_HOUSE",
+    });
+    const { data: reservedRes, isLoading: loadingReserved } = useRoomStaysQuery(
+        { status: "RESERVED" },
+    );
+    const { data: historyRes, isLoading: loadingHistory } = useRoomStaysQuery({
+        status: "HISTORY",
+    });
+    const today = todayYmd(0);
+    const { data: summaryRes } = useRoomSummaryQuery({
+        from: today,
+        to: today,
+    });
+
+    const [redeem, { isLoading: redeeming }] = useRedeemBreakfastMutation();
+    const [cancelStay, { isLoading: cancelling }] = useCancelRoomStayMutation();
+    const [markClean, { isLoading: markingClean }] = useMarkRoomCleanMutation();
+
+    const [tab, setTab] = useState<DeskTab>("in_house");
+    const [bookingSheet, setBookingSheet] = useState<
+        "none" | "checkin" | "reserve"
+    >("none");
+    const [folioStayId, setFolioStayId] = useState<string | null>(null);
+    const [checkInResStay, setCheckInResStay] = useState<RoomStay | null>(null);
+    const [checkOutStayObj, setCheckOutStayObj] = useState<RoomStay | null>(
+        null,
+    );
+
+    const rooms = useMemo(() => roomsRes?.data ?? [], [roomsRes?.data]);
+    const inHouse = useMemo(() => inHouseRes?.data ?? [], [inHouseRes?.data]);
+    const reserved = useMemo(
+        () => reservedRes?.data ?? [],
+        [reservedRes?.data],
+    );
+    const history = useMemo(() => historyRes?.data ?? [], [historyRes?.data]);
+
+    const availableRooms = rooms.filter(r => r.status === "AVAILABLE");
+    const cleaningRooms = rooms.filter(r => r.status === "CLEANING");
+    const summary = summaryRes?.data;
+    const breakfastEnabled = Boolean(
+        settingsRes?.data.breakfastEntitlementEnabled,
+    );
+
+    async function handleRedeemBreakfast(stay: RoomStay) {
         try {
             const res = await redeem({
                 roomStayId: stay.id,
                 quantity: 1,
             }).unwrap();
             toast.success(
-                `Breakfast redeemed · ${res.data.qtyRemaining} remaining`,
+                `Breakfast redeemed · ${res.data.qtyRemaining} remaining today`,
             );
         } catch (err) {
             toast.fromUnknown(err, "Redeem failed");
         }
     }
 
-    return (
-        <div className="flex flex-col gap-3 rounded-2xl border border-hairline bg-card p-4 sm:flex-row sm:items-center sm:justify-between">
-            {/* Left */}
-            <div className="flex items-center gap-3">
-                <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand">
-                    <BedDouble className="size-4" />
-                </div>
-                <div>
-                    <div className="flex flex-wrap items-center gap-2">
-                        <p className="text-[14px] font-semibold text-foreground">
-                            Room {stay.roomNumber}
+    async function handleCancelReservation(
+        stay: RoomStay,
+        status: "CANCELLED" | "NO_SHOW",
+    ) {
+        const label = status === "NO_SHOW" ? "Mark No-Show" : "Cancel booking";
+        const reason = window.prompt(
+            `${label} for ${stay.guestName} (Room ${stay.roomNumber})? Optional reason:`,
+            "",
+        );
+        if (reason === null) return;
+        try {
+            await cancelStay({
+                stayId: stay.id,
+                status,
+                reason: reason.trim() || undefined,
+            }).unwrap();
+            toast.success(
+                status === "NO_SHOW"
+                    ? "Reservation marked no-show"
+                    : "Reservation cancelled",
+            );
+        } catch (err) {
+            toast.fromUnknown(err, "Action failed");
+        }
+    }
+
+    async function handleMarkClean(room: HotelRoom) {
+        try {
+            await markClean(room.id).unwrap();
+            toast.success(`Room ${room.roomNumber} is now available`);
+        } catch (err) {
+            toast.fromUnknown(err, "Could not mark room clean");
+        }
+    }
+
+    const historyColumns = useMemo<DataTableColumn<RoomStay>[]>(
+        () => [
+            {
+                id: "guest",
+                header: "Room / Guest",
+                sortValue: r => r.roomNumber,
+                cell: r => (
+                    <div>
+                        <p className="text-[13px] font-semibold">
+                            Room {r.roomNumber} · {r.guestName}
                         </p>
-                        <span className="text-[13px] text-foreground">
-                            {stay.guestName}
-                        </span>
-                        {stay.mealPlan === "BREAKFAST" && (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-700 dark:bg-amber-950/40 dark:text-amber-400">
-                                <Coffee className="size-3" />
-                                Breakfast
-                            </span>
-                        )}
+                        <p className="text-[11px] text-slate-gray">
+                            {r.reservationCode || formatRoomType(r.roomType)}
+                            {r.guestPhone ? ` · ${r.guestPhone}` : ""}
+                        </p>
                     </div>
-                    <div className="mt-0.5 flex flex-wrap gap-x-3 text-[12px] text-slate-gray">
-                        {stay.guestPhone && (
-                            <span className="flex items-center gap-1">
-                                <Phone className="size-3.5" />
-                                {stay.guestPhone}
-                            </span>
-                        )}
-                        <span>
-                            {stay.adults} adults
-                            {stay.kids ? `, ${stay.kids} kids` : ""}
-                        </span>
-                        <span>
-                            In {fmtDate(stay.checkInAt)}
-                            {calendarMode === "ETHIOPIAN" && (
-                                <EthAlias
-                                    isoDate={stay.checkInAt}
-                                    mode={calendarMode}
-                                />
-                            )}
-                            {" → "}
-                            Out {fmtDate(stay.plannedCheckOutAt)}
-                            {calendarMode === "ETHIOPIAN" && (
-                                <EthAlias
-                                    isoDate={stay.plannedCheckOutAt}
-                                    mode={calendarMode}
-                                />
-                            )}
-                        </span>
+                ),
+            },
+            {
+                id: "dates",
+                header: "Dates",
+                sortValue: r => r.checkInAt,
+                cell: r => (
+                    <span className="text-[12px] text-slate-gray">
+                        {fmtShortDate(r.checkInAt)} →{" "}
+                        {fmtShortDate(r.checkedOutAt || r.plannedCheckOutAt)} (
+                        {r.nights}n)
+                    </span>
+                ),
+            },
+            {
+                id: "status",
+                header: "Status",
+                sortValue: r => r.status,
+                cell: r => <StayStatusBadge status={r.status} />,
+            },
+            {
+                id: "totals",
+                header: "Total / Paid",
+                sortValue: r => r.totalDue,
+                cell: r => (
+                    <div className="text-[12px] tabular-nums">
+                        <p className="font-semibold">{formatEtb(r.totalDue)}</p>
+                        <p className="text-[11px] text-emerald-700 dark:text-emerald-400">
+                            Paid {formatEtb(r.amountPaid)}
+                        </p>
                     </div>
-                    {/* ID image thumbnail */}
-                    {stay.guestIdImageUrl && (
-                        <img
-                            src={stay.guestIdImageUrl}
-                            alt="Guest ID"
-                            className="mt-2 h-12 w-16 rounded-lg border border-hairline object-cover"
-                        />
-                    )}
-                </div>
-            </div>
-
-            {/* Actions */}
-            <div className="flex shrink-0 items-center gap-2">
-                {stay.mealPlan === "BREAKFAST" && (
-                    <button
-                        type="button"
-                        disabled={redeeming}
-                        onClick={handleRedeem}
-                        className="inline-flex h-8 items-center gap-1.5 rounded-xl border border-hairline bg-card px-3 text-[12px] font-medium hover:bg-secondary disabled:opacity-50"
-                    >
-                        {redeeming ? (
-                            <RestorchSpinner className="size-3.5 " />
-                        ) : (
-                            <CheckCircle2 className="size-3.5 text-brand" />
-                        )}
-                        Redeem
-                    </button>
-                )}
-                <button
-                    type="button"
-                    disabled={checkingOut}
-                    onClick={handleCheckOut}
-                    className="inline-flex h-8 items-center gap-1.5 rounded-xl bg-foreground px-3 text-[12px] font-semibold text-background hover:bg-foreground/90 disabled:opacity-50"
-                >
-                    {checkingOut ? (
-                        <RestorchSpinner className="size-3.5 " />
-                    ) : (
-                        <LogOut className="size-3.5" />
-                    )}
-                    Check out
-                </button>
-            </div>
-        </div>
+                ),
+            },
+            {
+                id: "payment",
+                header: "Payment",
+                cell: r => (
+                    <PaymentStatusBadge
+                        status={r.paymentStatus}
+                        balanceRemaining={r.balanceRemaining}
+                    />
+                ),
+            },
+            {
+                id: "actions",
+                header: "",
+                cell: r => (
+                    <div className="flex justify-end">
+                        <button
+                            type="button"
+                            onClick={e => {
+                                e.stopPropagation();
+                                setFolioStayId(r.id);
+                            }}
+                            className="inline-flex h-7 items-center gap-1 rounded-lg border border-hairline px-2.5 text-[11px] font-medium hover:bg-secondary"
+                        >
+                            <Receipt className="size-3" />
+                            Folio / Receipt
+                        </button>
+                    </div>
+                ),
+            },
+        ],
+        [],
     );
-}
 
-// ── Main board ─────────────────────────────────────────────────────────────────
-export default function FrontDeskBoard() {
-    const { data: roomsRes } = useHotelRoomsQuery();
-    const { data: staysRes, isLoading } = useInHouseStaysQuery();
-    const [showCheckIn, setShowCheckIn] = useState(false);
-
-    const calendarMode =
-        ((
-            useAppSelector(state => state.identity.session) as Record<
-                string,
-                unknown
-            > | null
-        )?.calendarPreference as CalendarMode) ?? "ETHIOPIAN";
-
-    const rooms = useMemo(() => roomsRes?.data ?? [], [roomsRes?.data]);
-    const stays = useMemo(() => staysRes?.data ?? [], [staysRes?.data]);
-    const availableRooms = rooms.filter(r => r.status === "AVAILABLE");
-
-    const occupied = stays.length;
-    const total = rooms.length;
-    const withBreakfast = stays.filter(s => s.mealPlan === "BREAKFAST").length;
+    const requestCheckOutById = (stayId: string) => {
+        const found = inHouse.find(s => s.id === stayId);
+        if (found) setCheckOutStayObj(found);
+    };
 
     return (
         <DashboardFrame>
-            <CheckInSheet
-                open={showCheckIn}
-                rooms={availableRooms}
-                calendarMode={calendarMode}
-                onClose={() => setShowCheckIn(false)}
+            <BookingSheet
+                mode={bookingSheet === "reserve" ? "reserve" : "checkin"}
+                open={bookingSheet !== "none"}
+                rooms={rooms}
+                breakfastEnabled={breakfastEnabled}
+                onClose={() => setBookingSheet("none")}
+            />
+            <CheckInReservationModal
+                stay={checkInResStay}
+                onClose={() => setCheckInResStay(null)}
+            />
+            <CheckOutModal
+                stay={checkOutStayObj}
+                canUnpaidOverride={canUnpaidOverride}
+                onClose={() => setCheckOutStayObj(null)}
+                onOpenFolio={id => setFolioStayId(id)}
+            />
+            <StayFolioSheet
+                stayId={folioStayId}
+                onClose={() => setFolioStayId(null)}
+                onRequestCheckOut={id => {
+                    setFolioStayId(null);
+                    requestCheckOutById(id);
+                }}
             />
 
             {/* Header */}
             <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                 <PageHeader
                     compact
-                    eyebrow="Front Desk"
-                    title="In House"
-                    description="Guest check-in, check-out, and breakfast redemption."
+                    eyebrow="Hotel · Front Desk"
+                    title="Front Desk"
+                    description="Walk-in check-in, advance reservations, guest folios, real payments, and check-out."
                 />
-                <button
-                    type="button"
-                    disabled={availableRooms.length === 0}
-                    onClick={() => setShowCheckIn(true)}
-                    className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-foreground px-4 text-[13px] font-semibold text-background hover:bg-foreground/90 disabled:opacity-50 self-start"
-                >
-                    <Plus className="size-3.5" />
-                    Check in guest
-                </button>
+                <div className="flex flex-wrap items-center gap-2 self-start">
+                    <Link
+                        href={roomsHref as never}
+                        className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-hairline bg-card px-3 text-[12px] font-medium hover:bg-secondary"
+                    >
+                        <BedDouble className="size-3.5" />
+                        Rooms & Rates
+                    </Link>
+                    <Link
+                        href={reportsHref as never}
+                        className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-hairline bg-card px-3 text-[12px] font-medium hover:bg-secondary"
+                    >
+                        <BarChart3 className="size-3.5" />
+                        Revenue & Cash
+                    </Link>
+                    <button
+                        type="button"
+                        disabled={rooms.length === 0}
+                        onClick={() => setBookingSheet("reserve")}
+                        className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-brand/40 bg-brand-soft px-3.5 text-[12px] font-semibold text-brand hover:bg-brand/15 disabled:opacity-50"
+                    >
+                        <CalendarPlus className="size-3.5" />
+                        Reserve
+                    </button>
+                    <button
+                        type="button"
+                        disabled={availableRooms.length === 0}
+                        onClick={() => setBookingSheet("checkin")}
+                        className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-foreground px-4 text-[13px] font-semibold text-background hover:bg-foreground/90 disabled:opacity-50"
+                    >
+                        <Plus className="size-3.5" />
+                        Check in
+                    </button>
+                </div>
             </div>
 
-            {/* KPI strip */}
-            <div className="grid grid-cols-3 gap-px overflow-hidden rounded-2xl border border-hairline bg-hairline">
-                {[
-                    {
-                        label: "Occupied",
-                        value: occupied,
-                        sub: `/ ${total} rooms`,
-                    },
-                    {
-                        label: "Available",
-                        value: total - occupied,
-                        sub: "rooms free",
-                    },
-                    { label: "Breakfast", value: withBreakfast, sub: "guests" },
-                ].map(s => (
-                    <div key={s.label} className="bg-card px-4 py-3 sm:px-5">
-                        <p className="text-[11px] text-slate-gray">{s.label}</p>
-                        <p className="mt-1 text-[24px] font-semibold tabular-nums text-foreground">
-                            {s.value}
-                            <span className="ml-1.5 text-[13px] font-normal text-slate-gray">
-                                {s.sub}
+            {/* KPI Strip */}
+            <div className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-hairline bg-hairline lg:grid-cols-5">
+                <div className="bg-card px-4 py-3">
+                    <p className="text-[11px] text-slate-gray">In house</p>
+                    <p className="mt-1 text-[22px] font-semibold tabular-nums">
+                        {inHouse.length}
+                        <span className="ml-1 text-[12px] font-normal text-slate-gray">
+                            / {rooms.length}
+                        </span>
+                    </p>
+                </div>
+                <div className="bg-card px-4 py-3">
+                    <p className="text-[11px] text-slate-gray">
+                        Available / Cleaning
+                    </p>
+                    <p className="mt-1 text-[22px] font-semibold tabular-nums">
+                        <span className="text-emerald-700 dark:text-emerald-400">
+                            {availableRooms.length}
+                        </span>
+                        <span className="mx-1 text-[13px] font-normal text-slate-gray">
+                            /
+                        </span>
+                        <span className="text-amber-600 dark:text-amber-400">
+                            {cleaningRooms.length}
+                        </span>
+                    </p>
+                </div>
+                <div className="bg-card px-4 py-3">
+                    <p className="text-[11px] text-slate-gray">Reservations</p>
+                    <p className="mt-1 text-[22px] font-semibold tabular-nums text-sky-700 dark:text-sky-300">
+                        {reserved.length}
+                        {summary && summary.occupancy.arrivalsToday > 0 && (
+                            <span className="ml-1.5 text-[11px] font-medium text-slate-gray">
+                                ({summary.occupancy.arrivalsToday} today)
                             </span>
+                        )}
+                    </p>
+                </div>
+                <div className="bg-card px-4 py-3">
+                    <p className="text-[11px] text-slate-gray">
+                        Collected today
+                    </p>
+                    <p className="mt-1 text-[20px] font-semibold tabular-nums text-emerald-700 dark:text-emerald-400">
+                        {formatEtb(summary?.revenue.totalCollected ?? 0)}
+                    </p>
+                </div>
+                <div className="col-span-2 bg-card px-4 py-3 lg:col-span-1">
+                    <p className="text-[11px] text-slate-gray">
+                        In-house balance due
+                    </p>
+                    <p className="mt-1 text-[20px] font-semibold tabular-nums text-rose-600 dark:text-rose-400">
+                        {formatEtb(
+                            summary?.revenue.outstandingInHouseBalance ?? 0,
+                        )}
+                    </p>
+                </div>
+            </div>
+
+            {/* Tabs */}
+            <div className="flex flex-wrap items-center gap-2">
+                {(
+                    [
+                        {
+                            id: "in_house",
+                            label: "In House",
+                            count: inHouse.length,
+                            icon: BedDouble,
+                        },
+                        {
+                            id: "reservations",
+                            label: "Reservations",
+                            count: reserved.length,
+                            icon: Calendar,
+                        },
+                        {
+                            id: "cleaning",
+                            label: "Cleaning",
+                            count: cleaningRooms.length,
+                            icon: Sparkles,
+                        },
+                        {
+                            id: "history",
+                            label: "History",
+                            count: history.length,
+                            icon: History,
+                        },
+                    ] as const
+                ).map(t => {
+                    const Icon = t.icon;
+                    const active = tab === t.id;
+                    return (
+                        <button
+                            key={t.id}
+                            type="button"
+                            onClick={() => setTab(t.id)}
+                            className={cn(
+                                "inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[12px] font-medium transition-colors",
+                                active
+                                    ? "bg-foreground text-background"
+                                    : "border border-hairline bg-card text-slate-gray hover:text-foreground",
+                            )}
+                        >
+                            <Icon className="size-3.5" />
+                            {t.label}
+                            <span
+                                className={cn(
+                                    "rounded-full px-1.5 py-0.2 text-[10px] font-semibold tabular-nums",
+                                    active
+                                        ? "bg-background/20 text-background"
+                                        : "bg-secondary text-foreground",
+                                )}
+                            >
+                                {t.count}
+                            </span>
+                        </button>
+                    );
+                })}
+            </div>
+
+            {/* TAB 1: IN HOUSE */}
+            {tab === "in_house" &&
+                (loadingInHouse ? (
+                    <div className="flex min-h-[160px] items-center justify-center gap-2 text-[13px] text-slate-gray">
+                        <RestorchSpinner className="size-4" />
+                        Loading in-house guests…
+                    </div>
+                ) : inHouse.length === 0 ? (
+                    <div className="flex min-h-[190px] flex-col items-center justify-center rounded-2xl border border-dashed border-hairline bg-card text-center">
+                        <BedDouble className="size-8 text-slate-gray/40" />
+                        <p className="mt-3 text-[14px] font-semibold">
+                            No guests in house
+                        </p>
+                        <p className="mt-1 text-[13px] text-slate-gray">
+                            Check in a walk-in guest or convert an upcoming
+                            reservation.
                         </p>
                     </div>
-                ))}
-            </div>
+                ) : (
+                    <div className="space-y-2.5">
+                        {inHouse.map(stay => (
+                            <div
+                                key={stay.id}
+                                className="flex flex-col gap-3 rounded-2xl border border-hairline bg-card p-4 transition-colors hover:border-foreground/20 lg:flex-row lg:items-center lg:justify-between"
+                            >
+                                <div className="flex items-start gap-3">
+                                    <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand">
+                                        <BedDouble className="size-4" />
+                                    </div>
+                                    <div className="space-y-1">
+                                        <div className="flex flex-wrap items-center gap-2">
+                                            <p className="text-[14px] font-semibold">
+                                                Room {stay.roomNumber}
+                                            </p>
+                                            <span className="text-[13px] font-medium">
+                                                {stay.guestName}
+                                            </span>
+                                            <PaymentStatusBadge
+                                                status={stay.paymentStatus}
+                                                balanceRemaining={
+                                                    stay.balanceRemaining
+                                                }
+                                            />
+                                            {stay.mealPlan === "BREAKFAST" && (
+                                                <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-700 dark:bg-amber-950/40 dark:text-amber-400">
+                                                    <Coffee className="size-3" />
+                                                    Breakfast
+                                                </span>
+                                            )}
+                                            {stay.openSessionId && (
+                                                <span className="inline-flex items-center gap-1 rounded-full bg-orange-100 px-2 py-0.5 text-[10px] font-semibold text-orange-700 dark:bg-orange-950/40 dark:text-orange-300">
+                                                    <UtensilsCrossed className="size-3" />
+                                                    Food order:{" "}
+                                                    {stay.openSessionStatus}
+                                                </span>
+                                            )}
+                                        </div>
+                                        <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-[12px] text-slate-gray">
+                                            <span>
+                                                {formatRoomType(stay.roomType)}{" "}
+                                                · {stay.nights}n ×{" "}
+                                                {formatEtb(stay.ratePerNight)}
+                                            </span>
+                                            {stay.guestPhone && (
+                                                <span className="inline-flex items-center gap-1">
+                                                    <Phone className="size-3" />
+                                                    {stay.guestPhone}
+                                                </span>
+                                            )}
+                                            <span>
+                                                {stay.adults} adult
+                                                {stay.adults === 1 ? "" : "s"}
+                                                {stay.kids
+                                                    ? `, ${stay.kids} kid${stay.kids === 1 ? "" : "s"}`
+                                                    : ""}
+                                            </span>
+                                            <span>
+                                                {fmtShortDate(stay.checkInAt)}
+                                                <EthAlias
+                                                    isoDate={stay.checkInAt}
+                                                    mode={calendarMode}
+                                                />{" "}
+                                                →{" "}
+                                                {fmtShortDate(
+                                                    stay.plannedCheckOutAt,
+                                                )}
+                                                <EthAlias
+                                                    isoDate={
+                                                        stay.plannedCheckOutAt
+                                                    }
+                                                    mode={calendarMode}
+                                                />
+                                            </span>
+                                        </div>
+                                        <div className="flex flex-wrap gap-x-4 text-[12px] tabular-nums">
+                                            <span>
+                                                Total:{" "}
+                                                <strong className="text-foreground">
+                                                    {formatEtb(stay.totalDue)}
+                                                </strong>
+                                            </span>
+                                            <span className="text-emerald-700 dark:text-emerald-400">
+                                                Paid:{" "}
+                                                <strong>
+                                                    {formatEtb(stay.amountPaid)}
+                                                </strong>
+                                            </span>
+                                            {stay.balanceRemaining > 0.01 && (
+                                                <span className="text-rose-600 dark:text-rose-400">
+                                                    Balance:{" "}
+                                                    <strong>
+                                                        {formatEtb(
+                                                            stay.balanceRemaining,
+                                                        )}
+                                                    </strong>
+                                                </span>
+                                            )}
+                                            {stay.foodChargesTotal > 0 && (
+                                                <span className="text-slate-gray">
+                                                    (incl.{" "}
+                                                    {formatEtb(
+                                                        stay.foodChargesTotal,
+                                                    )}{" "}
+                                                    food)
+                                                </span>
+                                            )}
+                                        </div>
+                                    </div>
+                                </div>
 
-            {/* Guest list */}
-            {isLoading ? (
-                <div className="flex min-h-[140px] items-center justify-center gap-2 text-[13px] text-slate-gray">
-                    <RestorchSpinner className="size-4 " />
-                    Loading…
-                </div>
-            ) : stays.length === 0 ? (
-                <div className="flex min-h-[180px] flex-col items-center justify-center rounded-2xl border border-dashed border-hairline bg-card text-center">
-                    <BedDouble className="size-8 text-slate-gray/40" />
-                    <p className="mt-3 text-[14px] font-semibold text-foreground">
-                        No guests in house
-                    </p>
-                    <p className="mt-1 text-[13px] text-slate-gray">
-                        Use "Check in guest" to register a new arrival
-                    </p>
-                </div>
-            ) : (
-                <div className="space-y-2">
-                    {stays.map(stay => (
-                        <StayRow
-                            key={stay.id}
-                            stay={stay}
-                            calendarMode={calendarMode}
-                        />
-                    ))}
-                </div>
+                                <div className="flex flex-wrap items-center gap-2 lg:shrink-0">
+                                    {stay.mealPlan === "BREAKFAST" && (
+                                        <button
+                                            type="button"
+                                            disabled={redeeming}
+                                            onClick={() =>
+                                                void handleRedeemBreakfast(stay)
+                                            }
+                                            className="inline-flex h-8 items-center gap-1 rounded-xl border border-hairline bg-card px-2.5 text-[12px] font-medium hover:bg-secondary disabled:opacity-50"
+                                        >
+                                            <CheckCircle2 className="size-3.5 text-brand" />
+                                            Breakfast
+                                        </button>
+                                    )}
+                                    <button
+                                        type="button"
+                                        onClick={() => setFolioStayId(stay.id)}
+                                        className="inline-flex h-8 items-center gap-1.5 rounded-xl border border-hairline bg-card px-3 text-[12px] font-semibold hover:bg-secondary"
+                                    >
+                                        <Receipt className="size-3.5 text-brand" />
+                                        Folio & Pay
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => setCheckOutStayObj(stay)}
+                                        className="inline-flex h-8 items-center gap-1.5 rounded-xl bg-foreground px-3 text-[12px] font-semibold text-background hover:bg-foreground/90"
+                                    >
+                                        <LogOut className="size-3.5" />
+                                        Check out
+                                    </button>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                ))}
+
+            {/* TAB 2: ADVANCE RESERVATIONS */}
+            {tab === "reservations" &&
+                (loadingReserved ? (
+                    <div className="flex min-h-[160px] items-center justify-center gap-2 text-[13px] text-slate-gray">
+                        <RestorchSpinner className="size-4" />
+                        Loading reservations…
+                    </div>
+                ) : reserved.length === 0 ? (
+                    <div className="flex min-h-[190px] flex-col items-center justify-center rounded-2xl border border-dashed border-hairline bg-card text-center">
+                        <Calendar className="size-8 text-slate-gray/40" />
+                        <p className="mt-3 text-[14px] font-semibold">
+                            No upcoming reservations
+                        </p>
+                        <p className="mt-1 text-[13px] text-slate-gray">
+                            Click &ldquo;Reserve&rdquo; to book a room for
+                            future dates with optional deposit.
+                        </p>
+                    </div>
+                ) : (
+                    <div className="space-y-2.5">
+                        {reserved.map(stay => {
+                            const arrivalYmd = stay.plannedCheckInAt.slice(
+                                0,
+                                10,
+                            );
+                            const isToday = arrivalYmd === today;
+                            const isOverdue = arrivalYmd < today;
+                            return (
+                                <div
+                                    key={stay.id}
+                                    className="flex flex-col gap-3 rounded-2xl border border-hairline bg-card p-4 lg:flex-row lg:items-center lg:justify-between"
+                                >
+                                    <div className="flex items-start gap-3">
+                                        <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-sky-700 dark:bg-sky-950/40 dark:text-sky-300">
+                                            <Calendar className="size-4" />
+                                        </div>
+                                        <div className="space-y-1">
+                                            <div className="flex flex-wrap items-center gap-2">
+                                                <p className="text-[14px] font-semibold">
+                                                    Room {stay.roomNumber} ·{" "}
+                                                    {stay.guestName}
+                                                </p>
+                                                {stay.reservationCode && (
+                                                    <span className="rounded bg-secondary px-1.5 py-0.5 text-[10px] font-mono text-slate-gray">
+                                                        {stay.reservationCode}
+                                                    </span>
+                                                )}
+                                                {isToday && (
+                                                    <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400">
+                                                        Arriving today
+                                                    </span>
+                                                )}
+                                                {isOverdue && (
+                                                    <span className="rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-semibold text-rose-700 dark:bg-rose-950/40 dark:text-rose-400">
+                                                        Past arrival date
+                                                    </span>
+                                                )}
+                                                <PaymentStatusBadge
+                                                    status={stay.paymentStatus}
+                                                    balanceRemaining={
+                                                        stay.balanceRemaining
+                                                    }
+                                                />
+                                            </div>
+                                            <div className="flex flex-wrap gap-x-3 text-[12px] text-slate-gray">
+                                                <span>
+                                                    {fmtShortDate(
+                                                        stay.plannedCheckInAt,
+                                                    )}{" "}
+                                                    →{" "}
+                                                    {fmtShortDate(
+                                                        stay.plannedCheckOutAt,
+                                                    )}{" "}
+                                                    ({stay.nights} night
+                                                    {stay.nights === 1
+                                                        ? ""
+                                                        : "s"}
+                                                    )
+                                                </span>
+                                                {stay.guestPhone && (
+                                                    <span className="inline-flex items-center gap-1">
+                                                        <Phone className="size-3" />
+                                                        {stay.guestPhone}
+                                                    </span>
+                                                )}
+                                                <span>
+                                                    {formatRoomType(
+                                                        stay.roomType,
+                                                    )}{" "}
+                                                    ·{" "}
+                                                    {formatEtb(
+                                                        stay.ratePerNight,
+                                                    )}
+                                                    /n
+                                                </span>
+                                            </div>
+                                            <div className="flex flex-wrap gap-x-4 text-[12px] tabular-nums">
+                                                <span>
+                                                    Est. Total:{" "}
+                                                    <strong>
+                                                        {formatEtb(
+                                                            stay.totalDue,
+                                                        )}
+                                                    </strong>
+                                                </span>
+                                                <span className="text-emerald-700 dark:text-emerald-400">
+                                                    Deposit paid:{" "}
+                                                    <strong>
+                                                        {formatEtb(
+                                                            stay.amountPaid,
+                                                        )}
+                                                    </strong>
+                                                </span>
+                                                {stay.balanceRemaining >
+                                                    0.01 && (
+                                                    <span className="text-slate-gray">
+                                                        Remaining:{" "}
+                                                        <strong>
+                                                            {formatEtb(
+                                                                stay.balanceRemaining,
+                                                            )}
+                                                        </strong>
+                                                    </span>
+                                                )}
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div className="flex flex-wrap items-center gap-1.5 lg:shrink-0">
+                                        <button
+                                            type="button"
+                                            onClick={() =>
+                                                setFolioStayId(stay.id)
+                                            }
+                                            className="h-8 rounded-xl border border-hairline px-2.5 text-[12px] font-medium hover:bg-secondary"
+                                        >
+                                            Deposit / Edit
+                                        </button>
+                                        <button
+                                            type="button"
+                                            disabled={cancelling}
+                                            onClick={() =>
+                                                void handleCancelReservation(
+                                                    stay,
+                                                    "NO_SHOW",
+                                                )
+                                            }
+                                            className="h-8 rounded-xl px-2.5 text-[12px] font-medium text-amber-700 hover:bg-amber-50 dark:text-amber-400 dark:hover:bg-amber-950/30"
+                                        >
+                                            No-show
+                                        </button>
+                                        <button
+                                            type="button"
+                                            disabled={cancelling}
+                                            onClick={() =>
+                                                void handleCancelReservation(
+                                                    stay,
+                                                    "CANCELLED",
+                                                )
+                                            }
+                                            className="h-8 rounded-xl px-2.5 text-[12px] font-medium text-destructive hover:bg-destructive-soft-hover"
+                                        >
+                                            Cancel
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() =>
+                                                setCheckInResStay(stay)
+                                            }
+                                            className="inline-flex h-8 items-center gap-1 rounded-xl bg-foreground px-3 text-[12px] font-semibold text-background hover:bg-foreground/90"
+                                        >
+                                            <LogIn className="size-3.5" />
+                                            Check in
+                                        </button>
+                                    </div>
+                                </div>
+                            );
+                        })}
+                    </div>
+                ))}
+
+            {/* TAB 3: CLEANING QUEUE */}
+            {tab === "cleaning" &&
+                (cleaningRooms.length === 0 ? (
+                    <div className="flex min-h-[170px] flex-col items-center justify-center rounded-2xl border border-dashed border-hairline bg-card text-center">
+                        <Sparkles className="size-8 text-emerald-500/60" />
+                        <p className="mt-3 text-[14px] font-semibold">
+                            All checked-out rooms are clean
+                        </p>
+                        <p className="mt-1 text-[13px] text-slate-gray">
+                            Rooms waiting for housekeeping after check-out
+                            appear here.
+                        </p>
+                    </div>
+                ) : (
+                    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                        {cleaningRooms.map(room => (
+                            <div
+                                key={room.id}
+                                className="flex items-center justify-between gap-3 rounded-2xl border border-amber-300/60 bg-card p-4 dark:border-amber-700/40"
+                            >
+                                <div>
+                                    <p className="text-[15px] font-semibold">
+                                        Room {room.roomNumber}
+                                    </p>
+                                    <p className="text-[12px] text-slate-gray">
+                                        {formatRoomType(room.roomType)}
+                                        {room.floor
+                                            ? ` · Floor ${room.floor}`
+                                            : ""}
+                                    </p>
+                                </div>
+                                <button
+                                    type="button"
+                                    disabled={markingClean}
+                                    onClick={() => void handleMarkClean(room)}
+                                    className="inline-flex h-8 items-center gap-1.5 rounded-xl bg-emerald-600 px-3 text-[12px] font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
+                                >
+                                    <Sparkles className="size-3.5" />
+                                    Mark clean
+                                </button>
+                            </div>
+                        ))}
+                    </div>
+                ))}
+
+            {/* TAB 4: HISTORY */}
+            {tab === "history" && (
+                <DataTable
+                    columns={historyColumns}
+                    data={history}
+                    rowKey={r => r.id}
+                    loading={loadingHistory}
+                    empty="No completed stays or past reservations yet."
+                    searchPlaceholder="Search past guests, room, reservation code…"
+                    searchText={r =>
+                        [
+                            r.roomNumber,
+                            r.guestName,
+                            r.guestPhone,
+                            r.reservationCode,
+                            r.status,
+                        ]
+                            .filter(Boolean)
+                            .join(" ")
+                    }
+                    showColumnToggle={false}
+                    onRowClick={row => setFolioStayId(row.id)}
+                />
             )}
         </DashboardFrame>
     );
