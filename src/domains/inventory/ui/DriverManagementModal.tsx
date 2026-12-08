@@ -3,13 +3,14 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { RestorchSpinner } from "@/components/common/RestorchSpinner";
-import { Check, Pencil, Phone, Plus, Truck, X } from "lucide-react";
+import { Check, Pencil, Phone, Plus, Truck, Users, X } from "lucide-react";
 import {
     useCreateDriverMutation,
     useListDriversQuery,
     useUpdateDriverMutation,
     type InventoryDriver,
 } from "@/context/services/inventoryApi";
+import { Link, usePathname } from "@/i18n/navigation";
 import { toast } from "@/lib/toast";
 
 interface DriverManagementModalProps {
@@ -25,6 +26,12 @@ export function DriverManagementModal({
 }: DriverManagementModalProps) {
     const t = useTranslations("inventory.drivers");
     const tCommon = useTranslations("common");
+    const pathname = usePathname();
+    const hrStaffHref = pathname.startsWith("/owner")
+        ? "/owner/staff"
+        : pathname.startsWith("/manager")
+          ? "/manager/staff"
+          : null;
     const { data: driversRes, isLoading } = useListDriversQuery();
     const drivers = driversRes?.data ?? [];
 
@@ -146,6 +153,27 @@ export function DriverManagementModal({
                     >
                         <X className="size-5" />
                     </button>
+                </div>
+
+                {/* HR vs Fleet login notice */}
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-300/60 bg-amber-50/70 px-3.5 py-2.5 text-[11px] text-amber-950 dark:border-amber-700/40 dark:bg-amber-950/20 dark:text-amber-100">
+                    <span>
+                        Drivers added here are{" "}
+                        <strong>vehicle/dispatch profiles only</strong> (no
+                        login account). For a driver to log in, register them
+                        under <strong>HR &rarr; Directory</strong> with the{" "}
+                        <strong>Driver</strong> role.
+                    </span>
+                    {hrStaffHref && (
+                        <Link
+                            href={hrStaffHref as never}
+                            onClick={onClose}
+                            className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-amber-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-amber-700"
+                        >
+                            <Users className="size-3" />
+                            HR Directory
+                        </Link>
+                    )}
                 </div>
 
                 {/* Form or Add button */}

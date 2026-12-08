@@ -9,7 +9,9 @@ import {
     Calendar,
     CalendarPlus,
     CheckCircle2,
+    Clock,
     Coffee,
+    HandCoins,
     History,
     LogIn,
     LogOut,
@@ -17,6 +19,7 @@ import {
     Plus,
     Receipt,
     Sparkles,
+    Sun,
     Upload,
     UtensilsCrossed,
     X,
@@ -36,6 +39,7 @@ import {
     useRoomSummaryQuery,
     type HotelRoom,
     type RoomStay,
+    type StayMode,
 } from "@/context/services/roomsApi";
 import { useUploadMenuImageMutation } from "@/context/services/menuApi";
 import { filePublicUrl } from "@/domains/catalog/application/menuImages";
@@ -90,6 +94,53 @@ function calcNights(fromYmd: string, toYmd: string) {
     const b = new Date(`${toYmd}T00:00:00`).getTime();
     if (isNaN(a) || isNaN(b) || b <= a) return 1;
     return Math.max(1, Math.round((b - a) / (24 * 60 * 60 * 1000)));
+}
+
+function fmtShortTime(iso: string | null | undefined) {
+    if (!iso) return "—";
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return "—";
+    return d.toLocaleTimeString([], {
+        hour: "2-digit",
+        minute: "2-digit",
+    });
+}
+
+function currentHm() {
+    const d = new Date();
+    const h = String(d.getHours()).padStart(2, "0");
+    const m = String(d.getMinutes()).padStart(2, "0");
+    return `${h}:${m}`;
+}
+
+function addHoursHmClamped(hm: string, addHours: number) {
+    const [hh, mm] = hm.split(":").map(Number);
+    const totalMins =
+        (Number.isFinite(hh) ? hh : 12) * 60 +
+        (Number.isFinite(mm) ? mm : 0) +
+        addHours * 60;
+    const clamped = Math.min(23 * 60 + 59, Math.max(0, totalMins));
+    const outH = String(Math.floor(clamped / 60)).padStart(2, "0");
+    const outM = String(clamped % 60).padStart(2, "0");
+    return `${outH}:${outM}`;
+}
+
+function calcHoursFromHm(startHm: string, endHm: string) {
+    if (!startHm || !endHm) return 1;
+    const a = new Date(`2000-01-01T${startHm}:00`).getTime();
+    const b = new Date(`2000-01-01T${endHm}:00`).getTime();
+    if (isNaN(a) || isNaN(b) || b <= a) return 1;
+    return Math.max(1, Math.ceil((b - a) / (60 * 60 * 1000)));
+}
+
+function formatRateSummary(stay: RoomStay) {
+    if (stay.stayMode === "DAY_USE") {
+        const hrs = Math.max(1, stay.hours || 1);
+        return stay.hourlyBilling
+            ? `Day-Use · ${hrs}h × ${formatEtb(stay.ratePerNight)}/hr`
+            : `Day-Use (${hrs}h) · ${formatEtb(stay.ratePerNight)}`;
+    }
+    return `${stay.nights}n × ${formatEtb(stay.ratePerNight)}`;
 }
 
 function EthAlias({
@@ -204,12 +255,23 @@ function BookingSheet({
         useCreateReservationMutation();
     const busy = checkingIn || reserving;
 
+    const [stayMode, setStayMode] = useState<StayMode>("OVERNIGHT");
     const [checkInDate, setCheckInDate] = useState(() =>
         todayYmd(isReserve ? 1 : 0),
     );
     const [checkOutDate, setCheckOutDate] = useState(() =>
         todayYmd(isReserve ? 2 : 1),
     );
+    const [dayUseDate, setDayUseDate] = useState(() =>
+        todayYmd(isReserve ? 1 : 0),
+    );
+    const [startTime, setStartTime] = useState(() =>
+        isReserve ? "10:00" : currentHm(),
+    );
+    const [endTime, setEndTime] = useState(() =>
+        isReserve ? "16:00" : addHoursHmClamped(currentHm(), 4),
+    );
+    const [hourlyBilling, setHourlyBilling] = useState(false);
     const [hotelRoomId, setHotelRoomId] = useState("");
     const [guestName, setGuestName] = useState("");
     const [guestPhone, setGuestPhone] = useState("");
@@ -227,8 +289,14 @@ function BookingSheet({
         if (!open) return;
         const start = todayYmd(isReserve ? 1 : 0);
         const end = todayYmd(isReserve ? 2 : 1);
+        const hmNow = currentHm();
+        setStayMode("OVERNIGHT");
         setCheckInDate(start);
         setCheckOutDate(end);
+        setDayUseDate(todayYmd(isReserve ? 1 : 0));
+        setStartTime(isReserve ? "10:00" : hmNow);
+        setEndTime(isReserve ? "16:00" : addHoursHmClamped(hmNow, 4));
+        setHourlyBilling(false);
         setGuestName("");
         setGuestPhone("");
         setAdults("1");
@@ -243,12 +311,15 @@ function BookingSheet({
         setHotelRoomId("");
     }, [open, isReserve]);
 
-    const datesValid = Boolean(
-        checkInDate && checkOutDate && checkOutDate > checkInDate,
-    );
+    const isDayUse = stayMode === "DAY_USE";
+    const datesValid = isDayUse
+        ? Boolean(dayUseDate && startTime && endTime && endTime > startTime)
+        : Boolean(checkInDate && checkOutDate && checkOutDate > checkInDate);
+    const availFrom = isDayUse ? `${dayUseDate}T${startTime}:00` : checkInDate;
+    const availTo = isDayUse ? `${dayUseDate}T${endTime}:00` : checkOutDate;
     const { data: availRes, isFetching: checkingAvail } =
         useRoomAvailabilityQuery(
-            { from: checkInDate, to: checkOutDate },
+            { from: availFrom, to: availTo },
             { skip: !open || !datesValid },
         );
 
@@ -283,28 +354,42 @@ function BookingSheet({
     }, [open, selectableRooms, hotelRoomId]);
 
     const selectedRoom = selectableRooms.find(r => r.id === hotelRoomId);
-    const nights = calcNights(checkInDate, checkOutDate);
+    const nights = isDayUse ? 0 : calcNights(checkInDate, checkOutDate);
+    const hours = isDayUse ? calcHoursFromHm(startTime, endTime) : 0;
+    const defaultRate = isDayUse
+        ? hourlyBilling
+            ? selectedRoom?.hourlyRate ||
+              selectedRoom?.dayUseRate ||
+              selectedRoom?.pricePerNight ||
+              0
+            : selectedRoom?.dayUseRate || selectedRoom?.pricePerNight || 0
+        : (selectedRoom?.pricePerNight ?? 0);
     const effectiveRate =
         customRate.trim() !== ""
             ? Math.max(0, Number(customRate) || 0)
-            : (selectedRoom?.pricePerNight ?? 0);
+            : defaultRate;
     const breakfastExtra =
-        mealPlan === "BREAKFAST"
+        !isDayUse && mealPlan === "BREAKFAST"
             ? (selectedRoom?.breakfastRatePerNight ?? 0)
             : 0;
     const discountNum = Math.max(0, Number(discount) || 0);
+    const baseEstimated = isDayUse
+        ? hourlyBilling
+            ? hours * effectiveRate
+            : effectiveRate
+        : nights * (effectiveRate + breakfastExtra);
     const estimatedTotal = Math.max(
         0,
-        Math.round(
-            (nights * (effectiveRate + breakfastExtra) - discountNum) * 100,
-        ) / 100,
+        Math.round((baseEstimated - discountNum) * 100) / 100,
     );
 
     async function handleSubmit(e: React.FormEvent) {
         e.preventDefault();
         if (!hotelRoomId || !guestName.trim() || !datesValid) {
             toast.error(
-                "Select an available room, valid dates, and guest name",
+                isDayUse
+                    ? "Select an available room, valid time window, and guest name"
+                    : "Select an available room, valid dates, and guest name",
             );
             return;
         }
@@ -317,6 +402,12 @@ function BookingSheet({
             );
             return;
         }
+        const plannedIn = isDayUse
+            ? `${dayUseDate}T${startTime}:00`
+            : `${checkInDate}T14:00:00`;
+        const plannedOut = isDayUse
+            ? `${dayUseDate}T${endTime}:00`
+            : `${checkOutDate}T12:00:00`;
         try {
             if (isReserve) {
                 const res = await createReservation({
@@ -325,9 +416,11 @@ function BookingSheet({
                     guestPhone: guestPhone.trim() || undefined,
                     adults: Number(adults) || 1,
                     kids: Number(kids) || 0,
-                    mealPlan,
-                    plannedCheckInAt: `${checkInDate}T14:00:00`,
-                    plannedCheckOutAt: `${checkOutDate}T12:00:00`,
+                    stayMode,
+                    hourlyBilling: isDayUse ? hourlyBilling : false,
+                    mealPlan: isDayUse ? "NONE" : mealPlan,
+                    plannedCheckInAt: plannedIn,
+                    plannedCheckOutAt: plannedOut,
                     guestIdImageUrl: idImageUrl || undefined,
                     ratePerNight: effectiveRate,
                     discountAmount: discountNum,
@@ -346,8 +439,11 @@ function BookingSheet({
                     guestPhone: guestPhone.trim() || undefined,
                     adults: Number(adults) || 1,
                     kids: Number(kids) || 0,
-                    mealPlan,
-                    plannedCheckOutAt: `${checkOutDate}T12:00:00`,
+                    stayMode,
+                    hourlyBilling: isDayUse ? hourlyBilling : false,
+                    mealPlan: isDayUse ? "NONE" : mealPlan,
+                    plannedCheckInAt: isDayUse ? plannedIn : undefined,
+                    plannedCheckOutAt: plannedOut,
                     guestIdImageUrl: idImageUrl || undefined,
                     ratePerNight: effectiveRate,
                     discountAmount: discountNum,
@@ -413,47 +509,193 @@ function BookingSheet({
                     className="flex min-h-0 flex-1 flex-col"
                 >
                     <div className="flex-1 space-y-4 overflow-y-auto px-5 py-4">
-                        {/* Dates first so room availability updates live */}
-                        <div className="grid grid-cols-2 gap-3">
-                            <div className="space-y-1">
-                                <Label className="text-[12px]">
-                                    {isReserve ? "Arrival date *" : "Check-in"}
-                                </Label>
-                                <Input
-                                    type="date"
-                                    value={checkInDate}
-                                    disabled={!isReserve}
-                                    onChange={e => {
-                                        const next = e.target.value;
-                                        setCheckInDate(next);
-                                        if (checkOutDate <= next) {
-                                            const d = new Date(
-                                                `${next}T00:00:00`,
-                                            );
-                                            d.setDate(d.getDate() + 1);
-                                            setCheckOutDate(
-                                                d.toISOString().slice(0, 10),
-                                            );
-                                        }
-                                    }}
-                                    className="h-9 rounded-xl"
-                                />
-                            </div>
-                            <div className="space-y-1">
-                                <Label className="text-[12px]">
-                                    Check-out date *
-                                </Label>
-                                <Input
-                                    type="date"
-                                    min={checkInDate}
-                                    value={checkOutDate}
-                                    onChange={e =>
-                                        setCheckOutDate(e.target.value)
-                                    }
-                                    className="h-9 rounded-xl"
-                                />
-                            </div>
+                        {/* Single 3-way stay & billing selector: Overnight / Day-Use / Hourly */}
+                        <div className="grid grid-cols-3 gap-1 rounded-xl bg-secondary p-1">
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setStayMode("OVERNIGHT");
+                                    setHourlyBilling(false);
+                                    setCustomRate("");
+                                }}
+                                className={cn(
+                                    "inline-flex h-8 items-center justify-center gap-1.5 rounded-lg text-[12px] font-semibold transition-colors",
+                                    !isDayUse
+                                        ? "bg-background text-foreground shadow-sm"
+                                        : "text-slate-gray hover:text-foreground",
+                                )}
+                            >
+                                <BedDouble className="size-3.5" />
+                                Overnight
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setStayMode("DAY_USE");
+                                    setHourlyBilling(false);
+                                    setCustomRate("");
+                                }}
+                                className={cn(
+                                    "inline-flex h-8 items-center justify-center gap-1.5 rounded-lg text-[12px] font-semibold transition-colors",
+                                    isDayUse && !hourlyBilling
+                                        ? "bg-background text-foreground shadow-sm"
+                                        : "text-slate-gray hover:text-foreground",
+                                )}
+                            >
+                                <Sun className="size-3.5" />
+                                Day-Use
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setStayMode("DAY_USE");
+                                    setHourlyBilling(true);
+                                    setCustomRate("");
+                                }}
+                                className={cn(
+                                    "inline-flex h-8 items-center justify-center gap-1.5 rounded-lg text-[12px] font-semibold transition-colors",
+                                    isDayUse && hourlyBilling
+                                        ? "bg-background text-foreground shadow-sm"
+                                        : "text-slate-gray hover:text-foreground",
+                                )}
+                            >
+                                <Clock className="size-3.5" />
+                                Hourly
+                            </button>
                         </div>
+
+                        {/* Dates or Time Window first so room availability updates live */}
+                        {isDayUse ? (
+                            <div className="space-y-2.5 rounded-2xl border border-hairline bg-secondary/20 p-3">
+                                <div className="grid grid-cols-3 gap-2.5">
+                                    <div className="space-y-1">
+                                        <Label className="text-[11px]">
+                                            Date *
+                                        </Label>
+                                        <Input
+                                            type="date"
+                                            value={dayUseDate}
+                                            disabled={!isReserve}
+                                            onChange={e =>
+                                                setDayUseDate(e.target.value)
+                                            }
+                                            className="h-9 rounded-xl bg-background text-[12px]"
+                                        />
+                                    </div>
+                                    <div className="space-y-1">
+                                        <Label className="text-[11px]">
+                                            From *
+                                        </Label>
+                                        <Input
+                                            type="time"
+                                            value={startTime}
+                                            onChange={e => {
+                                                const next = e.target.value;
+                                                setStartTime(next);
+                                                if (next && endTime <= next) {
+                                                    setEndTime(
+                                                        addHoursHmClamped(
+                                                            next,
+                                                            2,
+                                                        ),
+                                                    );
+                                                }
+                                            }}
+                                            className="h-9 rounded-xl bg-background text-[12px]"
+                                        />
+                                    </div>
+                                    <div className="space-y-1">
+                                        <Label className="text-[11px]">
+                                            Until *
+                                        </Label>
+                                        <Input
+                                            type="time"
+                                            value={endTime}
+                                            onChange={e =>
+                                                setEndTime(e.target.value)
+                                            }
+                                            className="h-9 rounded-xl bg-background text-[12px]"
+                                        />
+                                    </div>
+                                </div>
+                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                    <div className="flex flex-wrap items-center gap-1.5">
+                                        {[2, 4, 6, 8].map(h => (
+                                            <button
+                                                key={h}
+                                                type="button"
+                                                onClick={() =>
+                                                    setEndTime(
+                                                        addHoursHmClamped(
+                                                            startTime,
+                                                            h,
+                                                        ),
+                                                    )
+                                                }
+                                                className={cn(
+                                                    "rounded-lg border px-2 py-1 text-[11px] font-medium transition-colors",
+                                                    hours === h
+                                                        ? "border-foreground bg-foreground text-background"
+                                                        : "border-hairline bg-background text-slate-gray hover:text-foreground",
+                                                )}
+                                            >
+                                                {h} hrs
+                                            </button>
+                                        ))}
+                                    </div>
+                                    <span className="text-[11px] font-semibold text-brand tabular-nums">
+                                        {datesValid
+                                            ? `${hours} hr${hours === 1 ? "" : "s"}`
+                                            : "End must be after start"}
+                                    </span>
+                                </div>
+                            </div>
+                        ) : (
+                            <div className="grid grid-cols-2 gap-3">
+                                <div className="space-y-1">
+                                    <Label className="text-[12px]">
+                                        {isReserve
+                                            ? "Arrival date *"
+                                            : "Check-in"}
+                                    </Label>
+                                    <Input
+                                        type="date"
+                                        value={checkInDate}
+                                        disabled={!isReserve}
+                                        onChange={e => {
+                                            const next = e.target.value;
+                                            setCheckInDate(next);
+                                            if (checkOutDate <= next) {
+                                                const d = new Date(
+                                                    `${next}T00:00:00`,
+                                                );
+                                                d.setDate(d.getDate() + 1);
+                                                setCheckOutDate(
+                                                    d
+                                                        .toISOString()
+                                                        .slice(0, 10),
+                                                );
+                                            }
+                                        }}
+                                        className="h-9 rounded-xl"
+                                    />
+                                </div>
+                                <div className="space-y-1">
+                                    <Label className="text-[12px]">
+                                        Check-out date *
+                                    </Label>
+                                    <Input
+                                        type="date"
+                                        min={checkInDate}
+                                        value={checkOutDate}
+                                        onChange={e =>
+                                            setCheckOutDate(e.target.value)
+                                        }
+                                        className="h-9 rounded-xl"
+                                    />
+                                </div>
+                            </div>
+                        )}
 
                         {/* Room selector with live availability */}
                         <div className="space-y-1">
@@ -472,26 +714,37 @@ function BookingSheet({
                                 className="h-10 w-full rounded-xl border border-input bg-background px-3 text-[13px]"
                             >
                                 <option value="">Select available room…</option>
-                                {selectableRooms.map(r => (
-                                    <option
-                                        key={r.id}
-                                        value={r.id}
-                                        disabled={!r.selectable}
-                                    >
-                                        Room {r.roomNumber} ·{" "}
-                                        {formatRoomType(r.roomType)} ·{" "}
-                                        {formatEtb(r.pricePerNight)}/night
-                                        {!r.selectable
-                                            ? r.status === "CLEANING"
-                                                ? " (Needs cleaning)"
-                                                : r.status === "OOO"
-                                                  ? " (Out of order)"
-                                                  : r.conflicts[0]
-                                                    ? ` (Conflict: ${r.conflicts[0].guestName})`
-                                                    : " (Unavailable)"
-                                            : ""}
-                                    </option>
-                                ))}
+                                {selectableRooms.map(r => {
+                                    const rateLabel = isDayUse
+                                        ? hourlyBilling
+                                            ? r.hourlyRate > 0
+                                                ? `${formatEtb(r.hourlyRate)}/hr`
+                                                : `${formatEtb(r.dayUseRate || r.pricePerNight)} (set hourly rate)`
+                                            : r.dayUseRate > 0
+                                              ? `${formatEtb(r.dayUseRate)} flat`
+                                              : `${formatEtb(r.pricePerNight)} (fallback)`
+                                        : `${formatEtb(r.pricePerNight)}/night`;
+                                    return (
+                                        <option
+                                            key={r.id}
+                                            value={r.id}
+                                            disabled={!r.selectable}
+                                        >
+                                            Room {r.roomNumber} ·{" "}
+                                            {formatRoomType(r.roomType)} ·{" "}
+                                            {rateLabel}
+                                            {!r.selectable
+                                                ? r.status === "CLEANING"
+                                                    ? " (Needs cleaning)"
+                                                    : r.status === "OOO"
+                                                      ? " (Out of order)"
+                                                      : r.conflicts[0]
+                                                        ? ` (Conflict: ${r.conflicts[0].guestName})`
+                                                        : " (Unavailable)"
+                                                : ""}
+                                        </option>
+                                    );
+                                })}
                             </select>
                         </div>
 
@@ -545,8 +798,8 @@ function BookingSheet({
                             <div className="space-y-1">
                                 <Label className="text-[12px]">Meal plan</Label>
                                 <select
-                                    value={mealPlan}
-                                    disabled={!breakfastEnabled}
+                                    value={isDayUse ? "NONE" : mealPlan}
+                                    disabled={!breakfastEnabled || isDayUse}
                                     onChange={e =>
                                         setMealPlan(
                                             e.target.value as
@@ -571,7 +824,11 @@ function BookingSheet({
                             <div className="grid grid-cols-2 gap-3">
                                 <div className="space-y-1">
                                     <Label className="text-[11px]">
-                                        Rate / night (ETB)
+                                        {isDayUse
+                                            ? hourlyBilling
+                                                ? "Hourly rate (ETB / hr)"
+                                                : "Day-Use flat rate (ETB)"
+                                            : "Rate / night (ETB)"}
                                     </Label>
                                     <Input
                                         type="number"
@@ -581,9 +838,7 @@ function BookingSheet({
                                         onChange={e =>
                                             setCustomRate(e.target.value)
                                         }
-                                        placeholder={String(
-                                            selectedRoom?.pricePerNight ?? 0,
-                                        )}
+                                        placeholder={String(defaultRate)}
                                         className="h-8 rounded-xl bg-background text-[12px] tabular-nums"
                                     />
                                 </div>
@@ -606,8 +861,13 @@ function BookingSheet({
                             </div>
                             <div className="flex items-center justify-between border-t border-hairline pt-2 text-[13px]">
                                 <span className="text-slate-gray">
-                                    {nights} night{nights === 1 ? "" : "s"} ×{" "}
-                                    {formatEtb(effectiveRate + breakfastExtra)}
+                                    {isDayUse
+                                        ? hourlyBilling
+                                            ? `${hours} hr${hours === 1 ? "" : "s"} × ${formatEtb(effectiveRate)}/hr`
+                                            : discountNum > 0
+                                              ? `Flat Day-Use (${hours} hr${hours === 1 ? "" : "s"}) · ${formatEtb(effectiveRate)}`
+                                              : `Flat Day-Use (${hours} hr${hours === 1 ? "" : "s"})`
+                                        : `${nights} night${nights === 1 ? "" : "s"} × ${formatEtb(effectiveRate + breakfastExtra)}`}
                                     {discountNum > 0
                                         ? ` − ${formatEtb(discountNum)}`
                                         : ""}
@@ -793,8 +1053,14 @@ function CheckInReservationModal({
                             Check In Reservation · Room {stay.roomNumber}
                         </h3>
                         <p className="text-[12px] text-slate-gray">
-                            {stay.guestName} · {stay.nights} night(s) · Out{" "}
-                            {fmtShortDate(stay.plannedCheckOutAt)}
+                            {stay.guestName} ·{" "}
+                            {stay.stayMode === "DAY_USE"
+                                ? `Day-Use (${Math.max(1, stay.hours || 1)} hr)`
+                                : `${stay.nights} night(s)`}{" "}
+                            · Out {fmtShortDate(stay.plannedCheckOutAt)}
+                            {stay.stayMode === "DAY_USE"
+                                ? ` ${fmtShortTime(stay.plannedCheckOutAt)}`
+                                : ""}
                         </p>
                     </div>
                     <button
@@ -950,7 +1216,10 @@ function CheckOutModal({
                             Check Out · Room {stay.roomNumber}
                         </h3>
                         <p className="text-[12px] text-slate-gray">
-                            {stay.guestName} · {stay.nights} night(s)
+                            {stay.guestName} ·{" "}
+                            {stay.stayMode === "DAY_USE"
+                                ? `Day-Use (${Math.max(1, stay.hours || 1)} hr)`
+                                : `${stay.nights} night(s)`}
                         </p>
                     </div>
                     <button
@@ -989,7 +1258,13 @@ function CheckOutModal({
 
                     <div className="space-y-1.5 rounded-xl bg-secondary/40 p-3 text-[12px]">
                         <div className="flex justify-between">
-                            <span className="text-slate-gray">Room nights</span>
+                            <span className="text-slate-gray">
+                                {stay.stayMode === "DAY_USE"
+                                    ? stay.hourlyBilling
+                                        ? `Day-Use (${Math.max(1, stay.hours || 1)} hr × ${formatEtb(stay.ratePerNight)}/hr)`
+                                        : `Day-Use (${Math.max(1, stay.hours || 1)} hr)`
+                                    : "Room nights"}
+                            </span>
                             <span className="tabular-nums">
                                 {formatEtb(stay.roomChargesTotal)}
                             </span>
@@ -1301,7 +1576,10 @@ export default function FrontDeskBoard() {
                     <span className="text-[12px] text-slate-gray">
                         {fmtShortDate(r.checkInAt)} →{" "}
                         {fmtShortDate(r.checkedOutAt || r.plannedCheckOutAt)} (
-                        {r.nights}n)
+                        {r.stayMode === "DAY_USE"
+                            ? `${Math.max(1, r.hours || 1)}h Day-Use`
+                            : `${r.nights}n`}
+                        )
                     </span>
                 ),
             },
@@ -1492,6 +1770,31 @@ export default function FrontDeskBoard() {
                 </div>
             </div>
 
+            {canUnpaidOverride &&
+                summary &&
+                summary.drawer.pendingHandoverTotal > 0.01 && (
+                    <Link
+                        href={reportsHref as never}
+                        className="flex items-center justify-between gap-3 rounded-2xl border border-amber-300/70 bg-amber-50/70 px-4 py-2.5 text-[12px] text-amber-950 transition-colors hover:bg-amber-50 dark:border-amber-700/50 dark:bg-amber-950/30 dark:text-amber-100"
+                    >
+                        <span className="inline-flex items-center gap-2 font-medium">
+                            <HandCoins className="size-4 shrink-0 text-amber-600 dark:text-amber-400" />
+                            <span>
+                                Pending receptionist cash drop:{" "}
+                                <strong className="tabular-nums">
+                                    {formatEtb(
+                                        summary.drawer.pendingHandoverTotal,
+                                    )}
+                                </strong>{" "}
+                                waiting for your confirmation
+                            </span>
+                        </span>
+                        <span className="shrink-0 font-semibold underline">
+                            Review &amp; confirm →
+                        </span>
+                    </Link>
+                )}
+
             {/* Tabs */}
             <div className="flex flex-wrap items-center gap-2">
                 {(
@@ -1573,149 +1876,230 @@ export default function FrontDeskBoard() {
                     </div>
                 ) : (
                     <div className="space-y-2.5">
-                        {inHouse.map(stay => (
-                            <div
-                                key={stay.id}
-                                className="flex flex-col gap-3 rounded-2xl border border-hairline bg-card p-4 transition-colors hover:border-foreground/20 lg:flex-row lg:items-center lg:justify-between"
-                            >
-                                <div className="flex items-start gap-3">
-                                    <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand">
-                                        <BedDouble className="size-4" />
-                                    </div>
-                                    <div className="space-y-1">
-                                        <div className="flex flex-wrap items-center gap-2">
-                                            <p className="text-[14px] font-semibold">
-                                                Room {stay.roomNumber}
-                                            </p>
-                                            <span className="text-[13px] font-medium">
-                                                {stay.guestName}
-                                            </span>
-                                            <PaymentStatusBadge
-                                                status={stay.paymentStatus}
-                                                balanceRemaining={
-                                                    stay.balanceRemaining
-                                                }
-                                            />
-                                            {stay.mealPlan === "BREAKFAST" && (
-                                                <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-700 dark:bg-amber-950/40 dark:text-amber-400">
-                                                    <Coffee className="size-3" />
-                                                    Breakfast
-                                                </span>
-                                            )}
-                                            {stay.openSessionId && (
-                                                <span className="inline-flex items-center gap-1 rounded-full bg-orange-100 px-2 py-0.5 text-[10px] font-semibold text-orange-700 dark:bg-orange-950/40 dark:text-orange-300">
-                                                    <UtensilsCrossed className="size-3" />
-                                                    Food order:{" "}
-                                                    {stay.openSessionStatus}
-                                                </span>
+                        {inHouse.map(stay => {
+                            const isDayUseStay = stay.stayMode === "DAY_USE";
+                            const isTimeOverdue =
+                                isDayUseStay &&
+                                Boolean(stay.plannedCheckOutAt) &&
+                                new Date(stay.plannedCheckOutAt).getTime() <
+                                    Date.now();
+                            return (
+                                <div
+                                    key={stay.id}
+                                    className="flex flex-col gap-3 rounded-2xl border border-hairline bg-card p-4 transition-colors hover:border-foreground/20 lg:flex-row lg:items-center lg:justify-between"
+                                >
+                                    <div className="flex items-start gap-3">
+                                        <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand">
+                                            {isDayUseStay ? (
+                                                <Clock className="size-4" />
+                                            ) : (
+                                                <BedDouble className="size-4" />
                                             )}
                                         </div>
-                                        <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-[12px] text-slate-gray">
-                                            <span>
-                                                {formatRoomType(stay.roomType)}{" "}
-                                                · {stay.nights}n ×{" "}
-                                                {formatEtb(stay.ratePerNight)}
-                                            </span>
-                                            {stay.guestPhone && (
-                                                <span className="inline-flex items-center gap-1">
-                                                    <Phone className="size-3" />
-                                                    {stay.guestPhone}
+                                        <div className="space-y-1">
+                                            <div className="flex flex-wrap items-center gap-2">
+                                                <p className="text-[14px] font-semibold">
+                                                    Room {stay.roomNumber}
+                                                </p>
+                                                <span className="text-[13px] font-medium">
+                                                    {stay.guestName}
                                                 </span>
-                                            )}
-                                            <span>
-                                                {stay.adults} adult
-                                                {stay.adults === 1 ? "" : "s"}
-                                                {stay.kids
-                                                    ? `, ${stay.kids} kid${stay.kids === 1 ? "" : "s"}`
-                                                    : ""}
-                                            </span>
-                                            <span>
-                                                {fmtShortDate(stay.checkInAt)}
-                                                <EthAlias
-                                                    isoDate={stay.checkInAt}
-                                                    mode={calendarMode}
-                                                />{" "}
-                                                →{" "}
-                                                {fmtShortDate(
-                                                    stay.plannedCheckOutAt,
+                                                {isDayUseStay && (
+                                                    <span className="inline-flex items-center gap-1 rounded-full bg-sky-50 px-2 py-0.5 text-[11px] font-medium text-sky-700 dark:bg-sky-950/40 dark:text-sky-300">
+                                                        <Clock className="size-3" />
+                                                        Day-Use · Until{" "}
+                                                        {fmtShortTime(
+                                                            stay.plannedCheckOutAt,
+                                                        )}{" "}
+                                                        (
+                                                        {Math.max(
+                                                            1,
+                                                            stay.hours || 1,
+                                                        )}
+                                                        h)
+                                                    </span>
                                                 )}
-                                                <EthAlias
-                                                    isoDate={
-                                                        stay.plannedCheckOutAt
+                                                {isTimeOverdue && (
+                                                    <span className="inline-flex items-center gap-1 rounded-full bg-rose-50 px-2 py-0.5 text-[11px] font-semibold text-rose-700 dark:bg-rose-950/40 dark:text-rose-400">
+                                                        <AlertTriangle className="size-3" />
+                                                        Overdue
+                                                    </span>
+                                                )}
+                                                <PaymentStatusBadge
+                                                    status={stay.paymentStatus}
+                                                    balanceRemaining={
+                                                        stay.balanceRemaining
                                                     }
-                                                    mode={calendarMode}
                                                 />
-                                            </span>
-                                        </div>
-                                        <div className="flex flex-wrap gap-x-4 text-[12px] tabular-nums">
-                                            <span>
-                                                Total:{" "}
-                                                <strong className="text-foreground">
-                                                    {formatEtb(stay.totalDue)}
-                                                </strong>
-                                            </span>
-                                            <span className="text-emerald-700 dark:text-emerald-400">
-                                                Paid:{" "}
-                                                <strong>
-                                                    {formatEtb(stay.amountPaid)}
-                                                </strong>
-                                            </span>
-                                            {stay.balanceRemaining > 0.01 && (
-                                                <span className="text-rose-600 dark:text-rose-400">
-                                                    Balance:{" "}
-                                                    <strong>
+                                                {stay.mealPlan ===
+                                                    "BREAKFAST" && (
+                                                    <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-700 dark:bg-amber-950/40 dark:text-amber-400">
+                                                        <Coffee className="size-3" />
+                                                        Breakfast
+                                                    </span>
+                                                )}
+                                                {stay.openSessionId && (
+                                                    <span className="inline-flex items-center gap-1 rounded-full bg-orange-100 px-2 py-0.5 text-[10px] font-semibold text-orange-700 dark:bg-orange-950/40 dark:text-orange-300">
+                                                        <UtensilsCrossed className="size-3" />
+                                                        Food order:{" "}
+                                                        {stay.openSessionStatus}
+                                                    </span>
+                                                )}
+                                            </div>
+                                            <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-[12px] text-slate-gray">
+                                                <span>
+                                                    {formatRoomType(
+                                                        stay.roomType,
+                                                    )}{" "}
+                                                    · {formatRateSummary(stay)}
+                                                </span>
+                                                {stay.guestPhone && (
+                                                    <span className="inline-flex items-center gap-1">
+                                                        <Phone className="size-3" />
+                                                        {stay.guestPhone}
+                                                    </span>
+                                                )}
+                                                <span>
+                                                    {stay.adults} adult
+                                                    {stay.adults === 1
+                                                        ? ""
+                                                        : "s"}
+                                                    {stay.kids
+                                                        ? `, ${stay.kids} kid${stay.kids === 1 ? "" : "s"}`
+                                                        : ""}
+                                                </span>
+                                                <span>
+                                                    {isDayUseStay ? (
+                                                        <>
+                                                            {fmtShortDate(
+                                                                stay.checkInAt,
+                                                            )}{" "}
+                                                            <EthAlias
+                                                                isoDate={
+                                                                    stay.checkInAt
+                                                                }
+                                                                mode={
+                                                                    calendarMode
+                                                                }
+                                                            />{" "}
+                                                            {fmtShortTime(
+                                                                stay.checkInAt,
+                                                            )}{" "}
+                                                            →{" "}
+                                                            {fmtShortTime(
+                                                                stay.plannedCheckOutAt,
+                                                            )}
+                                                        </>
+                                                    ) : (
+                                                        <>
+                                                            {fmtShortDate(
+                                                                stay.checkInAt,
+                                                            )}
+                                                            <EthAlias
+                                                                isoDate={
+                                                                    stay.checkInAt
+                                                                }
+                                                                mode={
+                                                                    calendarMode
+                                                                }
+                                                            />{" "}
+                                                            →{" "}
+                                                            {fmtShortDate(
+                                                                stay.plannedCheckOutAt,
+                                                            )}
+                                                            <EthAlias
+                                                                isoDate={
+                                                                    stay.plannedCheckOutAt
+                                                                }
+                                                                mode={
+                                                                    calendarMode
+                                                                }
+                                                            />
+                                                        </>
+                                                    )}
+                                                </span>
+                                            </div>
+                                            <div className="flex flex-wrap gap-x-4 text-[12px] tabular-nums">
+                                                <span>
+                                                    Total:{" "}
+                                                    <strong className="text-foreground">
                                                         {formatEtb(
-                                                            stay.balanceRemaining,
+                                                            stay.totalDue,
                                                         )}
                                                     </strong>
                                                 </span>
-                                            )}
-                                            {stay.foodChargesTotal > 0 && (
-                                                <span className="text-slate-gray">
-                                                    (incl.{" "}
-                                                    {formatEtb(
-                                                        stay.foodChargesTotal,
-                                                    )}{" "}
-                                                    food)
+                                                <span className="text-emerald-700 dark:text-emerald-400">
+                                                    Paid:{" "}
+                                                    <strong>
+                                                        {formatEtb(
+                                                            stay.amountPaid,
+                                                        )}
+                                                    </strong>
                                                 </span>
-                                            )}
+                                                {stay.balanceRemaining >
+                                                    0.01 && (
+                                                    <span className="text-rose-600 dark:text-rose-400">
+                                                        Balance:{" "}
+                                                        <strong>
+                                                            {formatEtb(
+                                                                stay.balanceRemaining,
+                                                            )}
+                                                        </strong>
+                                                    </span>
+                                                )}
+                                                {stay.foodChargesTotal > 0 && (
+                                                    <span className="text-slate-gray">
+                                                        (incl.{" "}
+                                                        {formatEtb(
+                                                            stay.foodChargesTotal,
+                                                        )}{" "}
+                                                        food)
+                                                    </span>
+                                                )}
+                                            </div>
                                         </div>
                                     </div>
-                                </div>
 
-                                <div className="flex flex-wrap items-center gap-2 lg:shrink-0">
-                                    {stay.mealPlan === "BREAKFAST" && (
+                                    <div className="flex flex-wrap items-center gap-2 lg:shrink-0">
+                                        {stay.mealPlan === "BREAKFAST" && (
+                                            <button
+                                                type="button"
+                                                disabled={redeeming}
+                                                onClick={() =>
+                                                    void handleRedeemBreakfast(
+                                                        stay,
+                                                    )
+                                                }
+                                                className="inline-flex h-8 items-center gap-1 rounded-xl border border-hairline bg-card px-2.5 text-[12px] font-medium hover:bg-secondary disabled:opacity-50"
+                                            >
+                                                <CheckCircle2 className="size-3.5 text-brand" />
+                                                Breakfast
+                                            </button>
+                                        )}
                                         <button
                                             type="button"
-                                            disabled={redeeming}
                                             onClick={() =>
-                                                void handleRedeemBreakfast(stay)
+                                                setFolioStayId(stay.id)
                                             }
-                                            className="inline-flex h-8 items-center gap-1 rounded-xl border border-hairline bg-card px-2.5 text-[12px] font-medium hover:bg-secondary disabled:opacity-50"
+                                            className="inline-flex h-8 items-center gap-1.5 rounded-xl border border-hairline bg-card px-3 text-[12px] font-semibold hover:bg-secondary"
                                         >
-                                            <CheckCircle2 className="size-3.5 text-brand" />
-                                            Breakfast
+                                            <Receipt className="size-3.5 text-brand" />
+                                            Folio & Pay
                                         </button>
-                                    )}
-                                    <button
-                                        type="button"
-                                        onClick={() => setFolioStayId(stay.id)}
-                                        className="inline-flex h-8 items-center gap-1.5 rounded-xl border border-hairline bg-card px-3 text-[12px] font-semibold hover:bg-secondary"
-                                    >
-                                        <Receipt className="size-3.5 text-brand" />
-                                        Folio & Pay
-                                    </button>
-                                    <button
-                                        type="button"
-                                        onClick={() => setCheckOutStayObj(stay)}
-                                        className="inline-flex h-8 items-center gap-1.5 rounded-xl bg-foreground px-3 text-[12px] font-semibold text-background hover:bg-foreground/90"
-                                    >
-                                        <LogOut className="size-3.5" />
-                                        Check out
-                                    </button>
+                                        <button
+                                            type="button"
+                                            onClick={() =>
+                                                setCheckOutStayObj(stay)
+                                            }
+                                            className="inline-flex h-8 items-center gap-1.5 rounded-xl bg-foreground px-3 text-[12px] font-semibold text-background hover:bg-foreground/90"
+                                        >
+                                            <LogOut className="size-3.5" />
+                                            Check out
+                                        </button>
+                                    </div>
                                 </div>
-                            </div>
-                        ))}
+                            );
+                        })}
                     </div>
                 ))}
 
@@ -1785,18 +2169,42 @@ export default function FrontDeskBoard() {
                                             </div>
                                             <div className="flex flex-wrap gap-x-3 text-[12px] text-slate-gray">
                                                 <span>
-                                                    {fmtShortDate(
-                                                        stay.plannedCheckInAt,
-                                                    )}{" "}
-                                                    →{" "}
-                                                    {fmtShortDate(
-                                                        stay.plannedCheckOutAt,
-                                                    )}{" "}
-                                                    ({stay.nights} night
-                                                    {stay.nights === 1
-                                                        ? ""
-                                                        : "s"}
-                                                    )
+                                                    {stay.stayMode ===
+                                                    "DAY_USE" ? (
+                                                        <>
+                                                            {fmtShortDate(
+                                                                stay.plannedCheckInAt,
+                                                            )}{" "}
+                                                            {fmtShortTime(
+                                                                stay.plannedCheckInAt,
+                                                            )}{" "}
+                                                            →{" "}
+                                                            {fmtShortTime(
+                                                                stay.plannedCheckOutAt,
+                                                            )}{" "}
+                                                            (Day-Use ·{" "}
+                                                            {Math.max(
+                                                                1,
+                                                                stay.hours || 1,
+                                                            )}
+                                                            h)
+                                                        </>
+                                                    ) : (
+                                                        <>
+                                                            {fmtShortDate(
+                                                                stay.plannedCheckInAt,
+                                                            )}{" "}
+                                                            →{" "}
+                                                            {fmtShortDate(
+                                                                stay.plannedCheckOutAt,
+                                                            )}{" "}
+                                                            ({stay.nights} night
+                                                            {stay.nights === 1
+                                                                ? ""
+                                                                : "s"}
+                                                            )
+                                                        </>
+                                                    )}
                                                 </span>
                                                 {stay.guestPhone && (
                                                     <span className="inline-flex items-center gap-1">
@@ -1808,11 +2216,7 @@ export default function FrontDeskBoard() {
                                                     {formatRoomType(
                                                         stay.roomType,
                                                     )}{" "}
-                                                    ·{" "}
-                                                    {formatEtb(
-                                                        stay.ratePerNight,
-                                                    )}
-                                                    /n
+                                                    · {formatRateSummary(stay)}
                                                 </span>
                                             </div>
                                             <div className="flex flex-wrap gap-x-4 text-[12px] tabular-nums">

@@ -117,6 +117,8 @@ function RoomFormSheet({
     const [floor, setFloor] = useState("");
     const [wing, setWing] = useState("");
     const [pricePerNight, setPricePerNight] = useState("");
+    const [dayUseRate, setDayUseRate] = useState("");
+    const [hourlyRate, setHourlyRate] = useState("");
     const [breakfastRatePerNight, setBreakfastRatePerNight] = useState("");
     const [maxGuests, setMaxGuests] = useState("2");
     const [defaultWaiterId, setDefaultWaiterId] = useState("");
@@ -135,6 +137,8 @@ function RoomFormSheet({
             setPricePerNight(
                 editing.pricePerNight ? String(editing.pricePerNight) : "",
             );
+            setDayUseRate(editing.dayUseRate ? String(editing.dayUseRate) : "");
+            setHourlyRate(editing.hourlyRate ? String(editing.hourlyRate) : "");
             setBreakfastRatePerNight(
                 editing.breakfastRatePerNight
                     ? String(editing.breakfastRatePerNight)
@@ -151,6 +155,8 @@ function RoomFormSheet({
             setFloor("");
             setWing("");
             setPricePerNight("");
+            setDayUseRate("");
+            setHourlyRate("");
             setBreakfastRatePerNight("");
             setMaxGuests("2");
             setDefaultWaiterId("");
@@ -170,6 +176,8 @@ function RoomFormSheet({
         }
         setRoomNumberError(null);
         const rate = Math.max(0, Number(pricePerNight) || 0);
+        const dayRate = Math.max(0, Number(dayUseRate) || 0);
+        const hrRate = Math.max(0, Number(hourlyRate) || 0);
         const bfRate = Math.max(0, Number(breakfastRatePerNight) || 0);
         const guests = Math.max(1, Number(maxGuests) || 2);
 
@@ -183,6 +191,8 @@ function RoomFormSheet({
                         floor: floor.trim() || null,
                         wing: wing.trim() || null,
                         pricePerNight: rate,
+                        dayUseRate: dayRate,
+                        hourlyRate: hrRate,
                         breakfastRatePerNight: bfRate,
                         maxGuests: guests,
                         defaultWaiterMembershipId: defaultWaiterId || null,
@@ -199,6 +209,8 @@ function RoomFormSheet({
                     floor: floor.trim() || undefined,
                     wing: wing.trim() || undefined,
                     pricePerNight: rate,
+                    dayUseRate: dayRate,
+                    hourlyRate: hrRate,
                     breakfastRatePerNight: bfRate,
                     maxGuests: guests,
                     defaultWaiterMembershipId: defaultWaiterId || null,
@@ -347,6 +359,40 @@ function RoomFormSheet({
                                         setBreakfastRatePerNight(e.target.value)
                                     }
                                     placeholder="0 (if included)"
+                                    className="h-10 rounded-xl bg-background tabular-nums"
+                                />
+                            </div>
+                            <div className="space-y-1.5">
+                                <Label htmlFor="rn-day-price">
+                                    Day-Use flat rate (ETB)
+                                </Label>
+                                <Input
+                                    id="rn-day-price"
+                                    type="number"
+                                    min={0}
+                                    step="0.01"
+                                    value={dayUseRate}
+                                    onChange={e =>
+                                        setDayUseRate(e.target.value)
+                                    }
+                                    placeholder="e.g. 1000"
+                                    className="h-10 rounded-xl bg-background tabular-nums"
+                                />
+                            </div>
+                            <div className="space-y-1.5">
+                                <Label htmlFor="rn-hr-price">
+                                    Hourly rate (ETB / hr)
+                                </Label>
+                                <Input
+                                    id="rn-hr-price"
+                                    type="number"
+                                    min={0}
+                                    step="0.01"
+                                    value={hourlyRate}
+                                    onChange={e =>
+                                        setHourlyRate(e.target.value)
+                                    }
+                                    placeholder="0 (use flat Day-Use)"
                                     className="h-10 rounded-xl bg-background tabular-nums"
                                 />
                             </div>
@@ -655,6 +701,19 @@ export default function ManagerRoomsBoard() {
                         <p className="text-[13px] font-semibold text-foreground">
                             {formatEtb(row.pricePerNight)}
                         </p>
+                        {(row.dayUseRate > 0 || row.hourlyRate > 0) && (
+                            <p className="text-[10px] text-slate-gray">
+                                {row.hourlyRate > 0
+                                    ? `${formatEtb(row.hourlyRate)}/hr`
+                                    : ""}
+                                {row.hourlyRate > 0 && row.dayUseRate > 0
+                                    ? " · "
+                                    : ""}
+                                {row.dayUseRate > 0
+                                    ? `Day ${formatEtb(row.dayUseRate)}`
+                                    : ""}
+                            </p>
+                        )}
                         {row.breakfastRatePerNight > 0 && (
                             <p className="text-[10px] text-slate-gray">
                                 +{formatEtb(row.breakfastRatePerNight)}{" "}

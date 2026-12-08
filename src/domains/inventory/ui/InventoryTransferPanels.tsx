@@ -34,6 +34,7 @@ import {
     MapPin,
     Phone,
     Plus,
+    RotateCcw,
     Send,
     Truck,
     X,
@@ -521,8 +522,13 @@ export function OutgoingTransfersPanel() {
 
     const [dispatchTransfer, { isLoading: isDispatching }] =
         useDispatchTransferMutation();
+    const [rejectTransfer, { isLoading: isCancelling }] =
+        useRejectInventoryTransferMutation();
     const [dispatchModalTransfer, setDispatchModalTransfer] =
         useState<InventoryTransfer | null>(null);
+    const [cancelModalTransfer, setCancelModalTransfer] =
+        useState<InventoryTransfer | null>(null);
+    const [cancelReason, setCancelReason] = useState("");
     const [modalDriverId, setModalDriverId] = useState("");
     const [modalDriverNote, setModalDriverNote] = useState("");
     const [statusFilter, setStatusFilter] = useState<string>("ALL");
@@ -531,8 +537,31 @@ export function OutgoingTransfersPanel() {
 
     const filteredTransfers = useMemo(() => {
         if (statusFilter === "ALL") return transfers;
+        if (statusFilter === "REJECTED") {
+            return transfers.filter(
+                t => t.status === "REJECTED" || t.status === "CANCELLED",
+            );
+        }
         return transfers.filter(t => t.status === statusFilter);
     }, [transfers, statusFilter]);
+
+    async function handleCancelTransfer(e: React.FormEvent) {
+        e.preventDefault();
+        if (!cancelModalTransfer) return;
+        try {
+            await rejectTransfer({
+                id: cancelModalTransfer.id,
+                note: cancelReason.trim() || "Cancelled by sender",
+            }).unwrap();
+            toast.success(
+                "Transfer cancelled — stock returned to Main warehouse.",
+            );
+            setCancelModalTransfer(null);
+            setCancelReason("");
+        } catch (err) {
+            toast.fromUnknown(err, "Failed to cancel transfer");
+        }
+    }
 
     async function handleDispatch(e: React.FormEvent) {
         e.preventDefault();
@@ -580,6 +609,90 @@ export function OutgoingTransfersPanel() {
 
     return (
         <div className="space-y-4">
+            {/* Cancel / Recall Transfer Modal */}
+            {cancelModalTransfer && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
+                    <div className="relative w-full max-w-md rounded-3xl border border-hairline bg-surface-card p-6 shadow-2xl">
+                        <div className="flex items-center justify-between border-b border-hairline pb-3">
+                            <div className="flex items-center gap-2.5">
+                                <div className="flex size-9 items-center justify-center rounded-xl bg-rose-500/10 text-rose-600">
+                                    <RotateCcw className="size-4" />
+                                </div>
+                                <div>
+                                    <h3 className="text-sm font-semibold text-foreground">
+                                        Cancel &amp; Return Stock
+                                    </h3>
+                                    <p className="text-[11px] text-slate-gray">
+                                        Recall shipment to{" "}
+                                        {cancelModalTransfer.toLocation.name}{" "}
+                                        back into{" "}
+                                        {cancelModalTransfer.fromLocation.name}
+                                    </p>
+                                </div>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => setCancelModalTransfer(null)}
+                                className="rounded-xl p-1.5 text-slate-gray hover:bg-surface-ivory"
+                            >
+                                <X className="size-4" />
+                            </button>
+                        </div>
+
+                        <form
+                            onSubmit={handleCancelTransfer}
+                            className="space-y-4 pt-4"
+                        >
+                            <div className="rounded-xl border border-hairline bg-surface-ivory/40 px-3 py-2 text-xs text-slate-gray">
+                                {cancelModalTransfer.lines
+                                    .map(
+                                        l =>
+                                            `${l.ingredient.name} (${formatQty(l.quantitySent)} ${l.unitSent ?? l.ingredient.unit})`,
+                                    )
+                                    .join(", ")}
+                            </div>
+
+                            <div>
+                                <label className="mb-1 block text-xs font-medium text-slate-gray">
+                                    Reason / Note (Optional)
+                                </label>
+                                <input
+                                    type="text"
+                                    value={cancelReason}
+                                    onChange={e =>
+                                        setCancelReason(e.target.value)
+                                    }
+                                    placeholder="e.g. Wrong quantity or cancelled dispatch"
+                                    className="h-10 w-full rounded-xl border border-hairline bg-background px-3 text-xs"
+                                />
+                            </div>
+
+                            <div className="flex justify-end gap-2 pt-2">
+                                <button
+                                    type="button"
+                                    onClick={() => setCancelModalTransfer(null)}
+                                    className="h-9 rounded-xl border border-hairline px-4 text-xs font-medium text-slate-gray hover:text-foreground"
+                                >
+                                    Keep Transfer
+                                </button>
+                                <button
+                                    type="submit"
+                                    disabled={isCancelling}
+                                    className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-rose-600 px-4 text-xs font-semibold text-white hover:bg-rose-700 disabled:opacity-50"
+                                >
+                                    {isCancelling ? (
+                                        <RestorchSpinner className="size-3.5" />
+                                    ) : (
+                                        <RotateCcw className="size-3.5" />
+                                    )}
+                                    Cancel &amp; Return Stock
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            )}
+
             {/* Quick Dispatch Modal */}
             {dispatchModalTransfer && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
@@ -849,22 +962,39 @@ export function OutgoingTransfersPanel() {
                                     </td>
 
                                     <td className="px-4 py-3.5 text-right">
-                                        {isSent && !transfer.driverId && (
-                                            <button
-                                                type="button"
-                                                onClick={() => {
-                                                    setDispatchModalTransfer(
-                                                        transfer,
-                                                    );
-                                                    setModalDriverId("");
-                                                    setModalDriverNote("");
-                                                }}
-                                                className="inline-flex items-center gap-1 rounded-xl bg-amber-500/10 px-3 py-1.5 text-xs font-semibold text-amber-600 hover:bg-amber-500/20"
-                                            >
-                                                <Truck className="size-3.5" />
-                                                Assign Driver
-                                            </button>
-                                        )}
+                                        <div className="inline-flex items-center justify-end gap-1.5">
+                                            {isSent && !transfer.driverId && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                        setDispatchModalTransfer(
+                                                            transfer,
+                                                        );
+                                                        setModalDriverId("");
+                                                        setModalDriverNote("");
+                                                    }}
+                                                    className="inline-flex items-center gap-1 rounded-xl bg-amber-500/10 px-3 py-1.5 text-xs font-semibold text-amber-600 hover:bg-amber-500/20"
+                                                >
+                                                    <Truck className="size-3.5" />
+                                                    Assign Driver
+                                                </button>
+                                            )}
+                                            {(isSent || isInTransit) && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                        setCancelModalTransfer(
+                                                            transfer,
+                                                        );
+                                                        setCancelReason("");
+                                                    }}
+                                                    className="inline-flex items-center gap-1 rounded-xl border border-rose-500/30 bg-rose-500/10 px-2.5 py-1.5 text-xs font-semibold text-rose-600 hover:bg-rose-500/20"
+                                                >
+                                                    <RotateCcw className="size-3.5" />
+                                                    Cancel
+                                                </button>
+                                            )}
+                                        </div>
                                     </td>
                                 </tr>
                             );

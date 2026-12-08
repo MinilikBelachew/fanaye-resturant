@@ -386,8 +386,10 @@ export default function HotelReportsBoard() {
                             </p>
                             <p className="mt-1 text-[11px] text-slate-gray">
                                 Transfer{" "}
-                                {formatEtb(summary.revenue.transferCollected)} ·
-                                Card {formatEtb(summary.revenue.cardCollected)}
+                                {formatEtb(summary.revenue.transferCollected)}
+                                {summary.revenue.cardCollected > 0
+                                    ? ` · Card ${formatEtb(summary.revenue.cardCollected)}`
+                                    : ""}
                             </p>
                         </div>
                         <div className="rounded-2xl border border-hairline bg-card p-4">

@@ -20,6 +20,8 @@ export type RoomType =
 
 export type RoomStatus = "AVAILABLE" | "OCCUPIED" | "CLEANING" | "OOO" | string;
 
+export type StayMode = "OVERNIGHT" | "DAY_USE";
+
 export type RoomPaymentMethod = "CASH" | "TRANSFER" | "CARD";
 
 export type RoomBankProvider =
@@ -55,6 +57,8 @@ export type HotelRoom = {
     floor: string | null;
     wing: string | null;
     pricePerNight: number;
+    dayUseRate: number;
+    hourlyRate: number;
     breakfastRatePerNight: number;
     maxGuests: number;
     notes: string | null;
@@ -78,10 +82,13 @@ export type HotelRoom = {
 export type RoomAvailabilityRow = HotelRoom & {
     availableForDates: boolean;
     estimatedNights: number;
+    estimatedHours?: number;
     estimatedRoomTotal: number;
+    estimatedDayUseTotal?: number;
     conflicts: Array<{
         id: string;
         status: string;
+        stayMode?: string;
         guestName: string;
         reservationCode: string | null;
         checkInAt: string;
@@ -124,6 +131,7 @@ export type RoomStay = RoomFolioTotals & {
     guestPhone: string | null;
     adults: number;
     kids: number;
+    stayMode: StayMode | string;
     mealPlan: string;
     status:
         | "RESERVED"
@@ -141,6 +149,8 @@ export type RoomStay = RoomFolioTotals & {
     guestIdImageUrl?: string | null;
     notes: string | null;
     nights: number;
+    hours: number;
+    hourlyBilling: boolean;
     ratePerNight: number;
     breakfastRatePerNight: number;
     discountAmount: number;
@@ -352,6 +362,8 @@ export const roomsApi = api.injectEndpoints({
                 floor?: string;
                 wing?: string;
                 pricePerNight?: number;
+                dayUseRate?: number;
+                hourlyRate?: number;
                 breakfastRatePerNight?: number;
                 maxGuests?: number;
                 notes?: string;
@@ -376,6 +388,8 @@ export const roomsApi = api.injectEndpoints({
                     floor: string | null;
                     wing: string | null;
                     pricePerNight: number;
+                    dayUseRate: number;
+                    hourlyRate: number;
                     breakfastRatePerNight: number;
                     maxGuests: number;
                     notes: string | null;
@@ -430,7 +444,12 @@ export const roomsApi = api.injectEndpoints({
         roomAvailability: builder.query<
             {
                 data: RoomAvailabilityRow[];
-                meta: { from: string; to: string; nights: number };
+                meta: {
+                    from: string;
+                    to: string;
+                    nights: number;
+                    hours?: number;
+                };
             },
             { from: string; to: string; excludeStayId?: string }
         >({
@@ -449,6 +468,8 @@ export const roomsApi = api.injectEndpoints({
                 guestPhone?: string;
                 adults?: number;
                 kids?: number;
+                stayMode?: StayMode;
+                hourlyBilling?: boolean;
                 mealPlan?: "NONE" | "BREAKFAST";
                 plannedCheckInAt: string;
                 plannedCheckOutAt: string;
@@ -475,6 +496,9 @@ export const roomsApi = api.injectEndpoints({
                 guestPhone?: string;
                 adults?: number;
                 kids?: number;
+                stayMode?: StayMode;
+                hourlyBilling?: boolean;
+                plannedCheckInAt?: string;
                 mealPlan?: "NONE" | "BREAKFAST";
                 plannedCheckOutAt: string;
                 guestIdImageUrl?: string;
@@ -521,6 +545,8 @@ export const roomsApi = api.injectEndpoints({
                     guestPhone: string | null;
                     adults: number;
                     kids: number;
+                    stayMode: StayMode;
+                    hourlyBilling: boolean;
                     mealPlan: "NONE" | "BREAKFAST";
                     plannedCheckInAt: string;
                     plannedCheckOutAt: string;

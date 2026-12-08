@@ -13,6 +13,7 @@ import {
     Trash2,
     Truck,
     User,
+    Users,
     X,
 } from "lucide-react";
 import {
@@ -23,12 +24,19 @@ import {
     type InventoryDriver,
 } from "@/context/services/inventoryApi";
 import { InventoryNiceSelect } from "@/domains/inventory/ui/InventoryFormControls";
+import { Link, usePathname } from "@/i18n/navigation";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 
 export function InventoryDriversPanel() {
     const locale = useLocale();
     const isAm = locale === "am";
+    const pathname = usePathname();
+    const hrStaffHref = pathname.startsWith("/owner")
+        ? "/owner/staff"
+        : pathname.startsWith("/manager")
+          ? "/manager/staff"
+          : null;
 
     const { data: driversRes, isLoading } = useListDriversQuery();
     const drivers = driversRes?.data ?? [];
@@ -169,6 +177,23 @@ export function InventoryDriversPanel() {
 
     return (
         <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-300/60 bg-amber-50/70 px-4 py-2.5 text-[12px] text-amber-950 dark:border-amber-700/40 dark:bg-amber-950/20 dark:text-amber-100">
+                <span>
+                    {isAm
+                        ? "እዚህ የሚመዘገቡ አሽከርካሪዎች ለማጓጓዣ መከታተያ ብቻ ናቸው። አሽከርካሪው በመተግበሪያው እንዲገባ በ HR → ማውጫ ውስጥ በ Driver ሚና ይመዝግቡት።"
+                        : "Drivers registered here are vehicle/dispatch records only (no app login). To give a driver login access, add them in HR → Directory with the Driver role."}
+                </span>
+                {hrStaffHref && (
+                    <Link
+                        href={hrStaffHref as never}
+                        className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-amber-600 px-3 py-1 text-[11px] font-semibold text-white hover:bg-amber-700"
+                    >
+                        <Users className="size-3.5" />
+                        {isAm ? "HR ማውጫ ክፈት" : "HR Directory"}
+                    </Link>
+                )}
+            </div>
+
             {/* Top Action Bar */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="flex items-center gap-2 flex-1 max-w-lg">

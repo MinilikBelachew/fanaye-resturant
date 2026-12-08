@@ -356,14 +356,26 @@ function navSectionsForRole(role: Role): NavSection[] {
                             icon: Store,
                         },
                         {
-                            href: "/owner/rooms",
+                            href: "/owner/front-desk",
                             label: "Rooms",
                             icon: BedDouble,
-                        },
-                        {
-                            href: "/owner/front-desk",
-                            label: "Front desk",
-                            icon: ConciergeBell,
+                            children: [
+                                {
+                                    href: "/owner/front-desk",
+                                    label: "Front desk",
+                                    icon: ConciergeBell,
+                                },
+                                {
+                                    href: "/owner/rooms",
+                                    label: "Rooms & Rates",
+                                    icon: BedDouble,
+                                },
+                                {
+                                    href: "/owner/rooms/reports",
+                                    label: "Revenue & Cash",
+                                    icon: BarChart3,
+                                },
+                            ],
                         },
                         {
                             href: "/owner/waiters",
@@ -626,19 +638,31 @@ function navSectionsForRole(role: Role): NavSection[] {
                             icon: Store,
                         },
                         {
-                            href: "/manager/rooms",
+                            href: "/manager/front-desk",
                             label: "Rooms",
                             icon: BedDouble,
+                            children: [
+                                {
+                                    href: "/manager/front-desk",
+                                    label: "Front desk",
+                                    icon: ConciergeBell,
+                                },
+                                {
+                                    href: "/manager/rooms",
+                                    label: "Rooms & Rates",
+                                    icon: BedDouble,
+                                },
+                                {
+                                    href: "/manager/rooms/reports",
+                                    label: "Revenue & Cash",
+                                    icon: BarChart3,
+                                },
+                            ],
                         },
                         {
                             href: "/manager/outside",
                             label: "Outside Orders",
                             icon: Building2,
-                        },
-                        {
-                            href: "/manager/front-desk",
-                            label: "Front desk",
-                            icon: ConciergeBell,
                         },
                         {
                             href: "/manager/staff",

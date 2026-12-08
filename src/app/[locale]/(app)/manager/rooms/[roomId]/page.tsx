@@ -178,11 +178,23 @@ export default function ManagerRoomDetailPage({
             </div>
 
             {/* Room pricing strip */}
-            <div className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-hairline bg-hairline sm:grid-cols-3">
+            <div className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-hairline bg-hairline sm:grid-cols-4">
                 <div className="bg-card px-4 py-3">
                     <p className="text-[11px] text-slate-gray">Nightly rate</p>
                     <p className="mt-1 text-[20px] font-semibold tabular-nums">
                         {formatEtb(room.pricePerNight)}
+                    </p>
+                </div>
+                <div className="bg-card px-4 py-3">
+                    <p className="text-[11px] text-slate-gray">
+                        Day-Use / Hourly
+                    </p>
+                    <p className="mt-1 text-[16px] font-semibold tabular-nums">
+                        {room.hourlyRate > 0
+                            ? `${formatEtb(room.hourlyRate)}/hr`
+                            : room.dayUseRate > 0
+                              ? formatEtb(room.dayUseRate)
+                              : "Uses nightly"}
                     </p>
                 </div>
                 <div className="bg-card px-4 py-3">
@@ -195,7 +207,7 @@ export default function ManagerRoomDetailPage({
                             : "Included"}
                     </p>
                 </div>
-                <div className="col-span-2 bg-card px-4 py-3 sm:col-span-1">
+                <div className="bg-card px-4 py-3">
                     <p className="text-[11px] text-slate-gray">
                         Upcoming bookings
                     </p>
@@ -239,7 +251,10 @@ export default function ManagerRoomDetailPage({
                             <p className="text-[12px] text-slate-gray">
                                 {fmtDate(currentStay.checkInAt)} →{" "}
                                 {fmtDate(currentStay.plannedCheckOutAt)} (
-                                {currentStay.nights} nights)
+                                {currentStay.stayMode === "DAY_USE"
+                                    ? `${Math.max(1, currentStay.hours || 1)} hrs Day-Use`
+                                    : `${currentStay.nights} nights`}
+                                )
                                 {currentStay.guestPhone
                                     ? ` · ${currentStay.guestPhone}`
                                     : ""}
@@ -354,9 +369,11 @@ export default function ManagerRoomDetailPage({
                                     <p className="mt-0.5 text-[12px] text-slate-gray">
                                         {fmtDate(res.plannedCheckInAt)} →{" "}
                                         {fmtDate(res.plannedCheckOutAt)} (
-                                        {res.nights}n) · Deposit{" "}
-                                        {formatEtb(res.amountPaid)} /{" "}
-                                        {formatEtb(res.totalDue)}
+                                        {res.stayMode === "DAY_USE"
+                                            ? `${Math.max(1, res.hours || 1)}h Day-Use`
+                                            : `${res.nights}n`}
+                                        ) · Deposit {formatEtb(res.amountPaid)}{" "}
+                                        / {formatEtb(res.totalDue)}
                                         {res.guestPhone ? (
                                             <span className="ml-2 inline-flex items-center gap-0.5">
                                                 <Phone className="size-3" />
@@ -436,8 +453,11 @@ export default function ManagerRoomDetailPage({
                                             s.checkedOutAt ||
                                                 s.plannedCheckOutAt,
                                         )}{" "}
-                                        ({s.nights}n) · Paid{" "}
-                                        {formatEtb(s.amountPaid)} /{" "}
+                                        (
+                                        {s.stayMode === "DAY_USE"
+                                            ? `${Math.max(1, s.hours || 1)}h Day-Use`
+                                            : `${s.nights}n`}
+                                        ) · Paid {formatEtb(s.amountPaid)} /{" "}
                                         {formatEtb(s.totalDue)}
                                     </p>
                                 </div>

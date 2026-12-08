@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef } from "react";
-import { Banknote, Building2, CreditCard, Upload, X } from "lucide-react";
+import { Banknote, Building2, Upload, X } from "lucide-react";
 import {
     type InlineStayPaymentInput,
     type RoomBankProvider,
@@ -265,12 +265,11 @@ export function RoomPaymentFields({
     return (
         <div className={cn("space-y-3", compact && "space-y-2.5")}>
             {/* Payment method pills */}
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-2 gap-2">
                 {(
                     [
                         { id: "CASH", label: "Cash", icon: Banknote },
                         { id: "TRANSFER", label: "Transfer", icon: Building2 },
-                        { id: "CARD", label: "Card", icon: CreditCard },
                     ] as const
                 ).map(item => {
                     const Icon = item.icon;
