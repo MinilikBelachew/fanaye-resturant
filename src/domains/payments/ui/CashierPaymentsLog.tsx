@@ -20,16 +20,27 @@ import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import { useRouter } from "@/i18n/navigation";
 import { FileDown, LayoutGrid, Receipt, Table2, X } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { CashierPaymentsSkeleton } from "@/components/custom/molecules/Skeletons";
 import { useAppSelector } from "@/context/hooks";
 import { useRealtimePollMs } from "@/domains/notifications/application/useRealtimePollMs";
 
 type ViewMode = "table" | "cards";
+type DatePreset = "today" | "yesterday" | "7d" | "custom";
+
+function localYmd(offsetDays = 0) {
+    const d = new Date();
+    d.setDate(d.getDate() + offsetDays);
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${y}-${m}-${day}`;
+}
 
 export default function CashierPaymentsLog() {
     const tCashier = useTranslations("cashier");
     const tCommon = useTranslations("common");
+    const isAm = useLocale() === "am";
     const router = useRouter();
     const isBakery =
         useAppSelector(state => state.identity.session?.serviceMode) ===
@@ -37,11 +48,33 @@ export default function CashierPaymentsLog() {
     const logRef = useRef<HTMLDivElement>(null);
     const [view, setView] = useState<ViewMode>("table");
     const [isExportingPdf, setIsExportingPdf] = useState(false);
+    const [preset, setPreset] = useState<DatePreset>("today");
+    const [customFrom, setCustomFrom] = useState(() => localYmd(-7));
+    const [customTo, setCustomTo] = useState(() => localYmd(0));
     const [page, setPage] = useState(1);
     const PAGE_SIZE = 15;
     const pollMs = useRealtimePollMs(12_000);
-    const { data, isLoading, isError } = useCashierPaymentsQuery(
-        { page, limit: PAGE_SIZE },
+
+    const { from, to } = useMemo(() => {
+        if (preset === "today") {
+            const d = localYmd(0);
+            return { from: d, to: d };
+        }
+        if (preset === "yesterday") {
+            const d = localYmd(-1);
+            return { from: d, to: d };
+        }
+        if (preset === "7d") {
+            return { from: localYmd(-6), to: localYmd(0) };
+        }
+        return {
+            from: customFrom || localYmd(0),
+            to: customTo || customFrom || localYmd(0),
+        };
+    }, [preset, customFrom, customTo]);
+
+    const { data, isLoading, isError, isFetching } = useCashierPaymentsQuery(
+        { from, to, page, limit: PAGE_SIZE },
         { pollingInterval: pollMs },
     );
     const [triggerGetBill] = useLazyGetBillQuery();
@@ -275,24 +308,106 @@ export default function CashierPaymentsLog() {
         return cols;
     }, [isBakery, loadingBillId, tCashier, tCommon]);
 
+    const filterBar = (
+        <div className="flex flex-wrap items-center gap-2">
+            {(
+                [
+                    {
+                        id: "today",
+                        label: isAm ? "ዛሬ" : "Today",
+                    },
+                    {
+                        id: "yesterday",
+                        label: isAm ? "ትላንት" : "Yesterday",
+                    },
+                    {
+                        id: "7d",
+                        label: isAm ? "ያለፉት 7 ቀናት" : "Last 7 days",
+                    },
+                    {
+                        id: "custom",
+                        label: isAm ? "ብጁ" : "Custom",
+                    },
+                ] as const
+            ).map(tab => (
+                <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => {
+                        setPreset(tab.id);
+                        setPage(1);
+                    }}
+                    className={cn(
+                        "h-8 rounded-full px-3.5 text-[12px] font-medium transition-colors",
+                        preset === tab.id
+                            ? "bg-foreground text-background"
+                            : "border border-hairline bg-card text-slate-gray hover:text-foreground",
+                    )}
+                >
+                    {tab.label}
+                </button>
+            ))}
+            {preset === "custom" && (
+                <div className="flex items-center gap-2">
+                    <Input
+                        type="date"
+                        value={customFrom}
+                        onChange={e => {
+                            setCustomFrom(e.target.value);
+                            setPage(1);
+                        }}
+                        className="h-8 w-36 rounded-xl text-[12px]"
+                    />
+                    <span className="text-[12px] text-slate-gray">→</span>
+                    <Input
+                        type="date"
+                        value={customTo}
+                        onChange={e => {
+                            setCustomTo(e.target.value);
+                            setPage(1);
+                        }}
+                        className="h-8 w-36 rounded-xl text-[12px]"
+                    />
+                </div>
+            )}
+            {isFetching && !isLoading && (
+                <RestorchSpinner className="ml-1 size-3.5 text-slate-gray" />
+            )}
+        </div>
+    );
+
     if (isLoading) {
-        return <CashierPaymentsSkeleton />;
+        return (
+            <div className="space-y-3">
+                {filterBar}
+                <CashierPaymentsSkeleton />
+            </div>
+        );
     }
 
     if (isError) {
-        return <p className="text-[13px] text-red-600">{tCommon("error")}</p>;
+        return (
+            <div className="space-y-3">
+                {filterBar}
+                <p className="text-[13px] text-red-600">{tCommon("error")}</p>
+            </div>
+        );
     }
 
     if (payments.length === 0) {
         return (
-            <p className="rounded-[14px] border border-hairline bg-card p-5 text-[13px] text-slate-gray">
-                {tCashier("noPayments")}
-            </p>
+            <div className="space-y-3">
+                {filterBar}
+                <p className="rounded-[14px] border border-hairline bg-card p-5 text-[13px] text-slate-gray">
+                    {tCashier("noPayments")}
+                </p>
+            </div>
         );
     }
 
     return (
         <div className="space-y-3">
+            {filterBar}
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-[14px] border border-hairline bg-card px-4 py-3">
                 <div className="flex flex-wrap items-center gap-6">
                     <div>
