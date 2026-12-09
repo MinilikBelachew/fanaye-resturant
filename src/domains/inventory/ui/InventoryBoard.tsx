@@ -168,6 +168,8 @@ export default function InventoryBoard({
     const { can, canAny } = useAppAbility();
     const canReadInventory = can("read", "Inventory");
     const canManageInventory = can("manage", "Inventory");
+    const canEditOpeningStock =
+        canManageInventory || staff?.role === "fnb_manager";
     const canManageCatalog = can("catalog", "Inventory");
     const canReceiveStock = can("receive", "Inventory");
     const canCountStock = can("count", "Inventory");
@@ -895,7 +897,7 @@ export default function InventoryBoard({
         const parsedOpening = Number(editIngForm.openingQty);
         const initialOpening = editingIngredient.openingQty ?? 0;
         const includeOpeningEdit =
-            canManageInventory &&
+            canEditOpeningStock &&
             editIngForm.openingQty.trim() !== "" &&
             Number.isFinite(parsedOpening) &&
             parsedOpening >= 0 &&
@@ -1595,7 +1597,7 @@ export default function InventoryBoard({
                             }
                             type="number"
                         />
-                        {canManageInventory ? (
+                        {canEditOpeningStock ? (
                             <Field
                                 label={t("fieldEditOpeningQty", {
                                     location: stockTargetName,
@@ -3505,7 +3507,7 @@ export default function InventoryBoard({
                                 />
                             </div>
 
-                            {canManageInventory ? (
+                            {canEditOpeningStock ? (
                                 <Field
                                     label={t("fieldEditOpeningQty", {
                                         location: stockTargetName,
