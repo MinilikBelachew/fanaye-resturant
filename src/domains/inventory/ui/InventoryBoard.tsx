@@ -250,6 +250,7 @@ export default function InventoryBoard({
         itemKind: "RAW" as InventoryItemKind,
         unitCost: "",
         parLevel: "",
+        openingQty: "",
         imageUrl: "",
         categoryId: "",
     });
@@ -882,6 +883,7 @@ export default function InventoryBoard({
             itemKind: (row.itemKind as InventoryItemKind) || "RAW",
             unitCost: String(row.unitCost ?? ""),
             parLevel: String(row.parLevel ?? ""),
+            openingQty: String(row.openingQty ?? 0),
             imageUrl: row.imageUrl || "",
             categoryId: row.categoryId || "",
         });
@@ -890,6 +892,14 @@ export default function InventoryBoard({
     async function onSaveIngredientEdit(e: React.FormEvent) {
         e.preventDefault();
         if (!editingIngredient) return;
+        const parsedOpening = Number(editIngForm.openingQty);
+        const initialOpening = editingIngredient.openingQty ?? 0;
+        const includeOpeningEdit =
+            canManageInventory &&
+            editIngForm.openingQty.trim() !== "" &&
+            Number.isFinite(parsedOpening) &&
+            parsedOpening >= 0 &&
+            parsedOpening !== initialOpening;
         try {
             await updateIngredient({
                 id: editingIngredient.id,
@@ -903,6 +913,12 @@ export default function InventoryBoard({
                         ? editIngForm.imageUrl.trim()
                         : null,
                     categoryId: editIngForm.categoryId || null,
+                    ...(includeOpeningEdit
+                        ? {
+                              openingQty: parsedOpening,
+                              ...(locationId ? { locationId } : {}),
+                          }
+                        : {}),
                 },
             }).unwrap();
             toast.success(t("toastIngredientUpdated"));
@@ -1579,6 +1595,22 @@ export default function InventoryBoard({
                             }
                             type="number"
                         />
+                        {canManageInventory ? (
+                            <Field
+                                label={t("fieldEditOpeningQty", {
+                                    location: stockTargetName,
+                                })}
+                                hint={t("fieldEditOpeningHint")}
+                                value={editIngForm.openingQty}
+                                onChange={v =>
+                                    setEditIngForm(s => ({
+                                        ...s,
+                                        openingQty: v,
+                                    }))
+                                }
+                                type="number"
+                            />
+                        ) : null}
                         <div className="flex justify-end gap-2 pt-1">
                             <button
                                 type="button"
@@ -3472,6 +3504,23 @@ export default function InventoryBoard({
                                     type="number"
                                 />
                             </div>
+
+                            {canManageInventory ? (
+                                <Field
+                                    label={t("fieldEditOpeningQty", {
+                                        location: stockTargetName,
+                                    })}
+                                    hint={t("fieldEditOpeningHint")}
+                                    value={editIngForm.openingQty}
+                                    onChange={v =>
+                                        setEditIngForm(s => ({
+                                            ...s,
+                                            openingQty: v,
+                                        }))
+                                    }
+                                    type="number"
+                                />
+                            ) : null}
                         </div>
 
                         <div className="flex justify-end gap-2 border-t border-hairline px-6 py-3 bg-secondary/20">

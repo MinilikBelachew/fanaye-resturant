@@ -4285,6 +4285,8 @@
         "fieldParHint": "Minimum stock you want on hand. Below this, the item shows as low stock.",
         "fieldInitialQty": "Initial qty (opening stock)",
         "fieldInitialHint": "How much is already in the store when you first register this ingredient.",
+        "fieldEditOpeningQty": "Opening stock ({location})",
+        "fieldEditOpeningHint": "Overwrites the opening stock for this store and adjusts current on-hand by the difference.",
         "create": "Create",
         "receiveTitle": "Receive delivery / purchase",
         "fieldIngredient": "Ingredient",

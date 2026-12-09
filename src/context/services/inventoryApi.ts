@@ -63,6 +63,7 @@ export interface InventoryIngredient {
     stockValue?: number;
     parLevel: number;
     onHandQty: number;
+    openingQty?: number;
     isLowStock: boolean;
     status: string;
     imageUrl?: string | null;
@@ -388,6 +389,7 @@ export interface InventoryBalanceRow {
     stockValue: number;
     parLevel: number;
     onHandQty: number;
+    openingQty?: number;
     isLowStock: boolean;
     status: string;
     imageUrl?: string | null;
@@ -1242,6 +1244,8 @@ export const inventoryApi = api.injectEndpoints({
                     status?: string;
                     imageUrl?: string | null;
                     categoryId?: string | null;
+                    openingQty?: number;
+                    locationId?: string;
                 };
             }
         >({

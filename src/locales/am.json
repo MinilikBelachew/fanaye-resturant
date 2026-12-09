@@ -4064,6 +4064,8 @@
         "fieldParHint": "በመደብሩ ውስጥ መኖር ያለበት ዝቅተኛ ክምችት። ከዚህ በታች ከሆነ እንደ ዝቅተኛ ክምችት ይታያል።",
         "fieldInitialQty": "መጀመሪያ ብዛት (መክፈቻ ክምችት)",
         "fieldInitialHint": "ንጥረ ነገሩን ሲመዘግቡ አሁን መደብሩ ውስጥ ያለው ብዛት።",
+        "fieldEditOpeningQty": "መክፈቻ ክምችት ({location})",
+        "fieldEditOpeningHint": "የዚህን መደብር መክፈቻ ክምችት ያስተካክላል እና አሁን ያለውን ክምችት በልዩነቱ ያሻሽላል።",
         "create": "ፍጠር",
         "receiveTitle": "መላኪያ / ግዢ ተቀበል",
         "fieldIngredient": "ንጥረ ነገር",
