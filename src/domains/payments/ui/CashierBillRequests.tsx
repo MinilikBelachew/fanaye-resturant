@@ -11,12 +11,12 @@ import {
 } from "@/context/services/billingApi";
 import { Bill, CashierActiveBill } from "@/domains/billing/domain/billingApi";
 import { CashierReceiptModal } from "@/domains/payments/ui/CashierReceiptModal";
-import WaiterPaymentPanel from "@/domains/payments/ui/WaiterPaymentPanel";
+// import WaiterPaymentPanel from "@/domains/payments/ui/WaiterPaymentPanel";
 import DataTable, {
     type DataTableColumn,
 } from "@/components/custom/organisms/DataTable";
 import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent } from "@/components/ui/dialog";
+// import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { formatEtb } from "@/lib/money";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
@@ -28,7 +28,7 @@ import {
     BedDouble,
     CheckCircle2,
     Clock,
-    CreditCard,
+    // CreditCard,
     LayoutGrid,
     Lock,
     LogIn,
@@ -127,9 +127,9 @@ export default function CashierBillRequests() {
         cashierName?: string;
     } | null>(null);
 
-    const [payModalBill, setPayModalBill] = useState<CashierActiveBill | null>(
-        null,
-    );
+    // const [payModalBill, setPayModalBill] = useState<CashierActiveBill | null>(
+    //     null,
+    // );
 
     const requests = requestsData?.data ?? [];
     const activeBills = activeBillsData?.data ?? [];
@@ -412,6 +412,7 @@ export default function CashierBillRequests() {
                                 <span>To room</span>
                             </Button>
                         ) : null}
+                        {/* Collect hidden — waiters collect payment; cashier receives drops/transfers only.
                         <Button
                             size="sm"
                             className="h-7 gap-1.5 rounded-full bg-primary px-3 text-[11px] font-semibold text-white shadow-xs hover:bg-primary/90"
@@ -420,6 +421,7 @@ export default function CashierBillRequests() {
                             <CreditCard className="size-3" />
                             <span>{tCashier("collect")}</span>
                         </Button>
+                        */}
                     </div>
                 ),
             },
@@ -829,6 +831,7 @@ export default function CashierBillRequests() {
                                                 <span>To room</span>
                                             </Button>
                                         ) : null}
+                                        {/* Collect hidden — waiters collect payment; cashier receives drops/transfers only.
                                         <Button
                                             size="sm"
                                             className="h-8 flex-1 gap-1.5 rounded-full bg-primary text-xs font-semibold text-white shadow-xs hover:bg-primary/90"
@@ -839,6 +842,7 @@ export default function CashierBillRequests() {
                                             <CreditCard className="size-3.5" />
                                             <span>{tCashier("collect")}</span>
                                         </Button>
+                                        */}
                                     </div>
                                 </article>
                             ))}
@@ -859,7 +863,7 @@ export default function CashierBillRequests() {
                 />
             )}
 
-            {/* COLLECT PAYMENT MODAL */}
+            {/* COLLECT PAYMENT MODAL — disabled; waiters collect, cashier does not.
             {payModalBill &&
             (payModalBill.tableSessionId ||
                 payModalBill.roomSessionId ||
@@ -890,12 +894,14 @@ export default function CashierBillRequests() {
                                     payModalBill.outsideOrderId ||
                                     ""
                                 }
+                                hideCashCollection
                                 onSuccess={() => setPayModalBill(null)}
                             />
                         </div>
                     </DialogContent>
                 </Dialog>
             ) : null}
+            */}
         </div>
     );
 }

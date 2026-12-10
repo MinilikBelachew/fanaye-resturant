@@ -20,9 +20,11 @@ import {
 import { useAppSelector } from "@/context/hooks";
 import {
     useCancelBillRequestMutation,
+    useGenerateTableBillMutation,
     useRequestBillMutation,
     useSessionBillQuery,
 } from "@/context/services/billingApi";
+import { useGetChefSettingsQuery } from "@/context/services/stationsApi";
 import { useRealtimePollMs } from "@/domains/notifications/application/useRealtimePollMs";
 import {
     useCloseTableSessionMutation,
@@ -128,6 +130,15 @@ export default function WaiterTableDetail({ tableId }: { tableId: string }) {
     const clockedIn = Boolean(
         useAppSelector(state => state.identity.session?.shiftSessionId),
     );
+    const sessionWaiterCanGenerateBill = useAppSelector(
+        state => state.identity.session?.waiterCanGenerateBill,
+    );
+    const { data: branchSettings } = useGetChefSettingsQuery(undefined, {
+        pollingInterval: 30_000,
+    });
+    const waiterCanGenerateBill = Boolean(
+        branchSettings?.waiterCanGenerateBill ?? sessionWaiterCanGenerateBill,
+    );
     const pollMs = useRealtimePollMs(12_000);
     const { data, isLoading, isError } = useWaiterTablesQuery("all", {
         pollingInterval: pollMs,
@@ -137,6 +148,8 @@ export default function WaiterTableDetail({ tableId }: { tableId: string }) {
     const [closeSession, { isLoading: closing }] =
         useCloseTableSessionMutation();
     const [requestBill, { isLoading: requesting }] = useRequestBillMutation();
+    const [generateTableBill, { isLoading: generatingBill }] =
+        useGenerateTableBillMutation();
     const [cancelBillRequest, { isLoading: cancelling }] =
         useCancelBillRequestMutation();
     const [sendToKitchen, { isLoading: isSendingToKitchen }] =
@@ -264,42 +277,49 @@ export default function WaiterTableDetail({ tableId }: { tableId: string }) {
         }
     }
 
-    async function onRequestBill() {
+    async function onRequestOrGenerateBill() {
         if (!table?.tableSessionId) return;
+        const tableSessionId = table.tableSessionId;
         setError("");
+        const runMutation = (version: number) =>
+            waiterCanGenerateBill
+                ? generateTableBill({
+                      tableSessionId,
+                      expectedTableSessionVersion: version,
+                  }).unwrap()
+                : requestBill({
+                      tableSessionId,
+                      expectedTableSessionVersion: version,
+                  }).unwrap();
+        const successTitle = waiterCanGenerateBill
+            ? tWaiter("billGeneratedToast")
+            : tWaiter("billRequestedToast");
+        const successDesc = waiterCanGenerateBill
+            ? tWaiter("collectPaymentNow")
+            : tWaiter("cashierNotified");
+        const failMsg = waiterCanGenerateBill
+            ? tWaiter("couldNotGenerateBill")
+            : tWaiter("couldNotRequestBill");
+
         try {
-            await requestBill({
-                tableSessionId: table.tableSessionId,
-                expectedTableSessionVersion: sessionVersion,
-            }).unwrap();
-            toast.success(
-                tWaiter("billRequestedToast"),
-                tWaiter("cashierNotified"),
-            );
+            await runMutation(sessionVersion);
+            toast.success(successTitle, successDesc);
         } catch (err) {
             const status = (err as { status?: number })?.status;
             if (status === 409) {
                 try {
                     const fresh = await refetchBilling().unwrap();
-                    await requestBill({
-                        tableSessionId: table.tableSessionId,
-                        expectedTableSessionVersion: fresh.tableSession.version,
-                    }).unwrap();
-                    toast.success(
-                        tWaiter("billRequestedToast"),
-                        tWaiter("cashierNotified"),
-                    );
+                    await runMutation(fresh.tableSession.version);
+                    toast.success(successTitle, successDesc);
                     return;
                 } catch (retryErr) {
-                    const message = tWaiter("couldNotRequestBill");
-                    setError(message);
-                    toast.fromUnknown(retryErr, message);
+                    setError(failMsg);
+                    toast.fromUnknown(retryErr, failMsg);
                     return;
                 }
             }
-            const message = tWaiter("couldNotRequestBill");
-            setError(message);
-            toast.fromUnknown(err, message);
+            setError(failMsg);
+            toast.fromUnknown(err, failMsg);
         }
     }
 
@@ -356,8 +376,9 @@ export default function WaiterTableDetail({ tableId }: { tableId: string }) {
         table.mine &&
         clockedIn &&
         itemCount > 0 &&
-        REQUESTABLE.has(sessionStatus ?? "") &&
-        !bill;
+        !bill &&
+        (REQUESTABLE.has(sessionStatus ?? "") ||
+            (waiterCanGenerateBill && sessionStatus === "BILL_REQUESTED"));
     const canClosePaid = occupied && table.mine && sessionStatus === "PAID";
     const canCloseEmpty =
         occupied &&
@@ -884,7 +905,8 @@ export default function WaiterTableDetail({ tableId }: { tableId: string }) {
                             </div>
 
                             {/* Pending Bill Request Notice */}
-                            {sessionStatus === "BILL_REQUESTED" &&
+                            {!waiterCanGenerateBill &&
+                            sessionStatus === "BILL_REQUESTED" &&
                             pendingRequest ? (
                                 <div className="rounded-[14px] border border-purple-500/30 bg-purple-500/10 p-3.5 text-purple-900 dark:text-purple-200">
                                     <p className="text-[13px] font-bold">
@@ -949,14 +971,16 @@ export default function WaiterTableDetail({ tableId }: { tableId: string }) {
                                 {canRequestBill ? (
                                     <Button
                                         className="h-10 w-full rounded-xl bg-primary text-[13px] font-semibold text-primary-foreground shadow-sm shadow-primary/20 hover:bg-primary-deep transition-all active:scale-95"
-                                        disabled={requesting}
-                                        onClick={onRequestBill}
+                                        disabled={requesting || generatingBill}
+                                        onClick={onRequestOrGenerateBill}
                                     >
                                         <Receipt className="mr-1.5 size-4" />
                                         <span>
-                                            {requesting
+                                            {requesting || generatingBill
                                                 ? tCommon("loading")
-                                                : tWaiter("requestBill")}
+                                                : waiterCanGenerateBill
+                                                  ? tWaiter("generateBill")
+                                                  : tWaiter("requestBill")}
                                         </span>
                                     </Button>
                                 ) : null}

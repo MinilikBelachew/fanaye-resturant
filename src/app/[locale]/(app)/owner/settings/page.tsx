@@ -35,6 +35,7 @@ import ChefAssignmentSettingsCard from "@/domains/fulfillment/ui/ChefAssignmentS
 import StationInventorySettingsCard from "@/domains/fulfillment/ui/StationInventorySettingsCard";
 import KitchenSoundSettingsCard from "@/domains/fulfillment/ui/KitchenSoundSettingsCard";
 import CashierBillCancelSettingsCard from "@/domains/payments/ui/CashierBillCancelSettingsCard";
+import WaiterBillSettingsCard from "@/domains/payments/ui/WaiterBillSettingsCard";
 import ButcherySettingsCard from "@/domains/butchery/ui/ButcherySettingsCard";
 import {
     useGetTenantSiteQuery,
@@ -546,6 +547,7 @@ export default function OwnerSettingsPage() {
             {/* ===================== FLOOR & KITCHEN TAB ===================== */}
             {activeTab === "floor-kitchen" && (
                 <div className="mt-4 space-y-4">
+                    <WaiterBillSettingsCard />
                     <CashierBillCancelSettingsCard />
                     <FloorKioskSettingsCard />
                     <WaiterAppQrCard />

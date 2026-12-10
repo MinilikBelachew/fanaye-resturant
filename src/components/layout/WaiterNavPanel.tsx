@@ -26,6 +26,9 @@ export default function WaiterNavPanel({
     const roomsEnabled = useAppSelector(
         state => state.identity.session?.roomsEnabled,
     );
+    const waiterCanGenerateBill = useAppSelector(
+        state => state.identity.session?.waiterCanGenerateBill,
+    );
     const router = useRouter();
     const dispatch = useAppDispatch();
     const tTopBar = useTranslations("topbar");
@@ -39,6 +42,7 @@ export default function WaiterNavPanel({
 
     const waiterSections = navForRole("waiter", {
         roomsEnabled: roomsEnabled === true,
+        waiterCanGenerateBill: waiterCanGenerateBill === true,
     });
     const extraBadges: Record<string, number> =
         readyCount > 0 ? { "/waiter/ready": readyCount } : {};

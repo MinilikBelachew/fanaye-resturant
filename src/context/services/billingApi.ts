@@ -56,6 +56,23 @@ export const billingApi = api.injectEndpoints({
                 { type: "Order", id: arg.tableSessionId },
             ],
         }),
+        generateTableBill: builder.mutation<
+            Bill,
+            { tableSessionId: string; expectedTableSessionVersion: number }
+        >({
+            query: ({ tableSessionId, expectedTableSessionVersion }) => ({
+                url: `/table-sessions/${tableSessionId}/generate-bill`,
+                method: "POST",
+                body: { expectedTableSessionVersion },
+                headers: { "Idempotency-Key": idempotencyKey() },
+            }),
+            invalidatesTags: (_result, _error, arg) => [
+                "Floor",
+                "Bill",
+                { type: "Bill", id: arg.tableSessionId },
+                { type: "Order", id: arg.tableSessionId },
+            ],
+        }),
         cancelBillRequest: builder.mutation<
             BillRequestCreated,
             { billRequestId: string; tableSessionId: string }
@@ -376,6 +393,8 @@ export const billingApi = api.injectEndpoints({
             {
                 data: CashierPaymentLogItem[];
                 totalCollected?: string;
+                totalCash?: string;
+                totalTransfer?: string;
                 totalExtraGap?: string;
                 pagination?: {
                     page: number;
@@ -388,6 +407,34 @@ export const billingApi = api.injectEndpoints({
         >({
             query: arg => ({
                 url: "/cashier/payments",
+                method: "GET",
+                params: {
+                    ...(arg?.from ? { from: arg.from } : {}),
+                    ...(arg?.to ? { to: arg.to } : {}),
+                    ...(arg?.page ? { page: arg.page } : {}),
+                    ...(arg?.limit ? { limit: arg.limit } : {}),
+                },
+            }),
+            providesTags: ["Bill"],
+        }),
+        waiterPayments: builder.query<
+            {
+                data: CashierPaymentLogItem[];
+                totalCollected?: string;
+                totalCash?: string;
+                totalTransfer?: string;
+                totalExtraGap?: string;
+                pagination?: {
+                    page: number;
+                    limit: number;
+                    total: number;
+                    totalPages: number;
+                };
+            },
+            { from?: string; to?: string; page?: number; limit?: number } | void
+        >({
+            query: arg => ({
+                url: "/waiter/payments",
                 method: "GET",
                 params: {
                     ...(arg?.from ? { from: arg.from } : {}),
@@ -506,6 +553,7 @@ export const billingApi = api.injectEndpoints({
 export const {
     useSessionBillQuery,
     useRequestBillMutation,
+    useGenerateTableBillMutation,
     useCancelBillRequestMutation,
     useCashierActiveBillsQuery,
     useLazyCashierActiveBillsQuery,
@@ -515,6 +563,7 @@ export const {
     usePayCashMutation,
     usePayTransferMutation,
     useCashierPaymentsQuery,
+    useWaiterPaymentsQuery,
     useCashierPaymentDetailQuery,
     useSetPaymentVerifiedAmountMutation,
     useUploadReceiptMutation,

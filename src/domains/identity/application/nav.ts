@@ -1017,6 +1017,11 @@ function navSectionsForRole(role: Role): NavSection[] {
                             icon: CalendarDays,
                         },
                         {
+                            href: "/waiter/payments",
+                            label: "Payments",
+                            icon: HandCoins,
+                        },
+                        {
                             href: "/waiter/cash",
                             label: "Cash",
                             icon: Wallet,
@@ -1218,11 +1223,17 @@ const BAKERY_HIDDEN = new Set([
 ]);
 
 const WAITER_ROOMS_HREF = "/waiter/rooms";
+const WAITER_PAYMENTS_HREF = "/waiter/payments";
 
 export type NavOptions = {
     serviceMode?: string | null;
     /** When false, hide waiter Rooms (branch has no hotel rooms). */
     roomsEnabled?: boolean | null;
+    /**
+     * When true, waiters generate/collect bills without a cashier queue
+     * (alone-waiter flow). Shows Payments in the waiter sidebar.
+     */
+    waiterCanGenerateBill?: boolean | null;
     /** When false or undefined, hide multi-branch supply & central prep. */
     hasMainWarehouse?: boolean | null;
     featureInventory?: boolean | null;
@@ -1258,6 +1269,18 @@ function navForRole(
                 ...section,
                 items: section.items.filter(
                     item => item.href !== WAITER_ROOMS_HREF,
+                ),
+            }))
+            .filter(section => section.items.length > 0);
+    }
+
+    // Waiter Payments only in alone-waiter / self-bill mode.
+    if (role === "waiter" && options.waiterCanGenerateBill !== true) {
+        sections = sections
+            .map(section => ({
+                ...section,
+                items: section.items.filter(
+                    item => item.href !== WAITER_PAYMENTS_HREF,
                 ),
             }))
             .filter(section => section.items.length > 0);

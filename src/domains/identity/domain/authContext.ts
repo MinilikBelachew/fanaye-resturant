@@ -19,6 +19,8 @@ export type AuthContext = {
     serviceMode: string | null;
     /** Branch has hotel rooms — waiters only see Rooms nav when true. */
     roomsEnabled?: boolean;
+    /** Branch lets waiters generate table bills directly without a cashier queue. */
+    waiterCanGenerateBill?: boolean;
     /** Tenant has active main warehouse configured — drives multi-branch inventory nav. */
     hasMainWarehouse?: boolean;
     staffMembershipId: string | null;

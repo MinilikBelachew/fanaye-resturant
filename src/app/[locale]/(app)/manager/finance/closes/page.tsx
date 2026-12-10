@@ -15,8 +15,8 @@ export default function Page() {
                 title={isAm ? "የቀን መዝጊያዎች" : "Closes"}
                 description={
                     isAm
-                        ? "የአስተናጋጆች ስብስብ እና የካሸር ጥሬ ገንዘብ። በስራ አስኪያጅ ከጸደቀ በኋላ ይቆለፋል።"
-                        : "Waiter collections plus cashier custody. Locked after manager approval."
+                        ? "በቅደም ተከተል፡ ካሸር → አጽድቅ እና ቆልፍ → አስተናጋጆች → መሰናክሎች።"
+                        : "Follow the flow: cashier drawer → approve & lock → waiter cash → clear blockers."
                 }
             />
             <DailyClosePanel mode="manager" />

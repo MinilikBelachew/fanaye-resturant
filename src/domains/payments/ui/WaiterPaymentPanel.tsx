@@ -172,10 +172,13 @@ export default function WaiterPaymentPanel({
     bill,
     tableSessionId,
     onSuccess,
+    // Cashiers: hide Collect Cash — waiter collects cash; cashier keeps transfer only.
+    hideCashCollection = false,
 }: {
     bill: Bill;
     tableSessionId: string;
     onSuccess?: () => void;
+    hideCashCollection?: boolean;
 }) {
     const t = useTranslations("waiter");
     const total = Number(bill.total);
@@ -249,6 +252,8 @@ export default function WaiterPaymentPanel({
     }, [due, bill.version]);
 
     async function collectCash() {
+        // Cashier desk: Collect Cash disabled (waiters collect cash + drop).
+        if (hideCashCollection) return;
         setError("");
         const portion = clampMoney(amount, due);
         if (!portion) {
@@ -618,27 +623,35 @@ export default function WaiterPaymentPanel({
                         </div>
                     </div>
                 </div>
-                <div className="space-y-2">
-                    <label className="text-[13px] text-slate-gray">
-                        {t("payAmountNow")}
-                    </label>
-                    <Input
-                        value={amount}
-                        onChange={event => setAmount(event.target.value)}
-                        inputMode="decimal"
-                    />
-                    <Button
-                        className="h-11 w-full"
-                        disabled={busy}
-                        onClick={() => void collectCash()}
-                    >
-                        {payingCash
-                            ? t("recording")
-                            : t("collectCash", {
-                                  amount: formatEtb(Number(amount) || 0),
-                              })}
-                    </Button>
-                </div>
+                {/* Collect Cash button: hidden when hideCashCollection (cashier desk). */}
+                {!hideCashCollection ? (
+                    <div className="space-y-2">
+                        <label className="text-[13px] text-slate-gray">
+                            {t("payAmountNow")}
+                        </label>
+                        <Input
+                            value={amount}
+                            onChange={event => setAmount(event.target.value)}
+                            inputMode="decimal"
+                        />
+                        <Button
+                            className="h-11 w-full"
+                            disabled={busy}
+                            onClick={() => void collectCash()}
+                        >
+                            {payingCash
+                                ? t("recording")
+                                : t("collectCash", {
+                                      amount: formatEtb(Number(amount) || 0),
+                                  })}
+                        </Button>
+                    </div>
+                ) : (
+                    <p className="rounded-xl border border-hairline bg-secondary/30 px-3 py-2 text-[12px] text-slate-gray">
+                        Cash is collected by the waiter. Use transfer below, or
+                        receive a waiter cash drop.
+                    </p>
+                )}
 
                 <div className="space-y-3 border-t border-hairline pt-3">
                     <p className="text-[12px] font-medium tracking-[0.08em] text-steel-gray uppercase">

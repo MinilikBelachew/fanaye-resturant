@@ -376,6 +376,9 @@ export default function ResponsiveDeskShell({
     const roomsEnabled = useAppSelector(
         state => state.identity.session?.roomsEnabled,
     );
+    const waiterCanGenerateBill = useAppSelector(
+        state => state.identity.session?.waiterCanGenerateBill,
+    );
     const isInventoryRole =
         role === "owner" ||
         role === "manager" ||
@@ -407,6 +410,7 @@ export default function ResponsiveDeskShell({
             navForRole(role, {
                 serviceMode,
                 roomsEnabled: roomsEnabled === true,
+                waiterCanGenerateBill: waiterCanGenerateBill === true,
                 hasMainWarehouse,
                 featureInventory: site?.featureInventory,
                 featureCentralWarehouse: site?.featureCentralWarehouse,
@@ -424,6 +428,7 @@ export default function ResponsiveDeskShell({
             role,
             serviceMode,
             roomsEnabled,
+            waiterCanGenerateBill,
             hasMainWarehouse,
             site?.featureInventory,
             site?.featureCentralWarehouse,

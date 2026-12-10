@@ -148,6 +148,9 @@ function AppTopBarInner({ className }: { className?: string }) {
     const roomsEnabled = useAppSelector(
         state => state.identity.session?.roomsEnabled,
     );
+    const waiterCanGenerateBill = useAppSelector(
+        state => state.identity.session?.waiterCanGenerateBill,
+    );
     const isInventoryRole =
         staff?.role === "owner" ||
         staff?.role === "manager" ||
@@ -172,6 +175,7 @@ function AppTopBarInner({ className }: { className?: string }) {
         ? navForRole(staff.role, {
               serviceMode,
               roomsEnabled: roomsEnabled === true,
+              waiterCanGenerateBill: waiterCanGenerateBill === true,
               hasMainWarehouse,
               featureInventory: site?.featureInventory,
               featureCentralWarehouse: site?.featureCentralWarehouse,

@@ -56,6 +56,7 @@ export default function DesktopSidebar({ className }: { className?: string }) {
     const sections = navForRole(staff.role, {
         serviceMode: session?.serviceMode,
         roomsEnabled: session?.roomsEnabled === true,
+        waiterCanGenerateBill: session?.waiterCanGenerateBill === true,
         hasMainWarehouse,
         featureInventory: site?.featureInventory,
         featureCentralWarehouse: site?.featureCentralWarehouse,
