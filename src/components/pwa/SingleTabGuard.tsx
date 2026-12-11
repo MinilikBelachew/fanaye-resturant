@@ -10,6 +10,8 @@ const LOCK_KEY = "restorch.activeTab";
 const CHANNEL_NAME = "restorch.singleTab";
 const HEARTBEAT_MS = 2000;
 const STALE_MS = 7000;
+/** After "Use this tab", keep re-claiming briefly so a stale tab can't steal back. */
+const ASSERTIVE_MS = 8000;
 
 type TabLock = {
     tabId: string;
@@ -70,7 +72,7 @@ function clearOwnLock(tabId: string): void {
     }
 }
 
-function isLockActive(lock: TabLock | null, ownTabId: string): boolean {
+function otherHoldsFreshLock(lock: TabLock | null, ownTabId: string): boolean {
     if (!lock) return false;
     if (lock.tabId === ownTabId) return false;
     return Date.now() - lock.updatedAt < STALE_MS;
@@ -91,6 +93,9 @@ export default function SingleTabGuard({
     );
     const tabIdRef = useRef<string | null>(null);
     const channelRef = useRef<BroadcastChannel | null>(null);
+    const assertiveUntilRef = useRef(0);
+    const statusRef = useRef(status);
+    statusRef.current = status;
 
     const broadcast = useCallback((msg: TabMessage) => {
         try {
@@ -103,8 +108,15 @@ export default function SingleTabGuard({
     const claimLock = useCallback(() => {
         const tabId = tabIdRef.current;
         if (!tabId) return;
+        assertiveUntilRef.current = Date.now() + ASSERTIVE_MS;
         writeLock(tabId);
         broadcast({ type: "CLAIMED", tabId });
+        // Second write after paint — beats a racing heartbeat on the other tab.
+        window.setTimeout(() => {
+            if (tabIdRef.current !== tabId) return;
+            writeLock(tabId);
+            broadcast({ type: "CLAIMED", tabId });
+        }, 50);
         setStatus("active");
     }, [broadcast]);
 
@@ -121,7 +133,7 @@ export default function SingleTabGuard({
         channelRef.current = channel;
 
         const existing = readLock();
-        if (isLockActive(existing, tabId)) {
+        if (otherHoldsFreshLock(existing, tabId)) {
             setStatus("blocked");
         } else {
             writeLock(tabId);
@@ -137,10 +149,12 @@ export default function SingleTabGuard({
             if (!data || data.tabId === tabId) return;
 
             if (data.type === "CLAIMED") {
+                // Another tab took over — yield immediately and stop refreshing.
+                assertiveUntilRef.current = 0;
                 setStatus("blocked");
             } else if (data.type === "RELEASE") {
                 const current = readLock();
-                if (!isLockActive(current, tabId)) {
+                if (!otherHoldsFreshLock(current, tabId)) {
                     writeLock(tabId);
                     channel?.postMessage({
                         type: "CLAIMED",
@@ -163,7 +177,8 @@ export default function SingleTabGuard({
                 setStatus("active");
                 return;
             }
-            if (isLockActive(current, tabId)) {
+            if (otherHoldsFreshLock(current, tabId)) {
+                assertiveUntilRef.current = 0;
                 setStatus("blocked");
             }
         };
@@ -185,15 +200,26 @@ export default function SingleTabGuard({
         window.addEventListener("beforeunload", handleRelease);
 
         const heartbeat = window.setInterval(() => {
-            setStatus(prev => {
-                if (prev !== "active") return prev;
-                const current = readLock();
-                if (isLockActive(current, tabId)) {
-                    return "blocked";
-                }
+            const now = Date.now();
+            const current = readLock();
+            const assertive = now < assertiveUntilRef.current;
+
+            if (assertive) {
                 writeLock(tabId);
-                return prev;
-            });
+                broadcast({ type: "CLAIMED", tabId });
+                setStatus("active");
+                return;
+            }
+
+            if (otherHoldsFreshLock(current, tabId)) {
+                setStatus("blocked");
+                return;
+            }
+
+            // Own lock, empty, or stale — refresh only if this tab is already active.
+            if (statusRef.current === "active") {
+                writeLock(tabId);
+            }
         }, HEARTBEAT_MS);
 
         return () => {
@@ -206,7 +232,7 @@ export default function SingleTabGuard({
             channel?.close();
             channelRef.current = null;
         };
-    }, []);
+    }, [broadcast]);
 
     if (status === "checking") {
         return null;
