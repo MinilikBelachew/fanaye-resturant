@@ -21,7 +21,6 @@ import {
     RefreshCw,
     ReceiptText,
 } from "lucide-react";
-import { useRealtimePollMs } from "@/domains/notifications/application/useRealtimePollMs";
 import CashDropReceiptModal from "./CashDropReceiptModal";
 
 function isShiftRequiredError(err: unknown): boolean {
@@ -204,7 +203,6 @@ export default function CashierCashDropsQueue() {
     const [page, setPage] = useState(1);
     const [selectedDropForReceipt, setSelectedDropForReceipt] =
         useState<CashDrop | null>(null);
-    const pollMs = useRealtimePollMs(12_000);
 
     const {
         data: pendingData,
@@ -212,7 +210,7 @@ export default function CashierCashDropsQueue() {
         refetch: refetchPending,
     } = useCashierCashDropsQuery(
         { status: "INITIATED,DISPUTED" },
-        { pollingInterval: pollMs, refetchOnFocus: true },
+        { pollingInterval: 4000, refetchOnFocus: true },
     );
 
     const historyStatusParam = statusFilter === "ALL" ? "ALL" : statusFilter;
@@ -229,7 +227,7 @@ export default function CashierCashDropsQueue() {
             page,
             limit: 25,
         },
-        { pollingInterval: pollMs, refetchOnFocus: true },
+        { pollingInterval: 6000, refetchOnFocus: true },
     );
 
     const pendingFromQueue = pendingData?.data ?? [];
