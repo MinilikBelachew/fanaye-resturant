@@ -289,6 +289,24 @@ export const billingApi = api.injectEndpoints({
                 { type: "Order", id: arg.outsideOrderId },
             ],
         }),
+        generateOutsideOrderBill: builder.mutation<
+            Bill,
+            { outsideOrderId: string; expectedOutsideOrderVersion: number }
+        >({
+            query: ({ outsideOrderId, expectedOutsideOrderVersion }) => ({
+                url: `/outside-orders/${outsideOrderId}/generate-bill`,
+                method: "POST",
+                body: { expectedOutsideOrderVersion },
+                headers: { "Idempotency-Key": idempotencyKey() },
+            }),
+            invalidatesTags: (_result, _error, arg) => [
+                "OutsideOrders",
+                "Station",
+                "Bill",
+                { type: "Bill", id: arg.outsideOrderId },
+                { type: "Order", id: arg.outsideOrderId },
+            ],
+        }),
         payCash: builder.mutation<
             {
                 payment: { paymentId: string; status: string };
@@ -578,4 +596,5 @@ export const {
     usePostBillToRoomFolioMutation,
     useOutsideOrderBillQuery,
     useRequestOutsideOrderBillMutation,
+    useGenerateOutsideOrderBillMutation,
 } = billingApi;

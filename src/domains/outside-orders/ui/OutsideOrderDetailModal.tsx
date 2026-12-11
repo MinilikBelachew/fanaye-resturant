@@ -33,9 +33,11 @@ import {
     type OrderMaterialIssue,
 } from "@/context/services/outsideOrdersApi";
 import {
+    useGenerateOutsideOrderBillMutation,
     useOutsideOrderBillQuery,
     useRequestOutsideOrderBillMutation,
 } from "@/context/services/billingApi";
+import { useGetChefSettingsQuery } from "@/context/services/stationsApi";
 import WaiterPaymentPanel from "@/domains/payments/ui/WaiterPaymentPanel";
 import AddOrderMenu from "@/domains/floor/ui/AddOrderMenu";
 import IssueMaterialsModal from "./IssueMaterialsModal";
@@ -88,6 +90,8 @@ export default function OutsideOrderDetailModal({
         useOutsideOrderBillQuery(outsideOrderId);
     const [requestBill, { isLoading: requestingBill }] =
         useRequestOutsideOrderBillMutation();
+    const [generateOutsideBill, { isLoading: generatingBill }] =
+        useGenerateOutsideOrderBillMutation();
 
     const [addMenuOpen, setAddMenuOpen] = useState(false);
     const [issueModalOpen, setIssueModalOpen] = useState(false);
@@ -97,11 +101,21 @@ export default function OutsideOrderDetailModal({
         useState<OrderMaterialIssue | null>(null);
 
     const session = useAppSelector(state => state.identity.session);
+    const sessionWaiterCanGenerateBill = useAppSelector(
+        state => state.identity.session?.waiterCanGenerateBill,
+    );
+    const { data: branchSettings } = useGetChefSettingsQuery(undefined, {
+        skip: !session,
+    });
+    const waiterCanGenerateBill = Boolean(
+        branchSettings?.waiterCanGenerateBill ?? sessionWaiterCanGenerateBill,
+    );
     const userPermissions = session?.permissions || [];
     const canIssueMaterials = userPermissions.includes(
         "inventory.material.issue",
     );
     const isWaiter = !canIssueMaterials;
+    const billActionBusy = requestingBill || generatingBill;
 
     const allItems = useMemo(() => {
         if (!order?.orders) return [];
@@ -169,31 +183,68 @@ export default function OutsideOrderDetailModal({
         !activeBill &&
         (latestBillRequest?.status === "PENDING" ||
             order?.status === "BILL_REQUESTED");
-    const canRequestBill =
+    const canRequestOrGenerateBill =
         Boolean(order) &&
         order?.status !== "CLOSED" &&
         !activeBill &&
-        !billPending &&
+        (!billPending || waiterCanGenerateBill) &&
         allItems.length > 0 &&
-        ["OPEN", "ACTIVE_ORDER"].includes(order!.status);
+        (["OPEN", "ACTIVE_ORDER"].includes(order!.status) ||
+            (waiterCanGenerateBill && order!.status === "BILL_REQUESTED"));
 
-    async function handleRequestBill() {
+    async function handleRequestOrGenerateBill() {
         if (!order) return;
+        const run = (version: number) =>
+            waiterCanGenerateBill
+                ? generateOutsideBill({
+                      outsideOrderId,
+                      expectedOutsideOrderVersion: version,
+                  }).unwrap()
+                : requestBill({
+                      outsideOrderId,
+                      expectedOutsideOrderVersion: version,
+                  }).unwrap();
+        const successTitle = waiterCanGenerateBill
+            ? isAm
+                ? "ሂሳብ ተፈጥሯል"
+                : "Bill generated"
+            : isAm
+              ? "ሂሳብ ተጠይቋል"
+              : "Bill requested";
+        const successDesc = waiterCanGenerateBill
+            ? isAm
+                ? "አሁን ክፍያ መቀበል ይችላሉ።"
+                : "You can collect payment now."
+            : isAm
+              ? "ገንዘብ ተቀባይ ሂሳቡን እንዲያዘጋጅ ተልኳል።"
+              : "Cashier notified to generate the bill.";
+        const failMsg = waiterCanGenerateBill
+            ? "Failed to generate bill"
+            : "Failed to request bill";
         try {
-            await requestBill({
-                outsideOrderId,
-                expectedOutsideOrderVersion: order.version,
-            }).unwrap();
-            toast.success(
-                isAm ? "ሂሳብ ተጠይቋል" : "Bill requested",
-                isAm
-                    ? "ገንዘብ ተቀባይ ሂሳቡን እንዲያዘጋጅ ተልኳል።"
-                    : "Cashier notified to generate the bill.",
-            );
+            await run(order.version);
+            toast.success(successTitle, successDesc);
+            if (waiterCanGenerateBill) setShowPayment(true);
             void refetch();
             void refetchBill();
         } catch (err: any) {
-            toast.fromUnknown(err, "Failed to request bill");
+            if (err?.status === 409) {
+                try {
+                    const fresh = await refetchBill();
+                    const nextVersion =
+                        fresh.data?.outsideOrder.version ?? order.version;
+                    await run(nextVersion);
+                    toast.success(successTitle, successDesc);
+                    if (waiterCanGenerateBill) setShowPayment(true);
+                    void refetch();
+                    void refetchBill();
+                    return;
+                } catch (retryErr) {
+                    toast.fromUnknown(retryErr, failMsg);
+                    return;
+                }
+            }
+            toast.fromUnknown(err, failMsg);
         }
     }
 
@@ -667,24 +718,40 @@ export default function OutsideOrderDetailModal({
                     </div>
 
                     <div className="flex items-center gap-2">
-                        {canRequestBill && (
+                        {canRequestOrGenerateBill && (
                             <Button
                                 type="button"
                                 size="sm"
-                                variant="outline"
-                                disabled={requestingBill}
-                                onClick={handleRequestBill}
+                                variant={
+                                    waiterCanGenerateBill
+                                        ? "default"
+                                        : "outline"
+                                }
+                                disabled={billActionBusy}
+                                onClick={handleRequestOrGenerateBill}
                                 className="h-8 text-xs"
                             >
-                                {requestingBill ? (
+                                {billActionBusy ? (
                                     <>
                                         <RestorchSpinner className="mr-1.5 size-3.5" />
-                                        {isAm ? "በመጠየቅ ላይ..." : "Requesting..."}
+                                        {waiterCanGenerateBill
+                                            ? isAm
+                                                ? "በመፍጠር ላይ..."
+                                                : "Generating..."
+                                            : isAm
+                                              ? "በመጠየቅ ላይ..."
+                                              : "Requesting..."}
                                     </>
                                 ) : (
                                     <>
                                         <Receipt className="mr-1.5 size-3.5" />
-                                        {isAm ? "ሂሳብ ጠይቅ" : "Request Bill"}
+                                        {waiterCanGenerateBill
+                                            ? isAm
+                                                ? "ሂሳብ ፍጠር"
+                                                : "Generate Bill"
+                                            : isAm
+                                              ? "ሂሳብ ጠይቅ"
+                                              : "Request Bill"}
                                     </>
                                 )}
                             </Button>
