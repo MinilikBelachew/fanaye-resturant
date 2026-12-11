@@ -9,6 +9,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { formatEtb } from "@/lib/money";
+import { useRealtimePollMs } from "@/domains/notifications/application/useRealtimePollMs";
 import { useTranslations } from "next-intl";
 
 function statusLabel(status: string) {
@@ -17,13 +18,14 @@ function statusLabel(status: string) {
 
 export default function WaiterCashDropPanel() {
     const t = useTranslations("waiter");
+    const pollMs = useRealtimePollMs(15_000);
     const {
         data: summary,
         isLoading,
         isError,
-    } = useWaiterCashSummaryQuery(undefined, { pollingInterval: 5000 });
+    } = useWaiterCashSummaryQuery(undefined, { pollingInterval: pollMs });
     const { data: dropsData } = useWaiterCashDropsQuery(undefined, {
-        pollingInterval: 5000,
+        pollingInterval: pollMs,
     });
     const [initiate, { isLoading: dropping }] = useInitiateCashDropMutation();
     const undropped = Number(summary?.undroppedCash ?? 0);

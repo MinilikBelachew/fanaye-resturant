@@ -13,6 +13,7 @@ import { navForRole } from "@/domains/identity/application/nav";
 import RoleSwitcher from "@/domains/identity/ui/RoleSwitcher";
 import { RestorchLogo } from "@/components/common/RestorchLogo";
 import { selectCurrentStaff } from "@/domains/ordering/application/selectors";
+import { useRealtimePollMs } from "@/domains/notifications/application/useRealtimePollMs";
 import { useRouter } from "@/i18n/navigation";
 
 export default function WaiterNavPanel({
@@ -32,9 +33,11 @@ export default function WaiterNavPanel({
     const router = useRouter();
     const dispatch = useAppDispatch();
     const tTopBar = useTranslations("topbar");
+    const pollMs = useRealtimePollMs(15_000);
     const { data: floor } = useWaiterTablesQuery("my", {
         skip: !staff,
-        pollingInterval: 5000,
+        // When ops socket is up, skip HTTP polling (was a fixed 5s storm).
+        pollingInterval: pollMs,
     });
     const readyCount =
         floor?.data.reduce((sum, table) => sum + table.readyItemCount, 0) ?? 0;
