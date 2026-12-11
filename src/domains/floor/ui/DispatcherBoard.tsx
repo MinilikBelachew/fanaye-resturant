@@ -27,10 +27,12 @@ import { cn } from "@/lib/utils";
 
 function statusTone(column: string) {
     switch (column) {
+        case "QUEUED":
+            return "bg-sky-500/15 text-sky-800 dark:text-sky-200";
         case "IN_KITCHEN":
             return "bg-amber-500/15 text-amber-800 dark:text-amber-200";
         case "READY_TO_PAY":
-            return "bg-sky-500/15 text-sky-800 dark:text-sky-200";
+            return "bg-violet-500/15 text-violet-800 dark:text-violet-200";
         case "PAID":
             return "bg-emerald-500/15 text-emerald-800 dark:text-emerald-200";
         default:
@@ -43,10 +45,12 @@ function CallRow({
     t,
 }: {
     call: DispatcherCall;
-    t: (key: string, values?: any) => string;
+    t: (key: string, values?: Record<string, string | number | Date>) => string;
 }) {
     const statusLabel = (column: string) => {
         switch (column) {
+            case "QUEUED":
+                return t("statQueued");
             case "IN_KITCHEN":
                 return t("statCooking");
             case "READY_TO_PAY":
@@ -60,10 +64,10 @@ function CallRow({
 
     return (
         <Link
-            href={`/dispatcher/calls/${call.tableSessionId}`}
-            className="group flex items-center gap-3 rounded-2xl border border-hairline bg-card/90 px-4 py-3.5 transition-all hover:-translate-y-0.5 hover:border-emerald-500/30 hover:shadow-sm"
+            href={`/dispatcher/calls/${call.outsideOrderId}`}
+            className="group flex items-center gap-3 rounded-2xl border border-hairline bg-card px-4 py-3.5 transition-all hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-sm"
         >
-            <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-emerald-500/10 text-emerald-700 dark:text-emerald-300">
+            <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary">
                 <Phone className="size-4" />
             </span>
             <div className="min-w-0 flex-1">
@@ -81,22 +85,31 @@ function CallRow({
                     </span>
                 </div>
                 <p className="mt-0.5 truncate text-[12.5px] text-slate-gray">
-                    {call.customerPhone || t("noPhone")} · {call.slotName}
+                    {call.customerPhone || t("noPhone")} ·{" "}
+                    {call.destinationName}
                 </p>
                 <div className="mt-2 flex flex-wrap gap-1.5 text-[11px] font-medium text-slate-gray">
+                    {(call.queuedItemCount ?? 0) > 0 ? (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-sky-500/10 px-2 py-0.5 text-sky-700 dark:text-sky-300">
+                            <Clock3 className="size-3" />
+                            {t("itemsQueued", { count: call.queuedItemCount })}
+                        </span>
+                    ) : null}
                     {call.cookingItemCount > 0 ? (
                         <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/10 px-2 py-0.5 text-amber-700 dark:text-amber-300">
                             <ChefHat className="size-3" />
-                            {call.cookingItemCount} {t("statCooking")}
+                            {t("itemsCooking", {
+                                count: call.cookingItemCount,
+                            })}
                         </span>
                     ) : null}
                     {call.readyItemCount > 0 ? (
                         <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-emerald-700 dark:text-emerald-300">
-                            {call.readyItemCount} {t("statReadyPacked")}
+                            {t("itemsReady", { count: call.readyItemCount })}
                         </span>
                     ) : null}
                     {call.hasBill ? (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-sky-500/10 px-2 py-0.5 text-sky-700 dark:text-sky-300">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-violet-500/10 px-2 py-0.5 text-violet-700 dark:text-violet-300">
                             <Receipt className="size-3" />
                             {t("billReady")}
                         </span>
@@ -145,7 +158,7 @@ export default function DispatcherBoard() {
             return (
                 call.customerName.toLowerCase().includes(q) ||
                 (call.customerPhone ?? "").toLowerCase().includes(q) ||
-                call.slotName.toLowerCase().includes(q)
+                call.destinationName.toLowerCase().includes(q)
             );
         });
     }, [calls, query, tab]);
@@ -169,7 +182,7 @@ export default function DispatcherBoard() {
             setPhone("");
             setSheetOpen(false);
             toast.success(t("callOpened"));
-            router.push(`/dispatcher/calls/${session.tableSessionId}`);
+            router.push(`/dispatcher/calls/${session.outsideOrderId}`);
         } catch (err) {
             toast.fromUnknown(err, t("couldNotOpenCall"));
         }
@@ -178,6 +191,7 @@ export default function DispatcherBoard() {
     const tabsList = [
         { id: "ALL", label: t("tabAllToday") },
         { id: "OPEN", label: t("tabActive") },
+        { id: "QUEUED", label: t("statQueued") },
         { id: "IN_KITCHEN", label: t("statCooking") },
         { id: "READY_TO_PAY", label: t("statReadyPacked") },
         { id: "PAID", label: t("statDeliveredSettled") },
@@ -187,7 +201,7 @@ export default function DispatcherBoard() {
         <section className="space-y-5">
             <div className="flex flex-wrap items-end justify-between gap-4">
                 <div>
-                    <p className="text-[12px] font-semibold tracking-[0.12em] text-emerald-700 uppercase dark:text-emerald-300">
+                    <p className="text-[12px] font-semibold tracking-[0.12em] text-primary uppercase">
                         {t("callPickup")}
                     </p>
                     <h1 className="mt-1 text-[28px] font-semibold tracking-tight">
@@ -207,11 +221,16 @@ export default function DispatcherBoard() {
                 </Button>
             </div>
 
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-5 sm:gap-3">
                 {[
                     {
                         label: t("statActiveCalls"),
                         value: counts.OPEN ?? 0,
+                        icon: Phone,
+                    },
+                    {
+                        label: t("statQueued"),
+                        value: counts.QUEUED ?? 0,
                         icon: Clock3,
                     },
                     {
@@ -301,15 +320,14 @@ export default function DispatcherBoard() {
                             {t("clockInRequired")}
                         </p>
                         <p className="mt-0.5 text-[12.5px] text-slate-gray">
-                            Clock in to your shift to view active call orders,
-                            generate bills, and collect payments.
+                            {t("clockInHint")}
                         </p>
                     </div>
                     <Link
                         href="/dispatcher/shift"
                         className="inline-flex h-9 shrink-0 items-center rounded-xl bg-foreground px-4 text-[12.5px] font-semibold text-background hover:opacity-90"
                     >
-                        Go to Shift &amp; Clock In
+                        {t("goToShift")}
                     </Link>
                 </div>
             ) : isError ? (
@@ -343,7 +361,7 @@ export default function DispatcherBoard() {
             ) : (
                 <div className="space-y-2.5">
                     {filtered.map(call => (
-                        <CallRow key={call.tableSessionId} call={call} t={t} />
+                        <CallRow key={call.outsideOrderId} call={call} t={t} />
                     ))}
                 </div>
             )}

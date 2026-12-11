@@ -3,6 +3,7 @@
 import { CircleUserRound, LogOut, Shield } from "lucide-react";
 import { useAppDispatch, useAppSelector } from "@/context/hooks";
 import PageHeader from "@/components/custom/organisms/PageHeader";
+import { APP_CONTENT_MAX_CLASS } from "@/components/layout/contentWidth";
 import { useLocale } from "next-intl";
 import ThemeSwitcher from "@/components/theme/ThemeSwitcher";
 import { Badge } from "@/components/ui/badge";
@@ -33,7 +34,9 @@ export default function DispatcherProfilePage() {
     const roleLabel = ROLE_LABELS[staff.role] ?? staff.role;
 
     return (
-        <section className="mx-auto w-full max-w-3xl space-y-6">
+        <section
+            className={`mx-auto w-full ${APP_CONTENT_MAX_CLASS} space-y-6`}
+        >
             <PageHeader
                 eyebrow={isAm ? "መለያ" : "Account"}
                 title={isAm ? "መገለጫ" : "Profile"}
@@ -45,8 +48,8 @@ export default function DispatcherProfilePage() {
             />
 
             <div className="overflow-hidden rounded-[20px] border border-hairline bg-card">
-                <div className="flex items-center gap-4 bg-gradient-to-t from-card to-emerald-500/10 px-5 py-6">
-                    <span className="flex size-16 items-center justify-center rounded-full border border-hairline bg-card">
+                <div className="flex items-center gap-4 border-b border-hairline px-5 py-6">
+                    <span className="flex size-16 items-center justify-center rounded-full border border-hairline bg-secondary">
                         <CircleUserRound className="size-8 text-slate-gray" />
                     </span>
                     <div className="min-w-0 flex-1">

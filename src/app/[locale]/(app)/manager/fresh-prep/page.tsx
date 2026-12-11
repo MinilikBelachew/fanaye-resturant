@@ -1,4 +1,4 @@
-import { FreshPrepEmbedBoard } from "@/domains/inventory/ui/FreshPrepEmbedBoard";
+import FreshPrepEmbedBoard from "@/domains/inventory/ui/LazyFreshPrepEmbedBoard";
 
 export default function ManagerFreshPrepPage() {
     return (

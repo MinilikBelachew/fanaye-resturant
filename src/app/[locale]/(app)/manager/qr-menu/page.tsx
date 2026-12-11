@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "@/lib/toast";
+import { buildPublicSiteHost, buildPublicSiteUrl } from "@/lib/publicSiteUrl";
 import {
     useGetAdminQrMenuConfigQuery,
     useGetAdminTablesQrQuery,
@@ -174,11 +175,11 @@ export default function ManagerQrMenuPage() {
     const tables = tablesData?.tables || [];
     const slug = tablesData?.slug?.trim() || "";
     const managesAllBranches = tablesData?.managesAllBranches ?? false;
-    const publicBasePath = slug ? `/r/${slug}` : "";
+    const publicSiteUrl = slug ? buildPublicSiteUrl(slug) : "";
     const sampleTableUrl = slug
         ? tables.length > 0
-            ? `/r/${slug}/t/${tables[0].id}`
-            : `/r/${slug}`
+            ? buildPublicSiteUrl(slug, { path: `/t/${tables[0].id}` })
+            : buildPublicSiteUrl(slug)
         : "#";
 
     useEffect(() => {
@@ -216,11 +217,9 @@ export default function ManagerQrMenuPage() {
     }
 
     async function handleCopyPublicLink() {
-        if (!publicBasePath || typeof window === "undefined") return;
+        if (!publicSiteUrl || typeof window === "undefined") return;
         try {
-            await navigator.clipboard.writeText(
-                `${window.location.origin}${publicBasePath}`,
-            );
+            await navigator.clipboard.writeText(publicSiteUrl);
             toast.success(t("linkCopied"));
         } catch {
             toast.error(t("slugSaveFailed"));
@@ -318,9 +317,6 @@ export default function ManagerQrMenuPage() {
                                         {t("publicSlugLabel")}
                                     </Label>
                                     <div className="flex flex-wrap gap-2">
-                                        <span className="flex h-9 items-center rounded-md border border-border bg-muted px-2.5 text-[12px] text-muted-foreground">
-                                            /r/
-                                        </span>
                                         <Input
                                             id="qr-slug"
                                             value={slugDraft}
@@ -330,8 +326,14 @@ export default function ManagerQrMenuPage() {
                                             placeholder={t(
                                                 "publicSlugPlaceholder",
                                             )}
-                                            className="h-9 max-w-xs"
+                                            className="h-9 max-w-xs font-mono"
                                         />
+                                        <span className="flex h-9 items-center text-[12px] text-muted-foreground font-mono">
+                                            →{" "}
+                                            {buildPublicSiteHost(
+                                                slugDraft || "…",
+                                            )}
+                                        </span>
                                     </div>
                                 </div>
                                 <p className="text-[11px] text-amber-700 dark:text-amber-400">
@@ -366,7 +368,7 @@ export default function ManagerQrMenuPage() {
                         ) : (
                             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                                 <code className="rounded-lg border border-border bg-muted/40 px-3 py-2 text-[13px] text-foreground">
-                                    {publicBasePath}
+                                    {publicSiteUrl}
                                 </code>
                                 <div className="flex flex-wrap gap-1.5">
                                     <Button

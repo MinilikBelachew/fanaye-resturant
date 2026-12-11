@@ -2,6 +2,7 @@ import createMiddleware from "next-intl/middleware";
 import { NextRequest, NextResponse } from "next/server";
 import { routing } from "./i18n/routing";
 import { SESSION_COOKIE_NAME } from "./domains/identity/infrastructure/authSession";
+import { parseTenantSlugFromHost } from "./lib/publicSiteUrl";
 
 const intlMiddleware = createMiddleware(routing);
 
@@ -31,6 +32,27 @@ function localeFromPath(pathname: string): string {
 }
 
 export default function middleware(request: NextRequest) {
+    const hostname = request.headers.get("host") ?? "";
+    const tenantSlug = parseTenantSlugFromHost(hostname);
+
+    // {slug}.restorch.com → /{locale}/r/{slug}...
+    if (tenantSlug) {
+        const pathname = request.nextUrl.pathname;
+        const rest = stripLocale(pathname);
+        const locale = localeFromPath(pathname);
+
+        // Already under /r/... on a tenant host — still normalize to this slug.
+        const suffix = rest.startsWith("/r/")
+            ? rest.replace(/^\/r\/[^/]+/, "") || ""
+            : rest === "/"
+              ? ""
+              : rest;
+
+        const url = request.nextUrl.clone();
+        url.pathname = `/${locale}/r/${tenantSlug}${suffix}`;
+        return NextResponse.rewrite(url);
+    }
+
     const pathname = request.nextUrl.pathname;
     const rest = stripLocale(pathname);
     // HttpOnly cookie set only by the API — not forgeable via document.cookie.

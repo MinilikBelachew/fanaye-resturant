@@ -45,6 +45,7 @@ import {
     todayYmd,
 } from "@/domains/payments/application/cashierMoney";
 import { useRealtimePollMs } from "@/domains/notifications/application/useRealtimePollMs";
+import { paymentBankLabel } from "@/lib/paymentBanks";
 
 export default function CashierHomeStats() {
     const t = useTranslations("cashier");
@@ -104,6 +105,12 @@ export default function CashierHomeStats() {
         () => buildPaymentChannels(dayPayments),
         [dayPayments],
     );
+    const topDigitalChannels = useMemo(() => {
+        return Object.entries(totals.byChannel)
+            .filter(([key, amount]) => key !== "cash" && amount > 0)
+            .sort((a, b) => b[1] - a[1])
+            .slice(0, 2);
+    }, [totals.byChannel]);
     const hourly = useMemo(
         () => buildHourlyCollections(dayPayments),
         [dayPayments],
@@ -346,13 +353,19 @@ export default function CashierHomeStats() {
                 <KpiCard
                     compact
                     label={t("digital")}
-                    value={formatEtb(
-                        totals.telebirr + totals.bank + totals.other,
-                    )}
-                    hint={t("telebirrAndBank")}
+                    value={formatEtb(totals.digital)}
+                    hint={
+                        topDigitalChannels.length > 0
+                            ? topDigitalChannels
+                                  .map(([key]) => paymentBankLabel(key))
+                                  .join(" · ")
+                            : t("telebirrAndBank")
+                    }
                     tone="emerald"
                     sparkline={{
-                        badge: formatEtb(totals.telebirr).replace("ETB ", ""),
+                        badge: formatEtb(
+                            topDigitalChannels[0]?.[1] ?? 0,
+                        ).replace("ETB ", ""),
                         color: "#046645",
                         variant: "wave2",
                     }}
@@ -360,8 +373,14 @@ export default function CashierHomeStats() {
                 {isBakery ? (
                     <KpiCard
                         compact
-                        label={t("bankTransfer")}
-                        value={formatEtb(totals.bank)}
+                        label={
+                            topDigitalChannels[0]
+                                ? paymentBankLabel(topDigitalChannels[0][0])
+                                : t("bankTransfer")
+                        }
+                        value={formatEtb(
+                            topDigitalChannels[0]?.[1] ?? totals.bank,
+                        )}
                         hint={t("verifiedTransfer")}
                         tone="brand"
                         sparkline={{
@@ -415,15 +434,27 @@ export default function CashierHomeStats() {
                     />
                     <KpiCard
                         compact
-                        label={t("telebirr")}
-                        value={formatEtb(totals.telebirr)}
+                        label={
+                            topDigitalChannels[0]
+                                ? paymentBankLabel(topDigitalChannels[0][0])
+                                : t("telebirr")
+                        }
+                        value={formatEtb(
+                            topDigitalChannels[0]?.[1] ?? totals.telebirr,
+                        )}
                         hint={t("verifiedDigital")}
                         sparkline={null}
                     />
                     <KpiCard
                         compact
-                        label={t("bankTransfer")}
-                        value={formatEtb(totals.bank)}
+                        label={
+                            topDigitalChannels[1]
+                                ? paymentBankLabel(topDigitalChannels[1][0])
+                                : t("bankTransfer")
+                        }
+                        value={formatEtb(
+                            topDigitalChannels[1]?.[1] ?? totals.bank,
+                        )}
                         hint={t("verifiedTransfer")}
                         sparkline={null}
                     />

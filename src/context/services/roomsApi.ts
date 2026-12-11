@@ -24,14 +24,8 @@ export type StayMode = "OVERNIGHT" | "DAY_USE";
 
 export type RoomPaymentMethod = "CASH" | "TRANSFER" | "CARD";
 
-export type RoomBankProvider =
-    | "CBE"
-    | "TELEBIRR"
-    | "DASHEN"
-    | "AWASH"
-    | "BOA"
-    | "CBEBIRR"
-    | "OTHER";
+/** Payment-bank catalog key (lowercase), e.g. cbe, telebirr. */
+export type RoomBankProvider = string;
 
 export type RoomPaymentStage =
     | "DEPOSIT"

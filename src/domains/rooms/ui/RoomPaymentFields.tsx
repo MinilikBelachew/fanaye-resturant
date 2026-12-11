@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { Banknote, Building2, Upload, X } from "lucide-react";
 import {
     type InlineStayPaymentInput,
@@ -8,11 +8,16 @@ import {
     type RoomPaymentMethod,
 } from "@/context/services/roomsApi";
 import { useUploadMenuImageMutation } from "@/context/services/menuApi";
+import { useGetEnabledPaymentBanksQuery } from "@/context/services/paymentBanksApi";
 import { filePublicUrl } from "@/domains/catalog/application/menuImages";
 import { RestorchSpinner } from "@/components/common/RestorchSpinner";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { formatEtb } from "@/lib/money";
+import {
+    FALLBACK_PAYMENT_BANK_KEYS,
+    paymentBankLabel,
+} from "@/lib/paymentBanks";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 
@@ -25,19 +30,6 @@ export const ROOM_TYPE_OPTIONS = [
     { value: "SUITE", label: "Suite" },
     { value: "FAMILY", label: "Family" },
 ] as const;
-
-export const BANK_PROVIDER_OPTIONS: Array<{
-    value: RoomBankProvider;
-    label: string;
-}> = [
-    { value: "CBE", label: "CBE" },
-    { value: "TELEBIRR", label: "Telebirr" },
-    { value: "DASHEN", label: "Dashen" },
-    { value: "AWASH", label: "Awash" },
-    { value: "BOA", label: "Bank of Abyssinia" },
-    { value: "CBEBIRR", label: "CBE Birr" },
-    { value: "OTHER", label: "Other" },
-];
 
 export function formatRoomType(type: string | null | undefined): string {
     const key = (type || "STANDARD").toUpperCase();
@@ -174,7 +166,7 @@ export function emptyPaymentDraft(defaultAmount = ""): PaymentDraft {
     return {
         amount: defaultAmount,
         method: "CASH",
-        bankProvider: "CBE",
+        bankProvider: "cbe",
         referenceNumber: "",
         receiptImageUrl: "",
         note: "",
@@ -219,6 +211,31 @@ export function RoomPaymentFields({
 }) {
     const fileRef = useRef<HTMLInputElement>(null);
     const [upload, { isLoading: uploading }] = useUploadMenuImageMutation();
+    const { data: enabledBanksRes } = useGetEnabledPaymentBanksQuery();
+    const bankOptions = useMemo(() => {
+        const banks = enabledBanksRes?.data?.banks ?? [];
+        if (banks.length > 0) {
+            return banks.map(b => ({
+                value: b.key,
+                label: b.label,
+            }));
+        }
+        return FALLBACK_PAYMENT_BANK_KEYS.map(key => ({
+            value: key,
+            label: paymentBankLabel(key),
+        }));
+    }, [enabledBanksRes]);
+
+    useEffect(() => {
+        if (!bankOptions.some(o => o.value === value.bankProvider)) {
+            onChange({
+                ...value,
+                bankProvider: bankOptions[0]?.value ?? "cbe",
+            });
+        }
+        // Only re-sync when the catalog options change.
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- avoid loop on every value change
+    }, [bankOptions]);
 
     async function handleFile(e: React.ChangeEvent<HTMLInputElement>) {
         const file = e.target.files?.[0];
@@ -341,13 +358,12 @@ export function RoomPaymentFields({
                                 onChange={e =>
                                     onChange({
                                         ...value,
-                                        bankProvider: e.target
-                                            .value as RoomBankProvider,
+                                        bankProvider: e.target.value,
                                     })
                                 }
                                 className="h-9 w-full rounded-xl border border-input bg-background px-2.5 text-[12px] outline-none focus:ring-2 focus:ring-ring/30"
                             >
-                                {BANK_PROVIDER_OPTIONS.map(opt => (
+                                {bankOptions.map(opt => (
                                     <option key={opt.value} value={opt.value}>
                                         {opt.label}
                                     </option>

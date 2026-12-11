@@ -22,6 +22,7 @@ import {
 // lucide icons used by the provision wizard only
 import { useCreateSuperAdminTenantMutation } from "@/context/services/superAdminApi";
 import { useListPlatformPlansQuery } from "@/context/services/platformPlansApi";
+import { useListPaymentBankCatalogQuery } from "@/context/services/paymentBanksApi";
 import {
     Form,
     FormControl,
@@ -34,6 +35,10 @@ import { Input } from "@/components/ui/input";
 import { EthiopianPhoneInput } from "@/components/ui/ethiopian-phone-input";
 import { PasswordLiveChecks } from "@/components/ui/password-live-checks";
 import { toast } from "@/lib/toast";
+import {
+    FALLBACK_PAYMENT_BANK_KEYS,
+    paymentBankLabel,
+} from "@/lib/paymentBanks";
 import {
     provisionCompanySchema,
     provisionLocationSchema,
@@ -77,7 +82,7 @@ const STEP_FIELDS: Record<StepId, (keyof ProvisionTenantValues)[]> = {
         "managerPhone",
         "managerPassword",
     ],
-    ops: ["tableCount", "activeStations"],
+    ops: ["tableCount", "activeStations", "enabledPaymentBankKeys"],
 };
 
 const fieldClass =
@@ -93,6 +98,10 @@ export default function CreateTenantSheet({
     const { data: plansRes, isLoading: plansLoading } =
         useListPlatformPlansQuery(undefined, { skip: !open });
     const catalog = plansRes?.data ?? [];
+    const { data: banksRes } = useListPaymentBankCatalogQuery(undefined, {
+        skip: !open,
+    });
+    const paymentBanks = banksRes?.data ?? [];
     const [activeTab, setActiveTab] = useState<StepId>("company");
     const [errorMsg, setErrorMsg] = useState<string | null>(null);
     const [customName, setCustomName] = useState("");
@@ -423,6 +432,7 @@ export default function CreateTenantSheet({
                         : payload.activeStations,
                 customStations:
                     customStations.length > 0 ? customStations : undefined,
+                enabledPaymentBankKeys: payload.enabledPaymentBankKeys,
             }).unwrap();
 
             toast.success(t("tenantProvisioned"), payload.name.trim());
@@ -1491,6 +1501,83 @@ export default function CreateTenantSheet({
                                                         )}
                                                     </div>
                                                 ) : null}
+                                            </div>
+                                        )}
+                                    />
+
+                                    <Controller
+                                        control={form.control}
+                                        name="enabledPaymentBankKeys"
+                                        render={({ field }) => (
+                                            <div className="pt-4 border-t border-hairline">
+                                                <p className="mb-1 text-[13px] font-medium">
+                                                    Payment banks
+                                                </p>
+                                                <p className="mb-2.5 text-[11.5px] text-slate-gray">
+                                                    Banks waiters can select
+                                                    when receiving transfer
+                                                    payments. Branches can
+                                                    override later.
+                                                </p>
+                                                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                                                    {(paymentBanks.length > 0
+                                                        ? paymentBanks
+                                                        : FALLBACK_PAYMENT_BANK_KEYS.map(
+                                                              key => ({
+                                                                  key,
+                                                                  label: paymentBankLabel(
+                                                                      key,
+                                                                  ),
+                                                              }),
+                                                          )
+                                                    ).map(bank => {
+                                                        const active =
+                                                            field.value.includes(
+                                                                bank.key,
+                                                            );
+                                                        return (
+                                                            <button
+                                                                key={bank.key}
+                                                                type="button"
+                                                                onClick={() => {
+                                                                    if (
+                                                                        active
+                                                                    ) {
+                                                                        if (
+                                                                            field
+                                                                                .value
+                                                                                .length ===
+                                                                            1
+                                                                        )
+                                                                            return;
+                                                                        field.onChange(
+                                                                            field.value.filter(
+                                                                                id =>
+                                                                                    id !==
+                                                                                    bank.key,
+                                                                            ),
+                                                                        );
+                                                                    } else {
+                                                                        field.onChange(
+                                                                            [
+                                                                                ...field.value,
+                                                                                bank.key,
+                                                                            ],
+                                                                        );
+                                                                    }
+                                                                }}
+                                                                className={cn(
+                                                                    "rounded-[10px] border px-2.5 py-2 text-left text-[12.5px] font-medium transition-all",
+                                                                    active
+                                                                        ? "border-foreground bg-secondary/50"
+                                                                        : "border-hairline bg-card hover:border-foreground/20",
+                                                                )}
+                                                            >
+                                                                {bank.label}
+                                                            </button>
+                                                        );
+                                                    })}
+                                                </div>
                                             </div>
                                         )}
                                     />

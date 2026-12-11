@@ -247,7 +247,7 @@ export default function WebsiteStudioPage() {
             initialConfig={activeConfig}
             initialProfile={site.profile}
             menuItems={previewMenuItems}
-            publicUrl={site.publicPath}
+            publicUrl={site.publicUrl || site.publicPath}
             isPublished={site.status === "PUBLISHED"}
             busy={saving}
             publishing={publishing}

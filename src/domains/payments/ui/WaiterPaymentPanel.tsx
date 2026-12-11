@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
     Camera,
     Check,
@@ -16,11 +16,16 @@ import {
     usePayTransferMutation,
     useUploadReceiptMutation,
 } from "@/context/services/billingApi";
+import { useGetEnabledPaymentBanksQuery } from "@/context/services/paymentBanksApi";
 import type { Bill } from "@/domains/billing/domain/billingApi";
 import CameraCapture from "@/domains/payments/ui/CameraCapture";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { formatEtb } from "@/lib/money";
+import {
+    FALLBACK_PAYMENT_BANK_KEYS,
+    paymentBankLabel,
+} from "@/lib/paymentBanks";
 import { toast } from "@/lib/toast";
 import { useTranslations } from "next-intl";
 
@@ -108,40 +113,15 @@ function isVerifierUnreachable(err: unknown): boolean {
     );
 }
 
-type BankProvider =
-    | "cbe"
-    | "boa"
-    | "telebirr"
-    | "dashen"
-    | "awash"
-    | "cbebirr"
-    | "other";
+type BankProvider = string;
 
-const BANK_OPTIONS: BankProvider[] = [
-    "cbe",
-    "telebirr",
-    "dashen",
-    "awash",
-    "boa",
-    "cbebirr",
-    "other",
-];
-
-const BANK_PROVIDER_LABELS: Record<BankProvider, string> = {
-    cbe: "CBE",
-    telebirr: "Telebirr",
-    dashen: "Dashen",
-    awash: "Awash",
-    boa: "Bank of Abyssinia",
-    cbebirr: "CBE Birr",
-    other: "Other",
-};
-
-function asBankProvider(value: string | null | undefined): BankProvider | null {
+function asBankProvider(
+    value: string | null | undefined,
+    allowed: string[],
+): BankProvider | null {
     if (!value) return null;
-    return BANK_OPTIONS.includes(value as BankProvider)
-        ? (value as BankProvider)
-        : null;
+    const key = value.trim().toLowerCase();
+    return allowed.includes(key) ? key : null;
 }
 
 function inferBankFromReference(ref: string): BankProvider | null {
@@ -215,6 +195,36 @@ export default function WaiterPaymentPanel({
         useUploadReceiptMutation();
     const [extractReceipt, { isLoading: extracting }] =
         useExtractReceiptMutation();
+    const { data: enabledBanksRes } = useGetEnabledPaymentBanksQuery();
+    const bankOptions = useMemo(() => {
+        const banks = enabledBanksRes?.data?.banks ?? [];
+        if (banks.length > 0) return banks.map(b => b.key);
+        return [...FALLBACK_PAYMENT_BANK_KEYS];
+    }, [enabledBanksRes]);
+    const bankLabels = useMemo(() => {
+        const map: Record<string, string> = {};
+        for (const key of FALLBACK_PAYMENT_BANK_KEYS) {
+            map[key] = paymentBankLabel(key);
+        }
+        for (const b of enabledBanksRes?.data?.banks ?? []) {
+            map[b.key] = b.label;
+        }
+        return map;
+    }, [enabledBanksRes]);
+    const bankChannelHint = useMemo(() => {
+        const map: Record<string, "BANK" | "TELEBIRR"> = {};
+        for (const b of enabledBanksRes?.data?.banks ?? []) {
+            map[b.key] =
+                b.transferChannelHint === "TELEBIRR" ? "TELEBIRR" : "BANK";
+        }
+        return map;
+    }, [enabledBanksRes]);
+
+    useEffect(() => {
+        if (!bankOptions.includes(bankProvider)) {
+            setBankProvider(bankOptions[0] ?? "other");
+        }
+    }, [bankOptions, bankProvider]);
 
     const busy =
         payingCash ||
@@ -367,7 +377,10 @@ export default function WaiterPaymentPanel({
                     const extracted = await extractReceipt({
                         file: receiptFile,
                         transferChannel:
-                            bankProvider === "telebirr" ? "TELEBIRR" : "BANK",
+                            bankChannelHint[bankProvider] === "TELEBIRR" ||
+                            bankProvider === "telebirr"
+                                ? "TELEBIRR"
+                                : "BANK",
                         bankProvider,
                     }).unwrap();
                     if (
@@ -378,7 +391,7 @@ export default function WaiterPaymentPanel({
                         setReference(resolvedReference);
                     }
                     const detected =
-                        asBankProvider(extracted.bankProvider) ??
+                        asBankProvider(extracted.bankProvider, bankOptions) ??
                         (resolvedReference
                             ? inferBankFromReference(resolvedReference)
                             : null);
@@ -493,7 +506,10 @@ export default function WaiterPaymentPanel({
         try {
             const uploaded = await uploadReceipt(photoOnlyDraft.file).unwrap();
             const channel: "TELEBIRR" | "BANK" =
-                bankProvider === "telebirr" ? "TELEBIRR" : "BANK";
+                bankChannelHint[bankProvider] === "TELEBIRR" ||
+                bankProvider === "telebirr"
+                    ? "TELEBIRR"
+                    : "BANK";
             await settleTransfer({
                 channel,
                 fileId: uploaded.file.id,
@@ -525,7 +541,10 @@ export default function WaiterPaymentPanel({
 
         try {
             const channel: "TELEBIRR" | "BANK" =
-                bankProvider === "telebirr" ? "TELEBIRR" : "BANK";
+                bankChannelHint[bankProvider] === "TELEBIRR" ||
+                bankProvider === "telebirr"
+                    ? "TELEBIRR"
+                    : "BANK";
             const canvas = document.createElement("canvas");
             canvas.width = 400;
             canvas.height = 200;
@@ -670,9 +689,9 @@ export default function WaiterPaymentPanel({
                                 )
                             }
                         >
-                            {BANK_OPTIONS.map(opt => (
+                            {bankOptions.map(opt => (
                                 <option key={opt} value={opt}>
-                                    {BANK_PROVIDER_LABELS[opt]}
+                                    {bankLabels[opt] ?? opt}
                                 </option>
                             ))}
                         </select>
@@ -844,9 +863,9 @@ export default function WaiterPaymentPanel({
                                         )
                                     }
                                 >
-                                    {BANK_OPTIONS.map(opt => (
+                                    {bankOptions.map(opt => (
                                         <option key={opt} value={opt}>
-                                            {BANK_PROVIDER_LABELS[opt]}
+                                            {bankLabels[opt] ?? opt}
                                         </option>
                                     ))}
                                 </select>
@@ -945,7 +964,7 @@ export default function WaiterPaymentPanel({
                                 </span>
                                 <span className="inline-flex items-center rounded-full bg-primary/10 px-2.5 py-0.5 text-[11px] font-semibold text-primary">
                                     Selected:{" "}
-                                    {BANK_PROVIDER_LABELS[bankProvider]}
+                                    {bankLabels[bankProvider] ?? bankProvider}
                                 </span>
                             </div>
                             <select
@@ -959,9 +978,9 @@ export default function WaiterPaymentPanel({
                                 }
                                 aria-label={t("bankProvider")}
                             >
-                                {BANK_OPTIONS.map(opt => (
+                                {bankOptions.map(opt => (
                                     <option key={opt} value={opt}>
-                                        {BANK_PROVIDER_LABELS[opt]}
+                                        {bankLabels[opt] ?? opt}
                                     </option>
                                 ))}
                             </select>
@@ -979,11 +998,8 @@ export default function WaiterPaymentPanel({
                                         <span className="text-slate-gray">
                                             Save as{" "}
                                             <strong className="text-foreground">
-                                                {
-                                                    BANK_PROVIDER_LABELS[
-                                                        bankProvider
-                                                    ]
-                                                }
+                                                {bankLabels[bankProvider] ??
+                                                    bankProvider}
                                             </strong>
                                         </span>
                                         <span className="font-semibold tabular-nums">
@@ -1008,7 +1024,7 @@ export default function WaiterPaymentPanel({
                                     <Check className="h-4 w-4" />
                                     {busy
                                         ? t("recording")
-                                        : `Save & Settle · ${BANK_PROVIDER_LABELS[bankProvider]}`}
+                                        : `Save & Settle · ${bankLabels[bankProvider] ?? bankProvider}`}
                                 </Button>
 
                                 <div className="grid grid-cols-2 gap-2">

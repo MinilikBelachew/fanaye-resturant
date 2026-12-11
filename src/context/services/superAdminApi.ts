@@ -124,6 +124,54 @@ export interface TenantActivityQuery {
     movementSearch?: string;
 }
 
+export interface PlatformTransactionItem {
+    id: string;
+    paidAt: string;
+    businessDate: string;
+    tenantId: string;
+    tenantName: string;
+    branchId: string;
+    branchName: string;
+    method: string;
+    transferChannel?: string | null;
+    bankProvider?: string | null;
+    amount: number;
+    currencyCode: string;
+    status: string;
+    billNumber?: string | null;
+    billId?: string | null;
+    collectorName?: string | null;
+    reference?: string | null;
+}
+
+export interface PlatformTransactionsResponse {
+    data: PlatformTransactionItem[];
+    pagination: {
+        page: number;
+        limit: number;
+        total: number;
+        totalPages: number;
+    };
+    summary: {
+        totalAmount: number;
+        cashAmount: number;
+        transferAmount: number;
+        count: number;
+    };
+}
+
+export interface PlatformTransactionsQuery {
+    tenantId?: string;
+    branchId?: string;
+    startDate?: string;
+    endDate?: string;
+    method?: string;
+    channel?: string;
+    search?: string;
+    page?: number;
+    limit?: number;
+}
+
 export interface SuperAdminKpis {
     liveTenantsCount: number;
     provisionedTenantsCount: number;
@@ -269,6 +317,7 @@ export interface TenantDetail {
     featureTelegramBackup?: boolean;
     featureAiAdvisor?: boolean;
     featureOutsideOrders?: boolean;
+    enabledPaymentBankKeys?: string[];
 }
 
 export interface TenantListResponse {
@@ -304,6 +353,7 @@ export interface CreateTenantPayload {
     tableCount?: number;
     activeStations?: string[];
     customStations?: { code: string; name: string }[];
+    enabledPaymentBankKeys?: string[];
 }
 
 export interface DeleteTenantResponse {
@@ -329,6 +379,7 @@ export interface UpdateTenantPayload {
     ownerName?: string;
     ownerPhone?: string;
     ownerEmail?: string;
+    enabledPaymentBankKeys?: string[];
     ownerPassword?: string;
     removeOwner?: boolean;
     branchName?: string;
@@ -760,6 +811,17 @@ export const superAdminApi = api.injectEndpoints({
             }),
         }),
 
+        getSuperAdminTransactions: builder.query<
+            PlatformTransactionsResponse,
+            PlatformTransactionsQuery | void
+        >({
+            query: params => ({
+                url: "/super-admin/transactions",
+                method: "GET",
+                params: params ?? undefined,
+            }),
+        }),
+
         getSuperAdminTenantDesktopLicense: builder.query<
             {
                 data: {
@@ -1091,6 +1153,7 @@ export const {
     useSetSuperAdminRolePermissionsMutation,
     useImpersonateSuperAdminSessionMutation,
     useGetSuperAdminTenantActivityQuery,
+    useGetSuperAdminTransactionsQuery,
     useGetSuperAdminTenantDesktopLicenseQuery,
     useResetSuperAdminTenantDesktopLicenseMutation,
     useGetSuperAdminOfflineAccessQuery,

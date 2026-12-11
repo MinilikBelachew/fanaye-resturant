@@ -29,6 +29,7 @@ import DataTable, {
 import { RestorchSpinner } from "@/components/common/RestorchSpinner";
 import { Input } from "@/components/ui/input";
 import { formatEtb } from "@/lib/money";
+import { paymentBankLabel } from "@/lib/paymentBanks";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 
@@ -190,7 +191,9 @@ export default function HotelReportsBoard() {
                         <div className="text-[12px]">
                             <p className="font-medium">
                                 {r.method}
-                                {r.bankProvider ? ` · ${r.bankProvider}` : ""}
+                                {r.bankProvider
+                                    ? ` · ${paymentBankLabel(r.bankProvider)}`
+                                    : ""}
                             </p>
                             {r.referenceNumber && (
                                 <p className="text-[11px] text-slate-gray">
@@ -590,7 +593,8 @@ export default function HotelReportsBoard() {
                                                 className="flex items-center justify-between rounded-xl border border-hairline px-3 py-2 text-[12px]"
                                             >
                                                 <span className="font-medium">
-                                                    {b.bank} ({b.count})
+                                                    {paymentBankLabel(b.bank)} (
+                                                    {b.count})
                                                 </span>
                                                 <span className="tabular-nums font-semibold">
                                                     {formatEtb(b.amount)}
@@ -672,7 +676,9 @@ export default function HotelReportsBoard() {
                                     r.guestName,
                                     r.reservationCode,
                                     r.method,
-                                    r.bankProvider,
+                                    r.bankProvider
+                                        ? paymentBankLabel(r.bankProvider)
+                                        : "",
                                     r.referenceNumber,
                                     r.collectedByName,
                                 ]

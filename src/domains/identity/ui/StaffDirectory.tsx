@@ -47,12 +47,16 @@ import PageHeader from "@/components/custom/organisms/PageHeader";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import AddEditStaffSheet from "@/domains/identity/ui/AddEditStaffSheet";
+import dynamic from "next/dynamic";
 import AssignTablesSheet from "@/domains/identity/ui/AssignTablesSheet";
 import { Link } from "@/i18n/navigation";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import { useListBranchesQuery } from "@/context/services/branchesApi";
+
+const AddEditStaffSheet = dynamic(() => import("./AddEditStaffSheet"), {
+    ssr: false,
+});
 
 export type StaffDirectoryProps = {
     basePath?: string;

@@ -54,9 +54,13 @@ import PageHeader from "@/components/custom/organisms/PageHeader";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import AddEditStaffSheet from "@/domains/identity/ui/AddEditStaffSheet";
+import dynamic from "next/dynamic";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
+
+const AddEditStaffSheet = dynamic(() => import("./AddEditStaffSheet"), {
+    ssr: false,
+});
 
 export type StaffScheduleMatrixProps = {
     basePath?: string;

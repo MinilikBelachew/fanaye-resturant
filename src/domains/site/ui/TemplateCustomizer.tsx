@@ -22,6 +22,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
+import { buildPublicSiteHost } from "@/lib/publicSiteUrl";
 import type { PublicMenuItem, TenantProfile } from "@/context/services/siteApi";
 import { ImageUploadField } from "@/domains/site/puck/ImageUploadField";
 import SiteTemplateRenderer from "@/domains/site/templates/SiteTemplateRenderer";
@@ -1249,7 +1250,7 @@ export default function TemplateCustomizer({
                                 <span className="size-2.5 rounded-full bg-emerald-400/80" />
                             </div>
                             <span className="font-mono truncate max-w-[220px] sm:max-w-sm">
-                                /r/{slug || "preview"}
+                                {buildPublicSiteHost(slug || "preview")}
                             </span>
                             <span className="text-[10px] uppercase tracking-wider">
                                 {viewport}

@@ -20,6 +20,7 @@ import {
     getSavedCalendarMode,
 } from "@/lib/ethiopian-calendar";
 import { formatEtb } from "@/lib/money";
+import { paymentBankLabel } from "@/lib/paymentBanks";
 import { cn } from "@/lib/utils";
 
 type Period = "today" | "yesterday" | "custom";
@@ -122,9 +123,15 @@ export default function WaiterPaymentsPanel() {
         if (page > totalPages) setPage(totalPages);
     }, [page, totalPages]);
 
-    function methodLabel(method: string, channel: string | null) {
+    function methodLabel(
+        method: string,
+        channel: string | null,
+        bankProvider?: string | null,
+    ) {
         if (method === "CASH") return t("paymentsMethodCash");
-        if (channel === "TELEBIRR") return t("paymentsMethodTelebirr");
+        const key = (bankProvider || "").toLowerCase();
+        if (key) return paymentBankLabel(key);
+        if (channel === "TELEBIRR") return paymentBankLabel("telebirr");
         return t("paymentsMethodTransfer");
     }
 
@@ -145,8 +152,18 @@ export default function WaiterPaymentsPanel() {
             {
                 id: "method",
                 header: tCommon("method"),
-                cell: row => methodLabel(row.method, row.transferChannel),
-                sortValue: row => methodLabel(row.method, row.transferChannel),
+                cell: row =>
+                    methodLabel(
+                        row.method,
+                        row.transferChannel,
+                        row.bankProvider,
+                    ),
+                sortValue: row =>
+                    methodLabel(
+                        row.method,
+                        row.transferChannel,
+                        row.bankProvider,
+                    ),
             },
             {
                 id: "time",
@@ -169,10 +186,22 @@ export default function WaiterPaymentsPanel() {
             {
                 id: "status",
                 header: tCommon("status"),
-                cell: row =>
-                    row.tableClosed
+                cell: row => {
+                    const kind = row.seatingKind ?? "table";
+                    if (kind === "outside") {
+                        return row.tableClosed
+                            ? t("paymentsOutsideClosed")
+                            : t("paymentsOutsideOpen");
+                    }
+                    if (kind === "room") {
+                        return row.tableClosed
+                            ? t("paymentsRoomClosed")
+                            : t("paymentsRoomOpen");
+                    }
+                    return row.tableClosed
                         ? t("paymentsTableClosed")
-                        : t("paymentsTableOpen"),
+                        : t("paymentsTableOpen");
+                },
                 sortValue: row => (row.tableClosed ? 1 : 0),
             },
         ],
@@ -354,7 +383,11 @@ export default function WaiterPaymentsPanel() {
                         [
                             row.tableDisplayName,
                             row.billNumber,
-                            methodLabel(row.method, row.transferChannel),
+                            methodLabel(
+                                row.method,
+                                row.transferChannel,
+                                row.bankProvider,
+                            ),
                         ].join(" ")
                     }
                     showColumnToggle={false}

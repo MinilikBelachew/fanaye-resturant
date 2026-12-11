@@ -220,7 +220,7 @@ export const qrMenuApi = api.injectEndpoints({
             providesTags: ["Floor", "QrMenu"],
         }),
         updateAdminQrSlug: builder.mutation<
-            { slug: string; publicPath: string },
+            { slug: string; publicPath: string; publicUrl?: string },
             { slug: string }
         >({
             query: body => ({

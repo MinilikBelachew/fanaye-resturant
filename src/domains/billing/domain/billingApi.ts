@@ -115,6 +115,7 @@ export type CashierPaymentLogItem = PaymentSummary & {
     billNumber: string;
     tableSessionId: string;
     tableDisplayName: string;
+    seatingKind?: "table" | "room" | "outside" | "unknown";
     waiterName: string;
     sessionStatus: string;
     tableClosed: boolean;

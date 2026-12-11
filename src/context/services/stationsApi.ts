@@ -58,6 +58,7 @@ export const stationsApi = api.injectEndpoints({
                 chefAssignmentEnabled: boolean;
                 stationInventoryEnabled?: boolean;
                 waiterCanGenerateBill?: boolean;
+                dispatcherCanGenerateBill?: boolean;
                 kitchenOrderSoundEnabled?: boolean;
                 kitchenOrderSoundPreset?: string;
                 cashierMayDecideBillCancellations?: boolean;
@@ -77,6 +78,7 @@ export const stationsApi = api.injectEndpoints({
                 chefAssignmentEnabled: boolean;
                 stationInventoryEnabled?: boolean;
                 waiterCanGenerateBill?: boolean;
+                dispatcherCanGenerateBill?: boolean;
                 kitchenOrderSoundEnabled?: boolean;
                 kitchenOrderSoundPreset?: string;
                 cashierMayDecideBillCancellations?: boolean;
@@ -86,6 +88,7 @@ export const stationsApi = api.injectEndpoints({
                 chefAssignmentEnabled?: boolean;
                 stationInventoryEnabled?: boolean;
                 waiterCanGenerateBill?: boolean;
+                dispatcherCanGenerateBill?: boolean;
                 kitchenOrderSoundEnabled?: boolean;
                 kitchenOrderSoundPreset?: string;
                 cashierMayDecideBillCancellations?: boolean;

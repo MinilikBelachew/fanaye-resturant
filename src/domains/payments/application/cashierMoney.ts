@@ -6,16 +6,33 @@ import type {
     RevenueVsCollectionsPoint,
     WeeklyCashMovementPoint,
 } from "@/context/services/managerDashboardApi";
+import {
+    normalizePaymentBankKey,
+    paymentBankColor,
+    paymentBankLabel,
+} from "@/lib/paymentBanks";
 import { formatEtb } from "@/lib/money";
 
-const CHANNEL_COLORS = {
-    cash: "#e85d04",
-    telebirr: "#046645",
-    bank: "#0ea5e9",
-    other: "#64748b",
-};
+/** Prefer stored bankProvider; else infer from transferChannel. */
+export function paymentChannelKey(
+    payment: Pick<
+        CashierPaymentLogItem,
+        "method" | "transferChannel" | "bankProvider"
+    >,
+): string {
+    if (payment.method === "CASH") return "cash";
+    const fromProvider = normalizePaymentBankKey(payment.bankProvider);
+    if (fromProvider) return fromProvider;
+    const ch = (payment.transferChannel || "").toUpperCase();
+    if (ch.includes("TELEBIRR")) return "telebirr";
+    if (ch === "CBE" || ch === "COMMERCIAL_BANK") return "cbe";
+    if (ch.includes("BANK") || ch.includes("TRANSFER")) return "other";
+    if (payment.method === "TRANSFER") return "other";
+    return "other";
+}
 
-export type CashierMoneyChannel = "cash" | "telebirr" | "bank" | "other";
+/** @deprecated use paymentChannelKey — kept for older call sites */
+export type CashierMoneyChannel = string;
 
 export function paymentChannel(
     payment: Pick<
@@ -23,70 +40,68 @@ export function paymentChannel(
         "method" | "transferChannel" | "bankProvider"
     >,
 ): CashierMoneyChannel {
-    if (payment.method === "CASH") return "cash";
-    if ((payment.bankProvider || "").toLowerCase() === "other") return "other";
-    const ch = (payment.transferChannel || "").toUpperCase();
-    if (ch.includes("TELEBIRR")) return "telebirr";
-    if (ch.includes("BANK") || ch.includes("CBE") || ch.includes("TRANSFER")) {
-        return "bank";
-    }
-    if (payment.method === "TRANSFER") return "bank";
-    return "other";
+    return paymentChannelKey(payment);
 }
 
 export function sumPayments(payments: CashierPaymentLogItem[]) {
     let total = 0;
     let cash = 0;
-    let telebirr = 0;
-    let bank = 0;
-    let other = 0;
+    const byChannel: Record<string, number> = {};
     for (const payment of payments) {
         const amount = Number(payment.amount || 0);
         total += amount;
-        const channel = paymentChannel(payment);
-        if (channel === "cash") cash += amount;
-        else if (channel === "telebirr") telebirr += amount;
-        else if (channel === "bank") bank += amount;
-        else other += amount;
+        const key = paymentChannelKey(payment);
+        byChannel[key] = (byChannel[key] ?? 0) + amount;
+        if (key === "cash") cash += amount;
     }
-    return { total, cash, telebirr, bank, other, count: payments.length };
+    const telebirr = byChannel.telebirr ?? 0;
+    const other = byChannel.other ?? 0;
+    const digital = total - cash;
+    const bank = Math.max(0, digital - telebirr - other);
+    return {
+        total,
+        cash,
+        telebirr,
+        bank,
+        other,
+        digital,
+        byChannel,
+        count: payments.length,
+    };
 }
 
 export function buildPaymentChannels(
     payments: CashierPaymentLogItem[],
+    labelByKey?: Map<string, string> | Record<string, string>,
 ): PaymentChannelBreakdownItem[] {
     const sums = sumPayments(payments);
-    const rows: Array<{
-        id: string;
-        name: string;
-        amountValue: number;
-        color: string;
-    }> = [
-        {
-            id: "cash",
-            name: "Cash",
-            amountValue: sums.cash,
-            color: CHANNEL_COLORS.cash,
-        },
-        {
-            id: "telebirr",
-            name: "Telebirr",
-            amountValue: sums.telebirr,
-            color: CHANNEL_COLORS.telebirr,
-        },
-        {
-            id: "bank",
-            name: "Bank / transfer",
-            amountValue: sums.bank,
-            color: CHANNEL_COLORS.bank,
-        },
-        {
-            id: "other",
-            name: "Other",
-            amountValue: sums.other,
-            color: CHANNEL_COLORS.other,
-        },
-    ].filter(row => row.amountValue > 0);
+    const preferred = [
+        "cash",
+        "cbe",
+        "telebirr",
+        "dashen",
+        "awash",
+        "boa",
+        "cbebirr",
+        "other",
+    ];
+    const keys = Object.keys(sums.byChannel).sort((a, b) => {
+        const ia = preferred.indexOf(a);
+        const ib = preferred.indexOf(b);
+        if (ia === -1 && ib === -1) return a.localeCompare(b);
+        if (ia === -1) return 1;
+        if (ib === -1) return -1;
+        return ia - ib;
+    });
+
+    const rows = keys
+        .map((id, index) => ({
+            id,
+            name: paymentBankLabel(id, labelByKey),
+            amountValue: sums.byChannel[id] ?? 0,
+            color: paymentBankColor(id, index),
+        }))
+        .filter(row => row.amountValue > 0);
 
     const total = rows.reduce((sum, row) => sum + row.amountValue, 0) || 1;
     return rows.map(row => ({
@@ -200,8 +215,7 @@ export function buildWeeklyCashMovement(
         map.set(localDayKey(day), { digitalInflow: 0, cashDrop: 0 });
     }
     for (const payment of payments) {
-        const channel = paymentChannel(payment);
-        if (channel === "cash") continue;
+        if (paymentChannelKey(payment) === "cash") continue;
         const key = paymentBusinessDay(payment);
         if (!key) continue;
         const row = map.get(key);

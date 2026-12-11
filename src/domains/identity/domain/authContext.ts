@@ -21,6 +21,7 @@ export type AuthContext = {
     roomsEnabled?: boolean;
     /** Branch lets waiters generate table bills directly without a cashier queue. */
     waiterCanGenerateBill?: boolean;
+    dispatcherCanGenerateBill?: boolean;
     /** Tenant has active main warehouse configured — drives multi-branch inventory nav. */
     hasMainWarehouse?: boolean;
     staffMembershipId: string | null;

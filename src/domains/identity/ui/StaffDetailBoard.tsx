@@ -55,11 +55,15 @@ import { openEditStaff } from "@/context/slices/identitySlice";
 import type { AdminStaffMember } from "@/domains/identity/domain/staffApi";
 import type { Staff } from "@/domains/identity/domain/staff";
 import type { Role } from "@/domains/identity/domain/role";
-import AddEditStaffSheet from "@/domains/identity/ui/AddEditStaffSheet";
+import dynamic from "next/dynamic";
 import AssignTablesSheet from "@/domains/identity/ui/AssignTablesSheet";
 import { Link } from "@/i18n/navigation";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
+
+const AddEditStaffSheet = dynamic(() => import("./AddEditStaffSheet"), {
+    ssr: false,
+});
 
 const AVATAR_SOLID_PALETTES = [
     "bg-emerald-600 text-white",

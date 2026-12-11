@@ -28,6 +28,7 @@ import {
 } from "@/context/services/floorApi";
 import { Link, usePathname } from "@/i18n/navigation";
 import { formatEtb } from "@/lib/money";
+import { resolveGuestUrlFromPath } from "@/lib/publicSiteUrl";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 
@@ -190,7 +191,7 @@ export default function ManagerTableDetailPage({
 
     async function copyQr() {
         if (!detail?.qrRelativeUrl) return;
-        const url = `${window.location.origin}${detail.qrRelativeUrl}`;
+        const url = resolveGuestUrlFromPath(detail.qrRelativeUrl);
         try {
             await navigator.clipboard.writeText(url);
             toast.success(t("toastQrCopied"));
@@ -248,7 +249,7 @@ export default function ManagerTableDetailPage({
         : detail.displayName;
     const occupied = Boolean(detail.live);
     const qrUrl = detail.qrRelativeUrl
-        ? `${typeof window !== "undefined" ? window.location.origin : ""}${detail.qrRelativeUrl}`
+        ? resolveGuestUrlFromPath(detail.qrRelativeUrl)
         : null;
 
     return (
@@ -420,7 +421,7 @@ export default function ManagerTableDetailPage({
                         </div>
                         <div className="min-w-0 flex-1">
                             <p className="truncate text-[13px] font-medium">
-                                {detail.qrRelativeUrl || "—"}
+                                {qrUrl || detail.qrRelativeUrl || "—"}
                             </p>
                             <p className="mt-0.5 text-[11px] text-slate-gray">
                                 {t("qrHint")}
@@ -446,7 +447,7 @@ export default function ManagerTableDetailPage({
                                         asChild
                                     >
                                         <a
-                                            href={detail.qrRelativeUrl!}
+                                            href={qrUrl}
                                             target="_blank"
                                             rel="noreferrer"
                                         >

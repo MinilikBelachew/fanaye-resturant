@@ -12,10 +12,12 @@ import { navForRole } from "@/domains/identity/application/nav";
 import { selectCurrentStaff } from "@/domains/ordering/application/selectors";
 import { Link, usePathname } from "@/i18n/navigation";
 import { RestorchLogo } from "@/components/common/RestorchLogo";
+import { APP_CONTENT_MAX_CLASS } from "@/components/layout/contentWidth";
 import { cn } from "@/lib/utils";
 
 function titleForPath(pathname: string) {
     if (pathname.startsWith("/dispatcher/calls")) return "Call order";
+    if (pathname.startsWith("/dispatcher/unpaid")) return "Unpaid";
     if (pathname.startsWith("/dispatcher/cash")) return "Cash";
     if (pathname.startsWith("/dispatcher/shift")) return "Shift";
     if (pathname.startsWith("/dispatcher/profile")) return "Profile";
@@ -35,13 +37,13 @@ export default function DispatcherShell({ children }: { children: ReactNode }) {
     }, [pathname]);
 
     return (
-        <div className="flex h-svh overflow-hidden bg-[radial-gradient(1200px_600px_at_10%_-10%,rgba(16,185,129,0.12),transparent),radial-gradient(900px_500px_at_90%_0%,rgba(14,165,233,0.10),transparent)] dark:bg-background">
-            <aside className="hidden h-svh w-[260px] shrink-0 border-r border-hairline bg-card/80 p-4 backdrop-blur lg:flex lg:flex-col">
+        <div className="flex h-svh overflow-hidden bg-background">
+            <aside className="hidden h-svh w-[260px] shrink-0 border-r border-hairline bg-card p-4 lg:flex lg:flex-col">
                 <div className="mb-4 pb-3 border-b border-hairline">
                     <RestorchLogo variant="full" height={22} />
                 </div>
                 <div className="mb-6 flex items-center gap-3 px-1">
-                    <span className="flex size-10 items-center justify-center rounded-2xl bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
+                    <span className="flex size-10 items-center justify-center rounded-2xl bg-primary/10 text-primary">
                         <Phone className="size-5" />
                     </span>
                     <div>
@@ -78,7 +80,7 @@ export default function DispatcherShell({ children }: { children: ReactNode }) {
                                                 className={cn(
                                                     "flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-[13px] font-medium transition-colors",
                                                     active
-                                                        ? "bg-emerald-500/15 text-emerald-800 dark:text-emerald-200"
+                                                        ? "bg-primary/10 text-primary"
                                                         : "text-slate-gray hover:bg-secondary hover:text-foreground",
                                                 )}
                                             >
@@ -159,7 +161,9 @@ export default function DispatcherShell({ children }: { children: ReactNode }) {
 
                 <AppTopBar className="hidden bg-transparent lg:flex" />
 
-                <main className="app-scroll mx-auto w-full max-w-5xl flex-1 p-4 md:p-6 lg:p-8">
+                <main
+                    className={`app-scroll mx-auto w-full ${APP_CONTENT_MAX_CLASS} flex-1 p-4 md:p-6 lg:p-8`}
+                >
                     {children}
                 </main>
 

@@ -57,15 +57,15 @@ export type TableSessionResponse = {
 };
 
 export type DispatcherCall = {
-    tableSessionId: string;
-    tableId: string;
-    slotName: string;
+    outsideOrderId: string;
+    destinationName: string;
     customerName: string;
     customerPhone: string | null;
     status: string;
     boardColumn: string;
     openedAt: string;
     version: number;
+    queuedItemCount: number;
     cookingItemCount: number;
     readyItemCount: number;
     hasBill: boolean;
@@ -73,8 +73,49 @@ export type DispatcherCall = {
     mine: boolean;
 };
 
+export type DispatcherUnpaidBill = {
+    billId: string;
+    billNumber: string;
+    status: string;
+    totalAmount: string;
+    amountPaid: string;
+    businessDate?: string;
+    generatedAt: string;
+    outsideOrderId: string;
+    customerName: string;
+    customerPhone: string | null;
+    callStatus: string;
+    callClosed: boolean;
+};
+
+export type DispatcherUnpaidBillsResponse = {
+    data: DispatcherUnpaidBill[];
+};
+
+export type DispatcherCallOpened = {
+    outsideOrderId: string;
+    destinationName: string;
+    customerName: string;
+    customerPhone: string | null;
+    status: string;
+    version: number;
+    openedAt: string;
+    mine: boolean;
+};
+
 export type DispatcherBoardResponse = {
     data: DispatcherCall[];
 };
 
-export type WaiterTableView = "my" | "available" | "attention" | "all";
+export type WaiterTableView =
+    | "my"
+    | "available"
+    | "attention"
+    | "all"
+    | "transfer";
+
+export type ActiveWaiterColleague = {
+    membershipId: string;
+    displayName: string;
+    shiftSessionId: string;
+};

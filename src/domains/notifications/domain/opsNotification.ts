@@ -170,6 +170,11 @@ export function notificationHref(
         typeof payload.tableSessionId === "string"
             ? payload.tableSessionId
             : null;
+    const outsideOrderId =
+        typeof payload.outsideOrderId === "string"
+            ? payload.outsideOrderId
+            : null;
+    const callId = outsideOrderId || tableSessionId;
     const tableId =
         typeof payload.tableId === "string" ? payload.tableId : null;
 
@@ -185,8 +190,8 @@ export function notificationHref(
                 return "/waiter/ready";
             }
             if (role === "dispatcher") {
-                if (tableSessionId) {
-                    return `/dispatcher/calls/${tableSessionId}`;
+                if (callId) {
+                    return `/dispatcher/calls/${callId}`;
                 }
                 return "/dispatcher";
             }
@@ -285,9 +290,7 @@ export function notificationHref(
                 return tableId ? `/waiter/tables/${tableId}` : "/waiter/tables";
             }
             if (role === "dispatcher") {
-                return tableSessionId
-                    ? `/dispatcher/calls/${tableSessionId}`
-                    : "/dispatcher";
+                return callId ? `/dispatcher/calls/${callId}` : "/dispatcher";
             }
             return null;
         case "production.exception":
@@ -301,8 +304,8 @@ export function notificationHref(
             if (role === "waiter" && tableId) {
                 return `/waiter/tables/${tableId}`;
             }
-            if (role === "dispatcher" && tableSessionId) {
-                return `/dispatcher/calls/${tableSessionId}`;
+            if (role === "dispatcher" && callId) {
+                return `/dispatcher/calls/${callId}`;
             }
             return null;
         case "leave.request.created":

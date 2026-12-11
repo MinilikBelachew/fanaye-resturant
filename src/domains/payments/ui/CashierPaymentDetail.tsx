@@ -10,6 +10,7 @@ import { filePublicUrl } from "@/domains/catalog/application/menuImages";
 import { CashierReceiptModal } from "@/domains/payments/ui/CashierReceiptModal";
 import { Button } from "@/components/ui/button";
 import { formatEtb } from "@/lib/money";
+import { paymentBankLabel } from "@/lib/paymentBanks";
 import { useAppSelector } from "@/context/hooks";
 
 export default function CashierPaymentDetail({
@@ -119,10 +120,10 @@ export default function CashierPaymentDetail({
     const method =
         payment.method === "CASH"
             ? t("cash")
-            : payment.transferChannel === "TELEBIRR"
-              ? t("telebirr")
-              : (payment.bankProvider || "").toLowerCase() === "other"
-                ? "Other"
+            : payment.bankProvider
+              ? paymentBankLabel(payment.bankProvider)
+              : payment.transferChannel === "TELEBIRR"
+                ? paymentBankLabel("telebirr")
                 : t("transfer");
 
     return (

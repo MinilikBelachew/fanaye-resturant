@@ -27,6 +27,7 @@ import {
     HandCoins,
     HardDriveDownload,
     Inbox,
+    Landmark,
     Laptop,
     LayoutDashboard,
     LayoutGrid,
@@ -36,6 +37,7 @@ import {
     Phone,
     QrCode,
     Radio,
+    Receipt,
     ScrollText,
     Settings,
     Shield,
@@ -150,6 +152,11 @@ function navSectionsForRole(role: Role): NavSection[] {
                             label: "Tenant Activity",
                             icon: Activity,
                         },
+                        {
+                            href: "/super-admin/transactions",
+                            label: "Transactions",
+                            icon: Receipt,
+                        },
                     ],
                 },
                 {
@@ -169,6 +176,11 @@ function navSectionsForRole(role: Role): NavSection[] {
                             href: "/super-admin/plans",
                             label: "Plans",
                             icon: CreditCard,
+                        },
+                        {
+                            href: "/super-admin/payment-banks",
+                            label: "Payment Banks",
+                            icon: Landmark,
                         },
                         {
                             href: "/super-admin/marketing",
@@ -1043,6 +1055,11 @@ function navSectionsForRole(role: Role): NavSection[] {
                             href: "/dispatcher",
                             label: "Board",
                             icon: Phone,
+                        },
+                        {
+                            href: "/dispatcher/unpaid",
+                            label: "Unpaid",
+                            icon: HandCoins,
                         },
                         {
                             href: "/dispatcher/notifications",

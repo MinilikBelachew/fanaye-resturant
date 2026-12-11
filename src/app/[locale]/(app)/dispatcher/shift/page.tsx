@@ -11,6 +11,7 @@ import {
     useCurrentShiftQuery,
 } from "@/context/services/shiftsApi";
 import PageHeader from "@/components/custom/organisms/PageHeader";
+import { APP_CONTENT_MAX_CLASS } from "@/components/layout/contentWidth";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { selectCurrentStaff } from "@/domains/ordering/application/selectors";
@@ -85,7 +86,9 @@ export default function DispatcherShiftPage() {
     }
 
     return (
-        <section className="mx-auto w-full max-w-3xl space-y-6">
+        <section
+            className={`mx-auto w-full ${APP_CONTENT_MAX_CLASS} space-y-6`}
+        >
             <PageHeader
                 eyebrow="Call pickup"
                 title={clockedIn ? "On calls" : "Off the clock"}

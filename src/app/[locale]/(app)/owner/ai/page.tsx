@@ -15,6 +15,7 @@ import {
     X,
 } from "lucide-react";
 import PageHeader from "@/components/custom/organisms/PageHeader";
+import { APP_CONTENT_MAX_CLASS } from "@/components/layout/contentWidth";
 import { useLocale } from "next-intl";
 import { Button } from "@/components/ui/button";
 import {
@@ -341,7 +342,9 @@ export default function OwnerAiPage() {
     const latestUserMsg = [...messages].reverse().find(m => m.role === "user");
 
     return (
-        <div className="flex h-[calc(100vh-4rem)] flex-col gap-3 p-3 sm:p-6 max-w-5xl mx-auto">
+        <div
+            className={`mx-auto flex h-[calc(100vh-4rem)] w-full ${APP_CONTENT_MAX_CLASS} flex-col gap-3 p-3 sm:p-6`}
+        >
             {/* Top Minimal Navigation Bar */}
             <div className="flex items-center justify-between gap-3 px-1">
                 <PageHeader

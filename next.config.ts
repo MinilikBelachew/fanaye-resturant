@@ -6,6 +6,8 @@ const withNextIntl = createNextIntlPlugin();
 const nextConfig: NextConfig = {
     output: "standalone",
     devIndicators: false,
+    // Allow http://{slug}.localhost:3003 in local subdomain testing
+    allowedDevOrigins: ["*.localhost", "localhost"],
 
     productionBrowserSourceMaps: false,
     images: {

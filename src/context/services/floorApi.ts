@@ -1,5 +1,8 @@
 import type {
+    ActiveWaiterColleague,
     DispatcherBoardResponse,
+    DispatcherCallOpened,
+    DispatcherUnpaidBillsResponse,
     FloorTablesResponse,
     TableSessionResponse,
     WaiterTableView,
@@ -263,9 +266,7 @@ export const floorApi = api.injectEndpoints({
             {
                 tableId: string;
                 guestCount?: number;
-                sessionKind?: "DINE_IN" | "CALL_PICKUP";
-                customerName?: string;
-                customerPhone?: string;
+                sessionKind?: "DINE_IN";
             }
         >({
             query: body => ({
@@ -304,24 +305,97 @@ export const floorApi = api.injectEndpoints({
             }),
             invalidatesTags: ["Floor", "Shift", "DailyClose"],
         }),
+        moveTableSession: builder.mutation<
+            TableSessionResponse,
+            {
+                tableSessionId: string;
+                targetTableId: string;
+                expectedVersion: number;
+                confirmMerge?: boolean;
+            }
+        >({
+            query: ({
+                tableSessionId,
+                targetTableId,
+                expectedVersion,
+                confirmMerge,
+            }) => ({
+                url: `/table-sessions/${tableSessionId}/move`,
+                method: "POST",
+                body: {
+                    targetTableId,
+                    expectedVersion,
+                    ...(confirmMerge ? { confirmMerge: true } : {}),
+                },
+            }),
+            invalidatesTags: ["Floor", "Shift", "Bill", "Order"],
+        }),
+        changeTableWaiter: builder.mutation<
+            TableSessionResponse,
+            {
+                tableSessionId: string;
+                waiterMembershipId: string;
+                expectedVersion: number;
+                reason?: string;
+            }
+        >({
+            query: ({
+                tableSessionId,
+                waiterMembershipId,
+                expectedVersion,
+                reason,
+            }) => ({
+                url: `/table-sessions/${tableSessionId}/change-waiter`,
+                method: "POST",
+                body: {
+                    waiterMembershipId,
+                    expectedVersion,
+                    ...(reason ? { reason } : {}),
+                },
+            }),
+            invalidatesTags: ["Floor", "Shift"],
+        }),
+        waiterActiveColleagues: builder.query<
+            { data: ActiveWaiterColleague[] },
+            void
+        >({
+            query: () => ({
+                url: "/waiter/active-colleagues",
+                method: "GET",
+            }),
+            providesTags: ["Shift"],
+        }),
         dispatcherCalls: builder.query<DispatcherBoardResponse, void>({
             query: () => ({
                 url: "/dispatcher/calls",
                 method: "GET",
             }),
-            providesTags: ["Floor"],
+            providesTags: ["Floor", "OutsideOrders"],
+        }),
+        dispatcherUnpaidBills: builder.query<
+            DispatcherUnpaidBillsResponse,
+            { from?: string; to?: string } | void
+        >({
+            query: arg => ({
+                url: "/dispatcher/unpaid-bills",
+                method: "GET",
+                params: {
+                    ...(arg?.from ? { from: arg.from } : {}),
+                    ...(arg?.to ? { to: arg.to } : {}),
+                },
+            }),
+            providesTags: ["Floor", "OutsideOrders", "Bill"],
         }),
         openCallPickup: builder.mutation<
-            TableSessionResponse,
+            DispatcherCallOpened,
             { customerName: string; customerPhone?: string }
         >({
             query: body => ({
                 url: "/dispatcher/calls",
                 method: "POST",
                 body,
-                headers: { "Idempotency-Key": idempotencyKey() },
             }),
-            invalidatesTags: ["Floor", "Shift"],
+            invalidatesTags: ["Floor", "Shift", "OutsideOrders"],
         }),
     }),
 });
@@ -350,5 +424,12 @@ export const useCloseTableSessionMutation =
     floorApi.useCloseTableSessionMutation;
 export const useForceCloseTableSessionMutation =
     floorApi.useForceCloseTableSessionMutation;
+export const useMoveTableSessionMutation = floorApi.useMoveTableSessionMutation;
+export const useChangeTableWaiterMutation =
+    floorApi.useChangeTableWaiterMutation;
+export const useWaiterActiveColleaguesQuery =
+    floorApi.useWaiterActiveColleaguesQuery;
 export const useDispatcherCallsQuery = floorApi.useDispatcherCallsQuery;
+export const useDispatcherUnpaidBillsQuery =
+    floorApi.useDispatcherUnpaidBillsQuery;
 export const useOpenCallPickupMutation = floorApi.useOpenCallPickupMutation;

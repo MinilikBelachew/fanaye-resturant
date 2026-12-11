@@ -15,6 +15,7 @@ import { CashierReceiptModal } from "@/domains/payments/ui/CashierReceiptModal";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { formatEtb } from "@/lib/money";
+import { paymentBankLabel } from "@/lib/paymentBanks";
 import { exportElementToPdf } from "@/lib/pdfExport";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
@@ -115,9 +116,9 @@ export default function CashierPaymentsLog() {
         bankProvider?: string | null,
     ) {
         if (method === "CASH") return tCashier("cash");
-        if (channel === "TELEBIRR") return tCashier("telebirr");
-        if ((bankProvider || "").toLowerCase() === "other") return "Other";
-        if (channel === "BANK") return tCashier("transfer");
+        const key = (bankProvider || "").toLowerCase();
+        if (key) return paymentBankLabel(key);
+        if (channel === "TELEBIRR") return paymentBankLabel("telebirr");
         return tCashier("transfer");
     }
 
@@ -266,10 +267,22 @@ export default function CashierPaymentsLog() {
             cols.push({
                 id: "status",
                 header: tCommon("table"),
-                cell: row =>
-                    row.tableClosed
+                cell: row => {
+                    const kind = row.seatingKind ?? "table";
+                    if (kind === "outside") {
+                        return row.tableClosed
+                            ? tCashier("outsideClosed")
+                            : tCashier("outsideOpen");
+                    }
+                    if (kind === "room") {
+                        return row.tableClosed
+                            ? tCashier("roomClosed")
+                            : tCashier("roomOpen");
+                    }
+                    return row.tableClosed
                         ? tCashier("tableClosed")
-                        : tCashier("tableOpen"),
+                        : tCashier("tableOpen");
+                },
             });
         }
         cols.push(
@@ -537,8 +550,36 @@ export default function CashierPaymentsLog() {
                                         ? null
                                         : ` · ${payment.billNumber}${
                                               payment.tableClosed
-                                                  ? ` · ${tCashier("tableClosed")}`
-                                                  : ` · ${tCashier("tableOpen")}`
+                                                  ? ` · ${
+                                                        payment.seatingKind ===
+                                                        "outside"
+                                                            ? tCashier(
+                                                                  "outsideClosed",
+                                                              )
+                                                            : payment.seatingKind ===
+                                                                "room"
+                                                              ? tCashier(
+                                                                    "roomClosed",
+                                                                )
+                                                              : tCashier(
+                                                                    "tableClosed",
+                                                                )
+                                                    }`
+                                                  : ` · ${
+                                                        payment.seatingKind ===
+                                                        "outside"
+                                                            ? tCashier(
+                                                                  "outsideOpen",
+                                                              )
+                                                            : payment.seatingKind ===
+                                                                "room"
+                                                              ? tCashier(
+                                                                    "roomOpen",
+                                                                )
+                                                              : tCashier(
+                                                                    "tableOpen",
+                                                                )
+                                                    }`
                                           }`}
                                 </p>
                                 <div className="mt-3 flex flex-wrap gap-2">

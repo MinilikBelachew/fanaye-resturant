@@ -4,7 +4,6 @@ import { useMemo, useState } from "react";
 import {
     ArrowLeft,
     CheckCircle2,
-    ChefHat,
     Phone,
     Plus,
     Receipt,
@@ -13,21 +12,14 @@ import {
 import { useAppSelector } from "@/context/hooks";
 import {
     useGenerateBillMutation,
-    useRequestBillMutation,
-    useSessionBillQuery,
+    useOutsideOrderBillQuery,
+    useRequestOutsideOrderBillMutation,
 } from "@/context/services/billingApi";
 import {
-    useCloseTableSessionMutation,
-    useTableSessionQuery,
-} from "@/context/services/floorApi";
-import {
-    useSendToKitchenMutation,
-    useTableSessionOrdersQuery,
-} from "@/context/services/ordersApi";
+    useCloseOutsideOrderMutation,
+    useGetOutsideOrderQuery,
+} from "@/context/services/outsideOrdersApi";
 import AddOrderMenu from "@/domains/floor/ui/AddOrderMenu";
-import WaiterMarkServedButton from "@/domains/floor/ui/WaiterMarkServedButton";
-import WaiterOrderItemActions from "@/domains/floor/ui/WaiterOrderItemActions";
-import { lineTotal } from "@/domains/ordering/application/mapWaiterMenu";
 import WaiterPaymentPanel from "@/domains/payments/ui/WaiterPaymentPanel";
 import { selectCurrentStaff } from "@/domains/ordering/application/selectors";
 import { useRealtimePollMs } from "@/domains/notifications/application/useRealtimePollMs";
@@ -38,10 +30,10 @@ import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import { useTranslations } from "next-intl";
 
-const ORDERABLE = new Set(["OPEN", "ACTIVE_ORDER", "ATTENTION_REQUIRED"]);
+const ORDERABLE = new Set(["OPEN", "ACTIVE_ORDER"]);
 
 function itemTone(state: string) {
-    if (state === "READY") {
+    if (state === "READY" || state === "SERVED") {
         return "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300";
     }
     if (state === "CONFIRMED") {
@@ -60,10 +52,19 @@ function itemTone(state: string) {
     return "bg-secondary text-slate-gray";
 }
 
+function modifierSum(
+    modifiers?: Array<{ priceDeltaSnapshot: string | number }>,
+) {
+    return (modifiers ?? []).reduce(
+        (sum, mod) => sum + Number(mod.priceDeltaSnapshot || 0),
+        0,
+    );
+}
+
 export default function DispatcherCallDetail({
-    tableSessionId,
+    outsideOrderId,
 }: {
-    tableSessionId: string;
+    outsideOrderId: string;
 }) {
     const router = useRouter();
     const staff = useAppSelector(selectCurrentStaff);
@@ -73,51 +74,59 @@ export default function DispatcherCallDetail({
     const clockedIn = Boolean(
         useAppSelector(state => state.identity.session?.shiftSessionId),
     );
+    const dispatcherCanGenerateBill = useAppSelector(
+        state => state.identity.session?.dispatcherCanGenerateBill === true,
+    );
+    const membershipId = useAppSelector(
+        state => state.identity.session?.staffMembershipId,
+    );
     const pollMs = useRealtimePollMs(12_000);
     const {
-        data: session,
+        data: orderRes,
         isLoading,
         isError,
-    } = useTableSessionQuery(tableSessionId, { pollingInterval: pollMs });
-    const { data: ordersData } = useTableSessionOrdersQuery(tableSessionId, {
-        skip: !session,
-        pollingInterval: pollMs,
-    });
-    const { data: billData } = useSessionBillQuery(tableSessionId, {
-        skip: !session,
-        pollingInterval: pollMs,
-    });
-    const [closeSession, { isLoading: closing }] =
-        useCloseTableSessionMutation();
-    const [requestBill, { isLoading: requesting }] = useRequestBillMutation();
+        refetch,
+    } = useGetOutsideOrderQuery(outsideOrderId, { pollingInterval: pollMs });
+    const { data: billData, refetch: refetchBill } = useOutsideOrderBillQuery(
+        outsideOrderId,
+        {
+            skip: !orderRes?.data,
+            pollingInterval: pollMs,
+        },
+    );
+    const [closeOrder, { isLoading: closing }] = useCloseOutsideOrderMutation();
+    const [requestBill, { isLoading: requesting }] =
+        useRequestOutsideOrderBillMutation();
     const [generateBill, { isLoading: generating }] = useGenerateBillMutation();
-    const [sendToKitchen, { isLoading: sending }] = useSendToKitchenMutation();
     const [menuOpen, setMenuOpen] = useState(false);
     const [error, setError] = useState("");
 
-    const tickets = ordersData?.data ?? [];
+    const order = orderRes?.data;
     const bill = billData?.bill ?? null;
     const pendingRequest = billData?.billRequest ?? null;
     const sessionVersion =
-        billData?.tableSession.version ??
-        ordersData?.version ??
-        session?.version ??
-        1;
+        billData?.outsideOrder.version ?? order?.version ?? 1;
     const sessionStatus =
-        billData?.tableSession.status ??
-        ordersData?.sessionStatus ??
-        session?.status;
+        billData?.outsideOrder.status ?? order?.status ?? "OPEN";
+    const mine = Boolean(
+        order && membershipId && order.createdBy.id === membershipId,
+    );
     const canOrder =
-        Boolean(session?.mine) &&
-        ORDERABLE.has(sessionStatus || "") &&
+        mine &&
+        ORDERABLE.has(sessionStatus) &&
         !bill &&
-        !pendingRequest;
-    const allItems = tickets.flatMap(order => order.items);
-    const pendingKitchenCount = allItems.filter(
-        item => item.state === "CONFIRMED",
+        !pendingRequest &&
+        sessionStatus !== "CLOSED";
+
+    const allItems = useMemo(
+        () => (order?.orders ?? []).flatMap(ticket => ticket.items),
+        [order],
+    );
+    const queuedCount = allItems.filter(item =>
+        ["QUEUED", "CONFIRMED"].includes(item.state),
     ).length;
     const cookingCount = allItems.filter(item =>
-        ["QUEUED", "ACKNOWLEDGED", "IN_PREPARATION"].includes(item.state),
+        ["ACKNOWLEDGED", "IN_PREPARATION"].includes(item.state),
     ).length;
     const readyCount = allItems.filter(item => item.state === "READY").length;
     const runningTotal = useMemo(
@@ -127,34 +136,26 @@ export default function DispatcherCallDetail({
                     item.state === "CANCELLED"
                         ? sum
                         : sum +
-                          lineTotal(
-                              item.unitPrice,
+                          (Number(item.priceSnapshot) +
+                              modifierSum(item.modifiers)) *
                               item.quantity,
-                              item.modifiers,
-                          ),
                 0,
             ),
         [allItems],
     );
-    const canClosePaid = sessionStatus === "PAID";
+
+    const billPaid =
+        bill?.status === "PAID" ||
+        bill?.status === "CLOSED" ||
+        sessionStatus === "PAID";
     const canCloseEmpty =
         allItems.length === 0 &&
         (sessionStatus === "OPEN" || sessionStatus === "ACTIVE_ORDER");
+    // Close after bill exists even if unpaid (weekly delivery settle later).
+    const canCloseWithBill = Boolean(bill) && sessionStatus !== "CLOSED";
+    const canClose = mine && (canCloseEmpty || canCloseWithBill);
 
-    const step =
-        bill || sessionStatus === "PAID" ? 3 : allItems.length > 0 ? 2 : 1;
-
-    async function onSendToKitchen(orderId?: string) {
-        setError("");
-        try {
-            await sendToKitchen({ tableSessionId, orderId }).unwrap();
-            toast.success(t("sentToKitchenToast"));
-        } catch (err) {
-            const message = t("couldNotSendKitchen");
-            setError(message);
-            toast.fromUnknown(err, message);
-        }
-    }
+    const step = bill || billPaid ? 3 : allItems.length > 0 ? 2 : 1;
 
     async function onBillAndPay() {
         setError("");
@@ -163,20 +164,30 @@ export default function DispatcherCallDetail({
             let version = sessionVersion;
             if (!billRequestId) {
                 const created = await requestBill({
-                    tableSessionId,
-                    expectedTableSessionVersion: version,
+                    outsideOrderId,
+                    expectedOutsideOrderVersion: version,
                 }).unwrap();
                 billRequestId = created.billRequestId;
-                version = created.tableSession.version;
+                version = created.outsideOrder.version;
+            }
+            if (!dispatcherCanGenerateBill) {
+                toast.success(tDisp("billRequestedCashier"));
+                void refetch();
+                void refetchBill();
+                return;
             }
             await generateBill({
                 billRequestId,
-                expectedTableSessionVersion: version,
-                tableSessionId,
+                expectedOutsideOrderVersion: version,
+                outsideOrderId,
             }).unwrap();
             toast.success(tDisp("billReady"));
+            void refetch();
+            void refetchBill();
         } catch (err) {
-            const message = tDisp("couldNotGenerateBill");
+            const message = dispatcherCanGenerateBill
+                ? tDisp("couldNotGenerateBill")
+                : tDisp("couldNotRequestBill");
             setError(message);
             toast.fromUnknown(err, message);
         }
@@ -185,10 +196,7 @@ export default function DispatcherCallDetail({
     async function onClose() {
         setError("");
         try {
-            await closeSession({
-                tableSessionId,
-                expectedVersion: sessionVersion,
-            }).unwrap();
+            await closeOrder(outsideOrderId).unwrap();
             toast.success(tDisp("callClosed"));
             router.push("/dispatcher");
         } catch (err) {
@@ -208,7 +216,7 @@ export default function DispatcherCallDetail({
         );
     }
 
-    if (isError || !session) {
+    if (isError || !order) {
         return (
             <div className="space-y-4">
                 <Link
@@ -225,9 +233,10 @@ export default function DispatcherCallDetail({
     }
 
     const label =
-        session.customerName?.trim() ||
-        session.displayName ||
+        order.customerName?.trim() ||
+        order.destinationName ||
         tDisp("callPickup");
+    const isClosed = order.status === "CLOSED";
 
     return (
         <div className="space-y-5">
@@ -245,9 +254,9 @@ export default function DispatcherCallDetail({
                     <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-slate-gray">
                         <span className="inline-flex items-center gap-1">
                             <Phone className="size-3.5" />
-                            {session.customerPhone || tDisp("noPhone")}
+                            {order.customerPhone || tDisp("noPhone")}
                         </span>
-                        <span>· {session.displayName}</span>
+                        <span>· {order.destinationName}</span>
                     </p>
                 </div>
                 <div className="rounded-2xl border border-hairline bg-card px-4 py-2.5 text-right">
@@ -271,7 +280,7 @@ export default function DispatcherCallDetail({
                         className={cn(
                             "rounded-2xl border px-3 py-2 text-center text-[12px] font-semibold",
                             step >= s.n
-                                ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-800 dark:text-emerald-200"
+                                ? "border-primary/30 bg-primary/10 text-primary"
                                 : "border-hairline bg-card text-slate-gray",
                         )}
                     >
@@ -290,9 +299,17 @@ export default function DispatcherCallDetail({
                     {error}
                 </div>
             ) : null}
-            {!session.mine ? (
+            {!mine ? (
                 <div className="rounded-2xl border border-amber-500/25 bg-amber-500/10 px-4 py-3 text-[13px]">
                     Another dispatcher owns this call.
+                </div>
+            ) : null}
+            {isClosed ? (
+                <div className="rounded-2xl border border-hairline bg-secondary/40 px-4 py-3 text-[13px]">
+                    This call is closed
+                    {bill && !billPaid
+                        ? " — bill left unpaid for later settlement."
+                        : "."}
                 </div>
             ) : null}
 
@@ -306,17 +323,11 @@ export default function DispatcherCallDetail({
                         Add items
                     </Button>
                 ) : null}
-                {pendingKitchenCount > 0 && session.mine ? (
-                    <Button
-                        className="rounded-full bg-amber-600 hover:bg-amber-700"
-                        disabled={sending}
-                        onClick={() => onSendToKitchen()}
-                    >
-                        <ChefHat className="size-4" />
-                        {`${t("sendToKitchen")} (${pendingKitchenCount})`}
-                    </Button>
-                ) : null}
-                {!bill && allItems.length > 0 && session.mine ? (
+                {!bill &&
+                allItems.length > 0 &&
+                mine &&
+                !isClosed &&
+                (dispatcherCanGenerateBill || !pendingRequest) ? (
                     <Button
                         variant="outline"
                         className="rounded-full"
@@ -326,7 +337,9 @@ export default function DispatcherCallDetail({
                         <Receipt className="size-4" />
                         {requesting || generating
                             ? "Preparing…"
-                            : "Generate bill"}
+                            : dispatcherCanGenerateBill
+                              ? "Generate bill"
+                              : "Request bill"}
                     </Button>
                 ) : null}
             </div>
@@ -338,7 +351,11 @@ export default function DispatcherCallDetail({
                             {tCommon("items")}
                         </h2>
                         <p className="text-[12px] text-slate-gray">
-                            {cookingCount} cooking · {readyCount} ready
+                            {tDisp("itemsSummary", {
+                                queued: queuedCount,
+                                cooking: cookingCount,
+                                ready: readyCount,
+                            })}
                         </p>
                     </div>
 
@@ -362,75 +379,43 @@ export default function DispatcherCallDetail({
                         </div>
                     ) : (
                         <div className="space-y-2">
-                            {tickets.map(order =>
-                                order.items.map(item => (
-                                    <div
-                                        key={item.orderItemId}
-                                        className="rounded-2xl border border-hairline bg-card px-4 py-3"
-                                    >
-                                        <div className="flex items-start justify-between gap-3">
-                                            <div className="min-w-0">
-                                                <p className="text-[14px] font-medium">
-                                                    {item.quantity}×{" "}
-                                                    {item.itemName}
-                                                </p>
-                                                <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                                                    <span
-                                                        className={cn(
-                                                            "rounded-full px-2 py-0.5 text-[11px] font-semibold",
-                                                            itemTone(
-                                                                item.state,
-                                                            ),
-                                                        )}
-                                                    >
-                                                        {item.state.replaceAll(
-                                                            "_",
-                                                            " ",
-                                                        )}
-                                                    </span>
-                                                    {item.specialInstruction ? (
-                                                        <span className="text-[11px] text-slate-gray">
-                                                            {
-                                                                item.specialInstruction
-                                                            }
-                                                        </span>
-                                                    ) : null}
-                                                </div>
-                                                {session.mine &&
-                                                item.state === "READY" ? (
-                                                    <div className="mt-2">
-                                                        <WaiterMarkServedButton
-                                                            item={item}
-                                                            tableSessionId={
-                                                                tableSessionId
-                                                            }
-                                                        />
-                                                    </div>
-                                                ) : null}
-                                                {session.mine && canOrder ? (
-                                                    <div className="mt-2">
-                                                        <WaiterOrderItemActions
-                                                            item={item}
-                                                            tableSessionId={
-                                                                tableSessionId
-                                                            }
-                                                        />
-                                                    </div>
-                                                ) : null}
-                                            </div>
-                                            <p className="shrink-0 text-[13px] font-semibold">
-                                                {formatEtb(
-                                                    lineTotal(
-                                                        item.unitPrice,
-                                                        item.quantity,
-                                                        item.modifiers,
-                                                    ),
-                                                )}
+                            {allItems.map(item => (
+                                <div
+                                    key={item.id}
+                                    className="rounded-2xl border border-hairline bg-card px-4 py-3"
+                                >
+                                    <div className="flex items-start justify-between gap-3">
+                                        <div className="min-w-0">
+                                            <p className="text-[14px] font-medium">
+                                                {item.quantity}×{" "}
+                                                {item.itemNameSnapshot}
                                             </p>
+                                            <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                                                <span
+                                                    className={cn(
+                                                        "rounded-full px-2 py-0.5 text-[11px] font-semibold",
+                                                        itemTone(item.state),
+                                                    )}
+                                                >
+                                                    {item.state.replaceAll(
+                                                        "_",
+                                                        " ",
+                                                    )}
+                                                </span>
+                                            </div>
                                         </div>
+                                        <p className="shrink-0 text-[13px] font-semibold">
+                                            {formatEtb(
+                                                (Number(item.priceSnapshot) +
+                                                    modifierSum(
+                                                        item.modifiers,
+                                                    )) *
+                                                    item.quantity,
+                                            )}
+                                        </p>
                                     </div>
-                                )),
-                            )}
+                                </div>
+                            ))}
                         </div>
                     )}
                 </div>
@@ -441,8 +426,9 @@ export default function DispatcherCallDetail({
                             {tDisp("payment")}
                         </h2>
                         <p className="mt-1 text-[12px] text-slate-gray">
-                            Collect cash or transfer photo, then drop cash
-                            later.
+                            {dispatcherCanGenerateBill
+                                ? tDisp("paymentHintSelfBill")
+                                : tDisp("paymentHintCashier")}
                         </p>
 
                         {bill ? (
@@ -455,52 +441,68 @@ export default function DispatcherCallDetail({
                                         {formatEtb(Number(bill.total))}
                                     </span>
                                 </div>
-                                <WaiterPaymentPanel
-                                    bill={bill}
-                                    tableSessionId={tableSessionId}
-                                />
+                                {!billPaid ? (
+                                    <WaiterPaymentPanel
+                                        bill={bill}
+                                        tableSessionId={outsideOrderId}
+                                        onSuccess={() => {
+                                            void refetchBill();
+                                            void refetch();
+                                        }}
+                                    />
+                                ) : null}
                             </div>
+                        ) : pendingRequest && !dispatcherCanGenerateBill ? (
+                            <p className="mt-4 rounded-2xl bg-amber-500/10 px-3 py-2.5 text-[13px] text-amber-800 dark:text-amber-200">
+                                {tDisp("waitingCashierBill")}
+                            </p>
                         ) : (
                             <Button
                                 className="mt-4 h-11 w-full rounded-full"
                                 disabled={
-                                    !session.mine ||
+                                    !mine ||
                                     requesting ||
                                     generating ||
                                     allItems.length === 0 ||
-                                    !clockedIn
+                                    !clockedIn ||
+                                    isClosed
                                 }
                                 onClick={onBillAndPay}
                             >
                                 <Receipt className="size-4" />
                                 {requesting || generating
                                     ? "Preparing bill…"
-                                    : "Generate bill & collect"}
+                                    : dispatcherCanGenerateBill
+                                      ? "Generate bill & collect"
+                                      : "Request bill for cashier"}
                             </Button>
                         )}
 
-                        {(canClosePaid || canCloseEmpty) && session.mine ? (
+                        {canClose ? (
                             <Button
                                 variant="outline"
                                 className="mt-2 h-11 w-full rounded-full"
                                 disabled={closing}
                                 onClick={onClose}
                             >
-                                {canClosePaid ? (
-                                    <CheckCircle2 className="size-4" />
-                                ) : (
+                                {canCloseEmpty ? (
                                     <XCircle className="size-4" />
+                                ) : (
+                                    <CheckCircle2 className="size-4" />
                                 )}
                                 {closing
                                     ? "Closing…"
-                                    : canClosePaid
-                                      ? "Close paid call"
-                                      : "Cancel empty call"}
+                                    : canCloseEmpty
+                                      ? "Cancel empty call"
+                                      : billPaid
+                                        ? "Close paid call"
+                                        : "Close call (bill unpaid OK)"}
                             </Button>
                         ) : null}
 
                         <p className="mt-3 text-[12px] text-slate-gray">
-                            Dispatcher: {session.waiterName || staff?.name}
+                            Dispatcher:{" "}
+                            {order.createdBy.employeeDisplayName || staff?.name}
                         </p>
                     </div>
                 </div>
@@ -508,11 +510,14 @@ export default function DispatcherCallDetail({
 
             {menuOpen ? (
                 <AddOrderMenu
-                    tableSessionId={tableSessionId}
+                    outsideOrderId={outsideOrderId}
                     expectedVersion={sessionVersion}
                     tableLabel={label}
                     variant="dispatcher"
-                    onClose={() => setMenuOpen(false)}
+                    onClose={() => {
+                        setMenuOpen(false);
+                        void refetch();
+                    }}
                 />
             ) : null}
         </div>

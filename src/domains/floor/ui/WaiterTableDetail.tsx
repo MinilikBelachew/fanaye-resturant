@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import {
     AlertTriangle,
     ArrowLeft,
+    ArrowLeftRight,
     BellRing,
     CheckCircle2,
     ChefHat,
@@ -14,6 +15,7 @@ import {
     Receipt,
     Tag,
     User,
+    UserRoundCog,
     Users,
     UtensilsCrossed,
 } from "lucide-react";
@@ -40,6 +42,7 @@ import AddOrderMenu from "@/domains/floor/ui/AddOrderMenu";
 import ClaimMeatOrderButton from "@/domains/butchery/ui/ClaimMeatOrderButton";
 import WaiterMarkServedButton from "@/domains/floor/ui/WaiterMarkServedButton";
 import WaiterOrderItemActions from "@/domains/floor/ui/WaiterOrderItemActions";
+import WaiterSessionActionsSheet from "@/domains/floor/ui/WaiterSessionActionsSheet";
 import { parseServingGroup } from "@/domains/fulfillment/application/servingGroup";
 import { lineTotal } from "@/domains/ordering/application/mapWaiterMenu";
 import WaiterPaymentPanel from "@/domains/payments/ui/WaiterPaymentPanel";
@@ -160,6 +163,9 @@ export default function WaiterTableDetail({ tableId }: { tableId: string }) {
     const [error, setError] = useState("");
     const [menuOpen, setMenuOpen] = useState(false);
     const [receiptModalOpen, setReceiptModalOpen] = useState(false);
+    const [sessionAction, setSessionAction] = useState<
+        null | "move" | "change-waiter"
+    >(null);
 
     const table = data?.data.find(entry => entry.tableId === tableId);
     const sessionId = table?.tableSessionId ?? "";
@@ -387,6 +393,12 @@ export default function WaiterTableDetail({ tableId }: { tableId: string }) {
         table.readyItemCount === 0 &&
         table.cookingItemCount === 0 &&
         sessionStatus !== "PAID";
+    const canTransferSession =
+        occupied &&
+        table.mine &&
+        clockedIn &&
+        sessionStatus !== "PAID" &&
+        sessionStatus !== "CLOSED";
 
     return (
         <div className="space-y-6 pb-16 animate-in fade-in duration-150">
@@ -985,6 +997,35 @@ export default function WaiterTableDetail({ tableId }: { tableId: string }) {
                                     </Button>
                                 ) : null}
 
+                                {canTransferSession ? (
+                                    <div className="grid grid-cols-2 gap-2">
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            className="h-10 rounded-xl border-hairline text-[12px] font-semibold"
+                                            onClick={() =>
+                                                setSessionAction("move")
+                                            }
+                                        >
+                                            <ArrowLeftRight className="mr-1.5 size-3.5" />
+                                            Move table
+                                        </Button>
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            className="h-10 rounded-xl border-hairline text-[12px] font-semibold"
+                                            onClick={() =>
+                                                setSessionAction(
+                                                    "change-waiter",
+                                                )
+                                            }
+                                        >
+                                            <UserRoundCog className="mr-1.5 size-3.5" />
+                                            Change waiter
+                                        </Button>
+                                    </div>
+                                ) : null}
+
                                 {canClosePaid || canCloseEmpty ? (
                                     <Button
                                         variant="outline"
@@ -1008,6 +1049,16 @@ export default function WaiterTableDetail({ tableId }: { tableId: string }) {
                         </div>
                     </div>
                 </div>
+            ) : null}
+
+            {sessionAction && table.tableSessionId ? (
+                <WaiterSessionActionsSheet
+                    open={Boolean(sessionAction)}
+                    mode={sessionAction}
+                    onClose={() => setSessionAction(null)}
+                    table={table}
+                    sessionVersion={sessionVersion}
+                />
             ) : null}
 
             {/* FULL SCREEN POS ORDERING SCREEN */}

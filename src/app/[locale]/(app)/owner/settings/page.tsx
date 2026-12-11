@@ -20,6 +20,7 @@ import {
     Send,
     Bot,
     Building2,
+    Landmark,
     Wifi,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -36,6 +37,7 @@ import StationInventorySettingsCard from "@/domains/fulfillment/ui/StationInvent
 import KitchenSoundSettingsCard from "@/domains/fulfillment/ui/KitchenSoundSettingsCard";
 import CashierBillCancelSettingsCard from "@/domains/payments/ui/CashierBillCancelSettingsCard";
 import WaiterBillSettingsCard from "@/domains/payments/ui/WaiterBillSettingsCard";
+import PaymentBanksSettingsCard from "@/domains/payments/ui/PaymentBanksSettingsCard";
 import ButcherySettingsCard from "@/domains/butchery/ui/ButcherySettingsCard";
 import {
     useGetTenantSiteQuery,
@@ -53,6 +55,7 @@ import {
     setSavedCalendarMode,
 } from "@/lib/ethiopian-calendar";
 import { toast } from "@/lib/toast";
+import { buildPublicSiteUrl } from "@/lib/publicSiteUrl";
 import { cn } from "@/lib/utils";
 import OwnerBackupSection from "@/domains/identity/ui/OwnerBackupSection";
 import TerminalConnectSection from "@/domains/identity/ui/TerminalConnectSection";
@@ -69,6 +72,7 @@ function slugify(value: string) {
 
 type SettingsTab =
     | "general"
+    | "lookups"
     | "floor-kitchen"
     | "fleet"
     | "terminals"
@@ -78,6 +82,7 @@ type SettingsTab =
 
 const TABS: { id: SettingsTab; label: string; icon: React.ElementType }[] = [
     { id: "general", label: "General", icon: Settings },
+    { id: "lookups", label: "Lookups", icon: Landmark },
     { id: "floor-kitchen", label: "Floor & Kitchen", icon: ChefHat },
     { id: "fleet", label: "Supply & Fleet", icon: Truck },
     { id: "terminals", label: "Connect Staff & Devices", icon: Wifi },
@@ -329,9 +334,6 @@ export default function OwnerSettingsPage() {
                                     {t("publicSiteSlug")}
                                 </Label>
                                 <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-                                    <span className="shrink-0 text-[12px] text-slate-gray">
-                                        /r/
-                                    </span>
                                     <Input
                                         id="site-slug"
                                         value={slug}
@@ -339,7 +341,7 @@ export default function OwnerSettingsPage() {
                                             setSlugTouched(true);
                                             setSlug(slugify(e.target.value));
                                         }}
-                                        placeholder="your-restaurant"
+                                        placeholder="mamaskitchen"
                                         className="h-10 rounded-xl font-mono text-[13px]"
                                         disabled={siteLoading}
                                     />
@@ -347,8 +349,8 @@ export default function OwnerSettingsPage() {
                                 <p className="text-[11px] text-slate-gray">
                                     {t("guestsOpenPrefix")}{" "}
                                     <span className="font-medium text-foreground">
-                                        {site?.publicPath ||
-                                            `/r/${slug || "…"}`}
+                                        {site?.publicUrl ||
+                                            buildPublicSiteUrl(slug || "…")}
                                     </span>
                                 </p>
                             </div>
@@ -541,6 +543,13 @@ export default function OwnerSettingsPage() {
                         </ul>
                     </section>
                     <CashierBillCancelSettingsCard />
+                </div>
+            )}
+
+            {/* ===================== LOOKUPS TAB ===================== */}
+            {activeTab === "lookups" && (
+                <div className="mt-4 space-y-4">
+                    <PaymentBanksSettingsCard />
                 </div>
             )}
 

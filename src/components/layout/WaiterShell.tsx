@@ -12,6 +12,7 @@ import { useSidebarUi } from "@/components/layout/SidebarUi";
 import ShiftTopBarPill from "@/components/layout/ShiftTopBarPill";
 import OpsNotificationsBell from "@/domains/notifications/ui/OpsNotificationsBell";
 import { selectCurrentStaff } from "@/domains/ordering/application/selectors";
+import { APP_CONTENT_MAX_CLASS } from "@/components/layout/contentWidth";
 import { usePathname } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
 
@@ -98,7 +99,9 @@ export default function WaiterShell({ children }: { children: ReactNode }) {
 
                 <AppTopBar className="hidden bg-white dark:bg-background lg:flex" />
 
-                <main className="app-scroll mx-auto w-full max-w-6xl flex-1 bg-white p-4 md:p-6 md:pb-8 dark:bg-background lg:p-8">
+                <main
+                    className={`app-scroll mx-auto w-full ${APP_CONTENT_MAX_CLASS} flex-1 bg-white p-4 md:p-6 md:pb-8 dark:bg-background lg:p-8`}
+                >
                     {children}
                 </main>
 

@@ -41,6 +41,7 @@ export interface TenantSite {
     publishedData?: Record<string, unknown> | null;
     publishedAt?: string | null;
     publicPath: string;
+    publicUrl?: string;
     calendarPreference?: "ETHIOPIAN" | "GREGORIAN" | string;
     autoApproveSupplyRequests?: boolean;
     requireDriverForDispatch?: boolean;

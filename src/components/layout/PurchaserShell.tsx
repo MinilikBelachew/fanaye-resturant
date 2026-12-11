@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { useAppSelector } from "@/context/hooks";
 import AccountMenu from "@/components/layout/AccountMenu";
 import { ThemeToggleButton } from "@/components/theme/ThemeSwitcher";
+import { APP_CONTENT_MAX_CLASS } from "@/components/layout/contentWidth";
 import { selectCurrentStaff } from "@/domains/ordering/application/selectors";
 
 export default function PurchaserShell({ children }: { children: ReactNode }) {
@@ -41,7 +42,9 @@ export default function PurchaserShell({ children }: { children: ReactNode }) {
             </header>
 
             <main className="app-scroll flex-1 overflow-y-auto">
-                <div className="mx-auto w-full max-w-5xl p-4 pb-12 sm:p-6">
+                <div
+                    className={`mx-auto w-full ${APP_CONTENT_MAX_CLASS} p-4 pb-12 sm:p-6`}
+                >
                     {children}
                 </div>
             </main>

@@ -2,7 +2,7 @@
 
 import DashboardFrame from "@/components/custom/organisms/DashboardFrame";
 import PageHeader from "@/components/custom/organisms/PageHeader";
-import MenuEngineeringBoard from "@/domains/menu-engineering/ui/MenuEngineeringBoard";
+import MenuEngineeringBoard from "@/domains/menu-engineering/ui/LazyMenuEngineeringBoard";
 import { useTranslations } from "next-intl";
 
 export default function ManagerMenuEngineeringPage() {

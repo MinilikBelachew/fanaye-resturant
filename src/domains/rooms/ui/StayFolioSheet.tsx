@@ -38,6 +38,7 @@ import { RestorchSpinner } from "@/components/common/RestorchSpinner";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { formatEtb } from "@/lib/money";
+import { paymentBankLabel } from "@/lib/paymentBanks";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import {
@@ -178,7 +179,7 @@ function FolioReceiptModal({
                                   : p.amount;
                           const label =
                               p.method === "TRANSFER"
-                                  ? `Transfer (${p.bankProvider || "Bank"})${p.referenceNumber ? ` · Ref: ${escapeHtml(p.referenceNumber)}` : ""}`
+                                  ? `Transfer (${p.bankProvider ? paymentBankLabel(p.bankProvider) : "Bank"})${p.referenceNumber ? ` · Ref: ${escapeHtml(p.referenceNumber)}` : ""}`
                                   : p.method;
                           return `<tr>
                             <td>${fmtDateTime(p.paidAt)}</td>
@@ -404,7 +405,7 @@ function FolioReceiptModal({
                                         {fmtDateTime(p.paidAt)} ·{" "}
                                         {p.paymentStage} · {p.method}
                                         {p.bankProvider
-                                            ? ` (${p.bankProvider})`
+                                            ? ` (${paymentBankLabel(p.bankProvider)})`
                                             : ""}
                                         {p.referenceNumber
                                             ? ` · ${p.referenceNumber}`
@@ -1690,7 +1691,7 @@ export default function StayFolioSheet({
                                                             >
                                                                 {p.method}
                                                                 {p.bankProvider
-                                                                    ? ` · ${p.bankProvider}`
+                                                                    ? ` · ${paymentBankLabel(p.bankProvider)}`
                                                                     : ""}
                                                             </span>
                                                             {p.referenceNumber && (

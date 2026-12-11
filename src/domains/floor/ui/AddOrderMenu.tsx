@@ -491,9 +491,7 @@ export default function AddOrderMenu({
                         <span
                             className={cn(
                                 "hidden items-center rounded-full px-2 py-0.5 text-[10.5px] font-bold uppercase sm:inline-flex shrink-0",
-                                isDispatcher
-                                    ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
-                                    : "bg-primary-soft text-primary",
+                                "bg-primary-soft text-primary",
                             )}
                         >
                             {isDispatcher ? "Call pickup" : "Take Order"}
@@ -532,12 +530,7 @@ export default function AddOrderMenu({
                         <button
                             type="button"
                             onClick={() => setMobileTicketOpen(true)}
-                            className={cn(
-                                "flex items-center gap-1.5 sm:gap-2 rounded-full px-2.5 sm:px-3.5 py-1 sm:py-1.5 text-xs font-bold text-white shadow-xs transition-all active:scale-95 lg:hidden",
-                                isDispatcher
-                                    ? "bg-emerald-600 hover:bg-emerald-700"
-                                    : "bg-primary hover:bg-primary-deep",
-                            )}
+                            className="flex items-center gap-1.5 sm:gap-2 rounded-full bg-primary px-2.5 sm:px-3.5 py-1 sm:py-1.5 text-xs font-bold text-white shadow-xs transition-all hover:bg-primary-deep active:scale-95 lg:hidden"
                         >
                             <Receipt className="size-3.5" />
                             <span>{pieceCount}</span>
@@ -603,9 +596,7 @@ export default function AddOrderMenu({
                         className={cn(
                             "flex shrink-0 items-center gap-1.5 rounded-full px-4 py-1.5 text-[13px] font-semibold transition-all duration-150",
                             selectedCategory === "ALL"
-                                ? isDispatcher
-                                    ? "bg-emerald-600 text-white shadow-sm"
-                                    : "bg-primary text-white shadow-sm"
+                                ? "bg-primary text-white shadow-sm"
                                 : "border border-hairline bg-card text-slate-gray hover:bg-secondary hover:text-foreground",
                         )}
                     >
@@ -658,9 +649,7 @@ export default function AddOrderMenu({
                                 className={cn(
                                     "flex shrink-0 items-center gap-1.5 rounded-full px-4 py-1.5 text-[13px] font-semibold transition-all duration-150",
                                     isActive
-                                        ? isDispatcher
-                                            ? "bg-emerald-600 text-white shadow-sm"
-                                            : "bg-primary text-white shadow-sm"
+                                        ? "bg-primary text-white shadow-sm"
                                         : "border border-hairline bg-card text-slate-gray hover:bg-secondary hover:text-foreground",
                                 )}
                             >
@@ -898,12 +887,7 @@ export default function AddOrderMenu({
                                                             onClick={() =>
                                                                 selectItem(item)
                                                             }
-                                                            className={cn(
-                                                                "flex h-8 items-center gap-1 rounded-full px-3 text-[13px] font-semibold transition-all",
-                                                                isDispatcher
-                                                                    ? "bg-emerald-500/15 text-emerald-700 hover:bg-emerald-600 hover:text-white dark:text-emerald-300"
-                                                                    : "bg-brand-soft text-brand hover:bg-brand hover:text-white",
-                                                            )}
+                                                            className="flex h-8 items-center gap-1 rounded-full bg-primary/10 px-3 text-[13px] font-semibold text-primary transition-all hover:bg-primary hover:text-white"
                                                         >
                                                             <Plus className="size-3.5" />
                                                             <span>
@@ -970,12 +954,7 @@ export default function AddOrderMenu({
             {lines.length > 0 && !mobileTicketOpen ? (
                 <div className="fixed right-0 bottom-0 left-0 z-40 border-t border-hairline bg-card/95 p-3 backdrop-blur-md lg:hidden">
                     <Button
-                        className={cn(
-                            "h-12 w-full justify-between rounded-[16px] px-4 text-[14px] font-bold text-white shadow-md",
-                            isDispatcher
-                                ? "bg-emerald-600 hover:bg-emerald-700"
-                                : "bg-brand hover:bg-brand-deep",
-                        )}
+                        className="h-12 w-full justify-between rounded-[16px] bg-primary px-4 text-[14px] font-bold text-white shadow-md hover:bg-primary-deep"
                         onClick={() => setMobileTicketOpen(true)}
                     >
                         <span className="flex items-center gap-2">
@@ -1157,14 +1136,7 @@ function OrderTicketContent({
             <div className="shrink-0 border-b border-hairline bg-secondary/30">
                 <div className="flex items-center justify-between gap-2 px-5 py-3.5">
                     <div className="flex items-center gap-2 min-w-0">
-                        <Receipt
-                            className={cn(
-                                "size-4 shrink-0",
-                                isDispatcher
-                                    ? "text-emerald-600 dark:text-emerald-300"
-                                    : "text-brand",
-                            )}
-                        />
+                        <Receipt className="size-4 shrink-0 text-primary" />
                         <h3 className="truncate text-[14px] font-semibold text-foreground">
                             {isDispatcher
                                 ? `${tableLabel} order`
@@ -1175,14 +1147,7 @@ function OrderTicketContent({
                                 VIP
                             </span>
                         ) : null}
-                        <span
-                            className={cn(
-                                "rounded-full px-2 py-0.5 text-[11px] font-medium shrink-0",
-                                isDispatcher
-                                    ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
-                                    : "bg-brand-soft text-brand",
-                            )}
-                        >
+                        <span className="shrink-0 rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary">
                             {pieceCount} {pieceCount === 1 ? "item" : "items"}
                         </span>
                     </div>
@@ -1740,12 +1705,7 @@ function OrderTicketContent({
                 ) : null}
 
                 <Button
-                    className={cn(
-                        "h-11 w-full rounded-[14px] text-[13.5px] font-medium text-white shadow-xs disabled:opacity-50",
-                        isDispatcher
-                            ? "bg-emerald-600 hover:bg-emerald-700"
-                            : "bg-brand hover:bg-brand-deep",
-                    )}
+                    className="h-11 w-full rounded-[14px] bg-primary text-[13.5px] font-medium text-white shadow-xs hover:bg-primary-deep disabled:opacity-50"
                     disabled={lines.length === 0 || sending}
                     onClick={onSubmit}
                 >

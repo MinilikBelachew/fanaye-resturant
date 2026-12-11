@@ -27,6 +27,7 @@ import {
 import { formatEtb } from "@/lib/money";
 import { toast } from "@/lib/toast";
 import { exportElementToPdf } from "@/lib/pdfExport";
+import { buildPublicSiteUrl } from "@/lib/publicSiteUrl";
 import { GoldenClocheLogo } from "@/components/common/GoldenClocheLogo";
 import {
     AuroraMenuSheet,
@@ -136,10 +137,6 @@ export default function ManagerPrintMenuPage() {
 
     const tables = tablesData?.tables || [];
     const slug = tablesData?.slug?.trim() || "";
-    const origin =
-        typeof window !== "undefined"
-            ? window.location.origin
-            : "https://example.com";
     const tenantLogoUrl = siteData?.data?.theme?.logoUrl || null;
     const tenantName = siteData?.data?.tenantName || "Restaurant & Lounge";
 
@@ -383,13 +380,11 @@ export default function ManagerPrintMenuPage() {
         );
     }
 
-    // Compute QR Code URL
-    // If universal: /r/[slug]
-    // If table_specific: /r/[slug]/t/[tableId]
+    // Guest QR: subdomain in prod when SITE_ROOT_DOMAIN is set, else /r/{slug}.
     const previewQrUrl =
         settings.qrMode === "universal" || !currentTable
-            ? `${origin}/r/${slug}`
-            : `${origin}/r/${slug}/t/${currentTable.id}`;
+            ? buildPublicSiteUrl(slug)
+            : buildPublicSiteUrl(slug, { path: `/t/${currentTable.id}` });
 
     return (
         <DashboardFrame>

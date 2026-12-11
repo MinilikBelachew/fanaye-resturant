@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { FALLBACK_PAYMENT_BANK_KEYS } from "@/lib/paymentBanks";
 
 const etPhone = z
     .string()
@@ -66,6 +67,9 @@ export const provisionOpsSchema = z.object({
     activeStations: z
         .array(z.string())
         .min(1, "Select at least one KDS station."),
+    enabledPaymentBankKeys: z
+        .array(z.string())
+        .min(1, "Select at least one payment bank."),
 });
 
 export const provisionTenantSchema = provisionCompanySchema
@@ -160,6 +164,7 @@ export const provisionTenantDefaults: ProvisionTenantValues = {
     managerPassword: "",
     tableCount: 16,
     activeStations: ["KITCHEN", "BARISTA", "CAKES", "SOFT_DRINKS"],
+    enabledPaymentBankKeys: [...FALLBACK_PAYMENT_BANK_KEYS],
 };
 
 /** Format Ethiopian mobile as +251 9X XXX XXXX while typing. */

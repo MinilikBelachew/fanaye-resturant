@@ -43,7 +43,7 @@ import {
     StationPrepBarChart,
     WaiterSalesBarChart,
 } from "@/domains/reporting/ui/ManagerReportCharts";
-import FbReportView from "@/domains/reporting/ui/FbReportView";
+import dynamic from "next/dynamic";
 import ChefReportBoard from "@/domains/fulfillment/ui/ChefReportBoard";
 import { ButcheryCashHandoverPanel } from "@/domains/butchery/ui/ButcheryCashHandoverPanel";
 import { useGetButcheryCashSummaryQuery } from "@/context/services/butcheryApi";
@@ -54,6 +54,18 @@ import { useAppSelector } from "@/context/hooks";
 import { selectCurrentStaff } from "@/domains/ordering/application/selectors";
 import { formatEtb } from "@/lib/money";
 import { cn } from "@/lib/utils";
+
+const FbReportView = dynamic(
+    () => import("@/domains/reporting/ui/FbReportView"),
+    {
+        ssr: false,
+        loading: () => (
+            <div className="flex min-h-[30vh] items-center justify-center py-12">
+                <RestorchLoader size="md" />
+            </div>
+        ),
+    },
+);
 
 type TReports = ReturnType<typeof useTranslations<"managerReports">>;
 

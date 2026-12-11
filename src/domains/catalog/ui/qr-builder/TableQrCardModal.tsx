@@ -21,6 +21,7 @@ import {
     X,
 } from "lucide-react";
 import { toast } from "@/lib/toast";
+import { buildPublicSiteUrl } from "@/lib/publicSiteUrl";
 import { useTranslations } from "next-intl";
 
 interface TableQrCardModalProps {
@@ -196,7 +197,9 @@ export const TableQrCardModal: React.FC<TableQrCardModalProps> = ({
     }
 
     const renderCard = (table: AdminTableQrItem, isInteractive = true) => {
-        const qrUrl = `${origin}/r/${slug}/t/${table.id}`;
+        const qrUrl = customOrigin.trim()
+            ? `${origin}/r/${slug}/t/${table.id}`
+            : buildPublicSiteUrl(slug, { path: `/t/${table.id}` });
 
         // Theme Styling Classes
         const themeCardBg =
