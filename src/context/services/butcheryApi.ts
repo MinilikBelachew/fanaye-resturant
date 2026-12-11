@@ -26,6 +26,7 @@ export type ButcheryTakeawaySale = {
     paymentMethod: "CASH" | "TRANSFER";
     transferChannel?: string | null;
     transferReference?: string | null;
+    receiptImageUrl?: string | null;
     note?: string | null;
     status: "PENDING_APPROVAL" | "APPROVED" | "REJECTED";
     createdByMembershipId: string;
@@ -179,6 +180,7 @@ export const butcheryApi = api.injectEndpoints({
                 paymentMethod: "CASH" | "TRANSFER";
                 transferChannel?: string;
                 transferReference?: string;
+                receiptImageUrl?: string;
                 note?: string;
             }
         >({

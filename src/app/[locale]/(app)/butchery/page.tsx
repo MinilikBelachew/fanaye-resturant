@@ -39,7 +39,9 @@ import {
 import { useAppSelector } from "@/context/hooks";
 import { selectCurrentStaff } from "@/domains/ordering/application/selectors";
 import { ButcheryCashHandoverPanel } from "@/domains/butchery/ui/ButcheryCashHandoverPanel";
+import BankTransferCapture from "@/domains/payments/ui/BankTransferCapture";
 import { formatEtb } from "@/lib/money";
+import { paymentBankLabel } from "@/lib/paymentBanks";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 
@@ -80,8 +82,11 @@ export default function ButcheryPage() {
     const [paymentMethod, setPaymentMethod] = useState<"CASH" | "TRANSFER">(
         "CASH",
     );
-    const [transferChannel, setTransferChannel] = useState("CBE");
-    const [transferReference, setTransferReference] = useState("");
+    const [transferCapture, setTransferCapture] = useState({
+        bankProvider: "cbe",
+        referenceNumber: "",
+        receiptImageUrl: "",
+    });
     const [note, setNote] = useState("");
 
     const prepStyles = useMemo(
@@ -227,10 +232,16 @@ export default function ButcheryPage() {
                 weightKg: parsedWeight,
                 paymentMethod,
                 transferChannel:
-                    paymentMethod === "TRANSFER" ? transferChannel : undefined,
+                    paymentMethod === "TRANSFER"
+                        ? transferCapture.bankProvider
+                        : undefined,
                 transferReference:
                     paymentMethod === "TRANSFER"
-                        ? transferReference
+                        ? transferCapture.referenceNumber.trim() || undefined
+                        : undefined,
+                receiptImageUrl:
+                    paymentMethod === "TRANSFER"
+                        ? transferCapture.receiptImageUrl.trim() || undefined
                         : undefined,
                 note: note.trim() || undefined,
             }).unwrap();
@@ -239,7 +250,11 @@ export default function ButcheryPage() {
                 "Waiting for 2nd butcher / manager approval.",
             );
             setWeightKg("1");
-            setTransferReference("");
+            setTransferCapture({
+                bankProvider: transferCapture.bankProvider || "cbe",
+                referenceNumber: "",
+                receiptImageUrl: "",
+            });
             setNote("");
         } catch (err) {
             toast.fromUnknown(err, "Failed to record takeaway meat sale.");
@@ -816,58 +831,15 @@ export default function ButcheryPage() {
                                                 </div>
                                             </div>
 
-                                            {paymentMethod === "TRANSFER" && (
-                                                <div className="grid grid-cols-2 gap-2">
-                                                    <div className="space-y-1">
-                                                        <label className="text-[11px] text-muted-foreground">
-                                                            Channel
-                                                        </label>
-                                                        <select
-                                                            value={
-                                                                transferChannel
-                                                            }
-                                                            onChange={e =>
-                                                                setTransferChannel(
-                                                                    e.target
-                                                                        .value,
-                                                                )
-                                                            }
-                                                            className="w-full h-9 rounded-md border border-input bg-background px-2 text-xs"
-                                                        >
-                                                            <option value="CBE">
-                                                                CBE
-                                                            </option>
-                                                            <option value="TELEBIRR">
-                                                                Telebirr
-                                                            </option>
-                                                            <option value="BOA">
-                                                                Abyssinia (BOA)
-                                                            </option>
-                                                            <option value="CBE_BIRR">
-                                                                CBE Birr
-                                                            </option>
-                                                        </select>
-                                                    </div>
-                                                    <div className="space-y-1">
-                                                        <label className="text-[11px] text-muted-foreground">
-                                                            Reference
-                                                        </label>
-                                                        <Input
-                                                            value={
-                                                                transferReference
-                                                            }
-                                                            onChange={e =>
-                                                                setTransferReference(
-                                                                    e.target
-                                                                        .value,
-                                                                )
-                                                            }
-                                                            placeholder="FT..."
-                                                            className="h-9 text-xs"
-                                                        />
-                                                    </div>
-                                                </div>
-                                            )}
+                                            {paymentMethod === "TRANSFER" ? (
+                                                <BankTransferCapture
+                                                    compact
+                                                    value={transferCapture}
+                                                    onChange={
+                                                        setTransferCapture
+                                                    }
+                                                />
+                                            ) : null}
                                         </>
                                     )}
 
@@ -1001,9 +973,13 @@ export default function ButcheryPage() {
                                                                         ·{" "}
                                                                         {
                                                                             sale.paymentMethod
-                                                                        }{" "}
+                                                                        }
+                                                                        {sale.paymentMethod ===
+                                                                        "TRANSFER"
+                                                                            ? ` · ${paymentBankLabel(sale.transferChannel)}`
+                                                                            : ""}
                                                                         {sale.transferReference
-                                                                            ? `(${sale.transferChannel || ""} ${sale.transferReference})`
+                                                                            ? ` · ${sale.transferReference}`
                                                                             : ""}{" "}
                                                                         ·
                                                                         Seller:{" "}

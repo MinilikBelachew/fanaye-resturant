@@ -1,24 +1,15 @@
 "use client";
 
-import { useEffect, useMemo, useRef } from "react";
-import { Banknote, Building2, Upload, X } from "lucide-react";
+import { Banknote, Building2 } from "lucide-react";
 import {
     type InlineStayPaymentInput,
     type RoomBankProvider,
     type RoomPaymentMethod,
 } from "@/context/services/roomsApi";
-import { useUploadMenuImageMutation } from "@/context/services/menuApi";
-import { useGetEnabledPaymentBanksQuery } from "@/context/services/paymentBanksApi";
-import { filePublicUrl } from "@/domains/catalog/application/menuImages";
-import { RestorchSpinner } from "@/components/common/RestorchSpinner";
+import BankTransferCapture from "@/domains/payments/ui/BankTransferCapture";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { formatEtb } from "@/lib/money";
-import {
-    FALLBACK_PAYMENT_BANK_KEYS,
-    paymentBankLabel,
-} from "@/lib/paymentBanks";
-import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 
 export const ROOM_TYPE_OPTIONS = [
@@ -209,51 +200,6 @@ export function RoomPaymentFields({
     amountLabel?: string;
     compact?: boolean;
 }) {
-    const fileRef = useRef<HTMLInputElement>(null);
-    const [upload, { isLoading: uploading }] = useUploadMenuImageMutation();
-    const { data: enabledBanksRes } = useGetEnabledPaymentBanksQuery();
-    const bankOptions = useMemo(() => {
-        const banks = enabledBanksRes?.data?.banks ?? [];
-        if (banks.length > 0) {
-            return banks.map(b => ({
-                value: b.key,
-                label: b.label,
-            }));
-        }
-        return FALLBACK_PAYMENT_BANK_KEYS.map(key => ({
-            value: key,
-            label: paymentBankLabel(key),
-        }));
-    }, [enabledBanksRes]);
-
-    useEffect(() => {
-        if (!bankOptions.some(o => o.value === value.bankProvider)) {
-            onChange({
-                ...value,
-                bankProvider: bankOptions[0]?.value ?? "cbe",
-            });
-        }
-        // Only re-sync when the catalog options change.
-        // eslint-disable-next-line react-hooks/exhaustive-deps -- avoid loop on every value change
-    }, [bankOptions]);
-
-    async function handleFile(e: React.ChangeEvent<HTMLInputElement>) {
-        const file = e.target.files?.[0];
-        if (!file) return;
-        try {
-            const res = await upload(file).unwrap();
-            onChange({ ...value, receiptImageUrl: res.file.path });
-            toast.success("Receipt uploaded");
-        } catch (err) {
-            toast.fromUnknown(err, "Receipt upload failed");
-        }
-        e.target.value = "";
-    }
-
-    const previewSrc = value.receiptImageUrl
-        ? filePublicUrl(value.receiptImageUrl) || value.receiptImageUrl
-        : "";
-
     const quickPills: Array<{ label: string; amount: number }> = [];
     if (suggestedFull && suggestedFull > 0.01) {
         quickPills.push({
@@ -281,7 +227,6 @@ export function RoomPaymentFields({
 
     return (
         <div className={cn("space-y-3", compact && "space-y-2.5")}>
-            {/* Payment method pills */}
             <div className="grid grid-cols-2 gap-2">
                 {(
                     [
@@ -312,7 +257,6 @@ export function RoomPaymentFields({
                 })}
             </div>
 
-            {/* Amount + Quick buttons */}
             <div className="space-y-1.5">
                 <Label className="text-[12px]">{amountLabel}</Label>
                 <Input
@@ -347,102 +291,25 @@ export function RoomPaymentFields({
                 )}
             </div>
 
-            {/* Bank transfer extras */}
-            {value.method === "TRANSFER" && (
-                <div className="space-y-2.5 rounded-xl border border-hairline bg-secondary/30 p-3">
-                    <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                        <div className="space-y-1">
-                            <Label className="text-[11px]">Bank / wallet</Label>
-                            <select
-                                value={value.bankProvider}
-                                onChange={e =>
-                                    onChange({
-                                        ...value,
-                                        bankProvider: e.target.value,
-                                    })
-                                }
-                                className="h-9 w-full rounded-xl border border-input bg-background px-2.5 text-[12px] outline-none focus:ring-2 focus:ring-ring/30"
-                            >
-                                {bankOptions.map(opt => (
-                                    <option key={opt.value} value={opt.value}>
-                                        {opt.label}
-                                    </option>
-                                ))}
-                            </select>
-                        </div>
-                        <div className="space-y-1">
-                            <Label className="text-[11px]">
-                                Reference #{" "}
-                                <span className="text-slate-gray">
-                                    (optional)
-                                </span>
-                            </Label>
-                            <Input
-                                value={value.referenceNumber}
-                                onChange={e =>
-                                    onChange({
-                                        ...value,
-                                        referenceNumber: e.target.value,
-                                    })
-                                }
-                                placeholder="e.g. FT24341..."
-                                className="h-9 rounded-xl text-[12px]"
-                            />
-                        </div>
-                    </div>
+            {value.method === "TRANSFER" ? (
+                <BankTransferCapture
+                    compact={compact}
+                    value={{
+                        bankProvider: value.bankProvider,
+                        referenceNumber: value.referenceNumber,
+                        receiptImageUrl: value.receiptImageUrl,
+                    }}
+                    onChange={next =>
+                        onChange({
+                            ...value,
+                            bankProvider: next.bankProvider,
+                            referenceNumber: next.referenceNumber,
+                            receiptImageUrl: next.receiptImageUrl,
+                        })
+                    }
+                />
+            ) : null}
 
-                    <div className="space-y-1">
-                        <Label className="text-[11px]">
-                            Transfer receipt photo{" "}
-                            <span className="text-slate-gray">(optional)</span>
-                        </Label>
-                        {previewSrc ? (
-                            <div className="relative overflow-hidden rounded-lg border border-hairline">
-                                <img
-                                    src={previewSrc}
-                                    alt="Receipt"
-                                    className="h-24 w-full object-cover"
-                                />
-                                <button
-                                    type="button"
-                                    onClick={() =>
-                                        onChange({
-                                            ...value,
-                                            receiptImageUrl: "",
-                                        })
-                                    }
-                                    className="absolute right-1.5 top-1.5 flex size-6 items-center justify-center rounded-full bg-black/60 text-white"
-                                >
-                                    <X className="size-3.5" />
-                                </button>
-                            </div>
-                        ) : (
-                            <button
-                                type="button"
-                                disabled={uploading}
-                                onClick={() => fileRef.current?.click()}
-                                className="flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-dashed border-hairline bg-background text-[12px] text-slate-gray hover:border-foreground/30 hover:text-foreground disabled:opacity-50"
-                            >
-                                {uploading ? (
-                                    <RestorchSpinner className="size-3.5" />
-                                ) : (
-                                    <Upload className="size-3.5" />
-                                )}
-                                Upload transfer screenshot / photo
-                            </button>
-                        )}
-                        <input
-                            ref={fileRef}
-                            type="file"
-                            accept="image/*"
-                            className="hidden"
-                            onChange={handleFile}
-                        />
-                    </div>
-                </div>
-            )}
-
-            {/* Optional note */}
             <div className="space-y-1">
                 <Label className="text-[11px]">
                     Note <span className="text-slate-gray">(optional)</span>

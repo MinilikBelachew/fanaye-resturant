@@ -12,6 +12,7 @@ import { useRealtimePollMs } from "@/domains/notifications/application/useRealti
 import { useAppSelector } from "@/context/hooks";
 import { useRouter } from "@/i18n/navigation";
 import { formatEtb } from "@/lib/money";
+import { paymentBankLabel } from "@/lib/paymentBanks";
 import { cn } from "@/lib/utils";
 
 const PAGE_SIZE = 10;
@@ -43,8 +44,7 @@ export default function CashierClosedPage() {
     function methodLabel(method: string, channel: string | null) {
         const key = method.toUpperCase();
         if (key === "CASH") return t("cash");
-        if ((channel || "").toUpperCase().includes("TELE"))
-            return t("telebirr");
+        if (channel) return paymentBankLabel(channel);
         if (key === "TRANSFER") return t("transfer");
         return method;
     }
