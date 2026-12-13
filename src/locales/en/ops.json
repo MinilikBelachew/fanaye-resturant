@@ -265,6 +265,172 @@
             "CANCELLED": "Cancelled"
         }
     },
+    "floorAccessGrants": {
+        "title": "Floor access grants",
+        "desc": "Give Cashier or Supervisor extra floor powers for this branch. Off by default.",
+        "cashierAssignTitle": "Cashier may assign tables",
+        "cashierAssignDesc": "Shows Assign tables in the cashier sidebar and allows coverage edits.",
+        "supervisorAssignTitle": "Supervisor may assign tables",
+        "supervisorAssignDesc": "Lets supervisors open staff coverage and assign tables.",
+        "supervisorFloorTitle": "Supervisor may manage live floor",
+        "supervisorFloorDesc": "Lets supervisors move tables and change waiters on open sessions.",
+        "badgeOn": "Granted",
+        "badgeOff": "Off",
+        "toastOn": "Floor grant enabled.",
+        "toastOff": "Floor grant disabled.",
+        "toastError": "Could not update floor access grant."
+    },
+    "roleAccess": {
+        "title": "Role access",
+        "desc": "Grant or revoke Cashier and Supervisor powers for this branch. Everything starts off; turn on only what you trust.",
+        "cashierTitle": "Cashier",
+        "cashierDesc": "Extra powers beyond bills, payments, and cash desk.",
+        "supervisorTitle": "Supervisor",
+        "supervisorDesc": "Extra powers beyond live floor, waiters, and dashboard.",
+        "fnbTitle": "F&B Manager",
+        "fnbDesc": "Optional inventory money visibility for this branch.",
+        "storekeeperTitle": "Store keeper",
+        "storekeeperDesc": "Optional inventory money visibility for central/branch store.",
+        "badgeOn": "Granted",
+        "badgeOff": "Off",
+        "toastOn": "Access granted.",
+        "toastOff": "Access removed.",
+        "toastError": "Could not update role access.",
+        "grants": {
+            "cashierMayDecideBillCancellations": {
+                "title": "Approvals",
+                "desc": "Decide food change and cancellation requests."
+            },
+            "cashierMayAssignTables": {
+                "title": "Assign tables",
+                "desc": "Assign waiters to tables and edit coverage."
+            },
+            "cashierMayFinance": {
+                "title": "Finance",
+                "desc": "Cash, closes, and finance overview."
+            },
+            "cashierMayInventory": {
+                "title": "Inventory",
+                "desc": "Stock, receiving, and inventory tools."
+            },
+            "cashierMayMenu": {
+                "title": "Menu build",
+                "desc": "Edit menu, QR menu, and pricing tools."
+            },
+            "cashierMayReports": {
+                "title": "Reports",
+                "desc": "Open branch reports beyond the cash desk."
+            },
+            "cashierMayPayroll": {
+                "title": "Payroll",
+                "desc": "View and work payroll for this branch."
+            },
+            "cashierMaySettings": {
+                "title": "Settings",
+                "desc": "Open branch settings (sensitive)."
+            },
+            "cashierMayStaffHr": {
+                "title": "Staff HR",
+                "desc": "Hire/edit staff and talent tools."
+            },
+            "cashierMayScheduling": {
+                "title": "Scheduling / roster",
+                "desc": "Publish rosters and edit shifts."
+            },
+            "cashierMayStations": {
+                "title": "Kitchen / stations",
+                "desc": "Station config and kitchen tools."
+            },
+            "cashierMayReservations": {
+                "title": "Reservations",
+                "desc": "Front desk and room bookings."
+            },
+            "cashierMayPromotions": {
+                "title": "Promotions",
+                "desc": "Create or edit marketing offers."
+            },
+            "cashierMayAudit": {
+                "title": "Audit / security",
+                "desc": "Read the branch audit ledger."
+            },
+            "cashierMayMultiBranch": {
+                "title": "Multi-branch",
+                "desc": "See or switch other branches."
+            },
+            "supervisorMayAssignTables": {
+                "title": "Assign tables",
+                "desc": "Staff coverage and assign waiters to tables."
+            },
+            "supervisorMayManageFloor": {
+                "title": "Manage floor",
+                "desc": "Tables layout and live floor moves."
+            },
+            "supervisorMayApprovals": {
+                "title": "Approvals",
+                "desc": "Void, comp, and change approvals."
+            },
+            "supervisorMayFinance": {
+                "title": "Finance",
+                "desc": "Cash, closes, and finance overview."
+            },
+            "supervisorMayInventory": {
+                "title": "Inventory",
+                "desc": "Stock, receiving, and inventory tools."
+            },
+            "supervisorMayMenu": {
+                "title": "Menu build",
+                "desc": "Edit menu, QR menu, and pricing tools."
+            },
+            "supervisorMayReports": {
+                "title": "Reports",
+                "desc": "Deeper sales and ops reports."
+            },
+            "supervisorMayPayroll": {
+                "title": "Payroll",
+                "desc": "View and work payroll for this branch."
+            },
+            "supervisorMaySettings": {
+                "title": "Settings",
+                "desc": "Open branch settings (sensitive)."
+            },
+            "supervisorMayStaffHr": {
+                "title": "Staff HR",
+                "desc": "Hire/edit staff beyond assign-only."
+            },
+            "supervisorMayScheduling": {
+                "title": "Scheduling / roster",
+                "desc": "Publish rosters and edit shifts."
+            },
+            "supervisorMayStations": {
+                "title": "Kitchen / stations",
+                "desc": "Station config and kitchen tools."
+            },
+            "supervisorMayReservations": {
+                "title": "Reservations",
+                "desc": "Front desk and room bookings."
+            },
+            "supervisorMayPromotions": {
+                "title": "Promotions",
+                "desc": "Create or edit marketing offers."
+            },
+            "supervisorMayAudit": {
+                "title": "Audit / security",
+                "desc": "Read the branch audit ledger."
+            },
+            "supervisorMayMultiBranch": {
+                "title": "Multi-branch",
+                "desc": "See or switch other branches."
+            },
+            "fnbMayViewInventoryCost": {
+                "title": "Inventory unit cost & value",
+                "desc": "Show Unit cost and Value columns on inventory stock for F&B."
+            },
+            "storekeeperMayViewInventoryCost": {
+                "title": "Inventory unit cost & value",
+                "desc": "Show Unit cost and Value columns on inventory for store keepers."
+            }
+        }
+    },
     "managerAudit": {
         "kpiLoggedToday": "Logged Today",
         "kpiTotalBranchEvents": "Total branch events",
@@ -1183,6 +1349,76 @@
         "toastOverrideCleared": "Product override cleared",
         "toastOverrideError": "Could not update product VIP %."
     },
+    "managerTimedPricing": {
+        "eyebrow": "Menu",
+        "title": "Timed pricing",
+        "description": "Happy Hour discounts and peak surcharges. Recurring or one-off. Never stacks with VIP.",
+        "create": "New rule",
+        "createTitle": "Create price rule",
+        "createHint": "Set schedule, adjustment, and which items it applies to.",
+        "loading": "Loading…",
+        "empty": "No timed price rules yet.",
+        "loadError": "Could not load timed pricing.",
+        "searchPlaceholder": "Search rules…",
+        "colName": "Rule",
+        "colSchedule": "Schedule",
+        "colScope": "Applies to",
+        "colStatus": "Status",
+        "liveNow": "Live now",
+        "pause": "Pause",
+        "activate": "Activate",
+        "end": "End",
+        "cancel": "Cancel",
+        "save": "Save",
+        "fieldName": "Name",
+        "fieldSchedule": "Schedule type",
+        "recurring": "Every week",
+        "oneOff": "One time",
+        "fieldDays": "Days",
+        "fieldStart": "Start",
+        "fieldEnd": "End",
+        "fieldStartsAt": "Starts",
+        "fieldEndsAt": "Ends",
+        "fieldStartDate": "Start date",
+        "fieldStartTime": "Start time",
+        "fieldEndDate": "End date",
+        "fieldEndTime": "End time",
+        "fieldAdjustment": "Price change",
+        "fieldScope": "Scope",
+        "adjPercentOff": "% off",
+        "adjPercentOn": "% up",
+        "adjAmountOff": "ETB off",
+        "adjAmountOn": "ETB up",
+        "adjFixed": "Fixed price",
+        "scopeAll": "Whole menu",
+        "scopeCategories": "{count} categories",
+        "scopeItems": "{count} items",
+        "scopeCategoriesPick": "Selected categories",
+        "scopeItemsPick": "Selected items",
+        "previewTitle": "Live preview",
+        "previewHint": "Items currently affected by an active rule.",
+        "nameRequired": "Enter a rule name.",
+        "endAfterStart": "End must be after start. 12:00 PM is noon — for tonight use 11:00 PM to next-day 12:30 AM.",
+        "startsEndsRequired": "Choose both start and end date/time.",
+        "daysRequired": "Pick at least one weekday.",
+        "localTimesRequired": "Set both start and end times.",
+        "percentMax": "Percent change cannot be over 100.",
+        "toastCreated": "Price rule created",
+        "toastUpdated": "Price rule updated",
+        "toastPaused": "Rule paused",
+        "toastActivated": "Rule activated",
+        "toastEnded": "Rule ended",
+        "toastError": "Could not update price rule.",
+        "edit": "Edit",
+        "editTitle": "Edit price rule",
+        "delete": "Delete",
+        "deleteTitle": "Delete this price rule?",
+        "deleteBody": "It will stop applying immediately and leave the active list.",
+        "backToList": "All timed pricing",
+        "detailDescription": "Schedule, price change, and items this rule covers.",
+        "detailLoadError": "Could not load this price rule.",
+        "noTargets": "No items or categories selected."
+    },
     "managerWaiterDetail": {
         "loading": "Loading waiter…",
         "loadError": "Could not load this waiter.",
@@ -1483,6 +1719,9 @@
         "analyticsRangeToday": "Today",
         "analyticsRangeWeek": "This Week",
         "analyticsRangeMonth": "This Month",
+        "analyticsRangeCustom": "Custom",
+        "analyticsRangeApply": "Apply range",
+        "analyticsRangeClear": "Clear",
         "analyticsUsed": "Used",
         "analyticsWaste": "Waste",
         "analyticsIncoming": "Incoming Deliveries",
@@ -1494,6 +1733,9 @@
         "analyticsReceived": "Received",
         "analyticsUsageTitle": "Used — and for what",
         "analyticsUsageEmpty": "No usage recorded for this period.",
+        "analyticsUsageEmptyTitle": "Nothing to show",
+        "analyticsIncomingEmptyTitle": "No incoming deliveries",
+        "analyticsMenuEmptyTitle": "No menu usage",
         "analyticsOnHand": "On hand",
         "analyticsIncomingQty": "Incoming",
         "analyticsValue": "Value",
@@ -1503,6 +1745,12 @@
         "analyticsLoading": "Loading analytics…",
         "analyticsError": "Couldn't load analytics.",
         "analyticsAllItems": "All items",
+        "analyticsTableTabs": "Analytics tables",
+        "analyticsFilterByKind": "Item kind",
+        "analyticsFilterByCategory": "Category",
+        "analyticsFilterAll": "All",
+        "analyticsFilterUncategorized": "Uncategorized",
+        "analyticsClearFilters": "Clear filters",
         "analyticsItem": "Item",
         "analyticsChange24h": "24h change",
         "analyticsTrend": "Trend",
@@ -1549,6 +1797,9 @@
         "errTransferAccept": "Could not accept transfer.",
         "errTransferReject": "Could not reject transfer.",
         "searchPlaceholder": "Search…",
+        "ledgerSearchPlaceholder": "Search…",
+        "clearFilters": "Clear",
+        "dismissBanner": "Dismiss",
         "lowStockOnly": "Low stock only",
         "allTypes": "All types",
         "networkModeLabel": "Inventory setup",
@@ -1613,6 +1864,22 @@
         "storeDashCentralPrepCard": "Batch production & yield tests",
         "storeDashLowStockList": "Low-Stock Watchlist",
         "storeDashNoLowStock": "No low-stock items right now.",
+        "storeDashMovementTitle": "Stock movement",
+        "storeDashMovementHint": "Quantities received, used, and wasted over the selected period.",
+        "storeDashHealthTitle": "Stock health",
+        "storeDashHealthHint": "Share of items by stock status",
+        "storeDashHealthOk": "Healthy",
+        "storeDashHealthLow": "Low",
+        "storeDashHealthOut": "Out of stock",
+        "storeDashActivityTitle": "Needs attention",
+        "storeDashActivityEmpty": "Nothing waiting right now.",
+        "storeDashViewAll": "View all",
+        "storeDashLinesCount": "{count} lines",
+        "storeDashChartEmpty": "No stock movement in this period yet.",
+        "storeDashReceivedPeriod": "Received (period)",
+        "storeDashIncomingPeriod": "Incoming (period)",
+        "storeDashUsedPeriod": "Used (period)",
+        "storeDashSentPeriod": "Sent to branches",
         "storeCardBranchHint": "Stock used at this restaurant",
         "managerStoreTitle": "Your restaurant store",
         "managerStoreHint": "You only see stock for your restaurant. Main warehouse and other restaurants are for the owner / store manager.",
@@ -1880,6 +2147,7 @@
         "vendorsDeactivate": "Deactivate",
         "vendorsActivate": "Activate",
         "fieldVendor": "Vendor",
+        "fieldVendorOptional": "Vendor (optional)",
         "chooseVendor": "Choose a vendor...",
         "errPickVendor": "Please choose a vendor",
         "vendorAddNew": "Add new vendor",
@@ -2398,7 +2666,7 @@
         "leaveHint": "Request and approve leave.",
         "leaveHintCustom": "Create leave types with global days for everyone, then approve requests.",
         "leaveTypesTitle": "Leave types",
-        "leaveTypesHint": "Default is Manual. Add Annual, Sick, or any custom type.",
+        "leaveTypesHint": "Default is Annual. Add Sick or any custom type.",
         "leaveTypesHintGlobal": "Set days on the type (e.g. Sick = 4). Every staff member gets that entitlement.",
         "newLeaveType": "New type name",
         "newLeaveTypePlaceholder": "e.g. Sick, Annual",
@@ -2418,7 +2686,7 @@
         "leaveTypeDeleted": "Leave type deleted",
         "leaveTypeDeactivated": "Leave type deactivated (has existing requests)",
         "leaveTypeDeleteError": "Could not delete leave type.",
-        "leaveTypeCannotDeleteDefault": "Cannot delete the default Manual type.",
+        "leaveTypeCannotDeleteDefault": "Cannot delete the default Annual type.",
         "confirmDeleteLeaveType": "Delete leave type “{name}”?",
         "pickLeaveType": "Select type…",
         "defaultTag": "default",
@@ -2427,6 +2695,13 @@
         "myLeaveTitle": "My leave",
         "myLeaveHint": "Request time off. A manager approves before it counts.",
         "annualBalance": "Leave balance",
+        "availableBalances": "Available",
+        "yourRequests": "Your requests",
+        "requestLeaveSheetHint": "1) Choose type · 2) Pick dates · 3) Submit for approval",
+        "submitLeaveRequest": "Submit request",
+        "leaveSheetStepType": "1. Leave type",
+        "leaveSheetStepDates": "2. Dates",
+        "leaveSheetStepReason": "3. Reason (optional)",
         "noBalances": "No leave balances yet.",
         "entitlement": "Allotted",
         "displayAs": "Display as",
@@ -2544,7 +2819,7 @@
         "portalBadge": "Buying",
         "defaultName": "Purchaser",
         "pageTitle": "Purchases & Handover",
-        "pageSubtitle": "Record what you bought, add vendors or new items if needed, and hand over to the Storekeeper.",
+        "pageSubtitle": "Record what you bought and hand it over to the Storekeeper. Vendor is optional.",
         "refresh": "Refresh",
         "newBuy": "New Buy",
         "tabPurchases": "My Purchases",
@@ -2563,13 +2838,21 @@
         "emptyTitle": "No purchases recorded yet",
         "emptyDesc": "Click \"New Buy\" to log items you purchased and hand them over to the Storekeeper.",
         "emptyCatalogTitle": "No catalog items found",
-        "emptyCatalogDesc": "Create a new catalog item or adjust your search.",
+        "emptyCatalogDesc": "Adjust your search or ask the storekeeper to add the item to the catalog.",
         "buyItemAction": "Buy",
         "statusWaiting": "Waiting for Storekeeper",
         "statusAccepted": "Accepted into Stock",
         "statusAcceptedShort": "Accepted",
         "statusRejected": "Rejected by Storekeeper",
         "statusRejectedShort": "Rejected",
+        "statusCancelled": "Cancelled",
+        "statusCancelledShort": "Cancelled",
+        "filterCancelled": "Cancelled",
+        "cancelPurchase": "Cancel purchase",
+        "cancelPurchaseConfirmTitle": "Cancel this purchase?",
+        "cancelPurchaseConfirmBody": "The storekeeper will no longer see it as waiting. You can submit a new buy if you still need the items.",
+        "toastPurchaseCancelled": "Purchase cancelled",
+        "errCancelPurchase": "Could not cancel this purchase.",
         "vendorLabel": "Vendor:",
         "noVendor": "No vendor specified",
         "invoiceShort": "Inv: {ref}",
@@ -2581,13 +2864,14 @@
         "rejectionReasonBanner": "Rejection reason: {reason}",
         "acceptedByMeta": "Accepted by {name} · {date}",
         "rejectedByMeta": "Rejected by {name} · {date}",
+        "cancelledByMeta": "Cancelled by {name} · {date}",
         "sheetTitle": "New Purchase Handover",
         "sheetSubtitle": "Add items you bought to hand over to the Storekeeper.",
         "deliverToLabel": "Deliver To Store",
         "deliverToPlaceholder": "Select target store",
         "deliveringTo": "Delivering to:",
         "mainWarehouseTag": "Main Warehouse",
-        "vendorSectionTitle": "Vendor / Supplier",
+        "vendorSectionTitle": "Vendor / Supplier (optional)",
         "addVendorBtn": "Add Vendor",
         "cancelNewVendor": "Cancel New Vendor",
         "vendorTypeFarm": "Farm",
@@ -2647,6 +2931,15 @@
         "toastReceiptUploaded": "Receipt photo uploaded",
         "errUploadReceipt": "Could not upload receipt photo.",
         "storeIncomingTitle": "Incoming Purchaser Handovers",
+        "colWhen": "When",
+        "colVendor": "Vendor",
+        "colItems": "Items",
+        "colTotal": "Total",
+        "colStatus": "Status",
+        "colActions": "Actions",
+        "itemCount": "{count} items",
+        "viewDetails": "Details",
+        "hideDetails": "Hide",
         "storePendingBadge": "{count} pending",
         "storeSubtitleNamed": "Review deliveries for {name}. Stock only increases when you click Accept.",
         "storeSubtitleDefault": "Review deliveries from the Purchaser. Stock only increases when you click Accept.",
@@ -3402,6 +3695,14 @@
         "startSession": "Open Table",
         "closeSession": "Close Table",
         "addOrder": "Add Order",
+        "attachButcherOrder": "Attach butcher order",
+        "attachButcherTitle": "Open butcher orders",
+        "attachButcherLoading": "Loading butcher orders…",
+        "attachButcherEmpty": "No open butcher orders waiting to attach.",
+        "attachButcherLink": "Attach",
+        "attachButcherSuccess": "Butcher order attached",
+        "attachButcherSuccessBody": "Linked to {table}.",
+        "attachButcherError": "Could not attach butcher order.",
         "sendToKitchen": "Send to stations",
         "sendOrder": "Send order",
         "sendToStationsDetail": "Send to stations · {count} · {amount}",
@@ -3442,6 +3743,10 @@
         "floorOverview": "Floor Overview",
         "stillCooking": "Still Cooking",
         "shiftSales": "Shift Sales",
+        "statsStripMy": "My",
+        "statsStripReady": "Ready",
+        "statsStripCooking": "Cooking",
+        "statsStripSales": "Sales",
         "notClockedIn": "You are not clocked in",
         "clockInPrompt": "Please clock in on your shift before taking or serving tables.",
         "clockIn": "Clock in",
@@ -3524,6 +3829,7 @@
         "couldNotLoadReadyTickets": "Could not load ready tickets.",
         "loadingCashPouch": "Loading cash pouch…",
         "clockInToSeeCash": "Clock in to see cash on you and drop to the cashier.",
+        "couldNotLoadCash": "Could not load cash pouch.",
         "collected": "Collected",
         "dropped": "Dropped",
         "pendingDrop": "Pending drop",
@@ -3954,6 +4260,9 @@
         "subtitle": "Take direct orders for this station, hand off to a waiter, or collect cash & bank transfers.",
         "refresh": "Refresh",
         "shiftWarning": "Clock in to an active shift before taking orders or collecting payment.",
+        "clockIn": "Clock in",
+        "clockedIn": "Clocked in",
+        "clockInFailed": "Could not clock in.",
         "disabledTitle": "Direct counter ordering is turned off",
         "disabledDesc": "Ask a Manager or Owner to enable Direct Counter Orders for this station in House -> Stations.",
         "tabOrder": "Take Order",
@@ -4071,6 +4380,15 @@
         "errReject": "Could not reject delivery.",
         "storeQueueTitle": "Send to Stations",
         "storeQueueSubtitle": "Review station supply requests or send stock proactively from the Back Store.",
+        "storeQueueViewOnlySubtitle": "View-only report of station asks, sends, and rejects. Storekeepers handle send/reject.",
+        "colWhen": "When",
+        "colStation": "Station",
+        "colItems": "Items",
+        "colStatus": "Status",
+        "colActions": "Actions",
+        "itemCount": "{count} items",
+        "viewDetails": "Details",
+        "hideDetails": "Hide",
         "sendDirectBtn": "Send to Station",
         "sendDirectTitle": "Send Stock to a Station",
         "selectStationStore": "Select station store",
@@ -4098,6 +4416,25 @@
         "errRejectReq": "Could not reject station request.",
         "rejectedRequestsTitle": "Rejected by Storekeeper",
         "rejectReasonLabel": "Reason: {reason}"
+    },
+    "floorModeSettings": {
+        "floorModeTitle": "Waiter floor mode",
+        "floorModeDesc": "Choose whether waiters must clock into a shift, or work from daily table assignments without clock-in.",
+        "floorModeShiftLabel": "Shift clock-in",
+        "floorModeShiftHint": "Waiters clock in and out. Tables follow the shift plan.",
+        "floorModeRosterLabel": "Daily table roster",
+        "floorModeRosterHint": "No clock-in. Waiters open tables assigned for today.",
+        "floorModeToastShift": "Waiters must clock in before opening tables.",
+        "floorModeToastRoster": "Waiters can work from today’s table assignments without clock-in.",
+        "floorModeToastError": "Could not update waiter floor mode.",
+        "floorModeCutoffTitle": "Business day start",
+        "floorModeCutoffDesc": "After midnight, keep the previous day’s roster until this hour.",
+        "floorModeCutoffDualHint": "Each option shows Gregorian (G.C.) and Ethiopian (E.C.) local time.",
+        "floorModeCutoffLabel": "Day rolls at",
+        "floorModeCutoffMidnight": "midnight",
+        "floorModeCutoffSix": "recommended",
+        "floorModeCutoffToast": "Business day cutoff updated.",
+        "floorModeCutoffInvalid": "Pick an hour between 0 and 23."
     },
     "stationInventorySettings": {
         "title": "Station Inventory Stores",

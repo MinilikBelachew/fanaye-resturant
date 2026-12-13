@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Beef, Check, X } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import {
     useClaimMeatOrderToTableMutation,
@@ -18,6 +19,7 @@ export default function ClaimMeatOrderButton({
     tableSessionId: string;
     onClaimed?: () => void;
 }) {
+    const t = useTranslations("waiter");
     const { data: settings } = useGetButcherySettingsQuery();
     const enabled = settings?.butcheryEnabled ?? false;
 
@@ -37,13 +39,15 @@ export default function ClaimMeatOrderButton({
         try {
             const res = await claimOrder({ orderId, tableSessionId }).unwrap();
             toast.success(
-                "Meat order linked",
-                `Attached to ${res.data.tableDisplayName}.`,
+                t("attachButcherSuccess"),
+                t("attachButcherSuccessBody", {
+                    table: res.data.tableDisplayName,
+                }),
             );
             setOpen(false);
             onClaimed?.();
         } catch (err) {
-            toast.fromUnknown(err, "Could not claim meat order.");
+            toast.fromUnknown(err, t("attachButcherError"));
         }
     }
 
@@ -57,7 +61,7 @@ export default function ClaimMeatOrderButton({
                 className="h-9 gap-1.5 text-xs border-rose-500/30 text-rose-600 dark:text-rose-400 hover:bg-rose-500/10"
             >
                 <Beef className="size-3.5" />
-                <span>Claim Meat</span>
+                <span>{t("attachButcherOrder")}</span>
                 {orders.length > 0 ? (
                     <span className="ml-0.5 rounded-full bg-rose-600 px-1.5 py-0.5 text-[10px] font-bold text-white leading-none">
                         {orders.length}
@@ -72,7 +76,7 @@ export default function ClaimMeatOrderButton({
                             <div className="flex items-center gap-2">
                                 <Beef className="size-4 text-rose-500" />
                                 <h3 className="text-sm font-bold text-foreground">
-                                    Unclaimed Dine-In Meat Orders
+                                    {t("attachButcherTitle")}
                                 </h3>
                             </div>
                             <button
@@ -86,12 +90,11 @@ export default function ClaimMeatOrderButton({
 
                         {isFetching && orders.length === 0 ? (
                             <p className="py-8 text-center text-xs text-muted-foreground">
-                                Loading unclaimed meat orders...
+                                {t("attachButcherLoading")}
                             </p>
                         ) : orders.length === 0 ? (
                             <p className="py-8 text-center text-xs text-muted-foreground border border-dashed rounded-xl">
-                                No unclaimed meat orders from butchery right
-                                now.
+                                {t("attachButcherEmpty")}
                             </p>
                         ) : (
                             <div className="space-y-2.5 max-h-80 overflow-y-auto pr-1">
@@ -124,7 +127,7 @@ export default function ClaimMeatOrderButton({
                                             className="h-8 text-xs shrink-0"
                                         >
                                             <Check className="mr-1 size-3.5" />
-                                            Link
+                                            {t("attachButcherLink")}
                                         </Button>
                                     </div>
                                 ))}

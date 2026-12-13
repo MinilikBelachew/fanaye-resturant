@@ -265,6 +265,172 @@
             "CANCELLED": "ተሰርዟል"
         }
     },
+    "floorAccessGrants": {
+        "title": "የወለል መዳረሻ ፈቃዶች",
+        "desc": "ለካሸር ወይም ተቆጣጣሪ ተጨማሪ የወለል ስልጣን ይስጡ። በነባሪ ጠፍቷል።",
+        "cashierAssignTitle": "ካሸር ጠረጴዛ ማድረግ ይችላል",
+        "cashierAssignDesc": "በካሸር ሳይድባር ላይ ጠረጴዛ መመደብ ያሳያል።",
+        "supervisorAssignTitle": "ተቆጣጣሪ ጠረጴዛ ማድረግ ይችላል",
+        "supervisorAssignDesc": "ተቆጣጣሪ ሰራተኛ ሽፋን እና ጠረጴዛ መመደብ ይችላል።",
+        "supervisorFloorTitle": "ተቆጣጣሪ ቀጥታ ወለል ማስተዳደር ይችላል",
+        "supervisorFloorDesc": "ተቆጣጣሪ ጠረጴዛ ማንቀሳቀስ እና አስተናጋጅ መቀየር ይችላል።",
+        "badgeOn": "ተሰጥቷል",
+        "badgeOff": "ጠፍቷል",
+        "toastOn": "የወለል ፈቃድ ተከፍቷል።",
+        "toastOff": "የወለል ፈቃድ ተዘግቷል።",
+        "toastError": "የወለል ፈቃድ ማዘመን አልተቻለም።"
+    },
+    "roleAccess": {
+        "title": "የሚና መዳረሻ",
+        "desc": "ለካሸር እና ተቆጣጣሪ በዚህ ቅርንጫፍ ስልጣን ይስጡ ወይም ያስወግዱ። ሁሉም በነባሪ ጠፍቷል።",
+        "cashierTitle": "ካሸር",
+        "cashierDesc": "ከሂሳብ፣ ክፍያ እና የገንዘብ ጠረጴዛ በላይ ተጨማሪ ስልጣን።",
+        "supervisorTitle": "ተቆጣጣሪ",
+        "supervisorDesc": "ከቀጥታ ወለል፣ አስተናጋጆች እና ዳሽቦርድ በላይ ተጨማሪ ስልጣን።",
+        "fnbTitle": "የምግብና መጠጥ አስተዳዳሪ",
+        "fnbDesc": "ለዚህ ቅርንጫፍ አማራጭ የእቃ ወጪ/እሴት ማሳየት።",
+        "storekeeperTitle": "ስቶርኪፐር",
+        "storekeeperDesc": "ለማዕከላዊ/ቅርንጫፍ መጋዘን አማራጭ የእቃ ወጪ/እሴት ማሳየት።",
+        "badgeOn": "ተሰጥቷል",
+        "badgeOff": "ጠፍቷል",
+        "toastOn": "መዳረሻ ተሰጥቷል።",
+        "toastOff": "መዳረሻ ተወግዷል።",
+        "toastError": "የሚና መዳረሻ ማዘመን አልተቻለም።",
+        "grants": {
+            "cashierMayDecideBillCancellations": {
+                "title": "ማጽደቂያዎች",
+                "desc": "የምግብ ቅያሪ እና ስረዛ ጥያቄዎችን ይወስኑ።"
+            },
+            "cashierMayAssignTables": {
+                "title": "ጠረጴዛ መመደብ",
+                "desc": "አስተናጋጆችን ለጠረጴዛ መመደብ።"
+            },
+            "cashierMayFinance": {
+                "title": "ፋይናንስ",
+                "desc": "ጥሬ ገንዘብ፣ መዝጊያ እና የፋይናንስ እይታ።"
+            },
+            "cashierMayInventory": {
+                "title": "እቃ",
+                "desc": "ክምችት፣ መቀበል እና የእቃ መሳሪያዎች።"
+            },
+            "cashierMayMenu": {
+                "title": "ምናሌ ግንባታ",
+                "desc": "ምናሌ፣ QR እና ዋጋ መሳሪያዎች።"
+            },
+            "cashierMayReports": {
+                "title": "ሪፖርቶች",
+                "desc": "ከገንዘብ ጠረጴዛ በላይ የቅርንጫፍ ሪፖርቶች።"
+            },
+            "cashierMayPayroll": {
+                "title": "ደመወዝ",
+                "desc": "የደመወዝ ሥራ ለዚህ ቅርንጫፍ።"
+            },
+            "cashierMaySettings": {
+                "title": "ቅንብሮች",
+                "desc": "የቅርንጫፍ ቅንብሮች (ስሜታዊ)።"
+            },
+            "cashierMayStaffHr": {
+                "title": "የሰራተኛ አስተዳደር",
+                "desc": "ሰራተኛ መቅጠር/አርትዖት።"
+            },
+            "cashierMayScheduling": {
+                "title": "መርሐግብር",
+                "desc": "ሮስተር እና ፈረቃ ማርትዕ።"
+            },
+            "cashierMayStations": {
+                "title": "ኩሽና / ጣቢያዎች",
+                "desc": "የጣቢያ ቅንብር እና የኩሽና መሳሪያዎች።"
+            },
+            "cashierMayReservations": {
+                "title": "ቦታ ማስያዝ",
+                "desc": "የፊት ጠረጴዛ እና ክፍል ቦታ ማስያዝ።"
+            },
+            "cashierMayPromotions": {
+                "title": "ማስተዋወቂያዎች",
+                "desc": "የግብይት ቅናሾች።"
+            },
+            "cashierMayAudit": {
+                "title": "ኦዲት",
+                "desc": "የቅርንጫፍ ኦዲት መዝገብ።"
+            },
+            "cashierMayMultiBranch": {
+                "title": "ብዙ ቅርንጫፍ",
+                "desc": "ሌሎች ቅርንጫፎችን ማየት ወይም መቀየር።"
+            },
+            "supervisorMayAssignTables": {
+                "title": "ጠረጴዛ መመደብ",
+                "desc": "የሰራተኛ ሽፋን እና ጠረጴዛ መመደብ።"
+            },
+            "supervisorMayManageFloor": {
+                "title": "ወለል ማስተዳደር",
+                "desc": "የጠረጴዛ አቀማመጥ እና ቀጥታ ወለል።"
+            },
+            "supervisorMayApprovals": {
+                "title": "ማጽደቂያዎች",
+                "desc": "ስረዛ፣ ቅናሽ እና ቅያሪ ማጽደቂያዎች።"
+            },
+            "supervisorMayFinance": {
+                "title": "ፋይናንስ",
+                "desc": "ጥሬ ገንዘብ፣ መዝጊያ እና የፋይናንስ እይታ።"
+            },
+            "supervisorMayInventory": {
+                "title": "እቃ",
+                "desc": "ክምችት፣ መቀበል እና የእቃ መሳሪያዎች።"
+            },
+            "supervisorMayMenu": {
+                "title": "ምናሌ ግንባታ",
+                "desc": "ምናሌ፣ QR እና ዋጋ መሳሪያዎች።"
+            },
+            "supervisorMayReports": {
+                "title": "ሪፖርቶች",
+                "desc": "ጥልቅ የሽያጭ እና ኦፕሬሽን ሪፖርቶች።"
+            },
+            "supervisorMayPayroll": {
+                "title": "ደመወዝ",
+                "desc": "የደመወዝ ሥራ ለዚህ ቅርንጫፍ።"
+            },
+            "supervisorMaySettings": {
+                "title": "ቅንብሮች",
+                "desc": "የቅርንጫፍ ቅንብሮች (ስሜታዊ)።"
+            },
+            "supervisorMayStaffHr": {
+                "title": "የሰራተኛ አስተዳደር",
+                "desc": "ከመመደብ በላይ ሰራተኛ ማርትዕ።"
+            },
+            "supervisorMayScheduling": {
+                "title": "መርሐግብር",
+                "desc": "ሮስተር እና ፈረቃ ማርትዕ።"
+            },
+            "supervisorMayStations": {
+                "title": "ኩሽና / ጣቢያዎች",
+                "desc": "የጣቢያ ቅንብር እና የኩሽና መሳሪያዎች።"
+            },
+            "supervisorMayReservations": {
+                "title": "ቦታ ማስያዝ",
+                "desc": "የፊት ጠረጴዛ እና ክፍል ቦታ ማስያዝ።"
+            },
+            "supervisorMayPromotions": {
+                "title": "ማስተዋወቂያዎች",
+                "desc": "የግብይት ቅናሾች።"
+            },
+            "supervisorMayAudit": {
+                "title": "ኦዲት",
+                "desc": "የቅርንጫፍ ኦዲት መዝገብ።"
+            },
+            "supervisorMayMultiBranch": {
+                "title": "ብዙ ቅርንጫፍ",
+                "desc": "ሌሎች ቅርንጫፎችን ማየት ወይም መቀየር።"
+            },
+            "fnbMayViewInventoryCost": {
+                "title": "የእቃ ወጪ እና እሴት",
+                "desc": "ለ F&B የዩኒት ወጪ እና እሴት አምዶችን አሳይ።"
+            },
+            "storekeeperMayViewInventoryCost": {
+                "title": "የእቃ ወጪ እና እሴት",
+                "desc": "ለስቶርኪፐር የዩኒት ወጪ እና እሴት አምዶችን አሳይ።"
+            }
+        }
+    },
     "managerAudit": {
         "kpiLoggedToday": "ዛሬ የተመዘገቡ",
         "kpiTotalBranchEvents": "ጠቅላላ የቅርንጫፍ እንቅስቃሴዎች",
@@ -662,7 +828,7 @@
         "uploadingPhoto": "በመስቀል ላይ…",
         "photoUploadError": "ፎቶ መስቀል አልተቻለም።",
         "restaurantRole": "የሬስቶራንት role",
-        "roleWaiter": "አስተናጋጅ / አገልጋይ",
+        "roleWaiter": "አስተናጋጅ",
         "roleWaiterDesc": "የጠረጴዛ ትዕዛዞችን ይቀበላል፣ እንግዶችን ያስተዳድራል፣ የክፍያ ጥያቄዎችን ይወስዳል",
         "roleDispatcher": "የስልክ ትዕዛዝ ተቀባይ",
         "roleDispatcherDesc": "የስልክ ትዕዛዞችን ይቀበላል፣ ወደ ኩሽና ይልካል፣ ክፍያ ይሰበስባል እና ገንዘብ ያስረክባል",
@@ -1181,6 +1347,76 @@
         "toastOverrideCleared": "የምግቡ ልዩ ጭማሪ ተሰርዟል",
         "toastOverrideError": "የምግቡን VIP % ማዘመን አልተቻለም።"
     },
+    "managerTimedPricing": {
+        "eyebrow": "ምናሌ",
+        "title": "የጊዜ ዋጋ",
+        "description": "Happy Hour ቅናሽ እና የከፍተኛ ሰዓት ጭማሪ። በየሳምንቱ ወይም አንድ ጊዜ። ከVIP ጋር አይደራረብም።",
+        "create": "አዲስ ደንብ",
+        "createTitle": "የዋጋ ደንብ ፍጠር",
+        "createHint": "መርሐግብር፣ ማስተካከያ እና ምግቦችን ይምረጡ።",
+        "loading": "በመጫን ላይ…",
+        "empty": "እስካሁን የጊዜ ዋጋ ደንብ የለም።",
+        "loadError": "የጊዜ ዋጋ መጫን አልተቻለም።",
+        "searchPlaceholder": "ደንቦችን ፈልግ…",
+        "colName": "ደንብ",
+        "colSchedule": "መርሐግብር",
+        "colScope": "ተፈጻሚ",
+        "colStatus": "ሁኔታ",
+        "liveNow": "አሁን ንቁ",
+        "pause": "አቁም",
+        "activate": "አግብር",
+        "end": "ጨርስ",
+        "cancel": "ሰርዝ",
+        "save": "አስቀምጥ",
+        "fieldName": "ስም",
+        "fieldSchedule": "የመርሐግብር አይነት",
+        "recurring": "በየሳምንቱ",
+        "oneOff": "አንድ ጊዜ",
+        "fieldDays": "ቀናት",
+        "fieldStart": "መጀመሪያ",
+        "fieldEnd": "መጨረሻ",
+        "fieldStartsAt": "ይጀምራል",
+        "fieldEndsAt": "ያበቃል",
+        "fieldStartDate": "የመጀመሪያ ቀን",
+        "fieldStartTime": "የመጀመሪያ ሰዓት",
+        "fieldEndDate": "የመጨረሻ ቀን",
+        "fieldEndTime": "የመጨረሻ ሰዓት",
+        "fieldAdjustment": "የዋጋ ለውጥ",
+        "fieldScope": "ክልል",
+        "adjPercentOff": "% ቅናሽ",
+        "adjPercentOn": "% ጭማሪ",
+        "adjAmountOff": "ብር ቅናሽ",
+        "adjAmountOn": "ብር ጭማሪ",
+        "adjFixed": "ቋሚ ዋጋ",
+        "scopeAll": "ሙሉ ምናሌ",
+        "scopeCategories": "{count} ምድቦች",
+        "scopeItems": "{count} እቃዎች",
+        "scopeCategoriesPick": "የተመረጡ ምድቦች",
+        "scopeItemsPick": "የተመረጡ እቃዎች",
+        "previewTitle": "ቀጥታ ቅድመ እይታ",
+        "previewHint": "በንቁ ደንብ የተጎዱ እቃዎች።",
+        "nameRequired": "የደንብ ስም ያስገቡ።",
+        "endAfterStart": "መጨረሻ ከመጀመሪያ በኋላ መሆን አለበት። 12:00 PM ቀትር ነው — ለዛሬ ማታ 11:00 PM እስከ ማግስት 12:30 AM ይጠቀሙ።",
+        "startsEndsRequired": "የመጀመሪያ እና የመጨረሻ ቀን/ሰዓት ይምረጡ።",
+        "daysRequired": "ቢያንስ አንድ የሳምንት ቀን ይምረጡ።",
+        "localTimesRequired": "የመጀመሪያ እና የመጨረሻ ሰዓት ያስገቡ።",
+        "percentMax": "የመቶኛ ለውጥ ከ 100 መብለጥ አይችልም።",
+        "toastCreated": "የዋጋ ደንብ ተፈጥሯል",
+        "toastUpdated": "የዋጋ ደንብ ተዘምኗል",
+        "toastPaused": "ደንቡ ቆሟል",
+        "toastActivated": "ደንቡ ተግብሯል",
+        "toastEnded": "ደንቡ ተጠናቋል",
+        "toastError": "የዋጋ ደንብ ማዘመን አልተቻለም።",
+        "edit": "አርትዕ",
+        "editTitle": "የዋጋ ደንብ አርትዕ",
+        "delete": "ሰርዝ",
+        "deleteTitle": "ይህ የዋጋ ደንብ ይሰረዝ?",
+        "deleteBody": "ወዲያውኑ መተግበር ያቆማል እና ከንቁ ዝርዝሩ ይወጣል።",
+        "backToList": "ሁሉም የጊዜ ዋጋዎች",
+        "detailDescription": "መርሃ ግብር፣ የዋጋ ለውጥ እና ይህ ደንብ የሚሸፍናቸው እቃዎች።",
+        "detailLoadError": "ይህን የዋጋ ደንብ መጫን አልተቻለም።",
+        "noTargets": "ምንም እቃ ወይም ምድብ አልተመረጠም።"
+    },
     "managerWaiterDetail": {
         "loading": "አስተናጋጁ በመጫን ላይ…",
         "loadError": "የዚህን አስተናጋጅ መረጃ መጫን አልተቻለም።",
@@ -1484,6 +1720,9 @@
         "analyticsRangeToday": "ዛሬ",
         "analyticsRangeWeek": "በዚህ ሳምንት",
         "analyticsRangeMonth": "በዚህ ወር",
+        "analyticsRangeCustom": "ብጁ",
+        "analyticsRangeApply": "ክልል ተግብር",
+        "analyticsRangeClear": "አጽዳ",
         "analyticsUsed": "ጥቅም ላይ የዋለ",
         "analyticsWaste": "ብክነት",
         "analyticsIncoming": "የሚመጡ መላኪያዎች",
@@ -1495,6 +1734,9 @@
         "analyticsReceived": "የገባ",
         "analyticsUsageTitle": "ጥቅም ላይ የዋለው — እና ለምን",
         "analyticsUsageEmpty": "በዚህ ጊዜ ውስጥ የተመዘገበ ጥቅም የለም።",
+        "analyticsUsageEmptyTitle": "ምንም የለም",
+        "analyticsIncomingEmptyTitle": "የሚመጡ መላኪያዎች የሉም",
+        "analyticsMenuEmptyTitle": "የምግብ ጥቅም የለም",
         "analyticsOnHand": "በእጅ ያለ",
         "analyticsIncomingQty": "የሚመጣ",
         "analyticsValue": "ዋጋ",
@@ -1504,6 +1746,12 @@
         "analyticsLoading": "ትንተና በመጫን ላይ…",
         "analyticsError": "ትንተና መጫን አልተቻለም።",
         "analyticsAllItems": "ሁሉም እቃዎች",
+        "analyticsTableTabs": "የትንተና ሰንጠረዦች",
+        "analyticsFilterByKind": "የእቃ አይነት",
+        "analyticsFilterByCategory": "ምድብ",
+        "analyticsFilterAll": "ሁሉም",
+        "analyticsFilterUncategorized": "ያልተመደበ",
+        "analyticsClearFilters": "ማጣሪያ አጽዳ",
         "analyticsItem": "እቃ",
         "analyticsChange24h": "የ24 ሰዓት ለውጥ",
         "analyticsTrend": "አዝማሚያ",
@@ -1547,6 +1795,9 @@
         "errTransferAccept": "መቀበል አልተቻለም።",
         "errTransferReject": "ውድቅ ማድረግ አልተቻለም።",
         "searchPlaceholder": "ፈልግ…",
+        "ledgerSearchPlaceholder": "ፈልግ…",
+        "clearFilters": "አጽዳ",
+        "dismissBanner": "ዝጋ",
         "lowStockOnly": "ዝቅተኛ ክምችት ብቻ",
         "allTypes": "ሁሉም ዓይነቶች",
         "networkModeLabel": "የክምችት ቅንብር",
@@ -1607,6 +1858,22 @@
         "storeDashCentralPrepCard": "የምርት ዝግጅት እና የምርት ሙከራዎች",
         "storeDashLowStockList": "የቀነሱ እቃዎች ዝርዝር",
         "storeDashNoLowStock": "አሁን ምንም የቀነሰ እቃ የለም።",
+        "storeDashMovementTitle": "የክምችት እንቅስቃሴ",
+        "storeDashMovementHint": "በተመረጠው ጊዜ የተቀበሉ፣ የተጠቀሙ እና የተባከኑ መጠኖች።",
+        "storeDashHealthTitle": "የክምችት ጤንነት",
+        "storeDashHealthHint": "በክምችት ሁኔታ የእቃዎች ድርሻ",
+        "storeDashHealthOk": "ጤናማ",
+        "storeDashHealthLow": "ዝቅተኛ",
+        "storeDashHealthOut": "አልቋል",
+        "storeDashActivityTitle": "ትኩረት የሚሹ",
+        "storeDashActivityEmpty": "አሁን ምንም የሚጠብቅ የለም።",
+        "storeDashViewAll": "ሁሉንም ይመልከቱ",
+        "storeDashLinesCount": "{count} መስመሮች",
+        "storeDashChartEmpty": "በዚህ ጊዜ ምንም የክምችት እንቅስቃሴ የለም።",
+        "storeDashReceivedPeriod": "ተቀብሏል (ጊዜ)",
+        "storeDashIncomingPeriod": "ገቢ (ጊዜ)",
+        "storeDashUsedPeriod": "ተጠቅሟል (ጊዜ)",
+        "storeDashSentPeriod": "ወደ ቅርንጫፎች ተልኳል",
         "storeCardBranchHint": "በዚህ ሬስቶራንት የሚያገለግል ክምችት",
         "managerStoreTitle": "የሬስቶራንትዎ መደብር",
         "managerStoreHint": "የእርስዎን ሬስቶራንት ክምችት ብቻ ያያሉ። ዋና መጋዘንና ሌሎች ሬስቶራንቶች ለባለቤት / የመደብር አስተዳዳሪ ናቸው።",
@@ -1870,6 +2137,7 @@
         "vendorsDeactivate": "አሰናክል",
         "vendorsActivate": "አንቃ",
         "fieldVendor": "አቅራቢ",
+        "fieldVendorOptional": "አቅራቢ (አማራጭ)",
         "chooseVendor": "አቅራቢ ይምረጡ...",
         "errPickVendor": "እባክዎ አቅራቢ ይምረጡ",
         "vendorAddNew": "አዲስ አቅራቢ ጨምር",
@@ -2396,7 +2664,7 @@
         "leaveHint": "እረፍት ጠይቁ እና አጽድቁ።",
         "leaveHintCustom": "ለሁሉም ሰራተኛ የቀን ብዛት ያላቸው የእረፍት አይነቶችን ይፍጠሩ፣ ከዚያ ጥያቄዎችን ያጽድቁ።",
         "leaveTypesTitle": "የእረፍት አይነቶች",
-        "leaveTypesHint": "ነባሪ Manual ነው። አመታዊ፣ ህመም ወይም ሌላ አይነት ያክሉ።",
+        "leaveTypesHint": "ነባሪ አመታዊ (Annual) ነው። ህመም ወይም ሌላ አይነት ያክሉ።",
         "leaveTypesHintGlobal": "ቀናትን በአይነቱ ላይ ያስቀምጡ (ለምሳሌ Sick = 4)። ሁሉም ሰራተኛ ያንን ይቀበላል።",
         "newLeaveType": "አዲስ አይነት ስም",
         "newLeaveTypePlaceholder": "ለምሳሌ Sick, Annual",
@@ -2416,7 +2684,7 @@
         "leaveTypeDeleted": "አይነት ተሰርዟል",
         "leaveTypeDeactivated": "አይነት ተሰናክሏል (ጥያቄዎች አሉት)",
         "leaveTypeDeleteError": "አይነት መሰረዝ አልተቻለም።",
-        "leaveTypeCannotDeleteDefault": "ነባሪ Manual አይሰረዝም።",
+        "leaveTypeCannotDeleteDefault": "ነባሪ አመታዊ (Annual) አይሰረዝም።",
         "confirmDeleteLeaveType": "የእረፍት አይነት “{name}” ይሰረዝ?",
         "pickLeaveType": "አይነት ይምረጡ…",
         "defaultTag": "ነባሪ",
@@ -2425,6 +2693,13 @@
         "myLeaveTitle": "የእኔ እረፍት",
         "myLeaveHint": "እረፍት ይጠይቁ። ሥራ አስኪያጅ ከማጽደቅ በፊት አይቆጠርም።",
         "annualBalance": "የእረፍት ቀሪ",
+        "availableBalances": "ያለዎት ቀሪ",
+        "yourRequests": "የእርስዎ ጥያቄዎች",
+        "requestLeaveSheetHint": "1) አይነት ይምረጡ · 2) ቀናት ይምረጡ · 3) ለማጽደቅ ያስገቡ",
+        "submitLeaveRequest": "ጥያቄ አስገባ",
+        "leaveSheetStepType": "1. የእረፍት አይነት",
+        "leaveSheetStepDates": "2. ቀናት",
+        "leaveSheetStepReason": "3. ምክንያት (አማራጭ)",
         "noBalances": "እስካሁን የእረፍት ቀሪ የለም።",
         "entitlement": "ተመድቦ",
         "displayAs": "እንደ",
@@ -2542,7 +2817,7 @@
         "portalBadge": "ግዢ",
         "defaultName": "ገዥ",
         "pageTitle": "ግዢዎች እና ርክክብ",
-        "pageSubtitle": "የገዙትን ይመዝግቡ፣ አቅራቢ ወይም አዲስ እቃ ይጨምሩ እና ለመጋዘን ሰራተኛ ያስረክቡ።",
+        "pageSubtitle": "የገዙትን ይመዝግቡ እና ለመጋዘን ሰራተኛ ያስረክቡ። አቅራቢ አማራጭ ነው።",
         "refresh": "አድስ",
         "newBuy": "አዲስ ግዢ",
         "tabPurchases": "ግዢዎቼ",
@@ -2561,13 +2836,21 @@
         "emptyTitle": "እስካሁን የተመዘገበ ግዢ የለም",
         "emptyDesc": "የገዙትን ለመመዝገብ እና ለመጋዘን ሰራተኛ ለማስረከብ \"አዲስ ግዢ\" የሚለውን ይጫኑ።",
         "emptyCatalogTitle": "ምንም እቃ አልተገኘም",
-        "emptyCatalogDesc": "አዲስ እቃ ይፍጠሩ ወይም ፍለጋውን ያስተካክሉ።",
+        "emptyCatalogDesc": "ፍለጋውን ያስተካክሉ ወይም እቃውን ወደ ዝርዝሩ እንዲጨምር መጋዘን ሰራተኛውን ይጠይቁ።",
         "buyItemAction": "ግዛ",
         "statusWaiting": "የመጋዘን ሰራተኛን በመጠባበቅ ላይ",
         "statusAccepted": "ወደ ክምችት ገብቷል",
         "statusAcceptedShort": "ተቀብሏል",
         "statusRejected": "በመጋዘን ሰራተኛ ውድቅ ተደርጓል",
         "statusRejectedShort": "ውድቅ ተደርጓል",
+        "statusCancelled": "ተሰርዟል",
+        "statusCancelledShort": "ተሰርዟል",
+        "filterCancelled": "የተሰረዙ",
+        "cancelPurchase": "ግዢውን ሰርዝ",
+        "cancelPurchaseConfirmTitle": "ይህን ግዢ ይሰረዝ?",
+        "cancelPurchaseConfirmBody": "መጋዘን ሰራተኛው እንደ በመጠባበቅ ላይ አይቆጥረውም። እቃዎቹ አሁንም ከፈለጉ አዲስ ግዢ መላክ ይችላሉ።",
+        "toastPurchaseCancelled": "ግዢው ተሰርዟል",
+        "errCancelPurchase": "ግዢውን መሰረዝ አልተቻለም።",
         "vendorLabel": "አቅራቢ:",
         "noVendor": "አቅራቢ አልተጠቀሰም",
         "invoiceShort": "ደረሰኝ: {ref}",
@@ -2579,13 +2862,14 @@
         "rejectionReasonBanner": "ውድቅ የተደረገበት ምክንያት: {reason}",
         "acceptedByMeta": "በ {name} ተቀብሏል · {date}",
         "rejectedByMeta": "በ {name} ውድቅ ተደርጓል · {date}",
+        "cancelledByMeta": "በ {name} ተሰርዟል · {date}",
         "sheetTitle": "አዲስ የግዢ ርክክብ",
         "sheetSubtitle": "ለመጋዘን ሰራተኛ ለማስረከብ የገዙትን እቃዎች ያስገቡ።",
         "deliverToLabel": "የሚገባበት መጋዘን",
         "deliverToPlaceholder": "መጋዘን ይምረጡ",
         "deliveringTo": "የሚደርስበት:",
         "mainWarehouseTag": "ዋና መጋዘን",
-        "vendorSectionTitle": "አቅራቢ",
+        "vendorSectionTitle": "አቅራቢ (አማራጭ)",
         "addVendorBtn": "አቅራቢ ጨምር",
         "cancelNewVendor": "አዲስ አቅራቢ ሰርዝ",
         "vendorTypeFarm": "እርሻ",
@@ -2645,6 +2929,15 @@
         "toastReceiptUploaded": "የደረሰኝ ፎቶ ተጭኗል",
         "errUploadReceipt": "የደረሰኝ ፎቶ መጫን አልተቻለም።",
         "storeIncomingTitle": "ከገዥ የመጡ የግዢ ርክክቦች",
+        "colWhen": "ጊዜ",
+        "colVendor": "አቅራቢ",
+        "colItems": "እቃዎች",
+        "colTotal": "ድምር",
+        "colStatus": "ሁኔታ",
+        "colActions": "እርምጃዎች",
+        "itemCount": "{count} እቃዎች",
+        "viewDetails": "ዝርዝር",
+        "hideDetails": "ደብቅ",
         "storePendingBadge": "{count} በመጠባበቅ ላይ",
         "storeSubtitleNamed": "ለ {name} የቀረቡ ግዢዎችን ያረጋግጡ። ክምችት የሚጨምረው ሲቀበሉ ብቻ ነው።",
         "storeSubtitleDefault": "ከገዥ የቀረቡ ግዢዎችን ያረጋግጡ። ክምችት የሚጨምረው ሲቀበሉ ብቻ ነው።",
@@ -3400,6 +3693,14 @@
         "startSession": "ጠረጴዛ ክፈት",
         "closeSession": "ጠረጴዛ ዝጋ",
         "addOrder": "ትዕዛዝ ጨምር",
+        "attachButcherOrder": "የሥጋ ትዕዛዝ አያይዝ",
+        "attachButcherTitle": "ክፍት የሥጋ ትዕዛዞች",
+        "attachButcherLoading": "የሥጋ ትዕዛዞች በመጫን ላይ…",
+        "attachButcherEmpty": "ለማያያዝ ክፍት የሥጋ ትዕዛዝ የለም።",
+        "attachButcherLink": "አያይዝ",
+        "attachButcherSuccess": "የሥጋ ትዕዛዝ ተያይዟል",
+        "attachButcherSuccessBody": "ከ {table} ጋር ተገናኝቷል።",
+        "attachButcherError": "የሥጋ ትዕዛዝ ማያያዝ አልተቻለም።",
         "sendToKitchen": "ወደ ጣቢያዎች ላክ",
         "sendOrder": "ትዕዛዝ ላክ",
         "sendToStationsDetail": "ወደ ጣቢያዎች ላክ · {count} · {amount}",
@@ -3440,6 +3741,10 @@
         "floorOverview": "የጠረጴዛዎች አጠቃላይ እይታ",
         "stillCooking": "በዝግጅት ላይ",
         "shiftSales": "የሺፍቱ ሽያጭ",
+        "statsStripMy": "የእኔ",
+        "statsStripReady": "ዝግጁ",
+        "statsStripCooking": "በማብሰል",
+        "statsStripSales": "ሽያጭ",
         "notClockedIn": "የስራ ሰዓት አልጀመሩም (Clock In)",
         "clockInPrompt": "ጠረጴዛዎችን ከማስተናገድዎ በፊት እባክዎ የስራ ሰዓትዎን ይጀምሩ።",
         "clockIn": "ጀምር (Clock In)",
@@ -3522,6 +3827,7 @@
         "couldNotLoadReadyTickets": "ዝግጁ ትኬቶችን መጫን አልተቻለም።",
         "loadingCashPouch": "የጥሬ ገንዘብ መረጃ በመጫን ላይ…",
         "clockInToSeeCash": "በእጅዎ ያለ ጥሬ ገንዘብ ለማየት እና ለካሸር ለማስረከብ የስራ ሰዓት ይጀምሩ።",
+        "couldNotLoadCash": "የጥሬ ገንዘብ ኪስ መጫን አልተቻለም።",
         "collected": "የተሰበሰበ",
         "dropped": "የተረከበ",
         "pendingDrop": "በመጠባበቅ ላይ ያለ ርክክብ",
@@ -3954,6 +4260,9 @@
         "subtitle": "የዚህን ክፍል እቃዎች በቀጥታ ይዘዙ፣ ለአስተናጋጅ ይመድቡ ወይም በጥሬ ገንዘብና ባንክ ይክፈሉ።",
         "refresh": "አድስ",
         "shiftWarning": "ትዕዛዝ ለመውሰድ ወይም ክፍያ ለመቀበል መጀመሪያ የስራ ፈረቃ ይግቡ።",
+        "clockIn": "ፈረቃ ግባ",
+        "clockedIn": "ፈረቃ ገብተዋል",
+        "clockInFailed": "ፈረቃ መግባት አልተቻለም።",
         "disabledTitle": "ቀጥተኛ የካውንተር ትዕዛዝ ጠፍቷል",
         "disabledDesc": "ይህ ክፍል በቀጥታ ትዕዛዝ እንዲቀበል ከስራ አስኪያጅ ወይም ባለቤት በክፍሎች ቅንብር ያስከፍቱ።",
         "tabOrder": "ትዕዛዝ ውሰድ",
@@ -4070,7 +4379,16 @@
         "toastRejectedDesc": "እቃዎቹ ወደ ዋናው መጋዘን ቀሪ ክምችት ተመልሰዋል።",
         "errReject": "ርክክቡን ውድቅ ማድረግ አልተቻለም።",
         "storeQueueTitle": "ወደ ጣቢያዎች ላክ",
+        "colWhen": "ጊዜ",
+        "colStation": "ጣቢያ",
+        "colItems": "እቃዎች",
+        "colStatus": "ሁኔታ",
+        "colActions": "እርምጃዎች",
+        "itemCount": "{count} እቃዎች",
+        "viewDetails": "ዝርዝር",
+        "hideDetails": "ደብቅ",
         "storeQueueSubtitle": "የጣቢያ ጥያቄዎችን ይመልከቱ ወይም ከዋናው መጋዘን በቀጥታ እቃ ይላኩ።",
+        "storeQueueViewOnlySubtitle": "የጣቢያ ጥያቄ፣ ላኪ እና ውድቅ ሪፖርት ብቻ። መላክ/ውድቅ ማድረግ ለስቶርኪፐር ነው።",
         "sendDirectBtn": "ወደ ጣቢያ ላክ",
         "sendDirectTitle": "ወደ ጣቢያ ክምችት ላክ",
         "selectStationStore": "የጣቢያ መደብር ይምረጡ",
@@ -4098,6 +4416,25 @@
         "errRejectReq": "የጣቢያውን ጥያቄ ውድቅ ማድረግ አልተቻለም።",
         "rejectedRequestsTitle": "በመጋዘን ሰራተኛ ውድቅ የተደረጉ",
         "rejectReasonLabel": "ምክንያት: {reason}"
+    },
+    "floorModeSettings": {
+        "floorModeTitle": "የአስተናጋጅ ወለል ሁነታ",
+        "floorModeDesc": "አስተናጋጆች ወደ ፈረቃ መግባት አለባቸው ወይስ ያለ መግባት በዕለታዊ ጠረጴዛ ምደባ መስራት እንደሚችሉ ይምረጡ።",
+        "floorModeShiftLabel": "የፈረቃ መግባት",
+        "floorModeShiftHint": "አስተናጋጆች ይገባሉ/ይወጣሉ። ጠረጴዛዎች የፈረቃ እቅድን ይከተላሉ።",
+        "floorModeRosterLabel": "ዕለታዊ የጠረጴዛ ምደባ",
+        "floorModeRosterHint": "መግባት የለም። አስተናጋጆች ለዛሬ የተመደቡ ጠረጴዛዎችን ይከፍታሉ።",
+        "floorModeToastShift": "አስተናጋጆች ጠረጴዛ ከመክፈታቸው በፊት መግባት አለባቸው።",
+        "floorModeToastRoster": "አስተናጋጆች ያለ መግባት ከዛሬ ጠረጴዛ ምደባ መስራት ይችላሉ።",
+        "floorModeToastError": "የአስተናጋጅ ወለል ሁነታን ማዘመን አልተቻለም።",
+        "floorModeCutoffTitle": "የንግድ ቀን መጀመሪያ",
+        "floorModeCutoffDesc": "ከእኩለ ሌሊት በኋላ እስከዚህ ሰዓት ድረስ የቀድሞውን ቀን ምደባ ያቆዩ።",
+        "floorModeCutoffDualHint": "እያንዳንዱ አማራጭ የጎርጎሮሳዊ (G.C.) እና የኢትዮጵያ (E.C.) ሰዓት ያሳያል።",
+        "floorModeCutoffLabel": "ቀኑ ይቀየራል በ",
+        "floorModeCutoffMidnight": "እኩለ ሌሊት",
+        "floorModeCutoffSix": "የሚመከር",
+        "floorModeCutoffToast": "የንግድ ቀን መቁረጫ ተዘምኗል።",
+        "floorModeCutoffInvalid": "ከ 0 እስከ 23 ሰዓት ይምረጡ።"
     },
     "stationInventorySettings": {
         "title": "የጣቢያ የዕቃ ክምችት መደብሮች",
