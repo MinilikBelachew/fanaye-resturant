@@ -1,12 +1,11 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { RestorchSpinner } from "@/components/common/RestorchSpinner";
 import {
     Boxes,
     Check,
     Coffee,
-    Filter,
     Layers,
     Package,
     Plus,
@@ -14,6 +13,7 @@ import {
     Search,
     SlidersHorizontal,
     Trash2,
+    Upload,
     Utensils,
     Wine,
     X,
@@ -27,8 +27,11 @@ import {
     useUpsertMaterialBalanceMutation,
     type InventoryMaterial,
 } from "@/context/services/inventoryApi";
+import { useUploadMenuImageMutation } from "@/context/services/menuApi";
 import { cn } from "@/lib/utils";
+import { toast } from "@/lib/toast";
 import { useAppAbility } from "@/domains/identity/domain/ability";
+import { useAppSelector } from "@/context/hooks";
 import { useTranslations } from "next-intl";
 
 const CATEGORIES = [
@@ -158,10 +161,18 @@ const PRESET_IMAGES = [
     { label: "Table Crumber", url: "/images/materials/table-crumber.jpg" },
 ];
 
+const PRESET_URL_SET = new Set(PRESET_IMAGES.map(p => p.url));
+const MATERIAL_COUNT_UNITS = ["pcs", "set", "dozen", "pair", "tray"] as const;
+
+function isCustomMaterialImage(url: string | undefined) {
+    return Boolean(url?.trim() && !PRESET_URL_SET.has(url));
+}
+
 export function InventoryMaterialsPanel() {
     const t = useTranslations("inventory.materials");
     const { can } = useAppAbility();
     const canManageMaterials = can("manage", "InventoryMaterial");
+    const branchId = useAppSelector(state => state.identity.session?.branchId);
     const [selectedCategory, setSelectedCategory] = useState<string>("");
     const [searchQuery, setSearchQuery] = useState("");
     const [isAddOpen, setIsAddOpen] = useState(false);
@@ -169,19 +180,40 @@ export function InventoryMaterialsPanel() {
         useState<InventoryMaterial | null>(null);
     const [adjustingMaterial, setAdjustingMaterial] =
         useState<InventoryMaterial | null>(null);
+    const [archivingMaterial, setArchivingMaterial] =
+        useState<InventoryMaterial | null>(null);
+    const [isArchiving, setIsArchiving] = useState(false);
 
     const queryArgs = useMemo(
         () => ({
             category: selectedCategory || undefined,
             q: searchQuery.trim() || undefined,
             limit: 100,
+            branchId: branchId || undefined,
         }),
-        [selectedCategory, searchQuery],
+        [selectedCategory, searchQuery, branchId],
     );
 
     const { data, isLoading, isFetching, refetch } =
-        useListInventoryMaterialsQuery(queryArgs);
+        useListInventoryMaterialsQuery(queryArgs, { skip: !branchId });
     const [deleteMaterial] = useDeleteInventoryMaterialMutation();
+
+    async function confirmArchive() {
+        if (!archivingMaterial) return;
+        setIsArchiving(true);
+        try {
+            await deleteMaterial(archivingMaterial.id).unwrap();
+            toast.success(`"${archivingMaterial.name}" archived.`);
+            setArchivingMaterial(null);
+        } catch (err: unknown) {
+            const message =
+                (err as { data?: { message?: string } })?.data?.message ||
+                "Failed to archive material.";
+            toast.error(message);
+        } finally {
+            setIsArchiving(false);
+        }
+    }
 
     const materials = data?.data ?? [];
 
@@ -248,62 +280,58 @@ export function InventoryMaterialsPanel() {
                 </div>
             </div>
 
-            {/* Controls Bar: Category filter pills & Search */}
-            <div className="flex flex-col gap-3 rounded-xl border border-border/60 bg-card/30 p-3 sm:flex-row sm:items-center sm:justify-between">
-                {/* Category Pills */}
-                <div className="flex flex-wrap items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0">
-                    {CATEGORIES.map(cat => {
-                        const Icon = "icon" in cat ? cat.icon : null;
-                        const active = selectedCategory === cat.id;
-                        const label = cat.id
-                            ? t(`categories.${cat.id}` as any)
-                            : t("categories.ALL");
-                        return (
-                            <button
-                                key={cat.id}
-                                type="button"
-                                onClick={() => setSelectedCategory(cat.id)}
-                                className={cn(
-                                    "flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium transition-colors",
-                                    active
-                                        ? "bg-primary text-primary-foreground"
-                                        : "border border-border/60 bg-background text-muted-foreground hover:bg-muted/40 hover:text-foreground",
-                                )}
-                            >
-                                {Icon && <Icon className="size-3.5" />}
-                                <span>{label}</span>
-                            </button>
-                        );
-                    })}
-                </div>
+            {/* Controls: category dropdown + search (categories are predefined) */}
+            <div className="flex flex-wrap items-center gap-2">
+                <label className="flex min-w-[10rem] flex-col gap-1">
+                    <span className="text-[10px] font-medium uppercase tracking-wide text-slate-gray">
+                        Category
+                    </span>
+                    <select
+                        value={selectedCategory}
+                        onChange={e => setSelectedCategory(e.target.value)}
+                        className="h-9 min-w-[11rem] rounded-md border border-hairline bg-background px-2 text-[13px] text-foreground shadow-none outline-none focus:border-amber-500"
+                    >
+                        {CATEGORIES.map(cat => (
+                            <option key={cat.id || "ALL"} value={cat.id}>
+                                {cat.id
+                                    ? t(`categories.${cat.id}` as any)
+                                    : t("categories.ALL")}
+                            </option>
+                        ))}
+                    </select>
+                </label>
 
-                {/* Search & Actions */}
-                <div className="flex items-center gap-2">
-                    <div className="relative flex-1 sm:w-60">
-                        <Search className="absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
+                <div className="relative min-w-[12rem] flex-1 sm:max-w-xs">
+                    <span className="mb-1 block text-[10px] font-medium uppercase tracking-wide text-slate-gray">
+                        Search
+                    </span>
+                    <div className="relative">
+                        <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-slate-gray" />
                         <input
                             type="text"
                             placeholder={t("searchPlaceholder")}
                             value={searchQuery}
                             onChange={e => setSearchQuery(e.target.value)}
-                            className="h-8 w-full rounded-lg border border-border/60 bg-background pl-8 pr-2.5 text-xs text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none"
+                            className="h-9 w-full rounded-md border border-hairline bg-background pl-8 pr-8 text-[13px] text-foreground shadow-none outline-none focus:border-amber-500"
                         />
-                        {searchQuery && (
+                        {searchQuery ? (
                             <button
                                 type="button"
                                 onClick={() => setSearchQuery("")}
-                                className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                                className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-gray hover:text-foreground"
                             >
-                                <X className="size-3" />
+                                <X className="size-3.5" />
                             </button>
-                        )}
+                        ) : null}
                     </div>
+                </div>
 
+                <div className="ml-auto flex items-end gap-2 self-end">
                     <Button
                         variant="outline"
                         size="sm"
                         onClick={() => void refetch()}
-                        className="h-8 gap-1.5 border-border/60 text-xs font-medium"
+                        className="h-9 gap-1.5 border-hairline text-[13px] font-medium shadow-none"
                     >
                         <RefreshCw
                             className={cn(
@@ -317,7 +345,7 @@ export function InventoryMaterialsPanel() {
                         <Button
                             size="sm"
                             onClick={() => setIsAddOpen(true)}
-                            className="h-8 gap-1.5 px-3 text-xs font-medium"
+                            className="h-9 gap-1.5 bg-brand px-3 text-[13px] font-medium text-white shadow-none hover:opacity-90"
                         >
                             <Plus className="size-3.5" />
                             <span>{t("addMaterial")}</span>
@@ -502,17 +530,11 @@ export function InventoryMaterialsPanel() {
                                                 </Button>
                                                 <button
                                                     type="button"
-                                                    onClick={async () => {
-                                                        if (
-                                                            confirm(
-                                                                `Archive "${item.name}" from active materials?`,
-                                                            )
-                                                        ) {
-                                                            await deleteMaterial(
-                                                                item.id,
-                                                            );
-                                                        }
-                                                    }}
+                                                    onClick={() =>
+                                                        setArchivingMaterial(
+                                                            item,
+                                                        )
+                                                    }
                                                     className="rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-rose-500/10 hover:text-rose-600"
                                                     title="Archive material"
                                                 >
@@ -552,6 +574,60 @@ export function InventoryMaterialsPanel() {
                     onClose={() => setAdjustingMaterial(null)}
                 />
             )}
+
+            {archivingMaterial ? (
+                <div
+                    role="alertdialog"
+                    aria-modal="true"
+                    aria-labelledby="archive-material-title"
+                    className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-[2px]"
+                    onClick={() => !isArchiving && setArchivingMaterial(null)}
+                >
+                    <div
+                        className="w-full max-w-sm rounded-xl border border-hairline bg-background p-5 shadow-lg"
+                        onClick={e => e.stopPropagation()}
+                    >
+                        <h3
+                            id="archive-material-title"
+                            className="text-sm font-semibold text-foreground"
+                        >
+                            Archive material?
+                        </h3>
+                        <p className="mt-2 text-[12px] leading-relaxed text-slate-gray">
+                            Remove{" "}
+                            <span className="font-medium text-foreground">
+                                {archivingMaterial.name}
+                            </span>{" "}
+                            from the active catalog. You can register it again
+                            later if needed.
+                        </p>
+                        <div className="mt-4 flex justify-end gap-2">
+                            <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                disabled={isArchiving}
+                                onClick={() => setArchivingMaterial(null)}
+                                className="h-8 border-hairline px-3 text-xs"
+                            >
+                                Cancel
+                            </Button>
+                            <Button
+                                type="button"
+                                size="sm"
+                                disabled={isArchiving}
+                                onClick={() => void confirmArchive()}
+                                className="h-8 gap-1.5 bg-rose-600 px-3 text-xs font-medium text-white hover:bg-rose-600/90"
+                            >
+                                {isArchiving ? (
+                                    <RestorchSpinner className="size-3" />
+                                ) : null}
+                                Archive
+                            </Button>
+                        </div>
+                    </div>
+                </div>
+            ) : null}
         </div>
     );
 }
@@ -571,15 +647,22 @@ function MaterialFormModal({
 }) {
     const t = useTranslations("inventory.materials");
     const isEdit = Boolean(material);
+    const sheetTitleId = useId();
+    const reusableId = useId();
+    const photoInputId = useId();
+    const fileInputRef = useRef<HTMLInputElement | null>(null);
+
     const [createMaterial, { isLoading: creating }] =
         useCreateInventoryMaterialMutation();
     const [updateMaterial, { isLoading: updating }] =
         useUpdateInventoryMaterialMutation();
     const [upsertBalance] = useUpsertMaterialBalanceMutation();
+    const [uploadImage, { isLoading: isUploading }] =
+        useUploadMenuImageMutation();
 
     const [name, setName] = useState(material?.name ?? "");
+    const [nameTouched, setNameTouched] = useState(Boolean(material?.name));
     const [amharicName, setAmharicName] = useState(material?.amharicName ?? "");
-    const [code, setCode] = useState(material?.code ?? "");
     const [category, setCategory] = useState(material?.category ?? "CUTLERY");
     const [unit, setUnit] = useState(material?.unit ?? "pcs");
     const [isReusable, setIsReusable] = useState(material?.isReusable ?? true);
@@ -588,25 +671,69 @@ function MaterialFormModal({
     );
     const [description, setDescription] = useState(material?.description ?? "");
     const [initialStock, setInitialStock] = useState("50");
-    const [customImageInput, setCustomImageInput] = useState("");
-    const [showCustomImage, setShowCustomImage] = useState(false);
+
+    const unitOptions = useMemo(() => {
+        const options = new Set<string>(MATERIAL_COUNT_UNITS);
+        const current = unit.trim();
+        if (current) options.add(current);
+        return Array.from(options);
+    }, [unit]);
+
+    useEffect(() => {
+        if (!isOpen) return;
+        function onKey(event: KeyboardEvent) {
+            if (event.key === "Escape") onClose();
+        }
+        document.addEventListener("keydown", onKey);
+        const prev = document.body.style.overflow;
+        document.body.style.overflow = "hidden";
+        return () => {
+            document.removeEventListener("keydown", onKey);
+            document.body.style.overflow = prev;
+        };
+    }, [isOpen, onClose]);
+
+    function pickPreset(preset: (typeof PRESET_IMAGES)[number]) {
+        setImageUrl(preset.url);
+        if (!nameTouched) setName(preset.label);
+    }
+
+    async function handlePhotoUpload(e: React.ChangeEvent<HTMLInputElement>) {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        if (!file.type.startsWith("image/")) {
+            toast.error("Please select a valid image file (PNG, JPG, WEBP).");
+            return;
+        }
+        try {
+            const res = await uploadImage(file).unwrap();
+            if (res?.file?.path) {
+                setImageUrl(res.file.path);
+                toast.success("Photo uploaded");
+            }
+        } catch (err: unknown) {
+            const message =
+                (err as { data?: { message?: string } })?.data?.message ||
+                "Upload failed.";
+            toast.error(message);
+        } finally {
+            if (fileInputRef.current) fileInputRef.current.value = "";
+        }
+    }
 
     async function handleSubmit(e: React.FormEvent) {
         e.preventDefault();
         if (!name.trim()) return;
 
-        try {
-            const finalImage =
-                (showCustomImage ? customImageInput.trim() : imageUrl) ||
-                undefined;
+        const finalImage = imageUrl.trim() || undefined;
 
+        try {
             if (isEdit && material) {
                 await updateMaterial({
                     id: material.id,
                     body: {
                         name: name.trim(),
                         amharicName: amharicName.trim() || undefined,
-                        code: code.trim() || undefined,
                         category,
                         unit: unit.trim() || "pcs",
                         isReusable,
@@ -614,11 +741,11 @@ function MaterialFormModal({
                         description: description.trim() || undefined,
                     },
                 }).unwrap();
+                toast.success("Material updated.");
             } else {
                 const res = await createMaterial({
                     name: name.trim(),
                     amharicName: amharicName.trim() || undefined,
-                    code: code.trim() || undefined,
                     category,
                     unit: unit.trim() || "pcs",
                     isReusable,
@@ -626,270 +753,348 @@ function MaterialFormModal({
                     description: description.trim() || undefined,
                 }).unwrap();
 
-                // Set initial opening stock if provided
                 const stockQty = Number(initialStock);
                 if (stockQty > 0 && res?.data?.id) {
                     await upsertBalance({
                         materialId: res.data.id,
-                        setOnHand: stockQty,
+                        onHandQty: stockQty,
                     }).unwrap();
                 }
+                toast.success("Material saved.");
             }
             onClose();
-        } catch (err: any) {
-            alert(err?.data?.message || "Failed to save material.");
+        } catch (err: unknown) {
+            const message =
+                (err as { data?: { message?: string } })?.data?.message ||
+                "Failed to save material.";
+            toast.error(message);
         }
     }
 
     if (!isOpen) return null;
 
+    const showCustomPreview = isCustomMaterialImage(imageUrl);
+
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-background/80 backdrop-blur-sm p-4">
-            <div className="w-full max-w-lg rounded-xl border border-border/80 bg-background p-5 animate-in fade-in-50 zoom-in-95 max-h-[90vh] overflow-y-auto">
-                <div className="flex items-center justify-between border-b border-border/40 pb-3">
-                    <div className="flex items-center gap-2">
-                        <Boxes className="size-4 text-foreground" />
-                        <h3 className="text-sm font-medium text-foreground">
-                            {isEdit
-                                ? "Edit Material"
-                                : "Register Returnable Material"}
-                        </h3>
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/40 backdrop-blur-[2px]">
+            <div className="flex-1" onClick={onClose} aria-hidden />
+            <aside
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby={sheetTitleId}
+                className="relative flex h-full w-full max-w-md flex-col border-l border-hairline bg-background animate-in slide-in-from-right duration-300"
+            >
+                <div className="flex items-start justify-between gap-3 border-b border-hairline px-5 py-4">
+                    <div className="flex items-start gap-3">
+                        <span className="mt-0.5 flex size-8 items-center justify-center rounded-md border border-hairline text-brand">
+                            <Boxes className="size-4" />
+                        </span>
+                        <div>
+                            <h2
+                                id={sheetTitleId}
+                                className="text-[15px] font-semibold tracking-tight text-foreground"
+                            >
+                                {isEdit
+                                    ? "Edit material"
+                                    : "Register returnable material"}
+                            </h2>
+                            <p className="mt-0.5 text-[12px] text-slate-gray">
+                                {isEdit
+                                    ? "Update picture, names, and how you count stock."
+                                    : "Pick a picture, name it, then save."}
+                            </p>
+                        </div>
                     </div>
                     <button
                         type="button"
                         onClick={onClose}
-                        className="rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+                        className="rounded-md p-2 text-slate-gray hover:bg-secondary hover:text-foreground"
                     >
                         <X className="size-4" />
                     </button>
                 </div>
 
-                <form onSubmit={handleSubmit} className="mt-4 space-y-3.5">
-                    {/* Image selector */}
-                    <div>
-                        <label className="text-[11px] font-medium text-muted-foreground block mb-1.5">
-                            Material Image
-                        </label>
-                        <div className="grid grid-cols-4 gap-2">
-                            {PRESET_IMAGES.map(preset => {
-                                const active =
-                                    !showCustomImage && imageUrl === preset.url;
-                                return (
-                                    <button
-                                        key={preset.url}
-                                        type="button"
-                                        onClick={() => {
-                                            setImageUrl(preset.url);
-                                            setShowCustomImage(false);
-                                        }}
-                                        className={cn(
-                                            "group relative flex flex-col items-center gap-1 rounded-lg border p-1 text-center transition-all",
-                                            active
-                                                ? "border-primary bg-primary-soft"
-                                                : "border-border/60 hover:border-border",
-                                        )}
-                                    >
-                                        <img
-                                            src={preset.url}
-                                            alt={preset.label}
-                                            className="size-11 rounded-md object-cover"
-                                        />
-                                        <span className="text-[9px] font-medium text-foreground truncate max-w-full">
-                                            {preset.label}
-                                        </span>
-                                        {active && (
-                                            <span className="absolute top-1 right-1 rounded-full bg-primary p-0.5 text-primary-foreground">
-                                                <Check className="size-2.5" />
-                                            </span>
-                                        )}
-                                    </button>
-                                );
-                            })}
-                        </div>
-                        <div className="mt-2 flex items-center justify-between">
-                            <button
-                                type="button"
-                                onClick={() =>
-                                    setShowCustomImage(!showCustomImage)
-                                }
-                                className="text-[11px] text-primary hover:underline"
-                            >
-                                {showCustomImage
-                                    ? "Choose from presets"
-                                    : "Or enter custom image URL"}
-                            </button>
-                        </div>
-                        {showCustomImage && (
-                            <input
-                                type="text"
-                                placeholder="https://... or /images/..."
-                                value={customImageInput}
-                                onChange={e =>
-                                    setCustomImageInput(e.target.value)
-                                }
-                                className="mt-1.5 h-8 w-full rounded-lg border border-border/60 bg-background px-2.5 text-xs text-foreground focus:outline-none"
-                            />
-                        )}
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-3">
+                <form
+                    onSubmit={handleSubmit}
+                    className="flex min-h-0 flex-1 flex-col"
+                >
+                    <div className="app-scroll flex-1 space-y-4 overflow-y-auto px-5 py-5">
                         <div>
-                            <label className="text-[11px] font-medium text-muted-foreground block mb-1">
-                                Name (English) *
-                            </label>
-                            <input
-                                type="text"
-                                required
-                                value={name}
-                                onChange={e => setName(e.target.value)}
-                                placeholder={t("namePlaceholder")}
-                                className="h-8 w-full rounded-lg border border-border/60 bg-background px-2.5 text-xs text-foreground focus:outline-none"
-                            />
-                        </div>
-                        <div>
-                            <label className="text-[11px] font-medium text-muted-foreground block mb-1">
-                                Name (Amharic)
-                            </label>
-                            <input
-                                type="text"
-                                value={amharicName}
-                                onChange={e => setAmharicName(e.target.value)}
-                                placeholder={t("nameAmharicPlaceholder")}
-                                className="h-8 w-full rounded-lg border border-border/60 bg-background px-2.5 text-xs text-foreground focus:outline-none"
-                            />
-                        </div>
-                    </div>
-
-                    <div className="grid grid-cols-3 gap-2.5">
-                        <div>
-                            <label className="text-[11px] font-medium text-muted-foreground block mb-1">
-                                Item Code
-                            </label>
-                            <input
-                                type="text"
-                                value={code}
-                                onChange={e => setCode(e.target.value)}
-                                placeholder={t("skuPlaceholder")}
-                                className="h-8 w-full rounded-lg border border-border/60 bg-background px-2.5 font-mono text-xs text-foreground focus:outline-none"
-                            />
-                        </div>
-                        <div>
-                            <label className="text-[11px] font-medium text-muted-foreground block mb-1">
-                                Category
-                            </label>
-                            <select
-                                value={category}
-                                onChange={e => setCategory(e.target.value)}
-                                className="h-8 w-full rounded-lg border border-border/60 bg-background px-2 text-xs text-foreground focus:outline-none"
-                            >
-                                <option value="CUTLERY">
-                                    {t("categories.CUTLERY")}
-                                </option>
-                                <option value="CROCKERY">
-                                    {t("categories.CROCKERY")}
-                                </option>
-                                <option value="GLASSWARE">
-                                    {t("categories.GLASSWARE")}
-                                </option>
-                                <option value="TRAYS">
-                                    {t("categories.TRAYS")}
-                                </option>
-                                <option value="WARMERS_CARRIERS">
-                                    {t("categories.WARMERS_CARRIERS")}
-                                </option>
-                                <option value="CONTAINERS">
-                                    {t("categories.CONTAINERS")}
-                                </option>
-                                <option value="OTHER">
-                                    {t("categories.OTHER")}
-                                </option>
-                            </select>
-                        </div>
-                        <div>
-                            <label className="text-[11px] font-medium text-muted-foreground block mb-1">
-                                Unit
-                            </label>
-                            <input
-                                type="text"
-                                value={unit}
-                                onChange={e => setUnit(e.target.value)}
-                                placeholder={t("unitPlaceholder")}
-                                className="h-8 w-full rounded-lg border border-border/60 bg-background px-2.5 text-xs text-foreground focus:outline-none"
-                            />
-                        </div>
-                    </div>
-
-                    {!isEdit && (
-                        <div>
-                            <label className="text-[11px] font-medium text-muted-foreground block mb-1">
-                                Opening Available Stock (On Hand)
-                            </label>
-                            <input
-                                type="number"
-                                min={0}
-                                value={initialStock}
-                                onChange={e => setInitialStock(e.target.value)}
-                                className="h-8 w-32 rounded-lg border border-border/60 bg-background px-2.5 font-mono text-xs text-foreground focus:outline-none"
-                            />
-                        </div>
-                    )}
-
-                    <div>
-                        <label className="text-[11px] font-medium text-muted-foreground block mb-1">
-                            Description / Specification
-                        </label>
-                        <textarea
-                            rows={2}
-                            value={description}
-                            onChange={e => setDescription(e.target.value)}
-                            placeholder={t("notesPlaceholder")}
-                            className="w-full rounded-lg border border-border/60 bg-background p-2 text-xs text-foreground focus:outline-none"
-                        />
-                    </div>
-
-                    <div className="flex items-center gap-2 pt-1">
-                        <input
-                            type="checkbox"
-                            id="reusableCheck"
-                            checked={isReusable}
-                            onChange={e => setIsReusable(e.target.checked)}
-                            className="size-3.5 rounded border-border"
-                        />
-                        <label
-                            htmlFor="reusableCheck"
-                            className="text-xs text-foreground cursor-pointer"
-                        >
-                            Returnable asset (mandatory return checklist on
-                            outside orders)
-                        </label>
-                    </div>
-
-                    <div className="flex items-center justify-end gap-2 pt-3 border-t border-border/40">
-                        <Button
-                            type="button"
-                            size="sm"
-                            variant="outline"
-                            onClick={onClose}
-                            className="h-8 px-3 text-xs"
-                        >
-                            Cancel
-                        </Button>
-                        <Button
-                            type="submit"
-                            size="sm"
-                            disabled={creating || updating || !name.trim()}
-                            className="h-8 gap-1.5 px-4 text-xs font-medium"
-                        >
-                            {(creating || updating) && (
-                                <RestorchSpinner className="size-3 " />
-                            )}
-                            <span>
-                                {isEdit ? "Update Material" : "Save Material"}
+                            <span className="text-[12px] font-medium text-slate-gray">
+                                1. Pick a picture
                             </span>
-                        </Button>
+                            <p className="mt-0.5 text-[12px] text-slate-gray">
+                                Tap a preset — we fill the English name if you
+                                have not typed your own.
+                            </p>
+                            <div className="mt-2 max-h-44 overflow-y-auto rounded-md border border-hairline">
+                                <div className="grid grid-cols-5 gap-px bg-border/50 sm:grid-cols-6">
+                                    {PRESET_IMAGES.map(preset => {
+                                        const active = imageUrl === preset.url;
+                                        return (
+                                            <button
+                                                key={preset.url}
+                                                type="button"
+                                                onClick={() =>
+                                                    pickPreset(preset)
+                                                }
+                                                className={cn(
+                                                    "relative flex flex-col items-center gap-0.5 bg-background p-1 text-center transition-colors hover:bg-secondary/60",
+                                                    active &&
+                                                        "ring-1 ring-inset ring-brand",
+                                                )}
+                                            >
+                                                <img
+                                                    src={preset.url}
+                                                    alt={preset.label}
+                                                    className="size-9 object-cover"
+                                                />
+                                                <span className="line-clamp-2 max-w-full text-[8px] font-medium leading-tight text-foreground">
+                                                    {preset.label}
+                                                </span>
+                                                {active ? (
+                                                    <span className="absolute right-0.5 top-0.5 rounded-full bg-brand p-0.5 text-white">
+                                                        <Check className="size-2" />
+                                                    </span>
+                                                ) : null}
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+                            </div>
+                            <div className="mt-2 flex flex-wrap items-center gap-2">
+                                <input
+                                    ref={fileInputRef}
+                                    id={photoInputId}
+                                    type="file"
+                                    accept="image/*"
+                                    className="sr-only"
+                                    onChange={e => void handlePhotoUpload(e)}
+                                />
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    disabled={isUploading}
+                                    onClick={() =>
+                                        fileInputRef.current?.click()
+                                    }
+                                    className="h-8 gap-1.5 border-hairline text-[12px]"
+                                >
+                                    {isUploading ? (
+                                        <RestorchSpinner className="size-3.5" />
+                                    ) : (
+                                        <Upload className="size-3.5" />
+                                    )}
+                                    Upload your photo
+                                </Button>
+                            </div>
+                            {showCustomPreview ? (
+                                <div className="mt-2 flex items-center gap-2 rounded-md border border-hairline bg-secondary/30 p-2">
+                                    <img
+                                        src={imageUrl}
+                                        alt="Uploaded"
+                                        className="size-14 shrink-0 rounded-md border border-hairline object-cover"
+                                    />
+                                    <p className="text-[11px] text-slate-gray">
+                                        Custom photo selected
+                                    </p>
+                                </div>
+                            ) : null}
+                        </div>
+
+                        <div>
+                            <span className="text-[12px] font-medium text-slate-gray">
+                                2. Name &amp; details
+                            </span>
+                            <div className="mt-2 grid grid-cols-2 gap-3">
+                                <div>
+                                    <label className="mb-1 block text-[11px] font-medium text-muted-foreground">
+                                        Name (English) *
+                                    </label>
+                                    <input
+                                        type="text"
+                                        required
+                                        value={name}
+                                        onChange={e => {
+                                            setNameTouched(true);
+                                            setName(e.target.value);
+                                        }}
+                                        placeholder={t("namePlaceholder")}
+                                        className="h-9 w-full rounded-md border border-hairline bg-background px-2.5 text-[13px] text-foreground shadow-none outline-none focus:border-brand"
+                                    />
+                                </div>
+                                <div>
+                                    <label className="mb-1 block text-[11px] font-medium text-muted-foreground">
+                                        Name (Amharic)
+                                    </label>
+                                    <input
+                                        type="text"
+                                        value={amharicName}
+                                        onChange={e =>
+                                            setAmharicName(e.target.value)
+                                        }
+                                        placeholder={t(
+                                            "nameAmharicPlaceholder",
+                                        )}
+                                        className="h-9 w-full rounded-md border border-hairline bg-background px-2.5 text-[13px] text-foreground shadow-none outline-none focus:border-brand"
+                                    />
+                                </div>
+                            </div>
+
+                            {isEdit && material?.code ? (
+                                <p className="mt-2 text-[11px] text-slate-gray">
+                                    Item code:{" "}
+                                    <span className="font-mono text-foreground">
+                                        {material.code}
+                                    </span>{" "}
+                                    (auto)
+                                </p>
+                            ) : null}
+
+                            <div className="mt-3 grid grid-cols-2 gap-3">
+                                <div>
+                                    <label className="mb-1 block text-[11px] font-medium text-muted-foreground">
+                                        Category
+                                    </label>
+                                    <select
+                                        value={category}
+                                        onChange={e =>
+                                            setCategory(e.target.value)
+                                        }
+                                        className="h-9 w-full rounded-md border border-hairline bg-background px-2 text-[13px] text-foreground shadow-none outline-none focus:border-brand"
+                                    >
+                                        <option value="CUTLERY">
+                                            {t("categories.CUTLERY")}
+                                        </option>
+                                        <option value="CROCKERY">
+                                            {t("categories.CROCKERY")}
+                                        </option>
+                                        <option value="GLASSWARE">
+                                            {t("categories.GLASSWARE")}
+                                        </option>
+                                        <option value="TRAYS">
+                                            {t("categories.TRAYS")}
+                                        </option>
+                                        <option value="WARMERS_CARRIERS">
+                                            {t("categories.WARMERS_CARRIERS")}
+                                        </option>
+                                        <option value="CONTAINERS">
+                                            {t("categories.CONTAINERS")}
+                                        </option>
+                                        <option value="OTHER">
+                                            {t("categories.OTHER")}
+                                        </option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label className="mb-1 block text-[11px] font-medium text-muted-foreground">
+                                        Unit
+                                    </label>
+                                    <select
+                                        value={unit}
+                                        onChange={e => setUnit(e.target.value)}
+                                        className="h-9 w-full rounded-md border border-hairline bg-background px-2 text-[13px] text-foreground shadow-none outline-none focus:border-brand"
+                                    >
+                                        {unitOptions.map(opt => (
+                                            <option key={opt} value={opt}>
+                                                {opt}
+                                            </option>
+                                        ))}
+                                    </select>
+                                    <p className="mt-1 text-[10px] leading-snug text-slate-gray">
+                                        How you count this material in stock —
+                                        not the Units manager.
+                                    </p>
+                                </div>
+                            </div>
+
+                            {!isEdit ? (
+                                <div className="mt-3">
+                                    <label className="mb-1 block text-[11px] font-medium text-muted-foreground">
+                                        Opening available stock (on hand)
+                                    </label>
+                                    <input
+                                        type="number"
+                                        min={0}
+                                        value={initialStock}
+                                        onChange={e =>
+                                            setInitialStock(e.target.value)
+                                        }
+                                        className="h-9 w-32 rounded-md border border-hairline bg-background px-2.5 font-mono text-[13px] text-foreground shadow-none outline-none focus:border-brand"
+                                    />
+                                </div>
+                            ) : null}
+
+                            <div className="mt-3">
+                                <label className="mb-1 block text-[11px] font-medium text-muted-foreground">
+                                    Description / specification
+                                </label>
+                                <textarea
+                                    rows={2}
+                                    value={description}
+                                    onChange={e =>
+                                        setDescription(e.target.value)
+                                    }
+                                    placeholder={t("notesPlaceholder")}
+                                    className="w-full rounded-md border border-hairline bg-background p-2 text-[13px] text-foreground shadow-none outline-none focus:border-brand"
+                                />
+                            </div>
+
+                            <div className="mt-3 flex items-start gap-2">
+                                <input
+                                    type="checkbox"
+                                    id={reusableId}
+                                    checked={isReusable}
+                                    onChange={e =>
+                                        setIsReusable(e.target.checked)
+                                    }
+                                    className="mt-0.5 size-3.5 rounded border-border"
+                                />
+                                <label
+                                    htmlFor={reusableId}
+                                    className="cursor-pointer text-[12px] leading-snug text-foreground"
+                                >
+                                    Returnable asset (mandatory return checklist
+                                    on outside orders)
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="border-t border-hairline px-5 py-4">
+                        <p className="mb-3 text-[12px] font-medium text-slate-gray">
+                            3. Save
+                        </p>
+                        <div className="flex items-center justify-end gap-2">
+                            <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                onClick={onClose}
+                                className="h-9 border-hairline px-3 text-xs"
+                            >
+                                Cancel
+                            </Button>
+                            <Button
+                                type="submit"
+                                size="sm"
+                                disabled={creating || updating || !name.trim()}
+                                className="h-9 gap-1.5 bg-brand px-4 text-xs font-medium text-white hover:opacity-90"
+                            >
+                                {(creating || updating) && (
+                                    <RestorchSpinner className="size-3" />
+                                )}
+                                <span>
+                                    {isEdit
+                                        ? "Update material"
+                                        : "Save material"}
+                                </span>
+                            </Button>
+                        </div>
                     </div>
                 </form>
-            </div>
+            </aside>
         </div>
     );
 }
@@ -911,85 +1116,124 @@ function AdjustBalanceModal({
     const [issued, setIssued] = useState(String(material.issuedQty ?? 0));
     const [lost, setLost] = useState(String(material.lostQty ?? 0));
 
+    useEffect(() => {
+        function onKey(event: KeyboardEvent) {
+            if (event.key === "Escape") onClose();
+        }
+        document.addEventListener("keydown", onKey);
+        const prev = document.body.style.overflow;
+        document.body.style.overflow = "hidden";
+        return () => {
+            document.removeEventListener("keydown", onKey);
+            document.body.style.overflow = prev;
+        };
+    }, [onClose]);
+
     async function handleSave(e: React.FormEvent) {
         e.preventDefault();
         try {
             await upsertBalance({
                 materialId: material.id,
-                setOnHand: Number(onHand) || 0,
-                setIssued: Number(issued) || 0,
-                setLost: Number(lost) || 0,
+                onHandQty: Number(onHand) || 0,
+                issuedQty: Number(issued) || 0,
+                lostQty: Number(lost) || 0,
             }).unwrap();
+            toast.success("Stock balance updated.");
             onClose();
-        } catch (err: any) {
-            alert(err?.data?.message || "Failed to adjust balance.");
+        } catch (err: unknown) {
+            const message =
+                (err as { data?: { message?: string } })?.data?.message ||
+                "Failed to adjust balance.";
+            toast.error(message);
         }
     }
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-background/80 backdrop-blur-sm p-4">
-            <div className="w-full max-w-sm rounded-xl border border-border/80 bg-background p-5 animate-in fade-in-50 zoom-in-95">
-                <div className="flex items-center justify-between border-b border-border/40 pb-3">
-                    <div className="flex items-center gap-2">
-                        <SlidersHorizontal className="size-4 text-foreground" />
-                        <h3 className="text-sm font-medium text-foreground">
-                            Adjust Stock: {material.name}
-                        </h3>
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/40 backdrop-blur-[2px]">
+            <div className="flex-1" onClick={onClose} aria-hidden />
+            <aside
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="adjust-stock-sheet-title"
+                className="relative flex h-full w-full max-w-md flex-col border-l border-hairline bg-background animate-in slide-in-from-right duration-300"
+            >
+                <div className="flex items-start justify-between gap-3 border-b border-hairline px-5 py-4">
+                    <div className="flex items-start gap-3">
+                        <span className="mt-0.5 flex size-8 items-center justify-center rounded-md border border-hairline text-amber-600">
+                            <SlidersHorizontal className="size-4" />
+                        </span>
+                        <div>
+                            <h3
+                                id="adjust-stock-sheet-title"
+                                className="text-[15px] font-semibold tracking-tight text-foreground"
+                            >
+                                Adjust stock
+                            </h3>
+                            <p className="mt-0.5 text-[12px] text-slate-gray">
+                                {material.name}
+                                {material.code ? ` · ${material.code}` : ""}
+                            </p>
+                        </div>
                     </div>
                     <button
                         type="button"
                         onClick={onClose}
-                        className="rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+                        className="rounded-md p-2 text-slate-gray hover:bg-secondary hover:text-foreground"
                     >
                         <X className="size-4" />
                     </button>
                 </div>
 
-                <form onSubmit={handleSave} className="mt-4 space-y-3">
-                    <div>
-                        <label className="text-[11px] font-medium text-muted-foreground block mb-1">
-                            Available On Hand ({material.unit})
-                        </label>
-                        <input
-                            type="number"
-                            min={0}
-                            value={onHand}
-                            onChange={e => setOnHand(e.target.value)}
-                            className="h-8 w-full rounded-lg border border-border/60 bg-background px-2.5 font-mono text-xs text-foreground focus:outline-none"
-                        />
-                    </div>
-                    <div>
-                        <label className="text-[11px] font-medium text-muted-foreground block mb-1">
-                            Currently Issued Out ({material.unit})
-                        </label>
-                        <input
-                            type="number"
-                            min={0}
-                            value={issued}
-                            onChange={e => setIssued(e.target.value)}
-                            className="h-8 w-full rounded-lg border border-border/60 bg-background px-2.5 font-mono text-xs text-foreground focus:outline-none"
-                        />
-                    </div>
-                    <div>
-                        <label className="text-[11px] font-medium text-muted-foreground block mb-1">
-                            Recorded Lost / Damaged ({material.unit})
-                        </label>
-                        <input
-                            type="number"
-                            min={0}
-                            value={lost}
-                            onChange={e => setLost(e.target.value)}
-                            className="h-8 w-full rounded-lg border border-border/60 bg-background px-2.5 font-mono text-xs text-foreground focus:outline-none"
-                        />
+                <form
+                    onSubmit={handleSave}
+                    className="flex min-h-0 flex-1 flex-col"
+                >
+                    <div className="app-scroll flex-1 space-y-4 overflow-y-auto px-5 py-5">
+                        <div>
+                            <label className="mb-1 block text-[12px] font-medium text-slate-gray">
+                                Available on hand ({material.unit})
+                            </label>
+                            <input
+                                type="number"
+                                min={0}
+                                value={onHand}
+                                onChange={e => setOnHand(e.target.value)}
+                                className="h-10 w-full rounded-md border border-hairline bg-background px-3 font-mono text-[13px] text-foreground shadow-none outline-none focus:border-amber-500"
+                            />
+                        </div>
+                        <div>
+                            <label className="mb-1 block text-[12px] font-medium text-slate-gray">
+                                Currently issued out ({material.unit})
+                            </label>
+                            <input
+                                type="number"
+                                min={0}
+                                value={issued}
+                                onChange={e => setIssued(e.target.value)}
+                                className="h-10 w-full rounded-md border border-hairline bg-background px-3 font-mono text-[13px] text-foreground shadow-none outline-none focus:border-amber-500"
+                            />
+                        </div>
+                        <div>
+                            <label className="mb-1 block text-[12px] font-medium text-slate-gray">
+                                Recorded lost / damaged ({material.unit})
+                            </label>
+                            <input
+                                type="number"
+                                min={0}
+                                value={lost}
+                                onChange={e => setLost(e.target.value)}
+                                className="h-10 w-full rounded-md border border-hairline bg-background px-3 font-mono text-[13px] text-foreground shadow-none outline-none focus:border-amber-500"
+                            />
+                        </div>
                     </div>
 
-                    <div className="flex items-center justify-end gap-2 pt-3 border-t border-border/40">
+                    <div className="flex items-center justify-end gap-2 border-t border-hairline px-5 py-4">
                         <Button
                             type="button"
                             size="sm"
                             variant="outline"
                             onClick={onClose}
-                            className="h-8 px-3 text-xs"
+                            className="h-9 border-hairline px-3.5 text-[13px] shadow-none"
                         >
                             Cancel
                         </Button>
@@ -997,16 +1241,16 @@ function AdjustBalanceModal({
                             type="submit"
                             size="sm"
                             disabled={isLoading}
-                            className="h-8 gap-1.5 px-4 text-xs font-medium"
+                            className="h-9 gap-1.5 bg-brand px-4 text-[13px] font-medium text-white shadow-none hover:opacity-90"
                         >
-                            {isLoading && (
-                                <RestorchSpinner className="size-3 " />
-                            )}
+                            {isLoading ? (
+                                <RestorchSpinner className="size-3.5" />
+                            ) : null}
                             <span>{t("updateBalance")}</span>
                         </Button>
                     </div>
                 </form>
-            </div>
+            </aside>
         </div>
     );
 }

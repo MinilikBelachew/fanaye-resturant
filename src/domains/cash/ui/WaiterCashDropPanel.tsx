@@ -6,6 +6,7 @@ import {
     useWaiterCashDropsQuery,
     useWaiterCashSummaryQuery,
 } from "@/context/services/cashApi";
+import { useAppSelector } from "@/context/hooks";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { formatEtb } from "@/lib/money";
@@ -17,6 +18,9 @@ function statusLabel(status: string) {
 
 export default function WaiterCashDropPanel() {
     const t = useTranslations("waiter");
+    const rosterMode = useAppSelector(
+        state => state.identity.session?.waiterFloorMode === "ROSTER",
+    );
     const {
         data: summary,
         isLoading,
@@ -60,7 +64,11 @@ export default function WaiterCashDropPanel() {
     }
 
     if (isError || !summary) {
-        return <p className="text-slate-gray">{t("clockInToSeeCash")}</p>;
+        return (
+            <p className="text-slate-gray">
+                {rosterMode ? t("couldNotLoadCash") : t("clockInToSeeCash")}
+            </p>
+        );
     }
 
     return (

@@ -259,65 +259,44 @@ export function InventoryVendorsPanel() {
 
     return (
         <div className="space-y-4">
-            {/* Scope Summary Cards */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div className="rounded-2xl border border-hairline bg-card p-4 shadow-xs flex items-center justify-between">
-                    <div>
-                        <div className="text-[11px] font-bold uppercase tracking-wider text-slate-gray">
-                            {isAm ? "ጠቅላላ አቅራቢዎች" : "Total Suppliers"}
-                        </div>
-                        <div className="text-2xl font-black text-foreground mt-0.5">
-                            {vendors.length}
-                        </div>
-                        <div className="text-[11px] text-slate-gray mt-0.5">
-                            {isAm
-                                ? "የተመዘገቡ አቅራቢዎች"
-                                : "All registered suppliers"}
-                        </div>
-                    </div>
-                    <div className="flex size-10 items-center justify-center rounded-xl bg-secondary text-slate-gray">
-                        <Store className="size-5" />
-                    </div>
+            {/* Scope summary — flat, light weight */}
+            <div className="grid grid-cols-1 gap-4 border-t border-hairline pt-4 sm:grid-cols-3">
+                <div>
+                    <p className="text-[13px] text-slate-gray">
+                        {isAm ? "ጠቅላላ አቅራቢዎች" : "Total suppliers"}
+                    </p>
+                    <p className="mt-1 text-[24px] font-medium tabular-nums tracking-tight text-foreground">
+                        {vendors.length}
+                    </p>
+                    <p className="mt-0.5 text-[12px] text-slate-gray">
+                        {isAm ? "የተመዘገቡ አቅራቢዎች" : "All registered suppliers"}
+                    </p>
                 </div>
-
-                <div className="rounded-2xl border border-hairline bg-card p-4 shadow-xs flex items-center justify-between">
-                    <div>
-                        <div className="text-[11px] font-bold uppercase tracking-wider text-slate-gray">
-                            {isAm
-                                ? "ኩባንያ አቀፍ (ማዕከላዊ)"
-                                : "Company-Wide (Central)"}
-                        </div>
-                        <div className="text-2xl font-black text-purple-600 dark:text-purple-400 mt-0.5">
-                            {companyWideCount}
-                        </div>
-                        <div className="text-[11px] text-purple-600/80 dark:text-purple-400/80 mt-0.5">
-                            {isAm
-                                ? "ለሁሉም ቅርንጫፎች የሚገኝ"
-                                : "Available to all locations"}
-                        </div>
-                    </div>
-                    <div className="flex size-10 items-center justify-center rounded-xl bg-purple-500/10 text-purple-600 dark:text-purple-400">
-                        <Globe className="size-5" />
-                    </div>
+                <div>
+                    <p className="text-[13px] text-slate-gray">
+                        {isAm ? "ኩባንያ አቀፍ (ማዕከላዊ)" : "Company-wide (central)"}
+                    </p>
+                    <p className="mt-1 text-[24px] font-medium tabular-nums tracking-tight text-foreground">
+                        {companyWideCount}
+                    </p>
+                    <p className="mt-0.5 text-[12px] text-slate-gray">
+                        {isAm
+                            ? "ለሁሉም ቅርንጫፎች የሚገኝ"
+                            : "Available to all locations"}
+                    </p>
                 </div>
-
-                <div className="rounded-2xl border border-hairline bg-card p-4 shadow-xs flex items-center justify-between">
-                    <div>
-                        <div className="text-[11px] font-bold uppercase tracking-wider text-slate-gray">
-                            {isAm ? "ቅርንጫፍ ተኮር" : "Branch-Specific"}
-                        </div>
-                        <div className="text-2xl font-black text-amber-600 dark:text-amber-400 mt-0.5">
-                            {branchSpecificCount}
-                        </div>
-                        <div className="text-[11px] text-amber-600/80 dark:text-amber-400/80 mt-0.5">
-                            {isAm
-                                ? "ለተወሰኑ ቅርንጫፎች ብቻ"
-                                : "Scoped to specific branches"}
-                        </div>
-                    </div>
-                    <div className="flex size-10 items-center justify-center rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400">
-                        <MapPin className="size-5" />
-                    </div>
+                <div>
+                    <p className="text-[13px] text-slate-gray">
+                        {isAm ? "ቅርንጫፍ ተኮር" : "Branch-specific"}
+                    </p>
+                    <p className="mt-1 text-[24px] font-medium tabular-nums tracking-tight text-foreground">
+                        {branchSpecificCount}
+                    </p>
+                    <p className="mt-0.5 text-[12px] text-slate-gray">
+                        {isAm
+                            ? "ለተወሰኑ ቅርንጫፎች ብቻ"
+                            : "Scoped to specific branches"}
+                    </p>
                 </div>
             </div>
 
@@ -335,7 +314,7 @@ export function InventoryVendorsPanel() {
                                     ? "አቅራቢዎችን በስም፣ አድራሻ፣ ስልክ ይፈልጉ..."
                                     : "Search vendors by name, contact, phone..."
                             }
-                            className="h-10 w-full rounded-xl border border-hairline bg-card pl-9 pr-3 text-[13px] text-foreground placeholder:text-slate-gray focus:outline-none focus:ring-1 focus:ring-emerald-500 shadow-xs"
+                            className="h-10 w-full rounded-md border border-hairline bg-background pl-9 pr-3 text-[13px] text-foreground placeholder:text-slate-gray shadow-none focus:outline-none focus:ring-1 focus:ring-amber-500/40"
                         />
                     </div>
 
@@ -369,38 +348,38 @@ export function InventoryVendorsPanel() {
                 <button
                     type="button"
                     onClick={openCreate}
-                    className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white px-4 text-[13px] font-semibold shadow-xs transition-colors shrink-0"
+                    className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-brand px-4 text-[13px] font-medium text-white shadow-none transition-colors hover:opacity-90"
                 >
-                    <Plus className="size-4 stroke-[2.5]" />
-                    <span>{isAm ? "አቅራቢ ጨምር" : "Add Vendor"}</span>
+                    <Plus className="size-4" />
+                    <span>{isAm ? "አቅራቢ ጨምር" : "Add vendor"}</span>
                 </button>
             </div>
 
-            {/* Table */}
-            <div className="overflow-hidden rounded-2xl border border-hairline bg-card shadow-xs">
+            {/* Table — flat */}
+            <div className="border-t border-hairline">
                 <div className="overflow-x-auto">
-                    <table className="w-full text-left border-collapse text-[13px]">
+                    <table className="w-full border-collapse text-left text-[14px]">
                         <thead>
-                            <tr className="border-b border-hairline bg-secondary/50 text-[11px] font-bold uppercase tracking-wider text-slate-gray">
-                                <th className="px-5 py-3">
+                            <tr className="border-b border-hairline text-[12px] font-medium uppercase tracking-wide text-slate-gray">
+                                <th className="px-2 py-3">
                                     {isAm ? "አቅራቢ / ኩባንያ" : "Vendor / Supplier"}
                                 </th>
-                                <th className="px-4 py-3">
+                                <th className="px-2 py-3">
                                     {isAm ? "ወሰን / ቅርንጫፍ" : "Scope / Branch"}
                                 </th>
-                                <th className="px-4 py-3">
+                                <th className="px-2 py-3">
                                     {isAm ? "ዓይነት" : "Type"}
                                 </th>
-                                <th className="px-4 py-3">
+                                <th className="px-2 py-3">
                                     {isAm ? "ተጠሪ ሰው" : "Contact Person"}
                                 </th>
-                                <th className="px-4 py-3">
+                                <th className="px-2 py-3">
                                     {isAm ? "ስልክ ቁጥር" : "Phone"}
                                 </th>
-                                <th className="px-4 py-3">
+                                <th className="px-2 py-3">
                                     {isAm ? "አድራሻ / ክልል" : "Address / Region"}
                                 </th>
-                                <th className="px-5 py-3 text-right">
+                                <th className="px-2 py-3 text-right">
                                     {isAm ? "ተግባራት" : "Actions"}
                                 </th>
                             </tr>
@@ -427,7 +406,7 @@ export function InventoryVendorsPanel() {
                                         className="py-12 text-center text-slate-gray"
                                     >
                                         <Store className="mx-auto size-10 stroke-[1.2] opacity-30 text-emerald-600 mb-2" />
-                                        <p className="font-semibold text-foreground text-[14px]">
+                                        <p className="text-[14px] font-medium text-foreground">
                                             {isAm
                                                 ? "ምንም አቅራቢ አልተገኘም"
                                                 : "No vendors found"}
@@ -445,56 +424,41 @@ export function InventoryVendorsPanel() {
                                         key={vendor.id}
                                         className="hover:bg-secondary/40 transition-colors"
                                     >
-                                        <td className="px-5 py-3.5">
-                                            <div className="flex items-center gap-2.5">
-                                                <div className="flex size-8 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-bold shrink-0">
-                                                    <Store className="size-4" />
-                                                </div>
-                                                <span className="font-semibold text-foreground">
-                                                    {vendor.name}
-                                                </span>
-                                            </div>
+                                        <td className="px-2 py-3.5">
+                                            <span className="font-medium text-foreground">
+                                                {vendor.name}
+                                            </span>
                                         </td>
-                                        <td className="px-4 py-3.5">
+                                        <td className="px-2 py-3.5 text-slate-gray">
                                             {vendor.branchId &&
                                             vendor.branch ? (
-                                                <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/10 border border-amber-500/25 px-2.5 py-0.5 text-[11px] font-semibold text-amber-700 dark:text-amber-300">
-                                                    <MapPin className="size-3 text-amber-600 dark:text-amber-400" />
+                                                <span className="inline-flex items-center gap-1 text-[12px]">
+                                                    <MapPin className="size-3 text-slate-gray" />
                                                     <span>
                                                         {vendor.branch.name}
+                                                        {vendor.branch
+                                                            .displayCode
+                                                            ? ` (${vendor.branch.displayCode})`
+                                                            : ""}
                                                     </span>
-                                                    {vendor.branch
-                                                        .displayCode ? (
-                                                        <span className="opacity-70 text-[10px]">
-                                                            (
-                                                            {
-                                                                vendor.branch
-                                                                    .displayCode
-                                                            }
-                                                            )
-                                                        </span>
-                                                    ) : null}
                                                 </span>
                                             ) : (
-                                                <span className="inline-flex items-center gap-1.5 rounded-full bg-purple-500/10 border border-purple-500/25 px-2.5 py-0.5 text-[11px] font-semibold text-purple-700 dark:text-purple-300">
-                                                    <Globe className="size-3 text-purple-600 dark:text-purple-400" />
+                                                <span className="inline-flex items-center gap-1 text-[12px]">
+                                                    <Globe className="size-3 text-slate-gray" />
                                                     <span>
                                                         {isAm
-                                                            ? "ኩባንያ አቀፍ (ማዕከላዊ)"
-                                                            : "Company-Wide"}
+                                                            ? "ኩባንያ አቀፍ"
+                                                            : "Company-wide"}
                                                     </span>
                                                 </span>
                                             )}
                                         </td>
-                                        <td className="px-4 py-3.5">
-                                            <span className="inline-flex items-center rounded-md bg-secondary border border-hairline px-2 py-0.5 text-[11px] font-medium text-slate-gray">
-                                                {VENDOR_TYPES.find(
-                                                    t =>
-                                                        t.value === vendor.type,
-                                                )?.label ?? vendor.type}
-                                            </span>
+                                        <td className="px-2 py-3.5 text-[12px] text-slate-gray">
+                                            {VENDOR_TYPES.find(
+                                                t => t.value === vendor.type,
+                                            )?.label ?? vendor.type}
                                         </td>
-                                        <td className="px-4 py-3.5 text-slate-gray">
+                                        <td className="px-2 py-3.5 text-slate-gray">
                                             {vendor.contactPerson ? (
                                                 <div className="flex items-center gap-1.5">
                                                     <User className="size-3.5 opacity-60" />
@@ -506,11 +470,11 @@ export function InventoryVendorsPanel() {
                                                 "—"
                                             )}
                                         </td>
-                                        <td className="px-4 py-3.5 text-slate-gray">
+                                        <td className="px-2 py-3.5 text-slate-gray">
                                             {vendor.phone ? (
                                                 <a
                                                     href={`tel:${vendor.phone}`}
-                                                    className="inline-flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400 font-medium hover:underline"
+                                                    className="inline-flex items-center gap-1.5 font-medium text-foreground hover:underline"
                                                 >
                                                     <Phone className="size-3.5" />
                                                     <span>{vendor.phone}</span>
@@ -519,10 +483,10 @@ export function InventoryVendorsPanel() {
                                                 "—"
                                             )}
                                         </td>
-                                        <td className="px-4 py-3.5 text-slate-gray max-w-xs truncate">
+                                        <td className="max-w-xs truncate px-2 py-3.5 text-slate-gray">
                                             {vendor.address ? (
                                                 <div className="flex items-center gap-1.5">
-                                                    <MapPin className="size-3.5 opacity-60 shrink-0" />
+                                                    <MapPin className="size-3.5 shrink-0 opacity-60" />
                                                     <span className="truncate">
                                                         {vendor.address}
                                                     </span>
@@ -531,7 +495,7 @@ export function InventoryVendorsPanel() {
                                                 "—"
                                             )}
                                         </td>
-                                        <td className="px-5 py-3.5 text-right">
+                                        <td className="px-2 py-3.5 text-right">
                                             <div className="flex items-center justify-end gap-1">
                                                 <button
                                                     type="button"

@@ -161,13 +161,13 @@ export default function WaiterOrderItemActions({
             )}
         >
             {mode === "idle" ? (
-                <div className="flex flex-col items-end gap-1">
+                <div className="flex flex-col items-end gap-0.5">
                     {CHANGEABLE.has(item.state) ? (
-                        <div className="flex flex-wrap justify-end gap-1.5">
+                        <div className="flex flex-wrap justify-end gap-1">
                             <Button
                                 size="sm"
                                 variant="outline"
-                                className="h-8"
+                                className="h-7 px-2.5 text-[11px]"
                                 onClick={() => {
                                     setError("");
                                     setOk("");
@@ -179,7 +179,7 @@ export default function WaiterOrderItemActions({
                             <Button
                                 size="sm"
                                 variant="outline"
-                                className="h-8"
+                                className="h-7 px-2.5 text-[11px]"
                                 onClick={() => {
                                     setError("");
                                     setOk("");

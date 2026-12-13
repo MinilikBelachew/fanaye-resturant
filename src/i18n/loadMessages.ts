@@ -6,6 +6,32 @@ import {
 
 type Messages = Record<string, unknown>;
 
+/** Shallow-merge nested namespaces so later bundles don't wipe earlier keys. */
+function mergeMessages(...parts: Messages[]): Messages {
+    const out: Messages = {};
+    for (const part of parts) {
+        for (const [key, value] of Object.entries(part)) {
+            const prev = out[key];
+            if (
+                value &&
+                typeof value === "object" &&
+                !Array.isArray(value) &&
+                prev &&
+                typeof prev === "object" &&
+                !Array.isArray(prev)
+            ) {
+                out[key] = {
+                    ...(prev as Messages),
+                    ...(value as Messages),
+                };
+            } else {
+                out[key] = value;
+            }
+        }
+    }
+    return out;
+}
+
 async function importBundle(
     locale: string,
     bundle: MessageBundle,
@@ -27,7 +53,7 @@ export async function loadMessageBundles(
     const parts = await Promise.all(
         unique.map(bundle => importBundle(locale, bundle)),
     );
-    return Object.assign({}, ...parts) as Messages;
+    return mergeMessages(...parts);
 }
 
 /** Full catalog — identical to the old single-file locales/{locale}.json. */

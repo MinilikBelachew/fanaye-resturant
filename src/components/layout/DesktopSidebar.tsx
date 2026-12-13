@@ -10,6 +10,7 @@ import {
 import SidebarNav from "@/components/layout/SidebarNav";
 import { useSidebarUi } from "@/components/layout/SidebarUi";
 import { navForRole } from "@/domains/identity/application/nav";
+import { pickRoleAccessNavOptions } from "@/domains/identity/application/pickRoleAccessGrants";
 import { useGetInventoryNetworkStatusQuery } from "@/context/services/inventoryApi";
 import { useGetTenantSiteQuery } from "@/context/services/siteApi";
 import { useGetChefSettingsQuery } from "@/context/services/stationsApi";
@@ -41,8 +42,10 @@ export default function DesktopSidebar({ className }: { className?: string }) {
         staff?.role === "store_manager";
     const { data: siteRes } = useGetTenantSiteQuery();
     const site = siteRes?.data;
+    const needsChefSettings =
+        staff?.role === "cashier" || staff?.role === "supervisor" || isStation;
     const { data: chefSettings } = useGetChefSettingsQuery(undefined, {
-        skip: staff?.role !== "cashier" && !isStation,
+        skip: !needsChefSettings,
     });
 
     const { data: networkRes } = useGetInventoryNetworkStatusQuery(undefined, {
@@ -57,14 +60,15 @@ export default function DesktopSidebar({ className }: { className?: string }) {
         serviceMode: session?.serviceMode,
         roomsEnabled: session?.roomsEnabled === true,
         waiterCanGenerateBill: session?.waiterCanGenerateBill === true,
+        waiterFloorMode:
+            session?.waiterFloorMode === "ROSTER" ? "ROSTER" : "SHIFT",
         hasMainWarehouse,
         featureInventory: site?.featureInventory,
         featureCentralWarehouse: site?.featureCentralWarehouse,
         featureTelegramBackup: site?.featureTelegramBackup,
         featureAiAdvisor: site?.featureAiAdvisor,
         featureOutsideOrders: site?.featureOutsideOrders,
-        cashierApprovalsEnabled:
-            chefSettings?.cashierMayDecideBillCancellations === true,
+        ...pickRoleAccessNavOptions(chefSettings),
         stationInventoryEnabled: chefSettings?.stationInventoryEnabled === true,
         directOrderEnabled,
         abilityRules,

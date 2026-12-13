@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { LayoutGrid, Table2, User } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useFloorTablesQuery } from "@/context/services/floorApi";
+import { useShowFloorTableImages } from "@/domains/floor/application/floorUiPrefs";
 import { tableNumber } from "@/domains/floor/application/groupFloor";
 import FloorLocationSections from "@/domains/floor/ui/FloorLocationSections";
 import FloorTableCard from "@/domains/floor/ui/FloorTableCard";
@@ -27,6 +28,7 @@ export default function ManagerTablesBoard() {
     >("all");
     const [waiterFilter, setWaiterFilter] = useState("all");
     const [viewMode, setViewMode] = useState<"cards" | "table">("cards");
+    const [showTableImages] = useShowFloorTableImages();
 
     useEffect(() => {
         try {
@@ -282,6 +284,7 @@ export default function ManagerTablesBoard() {
                                 tableNumber={tableNumber(table)}
                                 location={table.locationName}
                                 isVip={table.effectiveVip}
+                                showImage={showTableImages}
                                 badge={
                                     occupied
                                         ? {

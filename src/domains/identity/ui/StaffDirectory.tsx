@@ -102,6 +102,8 @@ function mapRoleCode(code: string): Role {
             return "manager";
         case "FNB_MANAGER":
             return "fnb_manager";
+        case "SUPERVISOR":
+            return "supervisor";
         case "STORE_MANAGER":
             return "store_manager";
         case "CASHIER":
@@ -311,6 +313,7 @@ export default function StaffDirectory({
                 ![
                     "OWNER_ADMIN",
                     "MANAGER",
+                    "SUPERVISOR",
                     "FNB_MANAGER",
                     "CASHIER",
                     "STORE_MANAGER",

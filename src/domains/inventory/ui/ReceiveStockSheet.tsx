@@ -31,6 +31,8 @@ export interface ReceiveStockSheetProps {
     onClose: () => void;
     locationId?: string;
     stockTargetName?: string;
+    /** When false, hide unit cost / ETB (storekeeper qty-only). */
+    showMoney?: boolean;
     ingredients?: Array<{
         id: string;
         name: string;
@@ -65,6 +67,7 @@ export function ReceiveStockSheet({
     onClose,
     locationId,
     stockTargetName,
+    showMoney = true,
     ingredients,
     onSuccess,
 }: ReceiveStockSheetProps) {
@@ -248,10 +251,6 @@ export function ReceiveStockSheet({
 
         if (isSubmitting || isSubmittingRef.current) return;
 
-        if (!vendorId) {
-            toast.error(t("errPickVendor") || "Please choose a vendor");
-            return;
-        }
         if (validLines.length === 0) {
             toast.error(
                 t("errAtLeastOneItem") ||
@@ -331,15 +330,12 @@ export function ReceiveStockSheet({
 
     return (
         <div className="fixed inset-0 z-50 flex justify-end bg-black/40 backdrop-blur-[2px] animate-in fade-in duration-200">
-            {/* Backdrop click to dismiss */}
             <div className="flex-1" onClick={onClose} />
-
-            {/* Slide-over Sheet Panel */}
             <aside className="relative flex h-full w-full max-w-2xl flex-col border-l border-hairline bg-background shadow-2xl animate-in slide-in-from-right duration-300">
                 {/* Header */}
                 <div className="flex items-start justify-between gap-3 border-b border-hairline px-6 py-4">
                     <div className="flex items-center gap-3">
-                        <div className="flex size-10 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-400">
+                        <div className="flex size-10 items-center justify-center rounded-xl bg-brand/10 text-brand dark:bg-brand/20 dark:text-brand">
                             <ArrowDownToLine className="size-5" />
                         </div>
                         <div>
@@ -373,8 +369,7 @@ export function ReceiveStockSheet({
                         {/* ── SECTION: Vendor ── */}
                         <div className="space-y-2">
                             <label className="text-[12px] font-semibold text-foreground">
-                                {t("fieldVendor")}{" "}
-                                <span className="text-rose-500">*</span>
+                                {t("fieldVendorOptional")}
                             </label>
                             <InventoryNiceSelect
                                 value={vendorId}
@@ -391,11 +386,6 @@ export function ReceiveStockSheet({
                                     }`,
                                 }))}
                                 onChange={setVendorId}
-                                error={
-                                    triedSubmit && !vendorId
-                                        ? t("errPickVendor")
-                                        : undefined
-                                }
                             />
                             {selectedVendor ? (
                                 <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-gray">
@@ -412,7 +402,7 @@ export function ReceiveStockSheet({
                                         className={cn(
                                             "rounded-full px-2 py-0.5 text-[10px] font-medium",
                                             selectedVendor.type === "FARM"
-                                                ? "bg-emerald-500/10 text-emerald-600"
+                                                ? "bg-brand/10 text-brand"
                                                 : selectedVendor.type ===
                                                     "NEGADE"
                                                   ? "bg-blue-500/10 text-blue-600"
@@ -540,7 +530,7 @@ export function ReceiveStockSheet({
                                                 isCreatingVendor ||
                                                 !vendorForm.name.trim()
                                             }
-                                            className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-emerald-600 px-4 text-[12px] font-semibold text-white hover:bg-emerald-700 disabled:opacity-60"
+                                            className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-brand px-4 text-[12px] font-semibold text-white hover:opacity-90 disabled:opacity-60"
                                         >
                                             {isCreatingVendor ? (
                                                 <RestorchSpinner className="size-3.5 " />
@@ -555,7 +545,7 @@ export function ReceiveStockSheet({
                                 <button
                                     type="button"
                                     onClick={() => setVendorFormOpen(true)}
-                                    className="inline-flex items-center gap-1.5 rounded-xl border border-dashed border-hairline px-3 py-2 text-[12px] font-medium text-emerald-600 hover:border-emerald-400 hover:bg-emerald-500/5 transition-all"
+                                    className="inline-flex items-center gap-1.5 rounded-xl border border-dashed border-hairline px-3 py-2 text-[12px] font-medium text-brand hover:border-brand/40 hover:bg-brand/5 transition-all"
                                 >
                                     <Plus className="size-3.5" />
                                     {t("vendorAddNew")}
@@ -579,7 +569,7 @@ export function ReceiveStockSheet({
                                         setInvoiceRef(e.target.value)
                                     }
                                     maxLength={80}
-                                    className="h-10 w-full rounded-xl border border-hairline bg-background px-3 text-[13px] text-foreground focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
+                                    className="h-10 w-full rounded-xl border border-hairline bg-background px-3 text-[13px] text-foreground focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand"
                                 />
                             </div>
                             <div className="space-y-1.5">
@@ -594,7 +584,7 @@ export function ReceiveStockSheet({
                                     value={note}
                                     onChange={e => setNote(e.target.value)}
                                     maxLength={200}
-                                    className="h-10 w-full rounded-xl border border-hairline bg-background px-3 text-[13px] text-foreground focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
+                                    className="h-10 w-full rounded-xl border border-hairline bg-background px-3 text-[13px] text-foreground focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand"
                                 />
                             </div>
                         </div>
@@ -634,7 +624,7 @@ export function ReceiveStockSheet({
                                             onClick={() =>
                                                 setPreviewReceiptOpen(true)
                                             }
-                                            className="text-[11px] font-medium text-emerald-600 hover:underline"
+                                            className="text-[11px] font-medium text-brand hover:underline"
                                         >
                                             {t("receiptViewFull")}
                                         </button>
@@ -664,10 +654,10 @@ export function ReceiveStockSheet({
                                     onClick={() =>
                                         fileInputRef.current?.click()
                                     }
-                                    className="flex cursor-pointer items-center gap-3 rounded-xl border border-dashed border-hairline bg-card/60 px-4 py-3 transition-colors hover:border-emerald-500/40 hover:bg-card"
+                                    className="flex cursor-pointer items-center gap-3 rounded-xl border border-dashed border-hairline bg-card/60 px-4 py-3 transition-colors hover:border-brand/40 hover:bg-card"
                                 >
                                     {isUploadingReceipt ? (
-                                        <RestorchSpinner className="size-4 text-emerald-600" />
+                                        <RestorchSpinner className="size-4 text-brand" />
                                     ) : (
                                         <UploadCloud className="size-4 text-slate-gray" />
                                     )}
@@ -735,9 +725,10 @@ export function ReceiveStockSheet({
                                                 i => ({
                                                     value: i.id,
                                                     label: `${i.name} (${i.unit})`,
-                                                    hint: i.unitCost
-                                                        ? `${Number(i.unitCost).toFixed(2)} ETB`
-                                                        : undefined,
+                                                    hint:
+                                                        showMoney && i.unitCost
+                                                            ? `${Number(i.unitCost).toFixed(2)} ETB`
+                                                            : undefined,
                                                 }),
                                             )}
                                             onChange={id =>
@@ -785,7 +776,14 @@ export function ReceiveStockSheet({
                                         ) : null}
 
                                         {/* Qty + Unit Cost */}
-                                        <div className="grid grid-cols-2 gap-2.5">
+                                        <div
+                                            className={cn(
+                                                "grid gap-2.5",
+                                                showMoney
+                                                    ? "grid-cols-2"
+                                                    : "grid-cols-1",
+                                            )}
+                                        >
                                             <div className="space-y-1">
                                                 <span className="text-[11px] font-semibold text-foreground">
                                                     {t("fieldQuantity")}{" "}
@@ -811,7 +809,7 @@ export function ReceiveStockSheet({
                                                             )
                                                         }
                                                         className={cn(
-                                                            "h-10 min-w-0 flex-1 rounded-xl border border-hairline bg-background px-3 text-[13px] font-mono text-foreground focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500",
+                                                            "h-10 min-w-0 flex-1 rounded-xl border border-hairline bg-background px-3 text-[13px] font-mono text-foreground focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand",
                                                             triedSubmit &&
                                                                 line.ingredientId &&
                                                                 numQty <= 0 &&
@@ -845,39 +843,46 @@ export function ReceiveStockSheet({
                                                 </div>
                                             </div>
 
-                                            <div className="space-y-1">
-                                                <span className="text-[11px] font-semibold text-foreground">
-                                                    {t("fieldUnitCostOptional")}
-                                                </span>
-                                                <div className="relative">
-                                                    <input
-                                                        type="number"
-                                                        step="any"
-                                                        min="0"
-                                                        placeholder="0.00"
-                                                        value={line.unitCost}
-                                                        onChange={e =>
-                                                            updateLine(
-                                                                line.id,
-                                                                {
-                                                                    unitCost:
-                                                                        e.target
-                                                                            .value,
-                                                                },
-                                                            )
-                                                        }
-                                                        className="h-10 w-full rounded-xl border border-hairline bg-background px-3 pr-12 text-[13px] font-mono text-foreground focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500"
-                                                    />
-                                                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[12px] font-medium text-slate-gray">
-                                                        ETB
+                                            {showMoney ? (
+                                                <div className="space-y-1">
+                                                    <span className="text-[11px] font-semibold text-foreground">
+                                                        {t(
+                                                            "fieldUnitCostOptional",
+                                                        )}
                                                     </span>
+                                                    <div className="relative">
+                                                        <input
+                                                            type="number"
+                                                            step="any"
+                                                            min="0"
+                                                            placeholder="0.00"
+                                                            value={
+                                                                line.unitCost
+                                                            }
+                                                            onChange={e =>
+                                                                updateLine(
+                                                                    line.id,
+                                                                    {
+                                                                        unitCost:
+                                                                            e
+                                                                                .target
+                                                                                .value,
+                                                                    },
+                                                                )
+                                                            }
+                                                            className="h-10 w-full rounded-xl border border-hairline bg-background px-3 pr-12 text-[13px] font-mono text-foreground focus:outline-none focus:ring-2 focus:ring-brand/20 focus:border-brand"
+                                                        />
+                                                        <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[12px] font-medium text-slate-gray">
+                                                            ETB
+                                                        </span>
+                                                    </div>
                                                 </div>
-                                            </div>
+                                            ) : null}
                                         </div>
 
                                         {/* Line subtotal */}
-                                        {lineTotal > 0 ? (
-                                            <div className="flex items-center justify-between rounded-lg border border-emerald-500/20 bg-emerald-500/5 px-3 py-1.5 text-[11px]">
+                                        {showMoney && lineTotal > 0 ? (
+                                            <div className="flex items-center justify-between rounded-lg border border-brand/20 bg-brand/5 px-3 py-1.5 text-[11px]">
                                                 <span className="text-slate-gray">
                                                     {numQty}{" "}
                                                     {line.unit ||
@@ -904,7 +909,7 @@ export function ReceiveStockSheet({
                             <button
                                 type="button"
                                 onClick={addLine}
-                                className="flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-hairline py-3 text-[12px] font-medium text-emerald-600 hover:border-emerald-400 hover:bg-emerald-500/5 transition-all"
+                                className="flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-hairline py-3 text-[12px] font-medium text-brand hover:border-brand/40 hover:bg-brand/5 transition-all"
                             >
                                 <Plus className="size-4" />
                                 {t("receiveAddItem") || "+ Add another item"}
@@ -912,8 +917,8 @@ export function ReceiveStockSheet({
                         </div>
 
                         {/* ── SUMMARY BANNER ── */}
-                        {invoiceTotal > 0 ? (
-                            <div className="flex items-center justify-between rounded-xl border border-emerald-500/20 bg-emerald-500/5 px-4 py-3 text-[12px]">
+                        {showMoney && invoiceTotal > 0 ? (
+                            <div className="flex items-center justify-between rounded-xl border border-brand/20 bg-brand/5 px-4 py-3 text-[12px]">
                                 <div>
                                     <span className="font-semibold text-foreground">
                                         {validLines.length}{" "}
@@ -953,7 +958,7 @@ export function ReceiveStockSheet({
                             <button
                                 type="submit"
                                 disabled={isSubmitting || isUploadingReceipt}
-                                className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 text-[13px] font-semibold text-white shadow-sm transition-all hover:bg-emerald-700 disabled:opacity-60"
+                                className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-brand px-5 text-[13px] font-semibold text-white shadow-sm transition-all hover:opacity-90 disabled:opacity-60"
                             >
                                 {isSubmitting ? (
                                     <RestorchSpinner className="size-4 " />

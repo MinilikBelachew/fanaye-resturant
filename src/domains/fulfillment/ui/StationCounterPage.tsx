@@ -28,6 +28,7 @@ import { RestorchSpinner } from "@/components/common/RestorchSpinner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAppSelector } from "@/context/hooks";
+import { useClockInMutation } from "@/context/services/shiftsApi";
 import { useWaiterCashSummaryQuery } from "@/context/services/cashApi";
 import { useRequestOutsideOrderBillMutation } from "@/context/services/billingApi";
 import {
@@ -116,6 +117,10 @@ export default function StationCounterPage({ role }: { role: StationRole }) {
         useRequestOutsideOrderBillMutation();
     const [assignWaiter, { isLoading: assigningWaiter }] =
         useAssignStationDirectOrderWaiterMutation();
+    const [clockIn, { isLoading: clockingIn }] = useClockInMutation();
+    const rosterMode = useAppSelector(
+        state => state.identity.session?.waiterFloorMode === "ROSTER",
+    );
 
     const [activeTab, setActiveTab] = useState<CounterTab>("order");
     const [search, setSearch] = useState("");
@@ -553,9 +558,29 @@ export default function StationCounterPage({ role }: { role: StationRole }) {
                 </Button>
             </div>
 
-            {!ctx.callerShiftSessionId ? (
-                <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-[13px] text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200">
-                    {t("shiftWarning")}
+            {!ctx.callerShiftSessionId && !rosterMode ? (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-[13px] text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200">
+                    <span>{t("shiftWarning")}</span>
+                    <Button
+                        type="button"
+                        size="sm"
+                        className="h-8 shrink-0 rounded-full bg-amber-700 px-3 text-[12px] text-white hover:bg-amber-800"
+                        disabled={clockingIn}
+                        onClick={async () => {
+                            try {
+                                await clockIn().unwrap();
+                                toast.success(t("clockedIn"));
+                                void refetch();
+                            } catch (err) {
+                                toast.fromUnknown(err, t("clockInFailed"));
+                            }
+                        }}
+                    >
+                        {clockingIn ? (
+                            <RestorchSpinner className="mr-1.5 size-3.5" />
+                        ) : null}
+                        {t("clockIn")}
+                    </Button>
                 </div>
             ) : null}
 

@@ -26,10 +26,10 @@ import {
     type InventoryUnit,
     type InventoryUnitConversion,
 } from "@/context/services/inventoryApi";
+import UnderlineTabs from "@/components/custom/molecules/UnderlineTabs";
 import { InventoryNiceSelect } from "@/domains/inventory/ui/InventoryFormControls";
 import { useAppAbility } from "@/domains/identity/domain/ability";
 import { toast } from "@/lib/toast";
-import { cn } from "@/lib/utils";
 
 const UNIT_CATEGORY_LABELS: Record<string, string> = {
     weight: "Weight (kg / g)",
@@ -262,88 +262,71 @@ export function InventoryUnitsPanel() {
 
     return (
         <div className="space-y-4">
-            {/* Top Sub-Navigation & Actions */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="flex items-center gap-2">
-                    <div className="inline-flex rounded-xl border border-hairline bg-card p-1 shadow-2xs">
-                        <button
-                            type="button"
-                            onClick={() => {
-                                setSubTab("units");
-                                setSearchQuery("");
-                            }}
-                            className={cn(
-                                "flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-[12.5px] font-semibold transition-all",
-                                subTab === "units"
-                                    ? "bg-foreground text-background shadow-xs"
-                                    : "text-slate-gray hover:text-foreground",
-                            )}
-                        >
-                            <Ruler className="size-3.5" />
-                            <span>
-                                {isAm ? "መለኪያዎች" : "Units"} ({units.length})
-                            </span>
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => {
-                                setSubTab("conversions");
-                                setSearchQuery("");
-                            }}
-                            className={cn(
-                                "flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-[12.5px] font-semibold transition-all",
-                                subTab === "conversions"
-                                    ? "bg-foreground text-background shadow-xs"
-                                    : "text-slate-gray hover:text-foreground",
-                            )}
-                        >
-                            <ArrowLeftRight className="size-3.5" />
-                            <span>
-                                {isAm ? "ለውጦች" : "Conversions"} (
-                                {conversions.length})
-                            </span>
-                        </button>
+            <UnderlineTabs
+                ariaLabel={isAm ? "መለኪያዎች" : "Units"}
+                value={subTab}
+                onChange={id => {
+                    setSubTab(id);
+                    setSearchQuery("");
+                }}
+                barClassName="!mx-0 px-0"
+                tabs={[
+                    {
+                        id: "units",
+                        label: isAm ? "መለኪያዎች" : "Units",
+                        icon: Ruler,
+                        iconClassName: "text-amber-600",
+                        count: units.length,
+                    },
+                    {
+                        id: "conversions",
+                        label: isAm ? "ለውጦች" : "Conversions",
+                        icon: ArrowLeftRight,
+                        iconClassName: "text-amber-600",
+                        count: conversions.length,
+                    },
+                ]}
+                endSlot={
+                    <div className="flex items-center gap-1.5">
+                        <div className="relative">
+                            <Search className="pointer-events-none absolute left-2 top-1/2 size-3.5 -translate-y-1/2 text-slate-400" />
+                            <input
+                                type="text"
+                                value={searchQuery}
+                                onChange={e => setSearchQuery(e.target.value)}
+                                placeholder={
+                                    subTab === "units"
+                                        ? isAm
+                                            ? "መለኪያዎችን ይፈልጉ..."
+                                            : "Search units..."
+                                        : isAm
+                                          ? "ለውጦችን ይፈልጉ..."
+                                          : "Search conversions..."
+                                }
+                                className="h-8 w-[8.5rem] rounded-md border border-hairline bg-background pl-7 pr-2 text-[12px] text-foreground outline-none transition-colors focus:border-amber-500 sm:w-40"
+                            />
+                        </div>
+                        {canManageInventory ? (
+                            <button
+                                type="button"
+                                onClick={openCreate}
+                                className="inline-flex h-8 shrink-0 items-center gap-1 rounded-md bg-brand px-2.5 text-[12px] font-medium text-white shadow-none hover:opacity-90"
+                            >
+                                <Plus className="size-3.5" />
+                                <span>
+                                    {subTab === "units"
+                                        ? isAm
+                                            ? "መለኪያ ጨምር"
+                                            : "Add unit"
+                                        : isAm
+                                          ? "ለውጥ ጨምር"
+                                          : "Add conversion"}
+                                </span>
+                            </button>
+                        ) : null}
                     </div>
-
-                    <div className="relative flex-1 sm:w-64">
-                        <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 size-4 text-slate-400" />
-                        <input
-                            type="text"
-                            value={searchQuery}
-                            onChange={e => setSearchQuery(e.target.value)}
-                            placeholder={
-                                subTab === "units"
-                                    ? isAm
-                                        ? "መለኪያዎችን ይፈልጉ..."
-                                        : "Search units..."
-                                    : isAm
-                                      ? "ለውጦችን ይፈልጉ..."
-                                      : "Search conversions..."
-                            }
-                            className="h-10 w-full rounded-xl border border-hairline bg-card pl-9 pr-3 text-[13px] text-foreground placeholder:text-slate-gray focus:outline-none focus:ring-1 focus:ring-sky-500 shadow-xs"
-                        />
-                    </div>
-                </div>
-
-                {canManageInventory ? (
-                    <button
-                        type="button"
-                        onClick={openCreate}
-                        className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white px-4 text-[13px] font-semibold shadow-xs transition-colors shrink-0"
-                    >
-                        <Plus className="size-4 stroke-[2.5]" />
-                        <span>
-                            {subTab === "units"
-                                ? isAm
-                                    ? "መለኪያ ጨምር"
-                                    : "Add Unit"
-                                : isAm
-                                  ? "ለውጥ ጨምር"
-                                  : "Add Conversion"}
-                        </span>
-                    </button>
-                ) : null}
-            </div>
+                }
+            />
 
             {/* Table */}
             <div className="overflow-hidden rounded-2xl border border-hairline bg-card shadow-xs">
@@ -351,7 +334,7 @@ export function InventoryUnitsPanel() {
                     <div className="overflow-x-auto">
                         <table className="w-full text-left border-collapse text-[13px]">
                             <thead>
-                                <tr className="border-b border-hairline bg-secondary/50 text-[11px] font-bold uppercase tracking-wider text-slate-gray">
+                                <tr className="border-b border-hairline bg-secondary/50 text-[12px] font-medium uppercase tracking-wide text-slate-gray">
                                     <th className="px-5 py-3">
                                         {isAm ? "ኮድ" : "Code"}
                                     </th>
@@ -378,7 +361,7 @@ export function InventoryUnitsPanel() {
                                             colSpan={canManageInventory ? 5 : 4}
                                             className="py-12 text-center text-slate-gray"
                                         >
-                                            <RestorchSpinner className="mx-auto size-6 text-sky-600 mb-2" />
+                                            <RestorchSpinner className="mx-auto size-6 text-amber-600 mb-2" />
                                             <span>
                                                 {isAm
                                                     ? "መለኪያዎች በመጫን ላይ..."
@@ -392,7 +375,7 @@ export function InventoryUnitsPanel() {
                                             colSpan={canManageInventory ? 5 : 4}
                                             className="py-12 text-center text-slate-gray"
                                         >
-                                            <Ruler className="mx-auto size-10 stroke-[1.2] opacity-30 text-sky-600 mb-2" />
+                                            <Ruler className="mx-auto size-10 stroke-[1.2] opacity-30 text-amber-600 mb-2" />
                                             <p className="font-semibold text-foreground text-[14px]">
                                                 {isAm
                                                     ? "ምንም መለኪያ አልተገኘም"
@@ -432,7 +415,7 @@ export function InventoryUnitsPanel() {
                                                             : "System Built-in"}
                                                     </span>
                                                 ) : (
-                                                    <span className="inline-flex items-center rounded-full bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 border border-sky-500/20 px-2.5 py-0.5 text-[11px] font-semibold">
+                                                    <span className="inline-flex items-center rounded-full bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-500/20 px-2.5 py-0.5 text-[11px] font-semibold">
                                                         {isAm
                                                             ? "ብጁ መለኪያ"
                                                             : "Custom Unit"}
@@ -489,7 +472,7 @@ export function InventoryUnitsPanel() {
                     <div className="overflow-x-auto">
                         <table className="w-full text-left border-collapse text-[13px]">
                             <thead>
-                                <tr className="border-b border-hairline bg-secondary/50 text-[11px] font-bold uppercase tracking-wider text-slate-gray">
+                                <tr className="border-b border-hairline bg-secondary/50 text-[12px] font-medium uppercase tracking-wide text-slate-gray">
                                     <th className="px-5 py-3">
                                         {isAm ? "የለውጥ ህግ" : "Conversion Rule"}
                                     </th>
@@ -516,7 +499,7 @@ export function InventoryUnitsPanel() {
                                             colSpan={canManageInventory ? 5 : 4}
                                             className="py-12 text-center text-slate-gray"
                                         >
-                                            <RestorchSpinner className="mx-auto size-6 text-sky-600 mb-2" />
+                                            <RestorchSpinner className="mx-auto size-6 text-amber-600 mb-2" />
                                             <span>
                                                 {isAm
                                                     ? "ለውጦች በመጫን ላይ..."
@@ -530,7 +513,7 @@ export function InventoryUnitsPanel() {
                                             colSpan={canManageInventory ? 5 : 4}
                                             className="py-12 text-center text-slate-gray"
                                         >
-                                            <ArrowLeftRight className="mx-auto size-10 stroke-[1.2] opacity-30 text-sky-600 mb-2" />
+                                            <ArrowLeftRight className="mx-auto size-10 stroke-[1.2] opacity-30 text-amber-600 mb-2" />
                                             <p className="font-semibold text-foreground text-[14px]">
                                                 {isAm
                                                     ? "ምንም የለውጥ ህግ አልተገኘም"
@@ -617,7 +600,7 @@ export function InventoryUnitsPanel() {
                     <aside className="relative flex h-full w-full max-w-md flex-col bg-card border-l border-hairline shadow-2xl animate-in slide-in-from-right duration-300">
                         <div className="flex items-center justify-between border-b border-hairline px-6 py-4">
                             <div className="flex items-center gap-2.5">
-                                <div className="flex size-9 items-center justify-center rounded-xl bg-sky-500/10 text-sky-600 dark:text-sky-400">
+                                <div className="flex size-9 items-center justify-center rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400">
                                     {subTab === "units" ? (
                                         <Ruler className="size-4.5" />
                                     ) : (
@@ -665,7 +648,7 @@ export function InventoryUnitsPanel() {
                                         }
                                         placeholder={t("codePlaceholder")}
                                         required
-                                        className="h-10 w-full rounded-xl border border-hairline bg-background px-3 font-mono text-[13px] text-foreground focus:outline-none focus:ring-1 focus:ring-sky-500 disabled:opacity-60"
+                                        className="h-10 w-full rounded-xl border border-hairline bg-background px-3 font-mono text-[13px] text-foreground focus:outline-none focus:ring-1 focus:ring-amber-500 disabled:opacity-60"
                                     />
                                 </label>
 
@@ -685,7 +668,7 @@ export function InventoryUnitsPanel() {
                                         }
                                         placeholder={t("namePlaceholder")}
                                         required
-                                        className="h-10 w-full rounded-xl border border-hairline bg-background px-3 text-[13px] text-foreground focus:outline-none focus:ring-1 focus:ring-sky-500"
+                                        className="h-10 w-full rounded-xl border border-hairline bg-background px-3 text-[13px] text-foreground focus:outline-none focus:ring-1 focus:ring-amber-500"
                                     />
                                 </label>
 
@@ -742,7 +725,7 @@ export function InventoryUnitsPanel() {
                                     <button
                                         type="submit"
                                         disabled={creatingUnit || updatingUnit}
-                                        className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white px-5 text-[13px] font-semibold shadow-xs disabled:opacity-60 transition-colors"
+                                        className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-brand hover:opacity-90 text-white px-5 text-[13px] font-semibold shadow-xs disabled:opacity-60 transition-colors"
                                     >
                                         {(creatingUnit || updatingUnit) && (
                                             <RestorchSpinner className="size-4 " />
@@ -827,7 +810,7 @@ export function InventoryUnitsPanel() {
                                         }
                                         placeholder={t("multiplierPlaceholder")}
                                         required
-                                        className="h-10 w-full rounded-xl border border-hairline bg-background px-3 font-mono text-[13px] text-foreground focus:outline-none focus:ring-1 focus:ring-sky-500"
+                                        className="h-10 w-full rounded-xl border border-hairline bg-background px-3 font-mono text-[13px] text-foreground focus:outline-none focus:ring-1 focus:ring-amber-500"
                                     />
                                     <p className="text-[11px] text-slate-gray mt-1">
                                         {isAm ? "ትርጉም፡" : "Meaning:"} 1{" "}
@@ -852,7 +835,7 @@ export function InventoryUnitsPanel() {
                                     <button
                                         type="submit"
                                         disabled={creatingConv || updatingConv}
-                                        className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white px-5 text-[13px] font-semibold shadow-xs disabled:opacity-60 transition-colors"
+                                        className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-brand hover:opacity-90 text-white px-5 text-[13px] font-semibold shadow-xs disabled:opacity-60 transition-colors"
                                     >
                                         {(creatingConv || updatingConv) && (
                                             <RestorchSpinner className="size-4 " />

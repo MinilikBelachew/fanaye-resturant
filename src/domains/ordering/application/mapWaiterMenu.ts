@@ -21,6 +21,8 @@ export function toCatalogMenuItem(item: WaiterMenuItem): MenuItem {
         description: item.description ?? "",
         category: item.categoryName,
         price: Number(item.price),
+        basePrice: item.basePrice != null ? Number(item.basePrice) : null,
+        priceRuleName: item.priceRuleName ?? null,
         stationId: item.station.id,
         expectedPreparationMinutes: item.expectedPrepMinutes ?? 0,
         available: !item.soldOut,

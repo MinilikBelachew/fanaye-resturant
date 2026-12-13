@@ -24,7 +24,11 @@ import { selectCurrentStaff } from "@/domains/ordering/application/selectors";
 import { useRealtimePollMs } from "@/domains/notifications/application/useRealtimePollMs";
 import CashierHandoverModal from "@/domains/payments/ui/CashierHandoverModal";
 import WaiterHandoverModal from "@/domains/ordering/ui/WaiterHandoverModal";
-import { roleUsesShiftClock } from "@/domains/identity/domain/role";
+import {
+    isStationRole,
+    roleUsesShiftClock,
+} from "@/domains/identity/domain/role";
+import { useCurrentStationQueue } from "@/domains/fulfillment/application/useCurrentStationQueue";
 import { checkShiftExpiry } from "@/domains/identity/domain/shift";
 import { Link } from "@/i18n/navigation";
 import { toast } from "@/lib/toast";
@@ -41,7 +45,19 @@ function formatElapsed(clockInAt: string): string {
 
 export default function ShiftTopBarPill() {
     const staff = useAppSelector(selectCurrentStaff);
-    const usesClock = roleUsesShiftClock(staff?.role);
+    const rosterMode = useAppSelector(
+        state => state.identity.session?.waiterFloorMode === "ROSTER",
+    );
+    const stationRole = Boolean(staff?.role && isStationRole(staff.role));
+    const stationQueue = useCurrentStationQueue(staff?.role, stationRole);
+    const hideStationClock =
+        stationRole &&
+        (rosterMode ||
+            (stationQueue.isSuccess && !stationQueue.directOrderEnabled));
+    const usesClock =
+        roleUsesShiftClock(staff?.role) &&
+        !(staff?.role === "waiter" && rosterMode) &&
+        !hideStationClock;
     const hasSession = useAppSelector(state => Boolean(state.identity.session));
     const pollMs = useRealtimePollMs(15_000);
     const { data: shift, isFetching } = useCurrentShiftQuery(undefined, {
@@ -187,13 +203,10 @@ export default function ShiftTopBarPill() {
                                 )}
                             />
                         </span>
-                        {/* Desktop label */}
-                        <span className="hidden sm:inline font-normal">
+                        <span className="max-w-[4.5rem] truncate font-normal sm:max-w-none">
                             {session?.definitionName || "Shift"}
                         </span>
-                        <span className="hidden sm:inline text-muted-foreground/60">
-                            ·
-                        </span>
+                        <span className="text-muted-foreground/60">·</span>
                         {shiftExpiry.isPast ? (
                             <span className="font-mono text-[11px] font-normal text-rose-600 dark:text-rose-400">
                                 {shiftExpiry.endTime === ">14h"
@@ -217,11 +230,8 @@ export default function ShiftTopBarPill() {
                         aria-label="Shift off the clock"
                     >
                         <span className="size-2 rounded-full bg-amber-500" />
-                        <span className="hidden sm:inline font-semibold">
-                            Off Clock
-                        </span>
-                        <span className="sm:hidden font-mono text-[11px]">
-                            Off
+                        <span className="font-semibold whitespace-nowrap">
+                            Clock in
                         </span>
                     </button>
                 )}

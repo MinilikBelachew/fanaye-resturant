@@ -187,7 +187,6 @@ export function VendorManagerSheet({
     return (
         <div className="fixed inset-0 z-50 flex justify-end bg-black/40 backdrop-blur-xs transition-opacity animate-in fade-in duration-200">
             <div className="flex-1" onClick={onClose} aria-hidden="true" />
-
             <div className="relative flex h-full w-full max-w-lg flex-col border-l border-hairline bg-card shadow-2xl animate-in slide-in-from-right duration-200">
                 {/* Header */}
                 <div className="flex shrink-0 items-center justify-between border-b border-hairline bg-surface-ivory px-6 py-4">

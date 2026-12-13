@@ -20,6 +20,7 @@ import {
     useIssueMaterialsMutation,
     useGetOutsideOrderQuery,
 } from "@/context/services/outsideOrdersApi";
+import { useAppSelector } from "@/context/hooks";
 import { toast } from "@/lib/toast";
 import { useTranslations } from "next-intl";
 
@@ -66,9 +67,13 @@ export default function IssueMaterialsModal({
     onSuccess: () => void;
 }) {
     const t = useTranslations("materialsModal");
+    const branchId = useAppSelector(state => state.identity.session?.branchId);
 
     const { data: materialsRes, isLoading: loadingMaterials } =
-        useListInventoryMaterialsQuery({ isReusable: "true" });
+        useListInventoryMaterialsQuery(
+            { isReusable: "true", branchId: branchId || undefined },
+            { skip: !branchId },
+        );
     const materials = useMemo(
         () => materialsRes?.data ?? [],
         [materialsRes?.data],

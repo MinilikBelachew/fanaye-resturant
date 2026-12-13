@@ -7,10 +7,10 @@ import { RestorchSpinner } from "@/components/common/RestorchSpinner";
 import {
     Calendar,
     ChefHat,
-    CheckCircle2,
     Clock3,
     Globe,
     HardDriveDownload,
+    KeyRound,
     Save,
     Settings,
     Truck,
@@ -35,8 +35,9 @@ import WaiterAppQrCard from "@/domains/floor/ui/WaiterAppQrCard";
 import ChefAssignmentSettingsCard from "@/domains/fulfillment/ui/ChefAssignmentSettingsCard";
 import StationInventorySettingsCard from "@/domains/fulfillment/ui/StationInventorySettingsCard";
 import KitchenSoundSettingsCard from "@/domains/fulfillment/ui/KitchenSoundSettingsCard";
-import CashierBillCancelSettingsCard from "@/domains/payments/ui/CashierBillCancelSettingsCard";
 import WaiterBillSettingsCard from "@/domains/payments/ui/WaiterBillSettingsCard";
+import RoleAccessSettingsPanel from "@/domains/identity/ui/RoleAccessSettingsPanel";
+import WaiterFloorModeSettingsCard from "@/domains/floor/ui/WaiterFloorModeSettingsCard";
 import PaymentBanksSettingsCard from "@/domains/payments/ui/PaymentBanksSettingsCard";
 import ButcherySettingsCard from "@/domains/butchery/ui/ButcherySettingsCard";
 import {
@@ -73,6 +74,7 @@ function slugify(value: string) {
 type SettingsTab =
     | "general"
     | "lookups"
+    | "role-access"
     | "floor-kitchen"
     | "fleet"
     | "terminals"
@@ -83,6 +85,7 @@ type SettingsTab =
 const TABS: { id: SettingsTab; label: string; icon: React.ElementType }[] = [
     { id: "general", label: "General", icon: Settings },
     { id: "lookups", label: "Lookups", icon: Landmark },
+    { id: "role-access", label: "Role access", icon: KeyRound },
     { id: "floor-kitchen", label: "Floor & Kitchen", icon: ChefHat },
     { id: "fleet", label: "Supply & Fleet", icon: Truck },
     { id: "terminals", label: "Connect Staff & Devices", icon: Wifi },
@@ -112,13 +115,8 @@ export default function OwnerSettingsPage() {
 
     const handleTabChange = (nextTab: SettingsTab) => {
         const params = new URLSearchParams(searchParams.toString());
-        if (nextTab === "general") {
-            params.delete("tab");
-        } else {
-            params.set("tab", nextTab);
-        }
-        const qs = params.toString();
-        router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+        params.set("tab", nextTab);
+        router.replace(`${pathname}?${params.toString()}`, { scroll: false });
     };
 
     const site = siteRes?.data;
@@ -306,34 +304,36 @@ export default function OwnerSettingsPage() {
 
             {/* ===================== GENERAL TAB ===================== */}
             {activeTab === "general" && (
-                <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)]">
-                    <div className="space-y-4">
-                        <section className="space-y-4 rounded-[16px] border border-hairline bg-card p-4 shadow-subtle sm:p-5">
-                            <div className="space-y-1.5">
-                                <Label htmlFor="restaurant-name">
-                                    {t("restaurantName")}
-                                </Label>
-                                <Input
-                                    id="restaurant-name"
-                                    value={tenantName}
-                                    onChange={e => {
-                                        const next = e.target.value;
-                                        setTenantName(next);
-                                        if (!slugTouched) {
-                                            setSlug(slugify(next));
-                                        }
-                                    }}
-                                    placeholder={t("restaurantNamePlaceholder")}
-                                    className="h-10 rounded-xl"
-                                    disabled={siteLoading}
-                                />
-                            </div>
+                <div className="mt-4 w-full max-w-7xl space-y-3 lg:space-y-0 lg:grid lg:grid-cols-[minmax(0,1.4fr)_minmax(16rem,0.8fr)] lg:gap-4">
+                    <div className="space-y-3 min-w-0">
+                        <section className="space-y-3 rounded-xl border border-hairline bg-card p-4 sm:p-5">
+                            <div className="grid gap-3 sm:grid-cols-2">
+                                <div className="space-y-1.5 sm:col-span-2">
+                                    <Label htmlFor="restaurant-name">
+                                        {t("restaurantName")}
+                                    </Label>
+                                    <Input
+                                        id="restaurant-name"
+                                        value={tenantName}
+                                        onChange={e => {
+                                            const next = e.target.value;
+                                            setTenantName(next);
+                                            if (!slugTouched) {
+                                                setSlug(slugify(next));
+                                            }
+                                        }}
+                                        placeholder={t(
+                                            "restaurantNamePlaceholder",
+                                        )}
+                                        className="h-9"
+                                        disabled={siteLoading}
+                                    />
+                                </div>
 
-                            <div className="space-y-1.5">
-                                <Label htmlFor="site-slug">
-                                    {t("publicSiteSlug")}
-                                </Label>
-                                <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                                <div className="space-y-1.5 sm:col-span-2">
+                                    <Label htmlFor="site-slug">
+                                        {t("publicSiteSlug")}
+                                    </Label>
                                     <Input
                                         id="site-slug"
                                         value={slug}
@@ -342,17 +342,17 @@ export default function OwnerSettingsPage() {
                                             setSlug(slugify(e.target.value));
                                         }}
                                         placeholder="mamaskitchen"
-                                        className="h-10 rounded-xl font-mono text-[13px]"
+                                        className="h-9 font-mono text-[13px]"
                                         disabled={siteLoading}
                                     />
+                                    <p className="text-[11px] text-muted-foreground break-all">
+                                        {t("guestsOpenPrefix")}{" "}
+                                        <span className="font-medium text-foreground">
+                                            {site?.publicUrl ||
+                                                buildPublicSiteUrl(slug || "…")}
+                                        </span>
+                                    </p>
                                 </div>
-                                <p className="text-[11px] text-slate-gray">
-                                    {t("guestsOpenPrefix")}{" "}
-                                    <span className="font-medium text-foreground">
-                                        {site?.publicUrl ||
-                                            buildPublicSiteUrl(slug || "…")}
-                                    </span>
-                                </p>
                             </div>
 
                             <ImageUploadField
@@ -362,34 +362,23 @@ export default function OwnerSettingsPage() {
                             />
                         </section>
 
-                        {/* Calendar System & Localization Setting Card */}
-                        <section className="space-y-4 rounded-[16px] border border-hairline bg-card p-4 shadow-subtle sm:p-5">
-                            <div className="flex items-center justify-between">
-                                <div className="space-y-1">
-                                    <h2 className="text-[14px] font-semibold tracking-tight text-foreground flex items-center gap-2">
-                                        <Calendar className="size-4 text-brand" />
-                                        <span>
-                                            Calendar System & Shift Localization
-                                        </span>
+                        <section className="space-y-3 rounded-xl border border-hairline bg-card p-4 sm:p-5">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                                <div className="flex items-center gap-2 min-w-0">
+                                    <Calendar className="size-3.5 shrink-0 text-muted-foreground" />
+                                    <h2 className="text-[13px] font-semibold text-foreground">
+                                        Calendar
                                     </h2>
-                                    <p className="text-[12px] text-slate-gray">
-                                        Configure the primary calendar and time
-                                        system used for shift schedules, weekly
-                                        rosters, and staff attendance across
-                                        this restaurant.
-                                    </p>
                                 </div>
-                                <Badge
-                                    variant="outline"
-                                    className="text-[10px] uppercase font-bold text-brand border-brand-border bg-brand-soft"
-                                >
-                                    Tenant Default
-                                </Badge>
+                                <p className="text-[11px] text-muted-foreground flex items-center gap-1.5">
+                                    <Clock3 className="size-3 shrink-0" />
+                                    <span className="truncate">
+                                        Africa/Addis_Ababa (UTC+3)
+                                    </span>
+                                </p>
                             </div>
 
-                            {/* Calendar Mode Selector Cards */}
-                            <div className="grid gap-3 sm:grid-cols-2 pt-1">
-                                {/* Ethiopian Calendar Option */}
+                            <div className="grid grid-cols-1 gap-1.5 rounded-lg border border-hairline bg-secondary/40 p-1 sm:grid-cols-2">
                                 <button
                                     type="button"
                                     onClick={() => {
@@ -397,35 +386,19 @@ export default function OwnerSettingsPage() {
                                         setSavedCalendarMode("ETHIOPIAN");
                                     }}
                                     className={cn(
-                                        "flex flex-col items-start rounded-xl border p-3.5 text-left transition-all cursor-pointer",
+                                        "min-w-0 rounded-md px-3 py-2.5 text-left transition-colors",
                                         calendarMode === "ETHIOPIAN"
-                                            ? "border-primary bg-primary-soft ring-1 ring-primary shadow-xs"
-                                            : "border-hairline bg-surface-ivory/40 hover:bg-secondary/60 text-muted-foreground",
+                                            ? "bg-card text-foreground shadow-xs"
+                                            : "text-muted-foreground hover:text-foreground hover:bg-card/50",
                                     )}
                                 >
-                                    <div className="flex w-full items-center justify-between mb-1.5">
-                                        <span className="text-sm font-bold text-foreground flex items-center gap-2">
-                                            <span className="text-base">
-                                                🇪🇹
-                                            </span>
-                                            <span>የኢትዮጵያ ቀን መቁጠሪያ (ዓ.ም.)</span>
-                                        </span>
-                                        {calendarMode === "ETHIOPIAN" && (
-                                            <CheckCircle2 className="size-4 text-primary" />
-                                        )}
-                                    </div>
-                                    <p className="text-[11px] text-muted-foreground leading-relaxed">
-                                        Ethiopian Calendar (Meskerem through
-                                        Pagume 13) and 12-hour local clock (e.g.
-                                        1:00 ጠዋት – 9:00 ከሰዓት).
+                                    <p className="text-[12px] font-semibold">
+                                        E.C. · Ethiopian
                                     </p>
-                                    <div className="mt-2.5 rounded-lg bg-card/80 border border-hairline px-2.5 py-1 text-[11px] font-semibold text-foreground">
-                                        Today:{" "}
+                                    <p className="mt-0.5 truncate text-[11px] opacity-80">
                                         {getEthiopianDateDetails().formattedAm}
-                                    </div>
+                                    </p>
                                 </button>
-
-                                {/* Gregorian Calendar Option */}
                                 <button
                                     type="button"
                                     onClick={() => {
@@ -433,30 +406,16 @@ export default function OwnerSettingsPage() {
                                         setSavedCalendarMode("GREGORIAN");
                                     }}
                                     className={cn(
-                                        "flex flex-col items-start rounded-xl border p-3.5 text-left transition-all cursor-pointer",
+                                        "min-w-0 rounded-md px-3 py-2.5 text-left transition-colors",
                                         calendarMode === "GREGORIAN"
-                                            ? "border-primary bg-primary-soft ring-1 ring-primary shadow-xs"
-                                            : "border-hairline bg-surface-ivory/40 hover:bg-secondary/60 text-muted-foreground",
+                                            ? "bg-card text-foreground shadow-xs"
+                                            : "text-muted-foreground hover:text-foreground hover:bg-card/50",
                                     )}
                                 >
-                                    <div className="flex w-full items-center justify-between mb-1.5">
-                                        <span className="text-sm font-bold text-foreground flex items-center gap-2">
-                                            <Globe className="size-4 text-blue-500" />
-                                            <span>
-                                                Gregorian Calendar (G.C.)
-                                            </span>
-                                        </span>
-                                        {calendarMode === "GREGORIAN" && (
-                                            <CheckCircle2 className="size-4 text-primary" />
-                                        )}
-                                    </div>
-                                    <p className="text-[11px] text-muted-foreground leading-relaxed">
-                                        Standard international calendar (January
-                                        through December) and 24-hour military
-                                        clock (e.g. 07:00 – 15:00).
+                                    <p className="text-[12px] font-semibold">
+                                        G.C. · Gregorian
                                     </p>
-                                    <div className="mt-2.5 rounded-lg bg-card/80 border border-hairline px-2.5 py-1 text-[11px] font-semibold text-foreground">
-                                        Today:{" "}
+                                    <p className="mt-0.5 truncate text-[11px] opacity-80">
                                         {new Date().toLocaleDateString(
                                             "en-US",
                                             {
@@ -465,36 +424,17 @@ export default function OwnerSettingsPage() {
                                                 year: "numeric",
                                             },
                                         )}
-                                    </div>
+                                    </p>
                                 </button>
-                            </div>
-
-                            {/* Timezone Note */}
-                            <div className="rounded-xl border border-hairline bg-secondary/30 p-3 text-[11px] text-muted-foreground flex items-center justify-between">
-                                <div className="flex items-center gap-2">
-                                    <Clock3 className="size-3.5 text-slate-gray" />
-                                    <span>
-                                        Timezone:{" "}
-                                        <strong className="text-foreground">
-                                            Africa/Addis_Ababa (EAT, UTC+3)
-                                        </strong>
-                                    </span>
-                                </div>
-                                <span className="text-[10px] text-slate-gray">
-                                    Auto-synced across roster and shifts
-                                </span>
                             </div>
                         </section>
                     </div>
 
-                    <section className="rounded-[16px] border border-hairline bg-card p-4 shadow-subtle sm:p-5">
-                        <h2 className="text-[14px] font-semibold tracking-tight">
+                    <section className="h-fit rounded-xl border border-hairline bg-card p-4 sm:p-5 lg:sticky lg:top-4">
+                        <h2 className="text-[13px] font-semibold text-foreground">
                             {t("workspace")}
                         </h2>
-                        <p className="mt-1 text-[12px] text-slate-gray">
-                            {t("workspaceHint")}
-                        </p>
-                        <ul className="mt-4 space-y-3">
+                        <ul className="mt-2.5 divide-y divide-hairline">
                             {[
                                 {
                                     name: t("siteStatus"),
@@ -527,22 +467,18 @@ export default function OwnerSettingsPage() {
                             ].map(row => (
                                 <li
                                     key={row.name}
-                                    className="flex flex-col gap-1 border-b border-hairline pb-3 last:border-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between sm:gap-3"
+                                    className="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0"
                                 >
-                                    <span className="text-[12px] text-slate-gray">
+                                    <span className="shrink-0 text-[12px] text-muted-foreground">
                                         {row.name}
                                     </span>
-                                    <Badge
-                                        variant="secondary"
-                                        className="max-w-full self-start truncate sm:self-auto"
-                                    >
+                                    <span className="min-w-0 truncate text-right text-[12px] font-medium text-foreground">
                                         {row.value}
-                                    </Badge>
+                                    </span>
                                 </li>
                             ))}
                         </ul>
                     </section>
-                    <CashierBillCancelSettingsCard />
                 </div>
             )}
 
@@ -553,11 +489,18 @@ export default function OwnerSettingsPage() {
                 </div>
             )}
 
+            {/* ===================== ROLE ACCESS TAB ===================== */}
+            {activeTab === "role-access" && (
+                <div className="mt-4 w-full max-w-7xl">
+                    <RoleAccessSettingsPanel />
+                </div>
+            )}
+
             {/* ===================== FLOOR & KITCHEN TAB ===================== */}
             {activeTab === "floor-kitchen" && (
-                <div className="mt-4 space-y-4">
+                <div className="mt-4 w-full max-w-7xl space-y-3">
+                    <WaiterFloorModeSettingsCard />
                     <WaiterBillSettingsCard />
-                    <CashierBillCancelSettingsCard />
                     <FloorKioskSettingsCard />
                     <WaiterAppQrCard />
                     <ChefAssignmentSettingsCard reportHref="/owner/reports/chefs" />

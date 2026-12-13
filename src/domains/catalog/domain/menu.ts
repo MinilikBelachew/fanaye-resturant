@@ -8,6 +8,10 @@ export interface MenuItem {
     description: string;
     category: string;
     price: number;
+    /** Menu list price before timed adjustment (when different from price). */
+    basePrice?: number | null;
+    /** Active timed pricing rule label (Happy Hour / Peak). */
+    priceRuleName?: string | null;
     stationId: StationId;
     expectedPreparationMinutes: number;
     available: boolean;

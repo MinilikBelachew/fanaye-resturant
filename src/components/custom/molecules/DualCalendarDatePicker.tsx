@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
     ArrowRight,
     CalendarDays,
@@ -50,6 +50,10 @@ export interface DualCalendarDatePickerProps {
     align?: "left" | "right";
     /** Called when backdrop is clicked (popover only). */
     onDismiss?: () => void;
+    /** Optional panel rendered beside the calendar (e.g. time columns). */
+    aside?: ReactNode;
+    /** Fires whenever the draft selection changes (day click / presets). */
+    onDraftChange?: (dates: { from: string; to: string }) => void;
 }
 
 type EthCursor = { year: number; month: number };
@@ -107,6 +111,8 @@ export default function DualCalendarDatePicker({
     variant = "inline",
     align = "left",
     onDismiss,
+    aside,
+    onDraftChange,
 }: DualCalendarDatePickerProps) {
     const isPopover = variant === "popover";
     const locale = useLocale();
@@ -192,16 +198,19 @@ export default function DualCalendarDatePicker({
         if (selectionMode === "single") {
             setDraftFrom(ymd);
             setDraftTo(ymd);
+            onDraftChange?.({ from: ymd, to: ymd });
             return;
         }
         if (rangePickStep === "from" || !draftFrom) {
             setDraftFrom(ymd);
             setDraftTo(ymd);
             setRangePickStep("to");
+            onDraftChange?.({ from: ymd, to: ymd });
             return;
         }
         setDraftTo(ymd);
         setRangePickStep("from");
+        onDraftChange?.({ from: draftFrom, to: ymd });
     };
 
     const apply = () => {
@@ -224,6 +233,7 @@ export default function DualCalendarDatePicker({
         setDraftTo(ymd);
         setGregCursor(gregCursorFromYmd(ymd));
         setEthCursor(ethCursorFromYmd(ymd));
+        onDraftChange?.({ from: ymd, to: ymd });
     };
 
     const pickPresetRange = (days: number) => {
@@ -237,6 +247,7 @@ export default function DualCalendarDatePicker({
         setGregCursor(gregCursorFromYmd(fromYmd));
         setEthCursor(ethCursorFromYmd(fromYmd));
         setRangePickStep("from");
+        onDraftChange?.({ from: fromYmd, to: toYmd });
     };
 
     const weekdays = ETHIOPIAN_DAYS.map(d =>
@@ -328,7 +339,10 @@ export default function DualCalendarDatePicker({
     const panel = (
         <div
             className={cn(
-                "w-[min(26rem,calc(100vw-1.5rem))] rounded-xl border border-hairline bg-card p-2.5",
+                aside
+                    ? "w-full min-w-[min(20rem,100%)] max-w-[min(36rem,calc(100vw-1.5rem))]"
+                    : "w-[min(26rem,calc(100vw-1.5rem))]",
+                "rounded-xl border border-hairline bg-card p-2.5",
                 isPopover &&
                     "relative z-[80] shadow-xl ring-1 ring-black/5 dark:ring-white/10",
                 className,
@@ -442,76 +456,89 @@ export default function DualCalendarDatePicker({
                 )}
             </div>
 
-            <div className="mt-2 rounded-lg border border-hairline bg-secondary/15 p-1.5">
-                <div className="mb-1 flex items-center justify-between gap-1">
-                    <button
-                        type="button"
-                        aria-label="Previous month"
-                        onClick={() => {
-                            if (calendarMode === "ETHIOPIAN") {
-                                setEthCursor(c => shiftEthMonth(c, -1));
-                            } else {
-                                setGregCursor(c => shiftGregMonth(c, -1));
-                            }
-                        }}
-                        className="inline-flex size-6 items-center justify-center rounded-md text-muted-foreground hover:bg-secondary hover:text-foreground"
-                    >
-                        <ChevronLeft className="size-3.5" />
-                    </button>
-                    <p className="text-[11px] font-semibold text-foreground">
-                        {monthTitle}
-                    </p>
-                    <button
-                        type="button"
-                        aria-label="Next month"
-                        onClick={() => {
-                            if (calendarMode === "ETHIOPIAN") {
-                                setEthCursor(c => shiftEthMonth(c, 1));
-                            } else {
-                                setGregCursor(c => shiftGregMonth(c, 1));
-                            }
-                        }}
-                        className="inline-flex size-6 items-center justify-center rounded-md text-muted-foreground hover:bg-secondary hover:text-foreground"
-                    >
-                        <ChevronRight className="size-3.5" />
-                    </button>
-                </div>
-
-                <div className="mb-0.5 grid grid-cols-7">
-                    {weekdays.map(label => (
-                        <div
-                            key={label}
-                            className="py-0.5 text-center text-[9px] font-medium text-muted-foreground"
-                        >
-                            {label}
-                        </div>
-                    ))}
-                </div>
-
-                <div className="grid grid-cols-7 gap-px">
-                    {cells.map((cell, idx) => (
+            <div
+                className={cn(
+                    "mt-2",
+                    aside && "flex flex-col gap-2 sm:flex-row sm:items-stretch",
+                )}
+            >
+                <div className="min-w-0 flex-1 rounded-lg border border-hairline bg-secondary/15 p-1.5">
+                    <div className="mb-1 flex items-center justify-between gap-1">
                         <button
-                            key={`${cell.ymd || "pad"}-${idx}`}
                             type="button"
-                            disabled={!cell.inMonth}
-                            onClick={() => cell.ymd && pickDay(cell.ymd)}
-                            className={dayButtonClass(cell.ymd)}
+                            aria-label="Previous month"
+                            onClick={() => {
+                                if (calendarMode === "ETHIOPIAN") {
+                                    setEthCursor(c => shiftEthMonth(c, -1));
+                                } else {
+                                    setGregCursor(c => shiftGregMonth(c, -1));
+                                }
+                            }}
+                            className="inline-flex size-6 items-center justify-center rounded-md text-muted-foreground hover:bg-secondary hover:text-foreground"
                         >
-                            {cell.inMonth ? cell.day : ""}
+                            <ChevronLeft className="size-3.5" />
                         </button>
-                    ))}
+                        <p className="text-[11px] font-semibold text-foreground">
+                            {monthTitle}
+                        </p>
+                        <button
+                            type="button"
+                            aria-label="Next month"
+                            onClick={() => {
+                                if (calendarMode === "ETHIOPIAN") {
+                                    setEthCursor(c => shiftEthMonth(c, 1));
+                                } else {
+                                    setGregCursor(c => shiftGregMonth(c, 1));
+                                }
+                            }}
+                            className="inline-flex size-6 items-center justify-center rounded-md text-muted-foreground hover:bg-secondary hover:text-foreground"
+                        >
+                            <ChevronRight className="size-3.5" />
+                        </button>
+                    </div>
+
+                    <div className="mb-0.5 grid grid-cols-7">
+                        {weekdays.map(label => (
+                            <div
+                                key={label}
+                                className="py-0.5 text-center text-[9px] font-medium text-muted-foreground"
+                            >
+                                {label}
+                            </div>
+                        ))}
+                    </div>
+
+                    <div className="grid grid-cols-7 gap-px">
+                        {cells.map((cell, idx) => (
+                            <button
+                                key={`${cell.ymd || "pad"}-${idx}`}
+                                type="button"
+                                disabled={!cell.inMonth}
+                                onClick={() => cell.ymd && pickDay(cell.ymd)}
+                                className={dayButtonClass(cell.ymd)}
+                            >
+                                {cell.inMonth ? cell.day : ""}
+                            </button>
+                        ))}
+                    </div>
+
+                    {selectionMode === "range" ? (
+                        <p className="mt-1 text-center text-[9px] text-muted-foreground">
+                            {rangePickStep === "from"
+                                ? isAmharic
+                                    ? "መጀመሪያ"
+                                    : "Start"
+                                : isAmharic
+                                  ? "መጨረሻ"
+                                  : "End"}
+                        </p>
+                    ) : null}
                 </div>
 
-                {selectionMode === "range" ? (
-                    <p className="mt-1 text-center text-[9px] text-muted-foreground">
-                        {rangePickStep === "from"
-                            ? isAmharic
-                                ? "መጀመሪያ"
-                                : "Start"
-                            : isAmharic
-                              ? "መጨረሻ"
-                              : "End"}
-                    </p>
+                {aside ? (
+                    <div className="shrink-0 sm:border-l sm:border-hairline sm:pl-2">
+                        {aside}
+                    </div>
                 ) : null}
             </div>
 

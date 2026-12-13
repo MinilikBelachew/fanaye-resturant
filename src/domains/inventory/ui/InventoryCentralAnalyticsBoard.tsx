@@ -4,6 +4,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import { RestorchSpinner } from "@/components/common/RestorchSpinner";
 import { useTranslations } from "next-intl";
 import {
+    AlertTriangle,
     ArrowDownCircle,
     Boxes,
     Building2,
@@ -15,6 +16,11 @@ import {
     Truck,
     X,
 } from "lucide-react";
+import { useCanSeeInventoryMoney } from "@/domains/inventory/application/inventoryMoneyVisibility";
+import InventoryAnalyticsRangePicker, {
+    toAnalyticsQuery,
+    type AnalyticsRangeState,
+} from "@/domains/inventory/ui/InventoryAnalyticsRangePicker";
 import { formatEtb, formatQty } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import DataTable, {
@@ -22,15 +28,8 @@ import DataTable, {
 } from "@/components/custom/organisms/DataTable";
 import {
     useGetCentralAnalyticsQuery,
-    type BranchAnalyticsRange,
     type CentralAnalyticsItem,
 } from "@/context/services/inventoryApi";
-
-const RANGES: { key: BranchAnalyticsRange; labelKey: string }[] = [
-    { key: "today", labelKey: "analyticsRangeToday" },
-    { key: "week", labelKey: "analyticsRangeWeek" },
-    { key: "month", labelKey: "analyticsRangeMonth" },
-];
 
 function SummaryCard({
     icon,
@@ -129,12 +128,20 @@ type FlowRow = {
 
 export default function InventoryCentralAnalyticsBoard() {
     const t = useTranslations("inventory");
-    const [range, setRange] = useState<BranchAnalyticsRange>("today");
+    const showMoney = useCanSeeInventoryMoney();
+    const [rangeState, setRangeState] = useState<AnalyticsRangeState>({
+        preset: "today",
+    });
+    const analyticsQuery = useMemo(
+        () => toAnalyticsQuery(rangeState),
+        [rangeState],
+    );
     const [selected, setSelected] = useState<CentralAnalyticsItem | null>(null);
     const [page, setPage] = useState(1);
     const [branchPage, setBranchPage] = useState(1);
     const [vendorPage, setVendorPage] = useState(1);
-    const { data, isLoading, isError } = useGetCentralAnalyticsQuery({ range });
+    const { data, isLoading, isError } =
+        useGetCentralAnalyticsQuery(analyticsQuery);
 
     const analytics = data?.data;
 
@@ -182,9 +189,11 @@ export default function InventoryCentralAnalyticsBoard() {
                             <div className="text-foreground">
                                 {formatQty(row.receivedQty)} {row.unit}
                             </div>
-                            <div className="text-[11px] text-slate-gray">
-                                {formatEtb(row.receivedValue)}
-                            </div>
+                            {showMoney ? (
+                                <div className="text-[11px] text-slate-gray">
+                                    {formatEtb(row.receivedValue)}
+                                </div>
+                            ) : null}
                         </div>
                     ) : (
                         "—"
@@ -200,9 +209,11 @@ export default function InventoryCentralAnalyticsBoard() {
                             <div className="text-foreground">
                                 {formatQty(row.sentQty)} {row.unit}
                             </div>
-                            <div className="text-[11px] text-slate-gray">
-                                {formatEtb(row.sentValue)}
-                            </div>
+                            {showMoney ? (
+                                <div className="text-[11px] text-slate-gray">
+                                    {formatEtb(row.sentValue)}
+                                </div>
+                            ) : null}
                         </div>
                     ) : (
                         "—"
@@ -225,7 +236,7 @@ export default function InventoryCentralAnalyticsBoard() {
                 cell: row => <ItemSparkline values={row.dailySent} />,
             },
         ],
-        [t],
+        [t, showMoney],
     );
 
     const flowColumns = useMemo<DataTableColumn<FlowRow>[]>(
@@ -247,13 +258,17 @@ export default function InventoryCentralAnalyticsBoard() {
                 sortValue: row => row.qty,
                 className: "whitespace-nowrap",
             },
-            {
-                id: "value",
-                header: t("analyticsValue"),
-                cell: row => formatEtb(row.value),
-                sortValue: row => row.value,
-                className: "whitespace-nowrap",
-            },
+            ...(showMoney
+                ? [
+                      {
+                          id: "value",
+                          header: t("analyticsValue"),
+                          cell: (row: FlowRow) => formatEtb(row.value),
+                          sortValue: (row: FlowRow) => row.value,
+                          className: "whitespace-nowrap",
+                      } satisfies DataTableColumn<FlowRow>,
+                  ]
+                : []),
             {
                 id: "avgPerDay",
                 header: t("analyticsAvgPerDay"),
@@ -267,7 +282,7 @@ export default function InventoryCentralAnalyticsBoard() {
                 cell: row => <ItemSparkline values={row.daily} />,
             },
         ],
-        [t, daysCount],
+        [t, daysCount, showMoney],
     );
 
     const vendorColumns = useMemo<DataTableColumn<FlowRow>[]>(
@@ -289,13 +304,17 @@ export default function InventoryCentralAnalyticsBoard() {
                 sortValue: row => row.qty,
                 className: "whitespace-nowrap",
             },
-            {
-                id: "value",
-                header: t("analyticsValue"),
-                cell: row => formatEtb(row.value),
-                sortValue: row => row.value,
-                className: "whitespace-nowrap",
-            },
+            ...(showMoney
+                ? [
+                      {
+                          id: "value",
+                          header: t("analyticsValue"),
+                          cell: (row: FlowRow) => formatEtb(row.value),
+                          sortValue: (row: FlowRow) => row.value,
+                          className: "whitespace-nowrap",
+                      } satisfies DataTableColumn<FlowRow>,
+                  ]
+                : []),
             {
                 id: "avgPerDay",
                 header: t("analyticsAvgPerDay"),
@@ -309,7 +328,7 @@ export default function InventoryCentralAnalyticsBoard() {
                 cell: row => <ItemSparkline values={row.daily} />,
             },
         ],
-        [t, daysCount],
+        [t, daysCount, showMoney],
     );
 
     const trend = useMemo(() => {
@@ -405,8 +424,8 @@ export default function InventoryCentralAnalyticsBoard() {
         [analytics],
     );
 
-    const pickRange = (r: BranchAnalyticsRange) => {
-        setRange(r);
+    const pickRange = (next: AnalyticsRangeState) => {
+        setRangeState(next);
         setSelected(null);
         setPage(1);
         setBranchPage(1);
@@ -415,23 +434,12 @@ export default function InventoryCentralAnalyticsBoard() {
 
     return (
         <div className="space-y-4">
-            <div className="flex flex-wrap items-center gap-1.5">
-                {RANGES.map(r => (
-                    <button
-                        key={r.key}
-                        type="button"
-                        onClick={() => pickRange(r.key)}
-                        className={cn(
-                            "rounded-xl px-3 py-1.5 text-xs font-medium transition-colors",
-                            range === r.key
-                                ? "bg-amber-600 text-white shadow-sm"
-                                : "border border-hairline bg-surface-card text-slate-gray hover:text-foreground",
-                        )}
-                    >
-                        {t(r.labelKey)}
-                    </button>
-                ))}
-            </div>
+            <InventoryAnalyticsRangePicker
+                value={rangeState}
+                onChange={pickRange}
+                presets={["today", "week", "month"]}
+                accent="amber"
+            />
 
             {isLoading && !analytics ? (
                 <div className="flex items-center justify-center gap-2 rounded-2xl border border-hairline bg-surface-card py-16 text-sm text-slate-gray">
@@ -450,12 +458,30 @@ export default function InventoryCentralAnalyticsBoard() {
                                 <ArrowDownCircle className="size-4 text-emerald-600" />
                             }
                             title={t("centralReceived")}
-                            value={formatEtb(analytics.summary.receivedValue)}
+                            value={
+                                showMoney
+                                    ? formatEtb(analytics.summary.receivedValue)
+                                    : formatQty(analytics.summary.receivedQty)
+                            }
+                            sub={
+                                showMoney
+                                    ? `${formatQty(analytics.summary.receivedQty)} qty`
+                                    : null
+                            }
                         />
                         <SummaryCard
                             icon={<Send className="size-4 text-amber-600" />}
                             title={t("centralSent")}
-                            value={formatEtb(analytics.summary.sentValue)}
+                            value={
+                                showMoney
+                                    ? formatEtb(analytics.summary.sentValue)
+                                    : formatQty(analytics.summary.sentQty)
+                            }
+                            sub={
+                                showMoney
+                                    ? `${formatQty(analytics.summary.sentQty)} qty`
+                                    : null
+                            }
                         />
                         <SummaryCard
                             icon={<Truck className="size-4 text-cyan-700" />}
@@ -467,20 +493,41 @@ export default function InventoryCentralAnalyticsBoard() {
                             title={t("centralPendingAsks")}
                             value={String(analytics.summary.pendingRequests)}
                         />
-                        <SummaryCard
-                            icon={<Boxes className="size-4 text-amber-600" />}
-                            title={t("analyticsStockValue")}
-                            value={formatEtb(analytics.summary.stockValue)}
-                            sub={
-                                analytics.summary.lowStockCount > 0
-                                    ? `${analytics.summary.lowStockCount} ${t("analyticsLowStock")}`
-                                    : null
-                            }
-                        />
+                        {showMoney ? (
+                            <SummaryCard
+                                icon={
+                                    <Boxes className="size-4 text-amber-600" />
+                                }
+                                title={t("analyticsStockValue")}
+                                value={formatEtb(analytics.summary.stockValue)}
+                                sub={
+                                    analytics.summary.lowStockCount > 0
+                                        ? `${analytics.summary.lowStockCount} ${t("analyticsLowStock")}`
+                                        : null
+                                }
+                            />
+                        ) : (
+                            <SummaryCard
+                                icon={
+                                    <AlertTriangle className="size-4 text-rose-500" />
+                                }
+                                title={t("analyticsLowStock")}
+                                value={String(analytics.summary.lowStockCount)}
+                            />
+                        )}
                         <SummaryCard
                             icon={<Trash2 className="size-4 text-rose-500" />}
                             title={t("analyticsWaste")}
-                            value={formatEtb(analytics.summary.wasteValue)}
+                            value={
+                                showMoney
+                                    ? formatEtb(analytics.summary.wasteValue)
+                                    : formatQty(analytics.summary.wasteQty)
+                            }
+                            sub={
+                                showMoney
+                                    ? `${formatQty(analytics.summary.wasteQty)} qty`
+                                    : null
+                            }
                         />
                     </div>
 
@@ -814,17 +861,29 @@ export default function InventoryCentralAnalyticsBoard() {
                             <MiniStat
                                 label={t("centralReceived")}
                                 value={`${formatQty(selected.receivedQty)} ${selected.unit}`}
-                                sub={formatEtb(selected.receivedValue)}
+                                sub={
+                                    showMoney
+                                        ? formatEtb(selected.receivedValue)
+                                        : undefined
+                                }
                             />
                             <MiniStat
                                 label={t("centralSent")}
                                 value={`${formatQty(selected.sentQty)} ${selected.unit}`}
-                                sub={formatEtb(selected.sentValue)}
+                                sub={
+                                    showMoney
+                                        ? formatEtb(selected.sentValue)
+                                        : undefined
+                                }
                             />
                             <MiniStat
                                 label={t("analyticsWaste")}
                                 value={`${formatQty(selected.wasteQty)} ${selected.unit}`}
-                                sub={formatEtb(selected.wasteValue)}
+                                sub={
+                                    showMoney
+                                        ? formatEtb(selected.wasteValue)
+                                        : undefined
+                                }
                             />
                         </div>
                     </div>

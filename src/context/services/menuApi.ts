@@ -4,10 +4,15 @@ import type {
     AdminModifierGroup,
     CreateAdminMenuItemBody,
     CreateAdminModifierGroupBody,
+    CreateMenuPriceRuleBody,
+    MenuPriceRule,
+    MenuPriceRulePreview,
     ScannedMenuItem,
     UpdateAdminMenuItemBody,
+    UpdateMenuPriceRuleBody,
     VipPricingResponse,
 } from "@/domains/catalog/domain/menuApi";
+import { normalizeMenuPriceRule } from "@/domains/catalog/domain/timedPricing";
 import { api } from "./index";
 
 export const menuApi = api.injectEndpoints({
@@ -216,6 +221,85 @@ export const menuApi = api.injectEndpoints({
             }),
             invalidatesTags: ["Menu"],
         }),
+        menuPriceRule: builder.query<{ data: MenuPriceRule }, string>({
+            query: id => ({
+                url: `/admin/menu/price-rules/${id}`,
+                method: "GET",
+            }),
+            transformResponse: (response: { data: unknown }) => ({
+                data: normalizeMenuPriceRule(
+                    (response?.data ?? {}) as Record<string, unknown>,
+                ),
+            }),
+            providesTags: ["Menu"],
+        }),
+        menuPriceRules: builder.query<{ data: MenuPriceRule[] }, void>({
+            query: () => ({
+                url: "/admin/menu/price-rules",
+                method: "GET",
+            }),
+            transformResponse: (response: { data: unknown[] }) => ({
+                data: (response?.data ?? []).map(row =>
+                    normalizeMenuPriceRule(
+                        (row ?? {}) as Record<string, unknown>,
+                    ),
+                ),
+            }),
+            providesTags: ["Menu"],
+        }),
+        menuPriceRulePreview: builder.query<
+            MenuPriceRulePreview,
+            { at?: string } | void
+        >({
+            query: params => ({
+                url: "/admin/menu/price-rules/active-preview",
+                method: "GET",
+                params: params?.at ? { at: params.at } : undefined,
+            }),
+            providesTags: ["Menu"],
+        }),
+        createMenuPriceRule: builder.mutation<
+            { data: MenuPriceRule },
+            CreateMenuPriceRuleBody
+        >({
+            query: body => ({
+                url: "/admin/menu/price-rules",
+                method: "POST",
+                body,
+            }),
+            transformResponse: (response: { data: unknown }) => ({
+                data: normalizeMenuPriceRule(
+                    (response?.data ?? {}) as Record<string, unknown>,
+                ),
+            }),
+            invalidatesTags: ["Menu"],
+        }),
+        updateMenuPriceRule: builder.mutation<
+            { data: MenuPriceRule },
+            { id: string; body: UpdateMenuPriceRuleBody }
+        >({
+            query: ({ id, body }) => ({
+                url: `/admin/menu/price-rules/${id}`,
+                method: "PATCH",
+                body,
+            }),
+            transformResponse: (response: { data: unknown }) => ({
+                data: normalizeMenuPriceRule(
+                    (response?.data ?? {}) as Record<string, unknown>,
+                ),
+            }),
+            invalidatesTags: ["Menu"],
+        }),
+        endMenuPriceRule: builder.mutation<
+            { success: boolean },
+            { id: string }
+        >({
+            query: ({ id }) => ({
+                url: `/admin/menu/price-rules/${id}`,
+                method: "DELETE",
+            }),
+            invalidatesTags: ["Menu"],
+        }),
     }),
 });
 
@@ -238,4 +322,10 @@ export const {
     useUpdateAdminCategoryMutation,
     useDeleteAdminCategoryMutation,
     useDeleteAdminMenuItemMutation,
+    useMenuPriceRuleQuery,
+    useMenuPriceRulesQuery,
+    useMenuPriceRulePreviewQuery,
+    useCreateMenuPriceRuleMutation,
+    useUpdateMenuPriceRuleMutation,
+    useEndMenuPriceRuleMutation,
 } = menuApi;

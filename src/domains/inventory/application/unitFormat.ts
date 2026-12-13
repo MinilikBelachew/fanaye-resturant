@@ -8,6 +8,11 @@ const BUILT_IN_FACTORS: Record<string, { family: string; toBase: number }> = {
     ml: { family: "volume", toBase: 0.001 },
     pcs: { family: "count", toBase: 1 },
     dozen: { family: "count", toBase: 12 },
+    pack6: { family: "count", toBase: 6 },
+    pack12: { family: "count", toBase: 12 },
+    crate12: { family: "count", toBase: 12 },
+    crate20: { family: "count", toBase: 20 },
+    crate24: { family: "count", toBase: 24 },
 };
 
 function round4(n: number): number {

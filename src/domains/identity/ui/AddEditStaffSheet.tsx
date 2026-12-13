@@ -43,7 +43,8 @@ import {
     CalendarOff,
     Camera,
     Check,
-    Clock,
+    ChevronDown,
+    ChevronRight,
     Clock3,
     Copy,
     Eye,
@@ -70,6 +71,14 @@ import {
     DAY_ETHIOPIAN,
     formatEthiopianShiftRange,
 } from "@/domains/identity/domain/shift";
+import {
+    buildRosterDayShifts,
+    buildRosterTableCoverages,
+    mirrorDayTablesToAllShifts,
+    parsePositionRange,
+    sliceTablesByPosition,
+    tablesForRosterDay,
+} from "@/domains/identity/domain/rosterCoverage";
 import { useAppDispatch, useAppSelector } from "@/context/hooks";
 import { closeAddEditStaff } from "@/context/slices/identitySlice";
 import {
@@ -89,6 +98,7 @@ import {
 import { useGetButcherySettingsQuery } from "@/context/services/butcheryApi";
 import { filePublicUrl } from "@/domains/catalog/application/menuImages";
 import DiningTableVisualCard from "@/domains/identity/ui/DiningTableVisualCard";
+import DualCalendarDateField from "@/components/custom/molecules/DualCalendarDateField";
 import { Button } from "@/components/ui/button";
 import {
     Form,
@@ -102,6 +112,7 @@ import { Input } from "@/components/ui/input";
 import { EthiopianPhoneInput } from "@/components/ui/ethiopian-phone-input";
 import { nationalEthiopianDigits } from "@/lib/validators/provisionTenant";
 import { toast } from "@/lib/toast";
+import { useConfirmModal } from "@/components/custom/molecules/ConfirmModal";
 import {
     dayShiftsFromForm,
     staffFormDefaults,
@@ -137,6 +148,12 @@ function isUuid(id: string) {
 }
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] as const;
+
+/** Desktop/browser local weekday — also what offline uses (device clock). */
+function localWeekdayCode(now = new Date()): (typeof WEEKDAYS)[number] {
+    const map = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
+    return map[now.getDay()];
+}
 
 const DAY_LABEL_KEYS: Record<
     (typeof WEEKDAYS)[number],
@@ -205,6 +222,9 @@ export default function AddEditStaffSheet() {
     const hasMainWarehouse = useAppSelector(
         state => state.identity.session?.hasMainWarehouse === true,
     );
+    const sessionFloorMode = useAppSelector(
+        state => state.identity.session?.waiterFloorMode,
+    );
     const isEditMode = Boolean(editingStaff && editingStaff.name);
 
     const [targetBranchId, setTargetBranchId] = useState<string | undefined>();
@@ -238,6 +258,10 @@ export default function AddEditStaffSheet() {
         { skip: !isOpen },
     );
     const shifts = useMemo(() => staffData?.shifts ?? [], [staffData?.shifts]);
+    const shiftIds = useMemo(() => shifts.map(s => s.id), [shifts]);
+    const primaryShiftId = shiftIds[0] ?? "";
+    const rosterMode =
+        (chefSettings?.waiterFloorMode ?? sessionFloorMode) === "ROSTER";
 
     const activeStations = useMemo(() => {
         return dbStations.filter(
@@ -304,6 +328,16 @@ export default function AddEditStaffSheet() {
                 description: t("roleFnbManagerDesc", {
                     defaultValue:
                         "Live floor, menu & engineering, kitchen/bar stations, table coverage, order approvals & F&B reports",
+                }),
+            },
+            {
+                id: "supervisor",
+                label: t("roleSupervisor", {
+                    defaultValue: "Supervisor",
+                }),
+                description: t("roleSupervisorDesc", {
+                    defaultValue:
+                        "Lean floor role. Manager can grant assign-tables and live floor manage via settings.",
                 }),
             },
             {
@@ -525,6 +559,13 @@ export default function AddEditStaffSheet() {
     const [tablesByShiftDay, setTablesByShiftDay] = useState<
         Record<string, Record<string, string[]>>
     >({});
+    const [rangeLocationId, setRangeLocationId] = useState("");
+    const [rangeFrom, setRangeFrom] = useState("1");
+    const [rangeTo, setRangeTo] = useState("9");
+    const [expandedPlaceIds, setExpandedPlaceIds] = useState<string[]>([]);
+    const [placeRangeById, setPlaceRangeById] = useState<
+        Record<string, { from: string; to: string }>
+    >({});
 
     const usedShiftIds = useMemo(() => {
         return [
@@ -534,23 +575,39 @@ export default function AddEditStaffSheet() {
         ];
     }, [dayShiftByDay]);
 
+    const floorShiftId = rosterMode
+        ? primaryShiftId || coverageShiftId
+        : coverageShiftId;
+
     const assignedTableIds = useMemo(() => {
+        if (rosterMode) {
+            return tablesForRosterDay(
+                tablesByShiftDay,
+                coverageDayCode,
+                primaryShiftId || coverageShiftId,
+            );
+        }
         if (!coverageShiftId) return [];
         return tablesByShiftDay[coverageShiftId]?.[coverageDayCode] ?? [];
-    }, [tablesByShiftDay, coverageShiftId, coverageDayCode]);
+    }, [
+        tablesByShiftDay,
+        coverageShiftId,
+        coverageDayCode,
+        rosterMode,
+        primaryShiftId,
+    ]);
 
-    const {
-        data: shiftFloor,
-        isFetching: floorLoading,
-        isError: floorError,
-    } = useAdminShiftFloorQuery(
-        { shiftId: coverageShiftId, dayCode: coverageDayCode },
+    const { data: shiftFloor, isError: floorError } = useAdminShiftFloorQuery(
+        { shiftId: floorShiftId, dayCode: coverageDayCode },
         {
-            skip: !isOpen || role !== "waiter" || !coverageShiftId,
+            skip: !isOpen || role !== "waiter" || !floorShiftId,
+            // Silent refresh of ownership labels — no loading UI on poll.
             pollingInterval:
-                isOpen && role === "waiter" && coverageShiftId ? 8000 : 0,
+                isOpen && role === "waiter" && floorShiftId ? 15_000 : 0,
         },
     );
+
+    const dayIsOn = Boolean(dayShiftByDay?.[coverageDayCode]);
 
     const editingMembershipId =
         editingStaff && isUuid(editingStaff.id) ? editingStaff.id : null;
@@ -566,8 +623,8 @@ export default function AddEditStaffSheet() {
             ? staffData?.data.find(row => row.id === editingMembershipId)
             : undefined;
         const initKey = editingStaff
-            ? `edit:${editingStaff.id}:${member ? "m1" : "m0"}:${activeStations.length > 0 ? "s1" : "s0"}`
-            : "create";
+            ? `edit:${editingStaff.id}:${member ? "m1" : "m0"}:${activeStations.length > 0 ? "s1" : "s0"}:${rosterMode ? "r1" : "r0"}`
+            : `create:${rosterMode ? "r1" : "r0"}`;
         if (lastInitKeyRef.current === initKey) {
             return;
         }
@@ -649,27 +706,59 @@ export default function AddEditStaffSheet() {
                     }
                 }
             }
-            setTablesByShiftDay(initialTablesByShiftDay);
+
+            let tablesState = initialTablesByShiftDay;
+            let coverageShift =
+                Object.values(dayMap).find(Boolean) ||
+                member?.shiftCoverages?.[0]?.shiftDefinitionId ||
+                "";
+
+            if (rosterMode && shifts[0]?.id) {
+                const primary = shifts[0].id;
+                const collapsed: Record<string, Record<string, string[]>> = {
+                    [primary]: {
+                        Mon: [],
+                        Tue: [],
+                        Wed: [],
+                        Thu: [],
+                        Fri: [],
+                        Sat: [],
+                        Sun: [],
+                    },
+                };
+                for (const day of WEEKDAYS) {
+                    const tables = tablesForRosterDay(
+                        initialTablesByShiftDay,
+                        day,
+                        primary,
+                    );
+                    collapsed[primary][day] = tables;
+                    if (tables.length > 0 || dayMap[day]) {
+                        dayMap[day] = primary;
+                    }
+                }
+                tablesState = collapsed;
+                coverageShift = primary;
+            }
+
+            setTablesByShiftDay(tablesState);
 
             const flatMap: Record<string, string[]> = {};
-            for (const sId of Object.keys(initialTablesByShiftDay)) {
+            for (const sId of Object.keys(tablesState)) {
                 const set = new Set<string>();
                 for (const d of WEEKDAYS) {
-                    for (const id of initialTablesByShiftDay[sId]?.[d] || []) {
+                    for (const id of tablesState[sId]?.[d] || []) {
                         set.add(id);
                     }
                 }
                 flatMap[sId] = Array.from(set);
             }
 
-            const firstShift =
-                Object.values(dayMap).find(Boolean) ||
-                member?.shiftCoverages?.[0]?.shiftDefinitionId ||
-                "";
+            const firstShift = coverageShift;
 
-            const initialDay =
-                WEEKDAYS.find(d => dayMap[d] === firstShift) || "Mon";
-            setCoverageDayCode(initialDay);
+            // Land on today; manager can tap another day anytime.
+            const todayCode = localWeekdayCode();
+            setCoverageDayCode(todayCode);
 
             form.reset({
                 name: editingStaff.name || "",
@@ -699,7 +788,7 @@ export default function AddEditStaffSheet() {
                 isEditMode: false,
             });
             setTablesByShiftDay({});
-            setCoverageDayCode("Mon");
+            setCoverageDayCode(localWeekdayCode());
             setPhotoPreviewUrl(null);
         }
     }, [
@@ -709,11 +798,19 @@ export default function AddEditStaffSheet() {
         activeStations,
         staffData,
         editingMembershipId,
+        rosterMode,
+        shifts,
     ]);
 
     // Keep coverageShiftId in sync with current day's assigned shift
     useEffect(() => {
         if (!isOpen || role !== "waiter") return;
+        if (rosterMode) {
+            if (primaryShiftId && coverageShiftId !== primaryShiftId) {
+                form.setValue("coverageShiftId", primaryShiftId);
+            }
+            return;
+        }
         const shiftForDay = dayShiftByDay?.[coverageDayCode];
         if (shiftForDay && shiftForDay !== coverageShiftId) {
             form.setValue("coverageShiftId", shiftForDay);
@@ -728,9 +825,11 @@ export default function AddEditStaffSheet() {
         coverageShiftId,
         usedShiftIds,
         form,
+        rosterMode,
+        primaryShiftId,
     ]);
 
-    // New staff: default Mon–Sat to the first shift template once loaded
+    // New staff: default all 7 days (incl. Sunday) to the first shift template
     useEffect(() => {
         if (!isOpen || isEditMode || !shifts[0]?.id) return;
         const map = form.getValues("dayShiftByDay");
@@ -745,7 +844,7 @@ export default function AddEditStaffSheet() {
             Sat: "",
             Sun: "",
         };
-        for (const day of ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const) {
+        for (const day of WEEKDAYS) {
             next[day] = shifts[0].id;
         }
         form.setValue("dayShiftByDay", next);
@@ -779,28 +878,32 @@ export default function AddEditStaffSheet() {
         [dayShiftByDay],
     );
 
-    const totalWeeklyScheduledHours = useMemo(() => {
-        let total = 0;
-        for (const d of WEEKDAYS) {
-            const shiftId = dayShiftByDay?.[d];
-            if (!shiftId) continue;
-            const s = shifts.find(item => item.id === shiftId);
-            if (!s?.startLocalTime || !s?.endLocalTime) continue;
-            const [sh, sm] = s.startLocalTime.split(":").map(Number);
-            const [eh, em] = s.endLocalTime.split(":").map(Number);
-            const startMin = (sh || 0) * 60 + (sm || 0);
-            const endMin = (eh || 0) * 60 + (em || 0);
-            const diff =
-                endMin >= startMin
-                    ? endMin - startMin
-                    : 24 * 60 - startMin + endMin;
-            total += diff / 60;
+    function syncAssignedTablesForm(
+        nextState: Record<string, Record<string, string[]>>,
+    ) {
+        const flatMap: Record<string, string[]> = {};
+        for (const sId of Object.keys(nextState)) {
+            const set = new Set<string>();
+            for (const d of WEEKDAYS) {
+                for (const id of nextState[sId]?.[d] || []) {
+                    set.add(id);
+                }
+            }
+            flatMap[sId] = Array.from(set);
         }
-        return total;
-    }, [dayShiftByDay, shifts]);
+        form.setValue("assignedTablesByShift", flatMap, { shouldDirty: true });
+    }
 
     function handleSelectDay(day: string) {
         setCoverageDayCode(day);
+        if (rosterMode) {
+            if (primaryShiftId) {
+                form.setValue("coverageShiftId", primaryShiftId, {
+                    shouldDirty: true,
+                });
+            }
+            return;
+        }
         const shiftId = form.getValues("dayShiftByDay")?.[day] || "";
         if (shiftId) {
             form.setValue("coverageShiftId", shiftId, { shouldDirty: true });
@@ -819,6 +922,19 @@ export default function AddEditStaffSheet() {
         form.setValue("coverageShiftId", shiftId, { shouldDirty: true });
     }
 
+    function handleEnableRosterDay() {
+        if (!primaryShiftId) return;
+        const nextMap = {
+            ...(form.getValues("dayShiftByDay") || {}),
+            [coverageDayCode]: primaryShiftId,
+        };
+        form.setValue("dayShiftByDay", nextMap, {
+            shouldDirty: true,
+            shouldValidate: true,
+        });
+        form.setValue("coverageShiftId", primaryShiftId, { shouldDirty: true });
+    }
+
     function handleSetDayOff() {
         const nextMap = {
             ...(form.getValues("dayShiftByDay") || {}),
@@ -828,6 +944,26 @@ export default function AddEditStaffSheet() {
             shouldDirty: true,
             shouldValidate: true,
         });
+        if (rosterMode) {
+            const ids =
+                shiftIds.length > 0
+                    ? shiftIds
+                    : [primaryShiftId].filter(Boolean);
+            const nextState = mirrorDayTablesToAllShifts(
+                tablesByShiftDay,
+                ids,
+                coverageDayCode,
+                [],
+            );
+            setTablesByShiftDay(nextState);
+            syncAssignedTablesForm(nextState);
+            if (primaryShiftId) {
+                form.setValue("coverageShiftId", primaryShiftId, {
+                    shouldDirty: true,
+                });
+            }
+            return;
+        }
         form.setValue("coverageShiftId", "", { shouldDirty: true });
     }
 
@@ -879,78 +1015,194 @@ export default function AddEditStaffSheet() {
         };
     }, [shiftFloor, assignedTableIds]);
 
+    // Default range place when floor loads / changes (must stay above early return).
+    useEffect(() => {
+        if (!shiftFloor?.locations?.length) return;
+        const stillThere = shiftFloor.locations.some(
+            l => l.id === rangeLocationId,
+        );
+        if (!stillThere) {
+            setRangeLocationId(shiftFloor.locations[0].id);
+        }
+    }, [shiftFloor, rangeLocationId]);
+
+    // Expand all places by default; keep user collapses; expand newly added places.
+    useEffect(() => {
+        const locs = shiftFloor?.locations ?? [];
+        if (!locs.length) return;
+        const ids = locs.map(l => l.id);
+        setExpandedPlaceIds(prev => {
+            const valid = prev.filter(id => ids.includes(id));
+            if (valid.length === 0) return ids;
+            const missing = ids.filter(id => !valid.includes(id));
+            return missing.length ? [...valid, ...missing] : valid;
+        });
+    }, [shiftFloor?.locations]);
+
+    function togglePlaceExpanded(locationId: string) {
+        setExpandedPlaceIds(prev =>
+            prev.includes(locationId)
+                ? prev.filter(id => id !== locationId)
+                : [...prev, locationId],
+        );
+    }
+
+    function placeRange(locationId: string) {
+        return placeRangeById[locationId] ?? { from: "1", to: "9" };
+    }
+
+    function setPlaceRange(
+        locationId: string,
+        patch: Partial<{ from: string; to: string }>,
+    ) {
+        setPlaceRangeById(prev => ({
+            ...prev,
+            [locationId]: {
+                ...placeRange(locationId),
+                ...patch,
+            },
+        }));
+    }
+
+    const { confirm: askConfirm, dialog: confirmDialog } = useConfirmModal();
+
     if (!isOpen) return null;
 
-    function handleToggleTable(
+    async function handleToggleTable(
         tableId: string,
         ownerId?: string | null,
         ownerName?: string | null,
     ) {
-        if (!coverageShiftId) return;
-        const current =
-            tablesByShiftDay[coverageShiftId]?.[coverageDayCode] ?? [];
+        const effectiveShiftId = rosterMode
+            ? primaryShiftId || coverageShiftId
+            : coverageShiftId;
+        if (!effectiveShiftId) return;
+
+        if (rosterMode && !dayShiftByDay?.[coverageDayCode]) {
+            const nextMap = {
+                ...(form.getValues("dayShiftByDay") || {}),
+                [coverageDayCode]: effectiveShiftId,
+            };
+            form.setValue("dayShiftByDay", nextMap, {
+                shouldDirty: true,
+                shouldValidate: true,
+            });
+            form.setValue("coverageShiftId", effectiveShiftId, {
+                shouldDirty: true,
+            });
+        }
+
+        const current = rosterMode
+            ? tablesForRosterDay(
+                  tablesByShiftDay,
+                  coverageDayCode,
+                  effectiveShiftId,
+              )
+            : (tablesByShiftDay[effectiveShiftId]?.[coverageDayCode] ?? []);
         const ownedByOther =
             ownerId &&
             ownerId !== editingMembershipId &&
             !current.includes(tableId);
         if (ownedByOther) {
-            const ok = confirm(
-                `Table is currently assigned to ${ownerName || "another waiter"} on ${coverageDayCode}. Reassign to ${nameValue?.trim() || "this waiter"}?`,
-            );
+            const ok = await askConfirm({
+                title: "Reassign table?",
+                body: `Table is currently assigned to ${ownerName || "another waiter"} on ${coverageDayCode}. Reassign to ${nameValue?.trim() || "this waiter"}?`,
+                confirmLabel: "Take table",
+                cancelLabel: "Cancel",
+            });
             if (!ok) return;
         }
         const next = current.includes(tableId)
             ? current.filter(id => id !== tableId)
             : [...current, tableId];
 
+        if (rosterMode) {
+            const ids = shiftIds.length > 0 ? shiftIds : [effectiveShiftId];
+            const nextState = mirrorDayTablesToAllShifts(
+                tablesByShiftDay,
+                ids,
+                coverageDayCode,
+                next,
+            );
+            setTablesByShiftDay(nextState);
+            syncAssignedTablesForm(nextState);
+            return;
+        }
+
         const nextShiftMap = {
-            ...(tablesByShiftDay[coverageShiftId] ?? {}),
+            ...(tablesByShiftDay[effectiveShiftId] ?? {}),
             [coverageDayCode]: next,
         };
         const nextState = {
             ...tablesByShiftDay,
-            [coverageShiftId]: nextShiftMap,
+            [effectiveShiftId]: nextShiftMap,
         };
         setTablesByShiftDay(nextState);
-
-        const flatMap: Record<string, string[]> = {};
-        for (const sId of Object.keys(nextState)) {
-            const set = new Set<string>();
-            for (const d of WEEKDAYS) {
-                for (const id of nextState[sId]?.[d] || []) {
-                    set.add(id);
-                }
-            }
-            flatMap[sId] = Array.from(set);
-        }
-        form.setValue("assignedTablesByShift", flatMap, { shouldDirty: true });
+        syncAssignedTablesForm(nextState);
     }
 
     function handleCopyDayToAllDays() {
-        if (!coverageShiftId) return;
-        const current =
-            tablesByShiftDay[coverageShiftId]?.[coverageDayCode] ?? [];
-        const nextShiftMap = { ...(tablesByShiftDay[coverageShiftId] ?? {}) };
+        const effectiveShiftId = rosterMode
+            ? primaryShiftId || coverageShiftId
+            : coverageShiftId;
+        if (!effectiveShiftId) return;
+        const current = rosterMode
+            ? tablesForRosterDay(
+                  tablesByShiftDay,
+                  coverageDayCode,
+                  effectiveShiftId,
+              )
+            : (tablesByShiftDay[effectiveShiftId]?.[coverageDayCode] ?? []);
+
+        if (rosterMode) {
+            const nextMap: Record<string, string> = {
+                Mon: "",
+                Tue: "",
+                Wed: "",
+                Thu: "",
+                Fri: "",
+                Sat: "",
+                Sun: "",
+            };
+            for (const day of WEEKDAYS) {
+                nextMap[day] = effectiveShiftId;
+            }
+            form.setValue("dayShiftByDay", nextMap, {
+                shouldDirty: true,
+                shouldValidate: true,
+            });
+            form.setValue("coverageShiftId", effectiveShiftId, {
+                shouldDirty: true,
+            });
+            let nextState = tablesByShiftDay;
+            const ids = shiftIds.length > 0 ? shiftIds : [effectiveShiftId];
+            for (const day of WEEKDAYS) {
+                nextState = mirrorDayTablesToAllShifts(
+                    nextState,
+                    ids,
+                    day,
+                    current,
+                );
+            }
+            setTablesByShiftDay(nextState);
+            syncAssignedTablesForm(nextState);
+            toast.success(
+                "Copied to all days",
+                `${current.length} table(s) from ${coverageDayCode} copied to every day. Click Save to confirm.`,
+            );
+            return;
+        }
+
+        const nextShiftMap = { ...(tablesByShiftDay[effectiveShiftId] ?? {}) };
         for (const day of WEEKDAYS) {
             nextShiftMap[day] = [...current];
         }
         const nextState = {
             ...tablesByShiftDay,
-            [coverageShiftId]: nextShiftMap,
+            [effectiveShiftId]: nextShiftMap,
         };
         setTablesByShiftDay(nextState);
-
-        const flatMap: Record<string, string[]> = {};
-        for (const sId of Object.keys(nextState)) {
-            const set = new Set<string>();
-            for (const d of WEEKDAYS) {
-                for (const id of nextState[sId]?.[d] || []) {
-                    set.add(id);
-                }
-            }
-            flatMap[sId] = Array.from(set);
-        }
-        form.setValue("assignedTablesByShift", flatMap, { shouldDirty: true });
+        syncAssignedTablesForm(nextState);
 
         toast.success(
             "Copied to all days",
@@ -959,28 +1211,201 @@ export default function AddEditStaffSheet() {
     }
 
     function handleClearDayTables() {
-        if (!coverageShiftId) return;
+        const effectiveShiftId = rosterMode
+            ? primaryShiftId || coverageShiftId
+            : coverageShiftId;
+        if (!effectiveShiftId) return;
+        if (rosterMode) {
+            const ids = shiftIds.length > 0 ? shiftIds : [effectiveShiftId];
+            const nextState = mirrorDayTablesToAllShifts(
+                tablesByShiftDay,
+                ids,
+                coverageDayCode,
+                [],
+            );
+            setTablesByShiftDay(nextState);
+            syncAssignedTablesForm(nextState);
+            return;
+        }
         const nextShiftMap = {
-            ...(tablesByShiftDay[coverageShiftId] ?? {}),
+            ...(tablesByShiftDay[effectiveShiftId] ?? {}),
             [coverageDayCode]: [],
         };
         const nextState = {
             ...tablesByShiftDay,
-            [coverageShiftId]: nextShiftMap,
+            [effectiveShiftId]: nextShiftMap,
         };
         setTablesByShiftDay(nextState);
+        syncAssignedTablesForm(nextState);
+    }
 
-        const flatMap: Record<string, string[]> = {};
-        for (const sId of Object.keys(nextState)) {
-            const set = new Set<string>();
-            for (const d of WEEKDAYS) {
-                for (const id of nextState[sId]?.[d] || []) {
-                    set.add(id);
-                }
-            }
-            flatMap[sId] = Array.from(set);
+    /** Replace today's selection in one shot (bulk select / clear place). */
+    function setDayTableIds(nextIds: string[]) {
+        const effectiveShiftId = rosterMode
+            ? primaryShiftId || coverageShiftId
+            : coverageShiftId;
+        if (!effectiveShiftId) return;
+
+        if (rosterMode && !dayShiftByDay?.[coverageDayCode]) {
+            const nextMap = {
+                ...(form.getValues("dayShiftByDay") || {}),
+                [coverageDayCode]: effectiveShiftId,
+            };
+            form.setValue("dayShiftByDay", nextMap, {
+                shouldDirty: true,
+                shouldValidate: true,
+            });
+            form.setValue("coverageShiftId", effectiveShiftId, {
+                shouldDirty: true,
+            });
         }
-        form.setValue("assignedTablesByShift", flatMap, { shouldDirty: true });
+
+        if (rosterMode) {
+            const ids = shiftIds.length > 0 ? shiftIds : [effectiveShiftId];
+            const nextState = mirrorDayTablesToAllShifts(
+                tablesByShiftDay,
+                ids,
+                coverageDayCode,
+                nextIds,
+            );
+            setTablesByShiftDay(nextState);
+            syncAssignedTablesForm(nextState);
+            return;
+        }
+
+        const nextState = {
+            ...tablesByShiftDay,
+            [effectiveShiftId]: {
+                ...(tablesByShiftDay[effectiveShiftId] ?? {}),
+                [coverageDayCode]: nextIds,
+            },
+        };
+        setTablesByShiftDay(nextState);
+        syncAssignedTablesForm(nextState);
+    }
+
+    async function selectFreeTables(
+        scope: "all" | { locationId: string },
+        takeOthers: boolean,
+    ) {
+        if (!shiftFloor) return;
+        const locs =
+            scope === "all"
+                ? shiftFloor.locations
+                : shiftFloor.locations.filter(l => l.id === scope.locationId);
+        const scopedIds = new Set(
+            locs.flatMap(l => l.tables.map(t => t.tableId)),
+        );
+        const candidates = locs.flatMap(l => l.tables);
+        const taken = candidates.filter(t => {
+            const ownerId = t.assignedWaiterMembershipId;
+            const selected = assignedTableIds.includes(t.tableId);
+            return ownerId && ownerId !== editingMembershipId && !selected;
+        });
+        if (taken.length > 0 && !takeOthers) {
+            const ok = await askConfirm({
+                title: "Take assigned tables?",
+                body: `${taken.length} table(s) in this place are assigned to someone else. Take them for ${nameValue?.trim() || "this waiter"}?`,
+                confirmLabel: "Take them",
+                cancelLabel: "Skip taken",
+            });
+            if (!ok) {
+                const freeIds = candidates
+                    .filter(t => {
+                        const ownerId = t.assignedWaiterMembershipId;
+                        const selected = assignedTableIds.includes(t.tableId);
+                        return (
+                            !ownerId ||
+                            ownerId === editingMembershipId ||
+                            selected
+                        );
+                    })
+                    .map(t => t.tableId);
+                const kept = assignedTableIds.filter(id => !scopedIds.has(id));
+                setDayTableIds([...new Set([...kept, ...freeIds])]);
+                return;
+            }
+        }
+        const addIds = candidates.map(t => t.tableId);
+        const kept = assignedTableIds.filter(id => !scopedIds.has(id));
+        setDayTableIds([...new Set([...kept, ...addIds])]);
+    }
+
+    function clearTablesInLocation(locationId: string) {
+        if (!shiftFloor) return;
+        const loc = shiftFloor.locations.find(l => l.id === locationId);
+        if (!loc) return;
+        const remove = new Set(loc.tables.map(t => t.tableId));
+        setDayTableIds(assignedTableIds.filter(id => !remove.has(id)));
+    }
+
+    async function selectByPositionRange(opts?: {
+        locationId?: string;
+        from?: string;
+        to?: string;
+    }) {
+        if (!shiftFloor) return;
+        const fromRaw = opts?.from ?? rangeFrom;
+        const toRaw = opts?.to ?? rangeTo;
+        const parsed = parsePositionRange(fromRaw, toRaw);
+        if (!parsed) {
+            toast.error(
+                "Enter positions like 1 and 9 (first to ninth in the place).",
+            );
+            return;
+        }
+        const locId = opts?.locationId ?? rangeLocationId;
+        const loc =
+            shiftFloor.locations.find(l => l.id === locId) ??
+            shiftFloor.locations[0];
+        if (!loc || loc.tables.length === 0) {
+            toast.error("No tables in that place.");
+            return;
+        }
+        const slice = sliceTablesByPosition(loc.tables, parsed.from, parsed.to);
+        if (slice.length === 0) {
+            toast.error(
+                `This place only has ${loc.tables.length} table(s). Try a smaller range.`,
+            );
+            return;
+        }
+        const scopedIds = new Set(loc.tables.map(t => t.tableId));
+        const taken = slice.filter(t => {
+            const ownerId = t.assignedWaiterMembershipId;
+            const selected = assignedTableIds.includes(t.tableId);
+            return ownerId && ownerId !== editingMembershipId && !selected;
+        });
+        let addIds = slice.map(t => t.tableId);
+        if (taken.length > 0) {
+            const ok = await askConfirm({
+                title: "Take assigned tables?",
+                body: `${taken.length} table(s) in this range are assigned to someone else. Take them for ${nameValue?.trim() || "this waiter"}?`,
+                confirmLabel: "Take them",
+                cancelLabel: "Skip taken",
+            });
+            if (!ok) {
+                addIds = slice
+                    .filter(t => {
+                        const ownerId = t.assignedWaiterMembershipId;
+                        const selected = assignedTableIds.includes(t.tableId);
+                        return (
+                            !ownerId ||
+                            ownerId === editingMembershipId ||
+                            selected
+                        );
+                    })
+                    .map(t => t.tableId);
+            }
+        }
+        // Replace this place’s selection with exactly the range (other places unchanged).
+        const keptOtherPlaces = assignedTableIds.filter(
+            id => !scopedIds.has(id),
+        );
+        setDayTableIds([...new Set([...keptOtherPlaces, ...addIds])]);
+        toast.success(
+            "Range selected",
+            `${addIds.length} table(s) in ${loc.name} (positions ${Math.min(parsed.from, parsed.to)}–${Math.min(Math.max(parsed.from, parsed.to), loc.tables.length)}).`,
+        );
     }
 
     function focusAndScrollToField(fieldName: string) {
@@ -1099,15 +1524,34 @@ export default function AddEditStaffSheet() {
                 }
             }
 
-            const dayShifts = dayShiftsFromForm(values.dayShiftByDay);
-            const tableCoverages: Array<{
+            let dayShifts = dayShiftsFromForm(values.dayShiftByDay);
+            let tableCoverages: Array<{
                 shiftDefinitionId: string;
                 dayCode?: string;
                 applyToAllDays?: boolean;
                 tableIds: string[];
             }> = [];
 
-            if (values.role === "waiter" && usedShiftIds.length > 0) {
+            if (values.role === "waiter" && rosterMode) {
+                if (!primaryShiftId) {
+                    toast.error(
+                        "No shift templates on this branch. Create at least one shift, then try again.",
+                    );
+                    setSaving(false);
+                    return;
+                }
+                dayShifts = buildRosterDayShifts(
+                    values.dayShiftByDay || {},
+                    primaryShiftId,
+                    WEEKDAYS,
+                );
+                tableCoverages = buildRosterTableCoverages(
+                    values.dayShiftByDay || {},
+                    tablesByShiftDay,
+                    shiftIds,
+                    WEEKDAYS,
+                );
+            } else if (values.role === "waiter" && usedShiftIds.length > 0) {
                 for (const shiftId of usedShiftIds) {
                     const shiftDays = WEEKDAYS.filter(
                         d => values.dayShiftByDay?.[d] === shiftId,
@@ -1808,10 +2252,14 @@ export default function AddEditStaffSheet() {
                                     <FormItem>
                                         <FormLabel>{t("hireDate")}</FormLabel>
                                         <FormControl>
-                                            <Input
-                                                type="date"
-                                                className="h-10 rounded-[10px]"
-                                                {...field}
+                                            <DualCalendarDateField
+                                                id="staff-hireDate"
+                                                value={field.value || null}
+                                                onChange={ymd =>
+                                                    field.onChange(ymd ?? "")
+                                                }
+                                                className="w-full"
+                                                placeholder={t("hireDateHint")}
                                             />
                                         </FormControl>
                                         <p className="text-[12px] text-slate-gray">
@@ -2006,30 +2454,38 @@ export default function AddEditStaffSheet() {
                                         <div>
                                             <h4 className="text-[13px] font-semibold text-foreground">
                                                 {role === "waiter"
-                                                    ? "Weekly Schedule & Floor Tables"
+                                                    ? rosterMode
+                                                        ? "Weekly Days & Floor Tables"
+                                                        : "Weekly Schedule & Floor Tables"
                                                     : "Shift Schedule Window"}
                                             </h4>
                                             <p className="text-[11px] text-slate-gray">
                                                 {role === "waiter"
-                                                    ? "Select a day, choose its shift, then assign floor tables."
+                                                    ? rosterMode
+                                                        ? "Select a day, then assign floor tables."
+                                                        : "Select a day, choose its shift, then assign floor tables."
                                                     : "Select a day and choose its shift."}
                                             </p>
                                         </div>
                                     </div>
-                                    <button
-                                        type="button"
-                                        onClick={() => setShowNewShift(v => !v)}
-                                        className="inline-flex items-center gap-1.5 rounded-lg border border-hairline bg-card px-2.5 py-1 text-[11px] font-medium text-foreground hover:bg-muted transition-colors cursor-pointer"
-                                    >
-                                        <Plus className="size-3" />
-                                        {showNewShift
-                                            ? tCommon("close")
-                                            : t("newShift")}
-                                    </button>
+                                    {!rosterMode ? (
+                                        <button
+                                            type="button"
+                                            onClick={() =>
+                                                setShowNewShift(v => !v)
+                                            }
+                                            className="inline-flex items-center gap-1.5 rounded-lg border border-hairline bg-card px-2.5 py-1 text-[11px] font-medium text-foreground hover:bg-muted transition-colors cursor-pointer"
+                                        >
+                                            <Plus className="size-3" />
+                                            {showNewShift
+                                                ? tCommon("close")
+                                                : t("newShift")}
+                                        </button>
+                                    ) : null}
                                 </div>
 
-                                {/* Quick Preset Buttons */}
-                                {shifts.length > 0 ? (
+                                {/* Quick Preset Buttons (SHIFT mode) */}
+                                {!rosterMode && shifts.length > 0 ? (
                                     <div className="flex flex-wrap items-center gap-1.5 pt-0.5 pb-1">
                                         <span className="text-[11px] font-medium text-slate-gray">
                                             Quick set:
@@ -2112,8 +2568,8 @@ export default function AddEditStaffSheet() {
                                     </div>
                                 ) : null}
 
-                                {/* New Shift Creation Form */}
-                                {showNewShift ? (
+                                {/* New Shift Creation Form (SHIFT mode) */}
+                                {!rosterMode && showNewShift ? (
                                     <div className="space-y-2.5 rounded-xl border border-dashed border-hairline bg-card/60 p-3.5">
                                         <div className="flex items-center justify-between">
                                             <p className="text-[12px] font-semibold text-foreground">
@@ -2275,11 +2731,18 @@ export default function AddEditStaffSheet() {
                                                 s => s.id === shiftId,
                                             );
                                             const count = shiftId
-                                                ? (
-                                                      tablesByShiftDay[
-                                                          shiftId
-                                                      ]?.[day] || []
-                                                  ).length
+                                                ? rosterMode
+                                                    ? tablesForRosterDay(
+                                                          tablesByShiftDay,
+                                                          day,
+                                                          primaryShiftId ||
+                                                              shiftId,
+                                                      ).length
+                                                    : (
+                                                          tablesByShiftDay[
+                                                              shiftId
+                                                          ]?.[day] || []
+                                                      ).length
                                                 : 0;
 
                                             return (
@@ -2290,10 +2753,10 @@ export default function AddEditStaffSheet() {
                                                         handleSelectDay(day)
                                                     }
                                                     className={cn(
-                                                        "flex flex-col items-center justify-center rounded-xl border py-2 px-1 text-center transition-all cursor-pointer",
+                                                        "flex min-h-14 flex-col items-center justify-center rounded-xl border px-1 py-2 text-center shadow-sm transition-all cursor-pointer active:scale-[0.97]",
                                                         isDaySelected
-                                                            ? "border-zinc-300 bg-zinc-900 text-white dark:border-zinc-500 dark:bg-zinc-100 dark:text-zinc-950 font-bold shadow-xs ring-1 ring-black/10 dark:ring-white/10"
-                                                            : "border-hairline bg-card hover:bg-muted text-muted-foreground",
+                                                            ? "border-zinc-800 bg-zinc-900 text-white shadow-md ring-2 ring-zinc-900/20 dark:border-zinc-200 dark:bg-zinc-100 dark:text-zinc-950 dark:ring-zinc-100/30 font-bold"
+                                                            : "border-border bg-background text-foreground hover:border-zinc-400 hover:bg-muted hover:shadow-md",
                                                     )}
                                                 >
                                                     <span className="text-[12px] font-bold leading-tight">
@@ -2320,22 +2783,24 @@ export default function AddEditStaffSheet() {
                                                     ) : null}
                                                     <span
                                                         className={cn(
-                                                            "mt-1 rounded-md px-1.5 py-0.5 text-[10px] font-medium leading-none",
+                                                            "mt-1 rounded-md px-1.5 py-0.5 text-[10px] font-semibold leading-none",
                                                             isDaySelected
-                                                                ? "bg-white/20 text-white dark:bg-zinc-950/20 dark:text-zinc-950"
+                                                                ? "bg-white/20 text-white dark:bg-zinc-950/15 dark:text-zinc-950"
                                                                 : shiftId
                                                                   ? "bg-muted text-foreground"
-                                                                  : "text-slate-400 dark:text-slate-500",
+                                                                  : "bg-muted/60 text-slate-500",
                                                         )}
                                                     >
                                                         {!shiftId
                                                             ? "Off"
                                                             : role === "waiter"
                                                               ? `${count} tbls`
-                                                              : assignedShift?.name?.slice(
-                                                                    0,
-                                                                    4,
-                                                                ) || "Set"}
+                                                              : rosterMode
+                                                                ? "On"
+                                                                : assignedShift?.name?.slice(
+                                                                      0,
+                                                                      4,
+                                                                  ) || "Set"}
                                                     </span>
                                                 </button>
                                             );
@@ -2343,155 +2808,189 @@ export default function AddEditStaffSheet() {
                                     </div>
                                 </div>
 
-                                {/* Step 2: Shift Selector for Current Day */}
-                                <div className="space-y-1.5 rounded-xl border border-hairline bg-card/60 p-3">
-                                    <div className="flex items-center justify-between">
+                                {/* Step 2: Shift Selector (SHIFT mode) / day on-off (ROSTER) */}
+                                {rosterMode ? (
+                                    <div className="flex flex-wrap items-center gap-2 rounded-xl border border-hairline bg-card/60 px-3 py-2.5">
                                         <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-gray">
-                                            2. Shift for {coverageDayCode}
+                                            {coverageDayCode}
                                         </span>
-                                        <span className="text-[11px] text-slate-gray">
-                                            {dayShiftByDay?.[coverageDayCode]
-                                                ? "Shift active on this day"
-                                                : "Scheduled Day Off"}
-                                        </span>
-                                    </div>
-
-                                    <div className="flex flex-wrap items-center gap-1.5">
-                                        {shifts.map(shift => {
-                                            const isCurrentShift =
-                                                (dayShiftByDay?.[
-                                                    coverageDayCode
-                                                ] || "") === shift.id;
-                                            const count = (
-                                                tablesByShiftDay[shift.id]?.[
-                                                    coverageDayCode
-                                                ] || []
-                                            ).length;
-                                            const isMorning =
-                                                shift.startLocalTime
-                                                    ? parseInt(
-                                                          shift.startLocalTime.split(
-                                                              ":",
-                                                          )[0],
-                                                          10,
-                                                      ) < 14
-                                                    : false;
-
-                                            return (
-                                                <button
-                                                    key={shift.id}
-                                                    type="button"
-                                                    onClick={() =>
-                                                        handleSelectShiftForDay(
-                                                            shift.id,
-                                                        )
-                                                    }
-                                                    className={cn(
-                                                        "inline-flex items-center gap-2 rounded-xl border px-3 py-1.5 text-xs font-medium transition-all cursor-pointer",
-                                                        isCurrentShift
-                                                            ? "border-zinc-300 bg-zinc-900 text-white dark:border-zinc-500 dark:bg-zinc-100 dark:text-zinc-950 font-bold shadow-xs"
-                                                            : "border-hairline bg-card hover:bg-muted text-muted-foreground",
-                                                    )}
-                                                >
-                                                    {isMorning ? (
-                                                        <Sunrise
-                                                            className={cn(
-                                                                "size-3.5",
-                                                                isCurrentShift
-                                                                    ? "text-amber-300"
-                                                                    : "text-amber-500",
-                                                            )}
-                                                        />
-                                                    ) : (
-                                                        <Moon
-                                                            className={cn(
-                                                                "size-3.5",
-                                                                isCurrentShift
-                                                                    ? "text-indigo-200"
-                                                                    : "text-indigo-400",
-                                                            )}
-                                                        />
-                                                    )}
-                                                    <div className="flex flex-col items-start text-left leading-tight">
-                                                        <span>
-                                                            {shift.name}{" "}
-                                                            <span className="font-normal opacity-90">
-                                                                (
-                                                                {format12HourTime(
-                                                                    shift.startLocalTime,
-                                                                )}
-                                                                –
-                                                                {format12HourTime(
-                                                                    shift.endLocalTime,
-                                                                )}
-                                                                )
-                                                            </span>
-                                                        </span>
-                                                        <span
-                                                            className={cn(
-                                                                "text-[10px] mt-0.5",
-                                                                isAmharic
-                                                                    ? "font-ethiopic"
-                                                                    : "",
-                                                                isCurrentShift
-                                                                    ? "text-amber-300 dark:text-amber-600 font-semibold"
-                                                                    : "text-amber-600 dark:text-amber-500 font-medium",
-                                                            )}
-                                                        >
-                                                            {isAmharic
-                                                                ? formatEthiopianShiftRange(
-                                                                      shift.startLocalTime,
-                                                                      shift.endLocalTime,
-                                                                      true,
-                                                                  )
-                                                                : `Eth: ${formatEthiopianShiftRange(
-                                                                      shift.startLocalTime,
-                                                                      shift.endLocalTime,
-                                                                      false,
-                                                                  )}`}
-                                                        </span>
-                                                    </div>
-                                                    {role === "waiter" &&
-                                                    isCurrentShift ? (
-                                                        <span
-                                                            className={cn(
-                                                                "rounded-md px-1.5 py-0.5 text-[10px] font-semibold",
-                                                                isCurrentShift
-                                                                    ? "bg-white/20 text-white dark:bg-zinc-950/20 dark:text-zinc-950"
-                                                                    : "bg-muted text-foreground",
-                                                            )}
-                                                        >
-                                                            {count} tbls
-                                                        </span>
-                                                    ) : null}
-                                                </button>
-                                            );
-                                        })}
-                                        <button
+                                        <Button
                                             type="button"
-                                            onClick={() => handleSetDayOff()}
-                                            className={cn(
-                                                "inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-medium transition-all cursor-pointer",
-                                                !dayShiftByDay?.[
+                                            variant={
+                                                dayIsOn ? "outline" : "default"
+                                            }
+                                            size="sm"
+                                            className="h-9 gap-1.5 px-3 text-[12px] font-semibold shadow-sm active:scale-[0.98]"
+                                            onClick={() =>
+                                                dayIsOn
+                                                    ? handleSetDayOff()
+                                                    : handleEnableRosterDay()
+                                            }
+                                        >
+                                            <Ban className="size-3.5" />
+                                            {dayIsOn
+                                                ? isAmharic
+                                                    ? "የእረፍት ቀን"
+                                                    : "Mark day off"
+                                                : isAmharic
+                                                  ? "የስራ ቀን"
+                                                  : "Work this day"}
+                                        </Button>
+                                    </div>
+                                ) : (
+                                    <div className="space-y-1.5 rounded-xl border border-hairline bg-card/60 p-3">
+                                        <div className="flex items-center justify-between">
+                                            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-gray">
+                                                2. Shift for {coverageDayCode}
+                                            </span>
+                                            <span className="text-[11px] text-slate-gray">
+                                                {dayShiftByDay?.[
                                                     coverageDayCode
                                                 ]
-                                                    ? "border-zinc-300 bg-zinc-900 text-white dark:border-zinc-500 dark:bg-zinc-100 dark:text-zinc-950 font-bold shadow-xs"
-                                                    : "border-hairline bg-card hover:bg-muted text-muted-foreground",
-                                            )}
-                                        >
-                                            <Ban className="size-3.5 text-slate-gray" />
-                                            <span>
-                                                {isAmharic
-                                                    ? "የእረፍት ቀን"
-                                                    : "Day Off"}
+                                                    ? "Shift active on this day"
+                                                    : "Scheduled Day Off"}
                                             </span>
-                                        </button>
+                                        </div>
+
+                                        <div className="flex flex-wrap items-center gap-1.5">
+                                            {shifts.map(shift => {
+                                                const isCurrentShift =
+                                                    (dayShiftByDay?.[
+                                                        coverageDayCode
+                                                    ] || "") === shift.id;
+                                                const count = (
+                                                    tablesByShiftDay[
+                                                        shift.id
+                                                    ]?.[coverageDayCode] || []
+                                                ).length;
+                                                const isMorning =
+                                                    shift.startLocalTime
+                                                        ? parseInt(
+                                                              shift.startLocalTime.split(
+                                                                  ":",
+                                                              )[0],
+                                                              10,
+                                                          ) < 14
+                                                        : false;
+
+                                                return (
+                                                    <button
+                                                        key={shift.id}
+                                                        type="button"
+                                                        onClick={() =>
+                                                            handleSelectShiftForDay(
+                                                                shift.id,
+                                                            )
+                                                        }
+                                                        className={cn(
+                                                            "inline-flex items-center gap-2 rounded-xl border px-3 py-1.5 text-xs font-medium transition-all cursor-pointer",
+                                                            isCurrentShift
+                                                                ? "border-zinc-300 bg-zinc-900 text-white dark:border-zinc-500 dark:bg-zinc-100 dark:text-zinc-950 font-bold shadow-xs"
+                                                                : "border-hairline bg-card hover:bg-muted text-muted-foreground",
+                                                        )}
+                                                    >
+                                                        {isMorning ? (
+                                                            <Sunrise
+                                                                className={cn(
+                                                                    "size-3.5",
+                                                                    isCurrentShift
+                                                                        ? "text-amber-300"
+                                                                        : "text-amber-500",
+                                                                )}
+                                                            />
+                                                        ) : (
+                                                            <Moon
+                                                                className={cn(
+                                                                    "size-3.5",
+                                                                    isCurrentShift
+                                                                        ? "text-indigo-200"
+                                                                        : "text-indigo-400",
+                                                                )}
+                                                            />
+                                                        )}
+                                                        <div className="flex flex-col items-start text-left leading-tight">
+                                                            <span>
+                                                                {shift.name}{" "}
+                                                                <span className="font-normal opacity-90">
+                                                                    (
+                                                                    {format12HourTime(
+                                                                        shift.startLocalTime,
+                                                                    )}
+                                                                    –
+                                                                    {format12HourTime(
+                                                                        shift.endLocalTime,
+                                                                    )}
+                                                                    )
+                                                                </span>
+                                                            </span>
+                                                            <span
+                                                                className={cn(
+                                                                    "text-[10px] mt-0.5",
+                                                                    isAmharic
+                                                                        ? "font-ethiopic"
+                                                                        : "",
+                                                                    isCurrentShift
+                                                                        ? "text-amber-300 dark:text-amber-600 font-semibold"
+                                                                        : "text-amber-600 dark:text-amber-500 font-medium",
+                                                                )}
+                                                            >
+                                                                {isAmharic
+                                                                    ? formatEthiopianShiftRange(
+                                                                          shift.startLocalTime,
+                                                                          shift.endLocalTime,
+                                                                          true,
+                                                                      )
+                                                                    : `Eth: ${formatEthiopianShiftRange(
+                                                                          shift.startLocalTime,
+                                                                          shift.endLocalTime,
+                                                                          false,
+                                                                      )}`}
+                                                            </span>
+                                                        </div>
+                                                        {role === "waiter" &&
+                                                        isCurrentShift ? (
+                                                            <span
+                                                                className={cn(
+                                                                    "rounded-md px-1.5 py-0.5 text-[10px] font-semibold",
+                                                                    isCurrentShift
+                                                                        ? "bg-white/20 text-white dark:bg-zinc-950/20 dark:text-zinc-950"
+                                                                        : "bg-muted text-foreground",
+                                                                )}
+                                                            >
+                                                                {count} tbls
+                                                            </span>
+                                                        ) : null}
+                                                    </button>
+                                                );
+                                            })}
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    handleSetDayOff()
+                                                }
+                                                className={cn(
+                                                    "inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-medium transition-all cursor-pointer",
+                                                    !dayShiftByDay?.[
+                                                        coverageDayCode
+                                                    ]
+                                                        ? "border-zinc-300 bg-zinc-900 text-white dark:border-zinc-500 dark:bg-zinc-100 dark:text-zinc-950 font-bold shadow-xs"
+                                                        : "border-hairline bg-card hover:bg-muted text-muted-foreground",
+                                                )}
+                                            >
+                                                <Ban className="size-3.5 text-slate-gray" />
+                                                <span>
+                                                    {isAmharic
+                                                        ? "የእረፍት ቀን"
+                                                        : "Day Off"}
+                                                </span>
+                                            </button>
+                                        </div>
                                     </div>
-                                </div>
+                                )}
 
                                 {/* Step 3: Table Assignment (Waiter only) */}
                                 {role === "waiter" ? (
-                                    !dayShiftByDay?.[coverageDayCode] ? (
+                                    !dayIsOn ? (
                                         <div className="flex flex-col items-center justify-center rounded-xl border border-hairline/80 bg-card/40 py-8 px-4 text-center">
                                             <div className="flex size-10 items-center justify-center rounded-full bg-muted text-muted-foreground mb-2">
                                                 <CalendarOff className="size-5" />
@@ -2501,18 +3000,35 @@ export default function AddEditStaffSheet() {
                                                 Day Off
                                             </p>
                                             <p className="text-[11px] text-slate-gray max-w-xs mt-1">
-                                                Select a shift above (e.g.
-                                                Morning or Evening) to assign
-                                                tables for {coverageDayCode}.
+                                                {rosterMode
+                                                    ? `Mark ${coverageDayCode} as a work day to assign tables.`
+                                                    : `Select a shift above (e.g. Morning or Evening) to assign tables for ${coverageDayCode}.`}
                                             </p>
+                                            {rosterMode ? (
+                                                <Button
+                                                    type="button"
+                                                    size="sm"
+                                                    className="mt-3 h-8 text-[12px]"
+                                                    onClick={
+                                                        handleEnableRosterDay
+                                                    }
+                                                    disabled={!primaryShiftId}
+                                                >
+                                                    Work this day
+                                                </Button>
+                                            ) : null}
                                         </div>
                                     ) : (
                                         <div className="space-y-3 rounded-xl border border-hairline bg-card/60 p-3.5">
                                             <div className="flex items-center justify-between">
                                                 <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-gray">
-                                                    3. Table Assignment ·{" "}
-                                                    {coverageDayCode}{" "}
-                                                    {selectedShift?.name}
+                                                    {rosterMode
+                                                        ? "2. Table Assignment"
+                                                        : "3. Table Assignment"}{" "}
+                                                    · {coverageDayCode}
+                                                    {!rosterMode
+                                                        ? ` ${selectedShift?.name ?? ""}`
+                                                        : ""}
                                                 </span>
                                                 <div className="flex items-center gap-2">
                                                     <button
@@ -2532,6 +3048,22 @@ export default function AddEditStaffSheet() {
                                                     </span>
                                                     <button
                                                         type="button"
+                                                        onClick={() =>
+                                                            void selectFreeTables(
+                                                                "all",
+                                                                false,
+                                                            )
+                                                        }
+                                                        className="inline-flex items-center gap-1 text-[11px] font-medium text-foreground hover:text-foreground/80 hover:underline cursor-pointer"
+                                                        title="Select every free table for this day"
+                                                    >
+                                                        All free
+                                                    </button>
+                                                    <span className="text-slate-300 dark:text-slate-600">
+                                                        ·
+                                                    </span>
+                                                    <button
+                                                        type="button"
                                                         onClick={
                                                             handleClearDayTables
                                                         }
@@ -2544,41 +3076,172 @@ export default function AddEditStaffSheet() {
                                                 </div>
                                             </div>
 
-                                            {/* Clean Neutral & Emerald Stats Pill Row */}
-                                            <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-                                                <span className="rounded-full border border-hairline bg-card px-2.5 py-0.5 text-slate-gray">
-                                                    {t("statsTables", {
-                                                        count: assignmentStats.total,
-                                                    })}
-                                                </span>
-                                                <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 font-medium text-emerald-600 dark:text-emerald-400">
-                                                    {t("statsFree", {
-                                                        count: assignmentStats.free,
-                                                    })}
-                                                </span>
-                                                <span className="rounded-full border border-hairline bg-card px-2.5 py-0.5 text-slate-gray">
-                                                    {t("statsAssigned", {
-                                                        count: assignmentStats.assigned,
-                                                    })}
-                                                </span>
-                                                <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 font-semibold text-emerald-600 dark:text-emerald-400">
-                                                    {assignedTableIds.length}{" "}
-                                                    for{" "}
-                                                    {nameValue
-                                                        ?.trim()
-                                                        .split(" ")[0] ||
-                                                        "this waiter"}
-                                                </span>
-                                            </div>
-
-                                            {floorLoading ? (
-                                                <div className="flex items-center gap-2 py-2 text-[12px] text-slate-gray">
-                                                    <RestorchSpinner className="size-3.5 text-muted-foreground" />
-                                                    <span>
-                                                        {t("loadingFloor")}
+                                            {/* Summary across all places */}
+                                            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-hairline bg-card/70 px-3 py-2.5">
+                                                <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                                                    <span className="rounded-full border border-hairline bg-background px-2.5 py-0.5 font-semibold text-foreground">
+                                                        {shiftFloor?.locations
+                                                            ?.length ?? 0}{" "}
+                                                        places
+                                                    </span>
+                                                    <span className="rounded-full border border-hairline bg-card px-2.5 py-0.5 text-slate-gray">
+                                                        {t("statsTables", {
+                                                            count: assignmentStats.total,
+                                                        })}
+                                                    </span>
+                                                    <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 font-medium text-emerald-600 dark:text-emerald-400">
+                                                        {t("statsFree", {
+                                                            count: assignmentStats.free,
+                                                        })}
+                                                    </span>
+                                                    <span className="rounded-full border border-hairline bg-card px-2.5 py-0.5 text-slate-gray">
+                                                        {t("statsAssigned", {
+                                                            count: assignmentStats.assigned,
+                                                        })}
+                                                    </span>
+                                                    <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 font-semibold text-emerald-600 dark:text-emerald-400">
+                                                        {
+                                                            assignedTableIds.length
+                                                        }{" "}
+                                                        for{" "}
+                                                        {nameValue
+                                                            ?.trim()
+                                                            .split(" ")[0] ||
+                                                            "this waiter"}
                                                     </span>
                                                 </div>
+                                                {shiftFloor?.locations
+                                                    ?.length ? (
+                                                    <div className="flex items-center gap-2 text-[11px]">
+                                                        <button
+                                                            type="button"
+                                                            className="font-medium text-foreground hover:underline cursor-pointer"
+                                                            onClick={() =>
+                                                                setExpandedPlaceIds(
+                                                                    shiftFloor.locations.map(
+                                                                        l =>
+                                                                            l.id,
+                                                                    ),
+                                                                )
+                                                            }
+                                                        >
+                                                            Expand all
+                                                        </button>
+                                                        <span className="text-slate-300">
+                                                            ·
+                                                        </span>
+                                                        <button
+                                                            type="button"
+                                                            className="font-medium text-slate-gray hover:underline cursor-pointer"
+                                                            onClick={() =>
+                                                                setExpandedPlaceIds(
+                                                                    [],
+                                                                )
+                                                            }
+                                                        >
+                                                            Collapse all
+                                                        </button>
+                                                    </div>
+                                                ) : null}
+                                            </div>
+
+                                            {/* Position range: 1 = first in that place’s list (any label). */}
+                                            {shiftFloor?.locations?.length ? (
+                                                <div className="flex flex-col gap-1.5 rounded-xl border border-hairline bg-card/50 px-3 py-2.5">
+                                                    <div className="flex flex-wrap items-center gap-2">
+                                                        <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-gray">
+                                                            By order
+                                                        </span>
+                                                        <select
+                                                            value={
+                                                                rangeLocationId
+                                                            }
+                                                            onChange={e =>
+                                                                setRangeLocationId(
+                                                                    e.target
+                                                                        .value,
+                                                                )
+                                                            }
+                                                            className="h-8 max-w-[10rem] rounded-lg border border-hairline bg-background px-2 text-[12px] text-foreground"
+                                                        >
+                                                            {shiftFloor.locations.map(
+                                                                loc => (
+                                                                    <option
+                                                                        key={
+                                                                            loc.id
+                                                                        }
+                                                                        value={
+                                                                            loc.id
+                                                                        }
+                                                                    >
+                                                                        {
+                                                                            loc.name
+                                                                        }{" "}
+                                                                        (
+                                                                        {
+                                                                            loc
+                                                                                .tables
+                                                                                .length
+                                                                        }
+                                                                        )
+                                                                    </option>
+                                                                ),
+                                                            )}
+                                                        </select>
+                                                        <span className="text-[12px] text-slate-gray">
+                                                            from
+                                                        </span>
+                                                        <Input
+                                                            type="number"
+                                                            min={1}
+                                                            inputMode="numeric"
+                                                            value={rangeFrom}
+                                                            onChange={e =>
+                                                                setRangeFrom(
+                                                                    e.target
+                                                                        .value,
+                                                                )
+                                                            }
+                                                            className="h-8 w-14 px-2 text-[12px] text-center"
+                                                            aria-label="From position"
+                                                        />
+                                                        <span className="text-[12px] text-slate-gray">
+                                                            to
+                                                        </span>
+                                                        <Input
+                                                            type="number"
+                                                            min={1}
+                                                            inputMode="numeric"
+                                                            value={rangeTo}
+                                                            onChange={e =>
+                                                                setRangeTo(
+                                                                    e.target
+                                                                        .value,
+                                                                )
+                                                            }
+                                                            className="h-8 w-14 px-2 text-[12px] text-center"
+                                                            aria-label="To position"
+                                                        />
+                                                        <Button
+                                                            type="button"
+                                                            size="sm"
+                                                            className="h-8 px-3 text-[12px]"
+                                                            onClick={() =>
+                                                                void selectByPositionRange()
+                                                            }
+                                                        >
+                                                            Select
+                                                        </Button>
+                                                    </div>
+                                                    <p className="text-[11px] text-slate-gray">
+                                                        1 = first table in that
+                                                        place’s list — works
+                                                        with any name (1, bb,
+                                                        B3…).
+                                                    </p>
+                                                </div>
                                             ) : null}
+
                                             {floorError ? (
                                                 <p className="py-1 text-[12px] text-destructive">
                                                     {t("floorLoadError")}
@@ -2588,107 +3251,267 @@ export default function AddEditStaffSheet() {
                                             {shiftFloor ? (
                                                 <div className="space-y-3 pt-1">
                                                     {shiftFloor.locations.map(
-                                                        location => (
-                                                            <div
-                                                                key={
-                                                                    location.id
-                                                                }
-                                                            >
-                                                                <p className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold tracking-wide text-slate-gray uppercase">
-                                                                    <MapPin className="size-3.5" />
-                                                                    {
-                                                                        location.name
+                                                        location => {
+                                                            const isExpanded =
+                                                                expandedPlaceIds.includes(
+                                                                    location.id,
+                                                                );
+                                                            const selectedInPlace =
+                                                                location.tables.filter(
+                                                                    t =>
+                                                                        assignedTableIds.includes(
+                                                                            t.tableId,
+                                                                        ),
+                                                                ).length;
+                                                            return (
+                                                                <div
+                                                                    key={
+                                                                        location.id
                                                                     }
-                                                                </p>
-                                                                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                                                                    {location.tables.map(
-                                                                        table => {
-                                                                            const selected =
-                                                                                assignedTableIds.includes(
-                                                                                    table.tableId,
-                                                                                );
-                                                                            const ownerId =
-                                                                                table.assignedWaiterMembershipId;
-                                                                            const ownerName =
-                                                                                table.assignedWaiterName;
-                                                                            const ownedByOther =
-                                                                                Boolean(
-                                                                                    ownerId &&
-                                                                                        ownerId !==
-                                                                                            editingMembershipId &&
-                                                                                        !selected,
-                                                                                );
-                                                                            const ownedBySelf =
-                                                                                Boolean(
-                                                                                    ownerId &&
-                                                                                        editingMembershipId &&
-                                                                                        ownerId ===
-                                                                                            editingMembershipId,
-                                                                                );
+                                                                    className="overflow-hidden rounded-xl border border-hairline bg-card/80 shadow-sm"
+                                                                >
+                                                                    <div className="flex items-center gap-2 border-b border-hairline bg-muted/30 px-3 py-2.5">
+                                                                        <button
+                                                                            type="button"
+                                                                            onClick={() =>
+                                                                                togglePlaceExpanded(
+                                                                                    location.id,
+                                                                                )
+                                                                            }
+                                                                            className="flex min-w-0 flex-1 items-center gap-2 text-left cursor-pointer"
+                                                                        >
+                                                                            {isExpanded ? (
+                                                                                <ChevronDown className="size-4 shrink-0 text-foreground" />
+                                                                            ) : (
+                                                                                <ChevronRight className="size-4 shrink-0 text-slate-gray" />
+                                                                            )}
+                                                                            <MapPin className="size-3.5 shrink-0 text-slate-gray" />
+                                                                            <span className="truncate text-[13px] font-semibold text-foreground">
+                                                                                {
+                                                                                    location.name
+                                                                                }
+                                                                            </span>
+                                                                            <span className="shrink-0 rounded-md bg-background px-2 py-0.5 text-[10px] font-semibold text-slate-gray border border-hairline">
+                                                                                {
+                                                                                    selectedInPlace
+                                                                                }
 
-                                                                            return (
-                                                                                <DiningTableVisualCard
-                                                                                    key={
-                                                                                        table.tableId
+                                                                                /
+                                                                                {
+                                                                                    location
+                                                                                        .tables
+                                                                                        .length
+                                                                                }{" "}
+                                                                                selected
+                                                                            </span>
+                                                                        </button>
+                                                                        <div className="flex items-center gap-2 shrink-0">
+                                                                            <button
+                                                                                type="button"
+                                                                                onClick={() =>
+                                                                                    void selectFreeTables(
+                                                                                        {
+                                                                                            locationId:
+                                                                                                location.id,
+                                                                                        },
+                                                                                        false,
+                                                                                    )
+                                                                                }
+                                                                                className="rounded-lg border border-hairline bg-background px-2 py-1 text-[11px] font-medium text-foreground hover:bg-muted cursor-pointer"
+                                                                            >
+                                                                                All
+                                                                                here
+                                                                            </button>
+                                                                            <button
+                                                                                type="button"
+                                                                                onClick={() =>
+                                                                                    clearTablesInLocation(
+                                                                                        location.id,
+                                                                                    )
+                                                                                }
+                                                                                className="rounded-lg border border-hairline bg-background px-2 py-1 text-[11px] font-medium text-slate-gray hover:text-destructive cursor-pointer"
+                                                                            >
+                                                                                Clear
+                                                                            </button>
+                                                                        </div>
+                                                                    </div>
+                                                                    {isExpanded ? (
+                                                                        <div className="space-y-3 p-3">
+                                                                            <div className="flex flex-wrap items-center gap-2 rounded-lg border border-hairline bg-muted/20 px-2.5 py-2">
+                                                                                <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-gray">
+                                                                                    By
+                                                                                    order
+                                                                                </span>
+                                                                                <span className="text-[12px] text-slate-gray">
+                                                                                    from
+                                                                                </span>
+                                                                                <Input
+                                                                                    type="number"
+                                                                                    min={
+                                                                                        1
                                                                                     }
-                                                                                    tableId={
-                                                                                        table.tableId
+                                                                                    inputMode="numeric"
+                                                                                    value={
+                                                                                        placeRange(
+                                                                                            location.id,
+                                                                                        )
+                                                                                            .from
                                                                                     }
-                                                                                    displayName={
-                                                                                        table.displayName
-                                                                                    }
-                                                                                    displayNumber={
-                                                                                        table.displayNumber
-                                                                                    }
-                                                                                    selected={
-                                                                                        selected
-                                                                                    }
-                                                                                    ownedByOther={
-                                                                                        ownedByOther
-                                                                                    }
-                                                                                    ownedBySelf={
-                                                                                        ownedBySelf
-                                                                                    }
-                                                                                    ownerName={
-                                                                                        ownerName
-                                                                                    }
-                                                                                    currentWaiterName={
-                                                                                        nameValue
-                                                                                    }
-                                                                                    onToggle={() =>
-                                                                                        handleToggleTable(
-                                                                                            table.tableId,
-                                                                                            ownerId,
-                                                                                            ownerName,
+                                                                                    onChange={e =>
+                                                                                        setPlaceRange(
+                                                                                            location.id,
+                                                                                            {
+                                                                                                from: e
+                                                                                                    .target
+                                                                                                    .value,
+                                                                                            },
                                                                                         )
                                                                                     }
-                                                                                    labels={{
-                                                                                        mine:
-                                                                                            "Assigned to " +
-                                                                                            (nameValue
-                                                                                                ?.trim()
-                                                                                                .split(
-                                                                                                    " ",
-                                                                                                )[0] ||
-                                                                                                "Waiter"),
-                                                                                        free: "Available",
-                                                                                        assigned:
-                                                                                            name =>
-                                                                                                "Taken by " +
-                                                                                                name.split(
-                                                                                                    " ",
-                                                                                                )[0],
-                                                                                        thisWaiter:
-                                                                                            nameValue?.trim() ||
-                                                                                            "Waiter",
-                                                                                    }}
+                                                                                    className="h-8 w-14 px-2 text-[12px] text-center"
+                                                                                    aria-label={`${location.name} from position`}
                                                                                 />
-                                                                            );
-                                                                        },
-                                                                    )}
+                                                                                <span className="text-[12px] text-slate-gray">
+                                                                                    to
+                                                                                </span>
+                                                                                <Input
+                                                                                    type="number"
+                                                                                    min={
+                                                                                        1
+                                                                                    }
+                                                                                    inputMode="numeric"
+                                                                                    value={
+                                                                                        placeRange(
+                                                                                            location.id,
+                                                                                        )
+                                                                                            .to
+                                                                                    }
+                                                                                    onChange={e =>
+                                                                                        setPlaceRange(
+                                                                                            location.id,
+                                                                                            {
+                                                                                                to: e
+                                                                                                    .target
+                                                                                                    .value,
+                                                                                            },
+                                                                                        )
+                                                                                    }
+                                                                                    className="h-8 w-14 px-2 text-[12px] text-center"
+                                                                                    aria-label={`${location.name} to position`}
+                                                                                />
+                                                                                <Button
+                                                                                    type="button"
+                                                                                    size="sm"
+                                                                                    className="h-8 px-3 text-[12px]"
+                                                                                    onClick={() => {
+                                                                                        const r =
+                                                                                            placeRange(
+                                                                                                location.id,
+                                                                                            );
+                                                                                        void selectByPositionRange(
+                                                                                            {
+                                                                                                locationId:
+                                                                                                    location.id,
+                                                                                                from: r.from,
+                                                                                                to: r.to,
+                                                                                            },
+                                                                                        );
+                                                                                    }}
+                                                                                >
+                                                                                    Select
+                                                                                </Button>
+                                                                            </div>
+                                                                            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                                                                                {location.tables.map(
+                                                                                    table => {
+                                                                                        const selected =
+                                                                                            assignedTableIds.includes(
+                                                                                                table.tableId,
+                                                                                            );
+                                                                                        const ownerId =
+                                                                                            table.assignedWaiterMembershipId;
+                                                                                        const ownerName =
+                                                                                            table.assignedWaiterName;
+                                                                                        const ownedByOther =
+                                                                                            Boolean(
+                                                                                                ownerId &&
+                                                                                                    ownerId !==
+                                                                                                        editingMembershipId &&
+                                                                                                    !selected,
+                                                                                            );
+                                                                                        const ownedBySelf =
+                                                                                            Boolean(
+                                                                                                ownerId &&
+                                                                                                    editingMembershipId &&
+                                                                                                    ownerId ===
+                                                                                                        editingMembershipId,
+                                                                                            );
+
+                                                                                        return (
+                                                                                            <DiningTableVisualCard
+                                                                                                key={
+                                                                                                    table.tableId
+                                                                                                }
+                                                                                                tableId={
+                                                                                                    table.tableId
+                                                                                                }
+                                                                                                displayName={
+                                                                                                    table.displayName
+                                                                                                }
+                                                                                                displayNumber={
+                                                                                                    table.displayNumber
+                                                                                                }
+                                                                                                selected={
+                                                                                                    selected
+                                                                                                }
+                                                                                                ownedByOther={
+                                                                                                    ownedByOther
+                                                                                                }
+                                                                                                ownedBySelf={
+                                                                                                    ownedBySelf
+                                                                                                }
+                                                                                                ownerName={
+                                                                                                    ownerName
+                                                                                                }
+                                                                                                currentWaiterName={
+                                                                                                    nameValue
+                                                                                                }
+                                                                                                onToggle={() =>
+                                                                                                    void handleToggleTable(
+                                                                                                        table.tableId,
+                                                                                                        ownerId,
+                                                                                                        ownerName,
+                                                                                                    )
+                                                                                                }
+                                                                                                labels={{
+                                                                                                    mine:
+                                                                                                        "Assigned to " +
+                                                                                                        (nameValue
+                                                                                                            ?.trim()
+                                                                                                            .split(
+                                                                                                                " ",
+                                                                                                            )[0] ||
+                                                                                                            "Waiter"),
+                                                                                                    free: "Available",
+                                                                                                    assigned:
+                                                                                                        name =>
+                                                                                                            "Taken by " +
+                                                                                                            name.split(
+                                                                                                                " ",
+                                                                                                            )[0],
+                                                                                                    thisWaiter:
+                                                                                                        nameValue?.trim() ||
+                                                                                                        "Waiter",
+                                                                                                }}
+                                                                                            />
+                                                                                        );
+                                                                                    },
+                                                                                )}
+                                                                            </div>
+                                                                        </div>
+                                                                    ) : null}
                                                                 </div>
-                                                            </div>
-                                                        ),
+                                                            );
+                                                        },
                                                     )}
 
                                                     <div className="flex flex-wrap gap-3 pt-1 text-[11px] text-slate-gray">
@@ -2711,35 +3534,6 @@ export default function AddEditStaffSheet() {
                                             ) : null}
                                         </div>
                                     )
-                                ) : null}
-
-                                {/* Weekly Hours Summary */}
-                                {scheduledWorkingDaysCount > 0 ? (
-                                    <div className="flex items-center justify-between rounded-xl border border-hairline/80 bg-card/60 px-3 py-2 text-[12px]">
-                                        <div className="flex items-center gap-1.5 font-medium text-foreground">
-                                            <Clock className="size-3.5 text-muted-foreground" />
-                                            <span>
-                                                {isAmharic
-                                                    ? "ሳምንታዊ መርሐግብር"
-                                                    : "Weekly Schedule"}
-                                            </span>
-                                        </div>
-                                        <div className="flex items-center gap-2 text-[11px] text-slate-gray">
-                                            <span className="font-semibold text-foreground">
-                                                {isAmharic
-                                                    ? `${scheduledWorkingDaysCount} የስራ ቀናት`
-                                                    : `${scheduledWorkingDaysCount} working days`}
-                                            </span>
-                                            <span>•</span>
-                                            <span className="font-semibold text-foreground">
-                                                ~
-                                                {Math.round(
-                                                    totalWeeklyScheduledHours,
-                                                )}{" "}
-                                                scheduled hours
-                                            </span>
-                                        </div>
-                                    </div>
                                 ) : null}
                             </div>
                         ) : null}
@@ -2900,6 +3694,7 @@ export default function AddEditStaffSheet() {
                     </div>
                 </div>
             )}
+            {confirmDialog}
         </div>
     );
 }

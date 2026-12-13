@@ -12,9 +12,10 @@ import { Link, useRouter } from "@/i18n/navigation";
 import { toast } from "@/lib/toast";
 
 export default function WaiterRoomsBoard() {
-    const clockedIn = Boolean(
-        useAppSelector(state => state.identity.session?.shiftSessionId),
-    );
+    const session = useAppSelector(state => state.identity.session);
+    const rosterMode = session?.waiterFloorMode === "ROSTER";
+    const clockedIn = Boolean(session?.shiftSessionId);
+    const canWorkFloor = rosterMode || clockedIn;
     const { data, isLoading, isError } = useMyRoomsQuery();
     const [openSession, { isLoading: opening }] = useOpenRoomSessionMutation();
     const [busyId, setBusyId] = useState<string | null>(null);
@@ -32,7 +33,7 @@ export default function WaiterRoomsBoard() {
             toast.error("No guest in this room");
             return;
         }
-        if (!clockedIn) {
+        if (!canWorkFloor) {
             toast.error("Clock in before opening room service");
             return;
         }
@@ -67,7 +68,7 @@ export default function WaiterRoomsBoard() {
                 </Link>
             </div>
 
-            {!clockedIn ? (
+            {!rosterMode && !clockedIn ? (
                 <p className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-[13px] text-amber-900">
                     Clock in to open room sessions.
                 </p>

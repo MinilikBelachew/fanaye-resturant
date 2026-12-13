@@ -42,13 +42,13 @@ export function DiningTableVisualCard({
             type="button"
             onClick={onToggle}
             className={cn(
-                "group relative flex items-center justify-between gap-2 rounded-xl border px-2.5 py-2 text-left transition-all duration-150 select-none",
-                "hover:-translate-y-0.5 hover:shadow-xs active:translate-y-0",
+                "group relative flex items-center justify-between gap-2 rounded-xl border px-2.5 py-2 text-left select-none",
+                "transition-transform duration-150 ease-out hover:scale-[1.03] active:scale-[0.98] origin-center",
                 selected
                     ? "border-emerald-500 bg-emerald-500/10 text-foreground ring-1.5 ring-emerald-500/30 dark:bg-emerald-950/25 dark:border-emerald-500"
                     : ownedByOther
-                      ? "border-indigo-300/80 bg-indigo-50/60 text-foreground dark:border-indigo-500/40 dark:bg-indigo-950/30 hover:border-indigo-400 dark:hover:border-indigo-400"
-                      : "border-hairline bg-card/70 text-foreground hover:border-zinc-400/50 hover:bg-secondary/50",
+                      ? "border-indigo-300/80 bg-indigo-50/60 text-foreground dark:border-indigo-500/40 dark:bg-indigo-950/30"
+                      : "border-hairline bg-card/70 text-foreground",
             )}
         >
             {/* Table Number Badge & Names */}

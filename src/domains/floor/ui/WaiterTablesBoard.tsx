@@ -7,6 +7,7 @@ import {
     ArrowRight,
     BellRing,
     ChefHat,
+    ChevronDown,
     Sparkles,
     TrendingUp,
 } from "lucide-react";
@@ -15,8 +16,8 @@ import {
     useStartTableSessionMutation,
     useWaiterTablesQuery,
 } from "@/context/services/floorApi";
-import { selectCurrentStaff } from "@/domains/ordering/application/selectors";
 import { Link, useRouter } from "@/i18n/navigation";
+import { useShowFloorTableImages } from "@/domains/floor/application/floorUiPrefs";
 import FloorLocationSections from "@/domains/floor/ui/FloorLocationSections";
 import FloorTableCard from "@/domains/floor/ui/FloorTableCard";
 import { tableNumber } from "@/domains/floor/application/groupFloor";
@@ -34,10 +35,10 @@ export default function WaiterTablesBoard({
     hideIntro?: boolean;
 }) {
     const tWaiter = useTranslations("waiter");
-    const staff = useAppSelector(selectCurrentStaff);
-    const clockedIn = Boolean(
-        useAppSelector(state => state.identity.session?.shiftSessionId),
-    );
+    const session = useAppSelector(state => state.identity.session);
+    const rosterMode = session?.waiterFloorMode === "ROSTER";
+    const clockedIn = Boolean(session?.shiftSessionId);
+    const canWorkFloor = rosterMode || clockedIn;
     const socketConnected = useAppSelector(
         state => state.notifications.connected,
     );
@@ -48,6 +49,8 @@ export default function WaiterTablesBoard({
     const [busyId, setBusyId] = useState<string | null>(null);
     const [error, setError] = useState("");
     const [filter, setFilter] = useState<TableFilter>("all");
+    const [statsExpanded, setStatsExpanded] = useState(false);
+    const [showTableImages] = useShowFloorTableImages();
     const router = useRouter();
 
     const tables = useMemo(() => data?.data ?? [], [data?.data]);
@@ -83,7 +86,7 @@ export default function WaiterTablesBoard({
     async function openTable(tableId: string, occupied: boolean) {
         setError("");
         if (!occupied) {
-            if (!clockedIn) {
+            if (!canWorkFloor) {
                 const message = tWaiter("clockInBeforeTable");
                 setError(message);
                 toast.error(message);
@@ -106,76 +109,118 @@ export default function WaiterTablesBoard({
     }
 
     return (
-        <div className="space-y-6 pb-12 animate-in fade-in duration-150">
+        <div className="space-y-3 pb-12 animate-in fade-in duration-150 sm:space-y-4">
             {hideIntro ? null : (
                 <>
-                    {/* Header */}
-                    <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
-                        <div>
-                            <h1 className="text-[20px] font-semibold tracking-tight text-foreground md:text-[22px]">
-                                {tWaiter("floorOverview")}
-                            </h1>
-                            <p className="mt-0.5 text-[14px] text-slate-gray">
-                                {tWaiter("realtimeStatusAt", {
-                                    place: staff?.name
-                                        ? tWaiter("thisBranch")
-                                        : tWaiter("yourRestaurant"),
-                                })}
-                            </p>
-                        </div>
-                        {staff?.name ? (
-                            <div className="mt-2 flex items-center gap-2 sm:mt-0">
-                                <span className="inline-flex items-center gap-1.5 rounded-full border border-hairline bg-card px-3 py-1 text-xs font-semibold text-foreground shadow-xs">
-                                    <span className="size-2 rounded-full bg-emerald-500" />
-                                    <span>
-                                        {tWaiter("server")}: {staff.name}
+                    {/* Floor stats — collapsed strip by default; tap to expand cards */}
+                    <div className="space-y-1.5">
+                        <button
+                            type="button"
+                            onClick={() => setStatsExpanded(v => !v)}
+                            aria-expanded={statsExpanded}
+                            className={cn(
+                                "flex w-full items-center gap-2 rounded-xl border border-hairline bg-card px-2.5 py-1.5 text-left transition-colors hover:bg-secondary/40",
+                                readyCount > 0 &&
+                                    "border-emerald-500/35 bg-emerald-500/[0.04]",
+                            )}
+                        >
+                            <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] font-semibold text-muted-foreground sm:text-[12px]">
+                                <span className="inline-flex items-center gap-1 text-brand">
+                                    <Armchair className="size-3" />
+                                    <span>{tWaiter("statsStripMy")}</span>
+                                    <span className="ml-0.5 tabular-nums">
+                                        {mine.length}
+                                    </span>
+                                </span>
+                                <span className="text-border">·</span>
+                                <span
+                                    className={cn(
+                                        "inline-flex items-center gap-1",
+                                        readyCount > 0
+                                            ? "text-emerald-600 dark:text-emerald-400"
+                                            : undefined,
+                                    )}
+                                >
+                                    <BellRing className="size-3" />
+                                    <span>{tWaiter("statsStripReady")}</span>
+                                    <span className="ml-0.5 tabular-nums">
+                                        {readyCount}
+                                    </span>
+                                </span>
+                                <span className="text-border">·</span>
+                                <span className="inline-flex items-center gap-1 text-amber-600 dark:text-amber-400">
+                                    <ChefHat className="size-3" />
+                                    <span>{tWaiter("statsStripCooking")}</span>
+                                    <span className="ml-0.5 tabular-nums">
+                                        {cookingCount}
+                                    </span>
+                                </span>
+                                <span className="hidden text-border sm:inline">
+                                    ·
+                                </span>
+                                <span className="hidden items-center gap-1 sm:inline-flex">
+                                    <TrendingUp className="size-3 text-sky-500" />
+                                    <span>{tWaiter("statsStripSales")}</span>
+                                    <span className="ml-0.5 tabular-nums">
+                                        {formatEtb(0)}
                                     </span>
                                 </span>
                             </div>
-                        ) : null}
-                    </div>
+                            <ChevronDown
+                                className={cn(
+                                    "size-4 shrink-0 text-muted-foreground transition-transform",
+                                    statsExpanded && "rotate-180",
+                                )}
+                            />
+                        </button>
 
-                    {/* METRIC TILES (International POS Dashboard) */}
-                    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-                        <MetricTile
-                            icon={<Armchair className="size-5 text-brand" />}
-                            label={tWaiter("myTables")}
-                            value={String(mine.length)}
-                            hint={tWaiter("totalOnFloor", {
-                                count: tables.length,
-                            })}
-                            tone="brand"
-                        />
-                        <MetricTile
-                            icon={
-                                <BellRing className="size-5 text-emerald-500" />
-                            }
-                            label={tWaiter("readyToServe")}
-                            value={String(readyCount)}
-                            hint={
-                                readyCount > 0
-                                    ? tWaiter("itemsWaiting")
-                                    : tWaiter("allServed")
-                            }
-                            tone={readyCount > 0 ? "ready" : "default"}
-                            highlight={readyCount > 0}
-                        />
-                        <MetricTile
-                            icon={<ChefHat className="size-5 text-amber-500" />}
-                            label={tWaiter("stillCooking")}
-                            value={String(cookingCount)}
-                            hint={tWaiter("inKitchenStations")}
-                            tone="amber"
-                        />
-                        <MetricTile
-                            icon={
-                                <TrendingUp className="size-5 text-sky-500" />
-                            }
-                            label={tWaiter("shiftSales")}
-                            value={formatEtb(0)}
-                            hint={tWaiter("currentShift")}
-                            tone="default"
-                        />
+                        {statsExpanded ? (
+                            <div className="grid grid-cols-2 gap-1.5 sm:gap-3 lg:grid-cols-4">
+                                <MetricTile
+                                    icon={
+                                        <Armchair className="size-3.5 text-brand sm:size-5" />
+                                    }
+                                    label={tWaiter("myTables")}
+                                    value={String(mine.length)}
+                                    hint={tWaiter("totalOnFloor", {
+                                        count: tables.length,
+                                    })}
+                                    tone="brand"
+                                />
+                                <MetricTile
+                                    icon={
+                                        <BellRing className="size-3.5 text-emerald-500 sm:size-5" />
+                                    }
+                                    label={tWaiter("readyToServe")}
+                                    value={String(readyCount)}
+                                    hint={
+                                        readyCount > 0
+                                            ? tWaiter("itemsWaiting")
+                                            : tWaiter("allServed")
+                                    }
+                                    tone={readyCount > 0 ? "ready" : "default"}
+                                    highlight={readyCount > 0}
+                                />
+                                <MetricTile
+                                    icon={
+                                        <ChefHat className="size-3.5 text-amber-500 sm:size-5" />
+                                    }
+                                    label={tWaiter("stillCooking")}
+                                    value={String(cookingCount)}
+                                    hint={tWaiter("inKitchenStations")}
+                                    tone="amber"
+                                />
+                                <MetricTile
+                                    icon={
+                                        <TrendingUp className="size-3.5 text-sky-500 sm:size-5" />
+                                    }
+                                    label={tWaiter("shiftSales")}
+                                    value={formatEtb(0)}
+                                    hint={tWaiter("currentShift")}
+                                    tone="default"
+                                />
+                            </div>
+                        ) : null}
                     </div>
 
                     {/* INTERACTIVE FILTER TABS */}
@@ -214,8 +259,8 @@ export default function WaiterTablesBoard({
                 </>
             )}
 
-            {/* Clock-in Warning Alert Banner */}
-            {!clockedIn ? (
+            {/* Clock-in Warning Alert Banner (SHIFT mode only) */}
+            {!rosterMode && !clockedIn ? (
                 <div className="flex items-center justify-between gap-3 rounded-[16px] border border-amber-500/30 bg-amber-500/10 p-4 text-amber-900 dark:text-amber-200">
                     <div className="flex items-center gap-3">
                         <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-amber-500/20 text-amber-700 dark:text-amber-300">
@@ -306,6 +351,7 @@ export default function WaiterTablesBoard({
                                 badge={badge}
                                 waiter={free ? null : table.waiterName}
                                 isVip={table.effectiveVip}
+                                showImage={showTableImages}
                                 footerLeft={footerLeft}
                                 footerAction={
                                     busyId === table.tableId
@@ -346,24 +392,24 @@ function MetricTile({
     return (
         <div
             className={cn(
-                "relative flex flex-col justify-between overflow-hidden rounded-[18px] border bg-card p-4 transition-all duration-150 hover:shadow-subtle",
+                "relative flex flex-col justify-between overflow-hidden rounded-[12px] border bg-card p-2 transition-all duration-150 hover:shadow-subtle sm:rounded-[18px] sm:p-4",
                 highlight
                     ? "border-emerald-500/40 bg-emerald-500/[0.04] ring-1 ring-emerald-500/20"
                     : "border-hairline",
             )}
         >
-            <div className="flex items-center justify-between gap-2">
-                <span className="text-[11.5px] font-medium text-slate-gray">
+            <div className="flex items-center justify-between gap-1 sm:gap-2">
+                <span className="truncate text-[10px] font-medium text-slate-gray sm:text-[11.5px]">
                     {label}
                 </span>
-                <div className="flex size-7 items-center justify-center rounded-full bg-secondary/70">
+                <div className="flex size-5 shrink-0 items-center justify-center rounded-full bg-secondary/70 sm:size-7">
                     {icon}
                 </div>
             </div>
-            <div className="mt-2.5">
+            <div className="mt-1.5 sm:mt-2.5">
                 <p
                     className={cn(
-                        "text-[18px] font-semibold leading-none",
+                        "text-[15px] font-semibold leading-none sm:text-[18px]",
                         tone === "brand"
                             ? "text-brand"
                             : tone === "ready"
@@ -375,7 +421,7 @@ function MetricTile({
                 >
                     {value}
                 </p>
-                <p className="mt-1 text-[11.5px] font-medium text-slate-gray">
+                <p className="mt-0.5 truncate text-[10px] font-medium text-slate-gray sm:mt-1 sm:text-[11.5px]">
                     {hint}
                 </p>
             </div>

@@ -59,9 +59,43 @@ export const stationsApi = api.injectEndpoints({
                 stationInventoryEnabled?: boolean;
                 waiterCanGenerateBill?: boolean;
                 dispatcherCanGenerateBill?: boolean;
+                waiterFloorMode?: "SHIFT" | "ROSTER";
+                businessDayCutoffHour?: number;
                 kitchenOrderSoundEnabled?: boolean;
                 kitchenOrderSoundPreset?: string;
                 cashierMayDecideBillCancellations?: boolean;
+                cashierMayAssignTables?: boolean;
+                cashierMayFinance?: boolean;
+                cashierMayInventory?: boolean;
+                cashierMayMenu?: boolean;
+                cashierMayReports?: boolean;
+                cashierMayPayroll?: boolean;
+                cashierMaySettings?: boolean;
+                cashierMayStaffHr?: boolean;
+                cashierMayScheduling?: boolean;
+                cashierMayStations?: boolean;
+                cashierMayReservations?: boolean;
+                cashierMayPromotions?: boolean;
+                cashierMayAudit?: boolean;
+                cashierMayMultiBranch?: boolean;
+                supervisorMayAssignTables?: boolean;
+                supervisorMayManageFloor?: boolean;
+                supervisorMayFinance?: boolean;
+                supervisorMayInventory?: boolean;
+                supervisorMayMenu?: boolean;
+                supervisorMayReports?: boolean;
+                supervisorMayPayroll?: boolean;
+                supervisorMaySettings?: boolean;
+                supervisorMayStaffHr?: boolean;
+                supervisorMayScheduling?: boolean;
+                supervisorMayStations?: boolean;
+                supervisorMayApprovals?: boolean;
+                supervisorMayReservations?: boolean;
+                supervisorMayPromotions?: boolean;
+                supervisorMayAudit?: boolean;
+                supervisorMayMultiBranch?: boolean;
+                fnbMayViewInventoryCost?: boolean;
+                storekeeperMayViewInventoryCost?: boolean;
             },
             { branchId?: string } | void
         >({
@@ -79,9 +113,11 @@ export const stationsApi = api.injectEndpoints({
                 stationInventoryEnabled?: boolean;
                 waiterCanGenerateBill?: boolean;
                 dispatcherCanGenerateBill?: boolean;
+                waiterFloorMode?: "SHIFT" | "ROSTER";
+                businessDayCutoffHour?: number;
                 kitchenOrderSoundEnabled?: boolean;
                 kitchenOrderSoundPreset?: string;
-                cashierMayDecideBillCancellations?: boolean;
+                [grantKey: string]: string | boolean | number | undefined;
             },
             {
                 branchId?: string;
@@ -89,9 +125,11 @@ export const stationsApi = api.injectEndpoints({
                 stationInventoryEnabled?: boolean;
                 waiterCanGenerateBill?: boolean;
                 dispatcherCanGenerateBill?: boolean;
+                waiterFloorMode?: "SHIFT" | "ROSTER";
+                businessDayCutoffHour?: number;
                 kitchenOrderSoundEnabled?: boolean;
                 kitchenOrderSoundPreset?: string;
-                cashierMayDecideBillCancellations?: boolean;
+                [grantKey: string]: string | boolean | number | undefined;
             }
         >({
             query: body => ({
@@ -99,7 +137,7 @@ export const stationsApi = api.injectEndpoints({
                 method: "PATCH",
                 body,
             }),
-            invalidatesTags: ["Station"],
+            invalidatesTags: ["Station", "Auth"],
         }),
         listBranchChefs: builder.query<
             BranchChefItem[],

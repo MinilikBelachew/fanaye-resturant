@@ -9,6 +9,8 @@ import {
     Inbox,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
+import EmptyState from "@/components/custom/molecules/EmptyState";
+import UnderlineTabs from "@/components/custom/molecules/UnderlineTabs";
 import { Button } from "@/components/ui/button";
 import { useAppDispatch, useAppSelector } from "@/context/hooks";
 import {
@@ -22,20 +24,13 @@ import {
 } from "@/context/slices/notificationsSlice";
 import {
     isNotificationVisibleForRole,
-    notificationHref,
     type OpsNotification,
 } from "@/domains/notifications/domain/opsNotification";
+import OpsNotificationRow from "@/domains/notifications/ui/OpsNotificationRow";
 import { selectCurrentStaff } from "@/domains/ordering/application/selectors";
-import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 
 const PAGE_SIZE = 20;
-
-function severityDot(severity: OpsNotification["severity"]) {
-    if (severity === "URGENT") return "bg-red-500";
-    if (severity === "ATTENTION") return "bg-amber-500";
-    return "bg-emerald-500";
-}
 
 function useTimeAgo() {
     const t = useTranslations("notifications");
@@ -56,7 +51,8 @@ export default function OpsNotificationsPage() {
     const t = useTranslations("notifications");
     const timeAgo = useTimeAgo();
     const [page, setPage] = useState(1);
-    const [unreadOnly, setUnreadOnly] = useState(false);
+    const [filter, setFilter] = useState<"all" | "unread">("all");
+    const unreadOnly = filter === "unread";
     const [markRead] = useMarkNotificationReadMutation();
     const [markAllRead, { isLoading: markingAll }] =
         useMarkAllNotificationsReadMutation();
@@ -101,178 +97,111 @@ export default function OpsNotificationsPage() {
     }
 
     return (
-        <div className="mx-auto w-full max-w-2xl">
-            <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
+        <div className="mx-auto w-full max-w-2xl space-y-4">
+            <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                    <h1 className="text-[24px] font-semibold tracking-tight">
+                    <h1 className="text-[22px] font-semibold tracking-tight text-foreground sm:text-[24px]">
                         {t("title")}
                     </h1>
-                    <p className="mt-1 text-[14px] text-slate-gray">
+                    <p className="mt-1 text-[13px] text-slate-gray sm:text-[14px]">
                         {unreadCount > 0
                             ? t("unreadCount", { count: unreadCount })
                             : t("caughtUp")}
                     </p>
                 </div>
-                <div className="flex flex-wrap items-center gap-2">
-                    <div className="inline-flex rounded-lg border border-hairline p-0.5">
-                        <button
-                            type="button"
-                            className={cn(
-                                "rounded-md px-2.5 py-1.5 text-[12px] font-medium",
-                                !unreadOnly
-                                    ? "bg-secondary text-foreground"
-                                    : "text-slate-gray hover:text-foreground",
-                            )}
-                            onClick={() => {
-                                setUnreadOnly(false);
-                                setPage(1);
-                            }}
-                        >
-                            {t("all")}
-                        </button>
-                        <button
-                            type="button"
-                            className={cn(
-                                "rounded-md px-2.5 py-1.5 text-[12px] font-medium",
-                                unreadOnly
-                                    ? "bg-secondary text-foreground"
-                                    : "text-slate-gray hover:text-foreground",
-                            )}
-                            onClick={() => {
-                                setUnreadOnly(true);
-                                setPage(1);
-                            }}
-                        >
-                            {t("unread")}
-                        </button>
-                    </div>
-                    {unreadCount > 0 ? (
-                        <Button
-                            type="button"
-                            size="sm"
-                            variant="outline"
-                            disabled={markingAll}
-                            className="h-8 gap-1.5"
-                            onClick={() => void onMarkAll()}
-                        >
-                            <CheckCheck className="size-3.5" />
-                            {t("markAllRead")}
-                        </Button>
-                    ) : null}
-                </div>
+                {unreadCount > 0 ? (
+                    <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        disabled={markingAll}
+                        className="h-8 gap-1.5 rounded-md shadow-none"
+                        onClick={() => void onMarkAll()}
+                    >
+                        <CheckCheck className="size-3.5" />
+                        {t("markAllRead")}
+                    </Button>
+                ) : null}
             </div>
 
-            {isLoading ? (
-                <div className="rounded-2xl border border-hairline bg-white px-4 py-12 text-center text-sm text-slate-gray dark:bg-card">
-                    {t("loading")}
-                </div>
-            ) : null}
+            <div>
+                <UnderlineTabs
+                    ariaLabel={t("title")}
+                    value={filter}
+                    onChange={next => {
+                        setFilter(next);
+                        setPage(1);
+                    }}
+                    barClassName="!mx-0 border-slate-200/70 px-0 dark:border-hairline"
+                    tabs={[
+                        {
+                            id: "all",
+                            label: t("all"),
+                            icon: Bell,
+                            iconClassName: "text-orange-600",
+                        },
+                        {
+                            id: "unread",
+                            label: t("unread"),
+                            count: unreadCount,
+                            icon: Inbox,
+                            iconClassName: "text-emerald-600",
+                        },
+                    ]}
+                />
 
-            {isError ? (
-                <div className="rounded-2xl border border-hairline bg-white px-4 py-12 text-center text-sm text-red-600 dark:bg-card">
-                    {t("loadError")}
-                </div>
-            ) : null}
+                {isLoading ? (
+                    <EmptyState
+                        compact
+                        title={t("loading")}
+                        description={t("loadingHint")}
+                    />
+                ) : null}
 
-            {!isLoading && !isError && visible.length === 0 ? (
-                <div className="flex flex-col items-center gap-3 rounded-2xl border border-hairline bg-white px-4 py-14 text-center dark:bg-card">
-                    <span className="flex size-12 items-center justify-center rounded-2xl bg-secondary text-slate-gray">
-                        <Inbox className="size-5" />
-                    </span>
-                    <div>
-                        <p className="text-sm font-medium">{t("emptyTitle")}</p>
-                        <p className="mt-1 text-[13px] text-slate-gray">
-                            {unreadOnly ? t("emptyUnread") : t("emptyAll")}
-                        </p>
-                    </div>
-                </div>
-            ) : null}
+                {isError ? (
+                    <EmptyState
+                        compact
+                        title={t("loadError")}
+                        description={t("loadErrorHint")}
+                        className="[&_p]:text-red-600"
+                    />
+                ) : null}
 
-            {!isLoading && !isError && visible.length > 0 ? (
-                <ul
-                    className={cn(
-                        "overflow-hidden rounded-2xl border border-hairline bg-white dark:bg-card",
-                        isFetching && "opacity-80",
-                    )}
-                >
-                    {visible.map(note => {
-                        const href = notificationHref(note, staff.role);
-                        const content = (
-                            <div className="flex gap-3 px-4 py-3.5">
-                                <span
-                                    className={cn(
-                                        "mt-1.5 size-2 shrink-0 rounded-full",
-                                        severityDot(note.severity),
-                                    )}
-                                />
-                                <div className="min-w-0 flex-1">
-                                    <div className="flex items-start justify-between gap-3">
-                                        <p
-                                            className={cn(
-                                                "text-[14px] leading-snug",
-                                                note.readAt
-                                                    ? "font-medium text-foreground/80"
-                                                    : "font-semibold",
-                                            )}
-                                        >
-                                            {note.title}
-                                        </p>
-                                        <span className="shrink-0 text-[11px] text-slate-gray">
-                                            {timeAgo(note.createdAt)}
-                                        </span>
-                                    </div>
-                                    {note.body ? (
-                                        <p className="mt-1 line-clamp-2 text-[13px] text-slate-gray">
-                                            {note.body}
-                                        </p>
-                                    ) : null}
-                                    <p className="mt-1.5 text-[11px] uppercase tracking-wide text-slate-gray/80">
-                                        {note.type.replace(/\./g, " · ")}
-                                    </p>
-                                </div>
-                            </div>
-                        );
+                {!isLoading && !isError && visible.length === 0 ? (
+                    <EmptyState
+                        icon={Inbox}
+                        title={t("emptyTitle")}
+                        description={
+                            unreadOnly ? t("emptyUnread") : t("emptyAll")
+                        }
+                    />
+                ) : null}
 
-                        return (
-                            <li
+                {!isLoading && !isError && visible.length > 0 ? (
+                    <ul className={cn("py-1", isFetching && "opacity-80")}>
+                        {visible.map((note, i) => (
+                            <OpsNotificationRow
                                 key={
                                     note.id ?? `${note.type}-${note.createdAt}`
                                 }
-                                className={cn(
-                                    "border-b border-hairline last:border-b-0",
-                                    !note.readAt &&
-                                        "bg-amber-50/50 dark:bg-amber-500/5",
-                                )}
-                            >
-                                {href ? (
-                                    <Link
-                                        href={href}
-                                        onClick={() => void onOpenNote(note)}
-                                        className="block hover:bg-secondary/50"
-                                    >
-                                        {content}
-                                    </Link>
-                                ) : (
-                                    <button
-                                        type="button"
-                                        className="block w-full text-left hover:bg-secondary/50"
-                                        onClick={() => void onOpenNote(note)}
-                                    >
-                                        {content}
-                                    </button>
-                                )}
-                            </li>
-                        );
-                    })}
-                </ul>
-            ) : null}
+                                note={note}
+                                role={staff.role}
+                                timeLabel={timeAgo(note.createdAt)}
+                                onOpen={n => void onOpenNote(n)}
+                                showType
+                                isLast={i === visible.length - 1}
+                            />
+                        ))}
+                    </ul>
+                ) : null}
+            </div>
 
-            {pagination && pagination.totalPages > 1 ? (
-                <div className="mt-4 flex items-center justify-between gap-3 text-[13px] text-slate-gray">
+            {pagination ? (
+                <div className="flex items-center justify-between gap-3 border-t border-slate-200/70 pt-3 text-[13px] text-slate-gray dark:border-hairline">
                     <span>
                         {t("pageOf", {
                             page: pagination.page,
-                            total: pagination.totalPages,
+                            total: Math.max(1, pagination.totalPages),
                         })}
                         <span className="hidden sm:inline">
                             {" "}
@@ -284,7 +213,7 @@ export default function OpsNotificationsPage() {
                             type="button"
                             variant="outline"
                             size="sm"
-                            className="h-8 gap-1 px-2.5"
+                            className="h-8 gap-1 rounded-md px-2.5 shadow-none"
                             disabled={page <= 1 || isFetching}
                             onClick={() => setPage(p => Math.max(1, p - 1))}
                         >
@@ -295,13 +224,17 @@ export default function OpsNotificationsPage() {
                             type="button"
                             variant="outline"
                             size="sm"
-                            className="h-8 gap-1 px-2.5"
+                            className="h-8 gap-1 rounded-md px-2.5 shadow-none"
                             disabled={
-                                page >= pagination.totalPages || isFetching
+                                page >= Math.max(1, pagination.totalPages) ||
+                                isFetching
                             }
                             onClick={() =>
                                 setPage(p =>
-                                    Math.min(pagination.totalPages, p + 1),
+                                    Math.min(
+                                        Math.max(1, pagination.totalPages),
+                                        p + 1,
+                                    ),
                                 )
                             }
                         >
@@ -312,7 +245,7 @@ export default function OpsNotificationsPage() {
                 </div>
             ) : null}
 
-            <p className="mt-6 flex items-center gap-1.5 text-[12px] text-slate-gray">
+            <p className="flex items-center gap-1.5 text-[12px] text-slate-gray">
                 <Bell className="size-3.5" />
                 {t("bellHint")}
             </p>

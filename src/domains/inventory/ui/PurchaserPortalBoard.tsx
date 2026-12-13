@@ -12,7 +12,6 @@ import {
     Search,
     ShoppingBag,
     Store,
-    Tag,
     Trash2,
     UploadCloud,
     X,
@@ -20,34 +19,29 @@ import {
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { RestorchSpinner } from "@/components/common/RestorchSpinner";
+import { useConfirmModal } from "@/components/custom/molecules/ConfirmModal";
 import {
-    useCreateInventoryCategoryMutation,
-    useCreateInventoryIngredientMutation,
+    useCancelPurchaseHandoverMutation,
     useCreatePurchaseHandoverMutation,
     useCreateVendorMutation,
     useListInventoryCategoriesQuery,
     useListInventoryIngredientsQuery,
     useListInventoryLocationsQuery,
-    useListInventoryUnitsQuery,
     useListPurchaseHandoversQuery,
     useListVendorsQuery,
     type InventoryIngredient,
-    type InventoryItemKind,
 } from "@/context/services/inventoryApi";
 import { useUploadMenuImageMutation } from "@/context/services/menuApi";
 import { filePublicUrl } from "@/domains/catalog/application/menuImages";
 import { InventoryNiceSelect } from "@/domains/inventory/ui/InventoryFormControls";
-import {
-    ItemImagePicker,
-    ItemThumbnail,
-} from "@/domains/inventory/ui/ItemImagePicker";
+import { ItemThumbnail } from "@/domains/inventory/ui/ItemImagePicker";
 import { UnitPicker } from "@/domains/inventory/ui/UnitPicker";
 import { formatEtb, formatQty } from "@/lib/money";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 
 type MainTab = "purchases" | "catalog";
-type StatusFilter = "ALL" | "PENDING" | "ACCEPTED" | "REJECTED";
+type StatusFilter = "ALL" | "PENDING" | "ACCEPTED" | "REJECTED" | "CANCELLED";
 
 type PurchaseLine = {
     id: string;
@@ -72,6 +66,7 @@ function makeLine(item?: InventoryIngredient): PurchaseLine {
 
 export default function PurchaserPortalBoard() {
     const t = useTranslations("purchaser");
+    const { confirm: askConfirm, dialog: confirmDialog } = useConfirmModal();
     const [mainTab, setMainTab] = useState<MainTab>("purchases");
     const [statusFilter, setStatusFilter] = useState<StatusFilter>("ALL");
     const [searchQuery, setSearchQuery] = useState("");
@@ -103,7 +98,6 @@ export default function PurchaserPortalBoard() {
     const { data: locationsRes } = useListInventoryLocationsQuery();
     const { data: vendorsRes } = useListVendorsQuery({ page: 1, limit: 100 });
     const { data: categoriesRes } = useListInventoryCategoriesQuery();
-    const { data: unitsRes } = useListInventoryUnitsQuery();
 
     const locations = useMemo(
         () => locationsRes?.data ?? [],
@@ -114,7 +108,6 @@ export default function PurchaserPortalBoard() {
         [vendorsRes?.data],
     );
     const categories = categoriesRes?.data ?? [];
-    const unitOptions = unitsRes?.data ?? [];
 
     const [selectedLocationId, setSelectedLocationId] = useState("");
     useEffect(() => {
@@ -168,24 +161,6 @@ export default function PurchaserPortalBoard() {
         phone: "",
     });
 
-    // Inline "+ New Catalog Item" (creates catalog item at 0 stock + selects it on line)
-    const [newItemForLineId, setNewItemForLineId] = useState<string | null>(
-        null,
-    );
-    const [newItemForm, setNewItemForm] = useState({
-        name: "",
-        unit: "kg",
-        itemKind: "RAW" as InventoryItemKind,
-        categoryId: "",
-        imageUrl: "",
-        unitCost: "",
-    });
-
-    // Inline "+ Add Category" inside New Item
-    const [categoryFormOpen, setCategoryFormOpen] = useState(false);
-    const [newCategoryName, setNewCategoryName] = useState("");
-    const [newCategoryAmharic, setNewCategoryAmharic] = useState("");
-
     const receiptInputId = useId();
     const receiptInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -193,10 +168,8 @@ export default function PurchaserPortalBoard() {
         useCreatePurchaseHandoverMutation();
     const [createVendor, { isLoading: isCreatingVendor }] =
         useCreateVendorMutation();
-    const [createCategory, { isLoading: isCreatingCategory }] =
-        useCreateInventoryCategoryMutation();
-    const [createIngredient, { isLoading: isCreatingItem }] =
-        useCreateInventoryIngredientMutation();
+    const [cancelHandover, { isLoading: isCancelling }] =
+        useCancelPurchaseHandoverMutation();
     const [uploadImage, { isLoading: isUploadingReceipt }] =
         useUploadMenuImageMutation();
 
@@ -221,23 +194,6 @@ export default function PurchaserPortalBoard() {
         setTriedSubmit(false);
         setVendorFormOpen(false);
         setVendorForm({ type: "FARM", name: "", phone: "" });
-        setNewItemForLineId(null);
-        setCategoryFormOpen(false);
-        setSheetOpen(true);
-    }
-
-    function openNewCatalogItemSheet() {
-        const line = makeLine();
-        setVendorId("");
-        setInvoiceRef("");
-        setNote("");
-        setReceiptUrl("");
-        setLines([line]);
-        setTriedSubmit(false);
-        setVendorFormOpen(false);
-        setVendorForm({ type: "FARM", name: "", phone: "" });
-        setNewItemForLineId(line.id);
-        setCategoryFormOpen(false);
         setSheetOpen(true);
     }
 
@@ -288,82 +244,20 @@ export default function PurchaserPortalBoard() {
         }
     }
 
-    async function handleCreateCategory() {
-        if (!newCategoryName.trim()) {
-            toast.error(t("errEnterCategoryName"));
-            return;
-        }
+    async function handleCancelPurchase(id: string) {
+        const ok = await askConfirm({
+            title: t("cancelPurchaseConfirmTitle"),
+            body: t("cancelPurchaseConfirmBody"),
+            confirmLabel: t("cancelPurchase"),
+            cancelLabel: t("cancel"),
+            danger: true,
+        });
+        if (!ok) return;
         try {
-            const res = await createCategory({
-                name: newCategoryName.trim(),
-                amharicName: newCategoryAmharic.trim() || undefined,
-            }).unwrap();
-            if (res?.data?.id) {
-                setNewItemForm(prev => ({
-                    ...prev,
-                    categoryId: res.data.id,
-                }));
-            }
-            setCategoryFormOpen(false);
-            setNewCategoryName("");
-            setNewCategoryAmharic("");
-            toast.success(t("toastCategoryAdded"), res.data.name);
+            await cancelHandover(id).unwrap();
+            toast.success(t("toastPurchaseCancelled"));
         } catch (err) {
-            toast.fromUnknown(err, t("errAddCategory"));
-        }
-    }
-
-    async function handleCreateNewItem() {
-        if (!newItemForm.name.trim()) {
-            toast.error(t("errEnterItemName"));
-            return;
-        }
-        try {
-            const res = await createIngredient({
-                name: newItemForm.name.trim(),
-                unit: newItemForm.unit.trim() || "kg",
-                itemKind: newItemForm.itemKind,
-                categoryId: newItemForm.categoryId || undefined,
-                imageUrl: newItemForm.imageUrl.trim() || undefined,
-                unitCost: Number(newItemForm.unitCost) || 0,
-                initialQty: 0,
-                ...(selectedLocationId
-                    ? { locationId: selectedLocationId }
-                    : {}),
-            }).unwrap();
-
-            const created = res?.data;
-            if (created && newItemForLineId) {
-                setLines(prev =>
-                    prev.map(l =>
-                        l.id === newItemForLineId
-                            ? {
-                                  ...l,
-                                  ingredientId: created.id,
-                                  unit: created.unit,
-                                  unitCost:
-                                      newItemForm.unitCost ||
-                                      (created.unitCost
-                                          ? String(created.unitCost)
-                                          : ""),
-                              }
-                            : l,
-                    ),
-                );
-            }
-            setNewItemForLineId(null);
-            setNewItemForm({
-                name: "",
-                unit: "kg",
-                itemKind: "RAW",
-                categoryId: "",
-                imageUrl: "",
-                unitCost: "",
-            });
-            setCategoryFormOpen(false);
-            toast.success(t("toastItemCreated"), t("toastItemCreatedDesc"));
-        } catch (err) {
-            toast.fromUnknown(err, t("errCreateItem"));
+            toast.fromUnknown(err, t("errCancelPurchase"));
         }
     }
 
@@ -445,17 +339,19 @@ export default function PurchaserPortalBoard() {
         { id: "PENDING", label: t("filterWaiting") },
         { id: "ACCEPTED", label: t("filterAccepted") },
         { id: "REJECTED", label: t("filterRejected") },
+        { id: "CANCELLED", label: t("filterCancelled") },
     ];
 
     return (
-        <div className="space-y-5">
+        <div className="space-y-3 sm:space-y-5">
+            {confirmDialog}
             {/* Hero Header */}
-            <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-hairline bg-card p-5 shadow-2xs">
-                <div className="space-y-1">
-                    <h1 className="text-[20px] font-bold tracking-tight text-foreground">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-hairline bg-card p-3 shadow-2xs sm:gap-4 sm:p-5">
+                <div className="min-w-0 space-y-0.5 sm:space-y-1">
+                    <h1 className="text-[16px] font-bold tracking-tight text-foreground sm:text-[20px]">
                         {t("pageTitle")}
                     </h1>
-                    <p className="text-[13px] text-slate-gray">
+                    <p className="hidden text-[13px] text-slate-gray sm:block">
                         {t("pageSubtitle")}
                     </p>
                 </div>
@@ -467,7 +363,7 @@ export default function PurchaserPortalBoard() {
                             refetchIngredients();
                         }}
                         disabled={isFetching}
-                        className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-hairline bg-background px-3.5 text-[13px] font-medium text-foreground hover:bg-secondary"
+                        className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-hairline bg-background px-2.5 text-[12px] font-medium text-foreground hover:bg-secondary sm:h-10 sm:px-3.5 sm:text-[13px]"
                     >
                         <RefreshCw
                             className={cn(
@@ -475,12 +371,12 @@ export default function PurchaserPortalBoard() {
                                 isFetching && "animate-spin",
                             )}
                         />
-                        {t("refresh")}
+                        <span className="hidden sm:inline">{t("refresh")}</span>
                     </button>
                     <button
                         type="button"
                         onClick={() => openNewBuySheet()}
-                        className="inline-flex h-10 items-center gap-2 rounded-xl bg-primary px-4 text-[13px] font-semibold text-white shadow-xs hover:bg-primary/90"
+                        className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-primary px-3 text-[12px] font-semibold text-white shadow-xs hover:bg-primary/90 sm:h-10 sm:gap-2 sm:px-4 sm:text-[13px]"
                     >
                         <Plus className="size-4" />
                         {t("newBuy")}
@@ -489,7 +385,7 @@ export default function PurchaserPortalBoard() {
             </div>
 
             {/* Top View Tabs: My Purchases vs Already-Created Catalog Items */}
-            <div className="flex flex-wrap items-center gap-2 border-b border-hairline pb-3">
+            <div className="flex flex-wrap items-center gap-1.5 overflow-x-auto border-b border-hairline pb-3 sm:gap-2">
                 <button
                     type="button"
                     onClick={() => setMainTab("purchases")}
@@ -543,28 +439,28 @@ export default function PurchaserPortalBoard() {
             {mainTab === "purchases" ? (
                 <>
                     {/* Summary Strip */}
-                    <div className="grid grid-cols-3 gap-3">
-                        <div className="rounded-2xl border border-hairline bg-card p-3.5">
+                    <div className="grid grid-cols-3 gap-1.5 sm:gap-3">
+                        <div className="rounded-xl border border-hairline bg-card p-2.5 sm:rounded-2xl sm:p-3.5">
                             <p className="text-[11px] font-medium uppercase tracking-wider text-slate-gray">
                                 {t("statWaiting")}
                             </p>
-                            <p className="mt-1 text-[22px] font-bold tabular-nums text-amber-600 dark:text-amber-400">
+                            <p className="mt-1 text-[18px] font-bold tabular-nums text-amber-600 sm:text-[22px] dark:text-amber-400">
                                 {pendingCount}
                             </p>
                         </div>
-                        <div className="rounded-2xl border border-hairline bg-card p-3.5">
+                        <div className="rounded-xl border border-hairline bg-card p-2.5 sm:rounded-2xl sm:p-3.5">
                             <p className="text-[11px] font-medium uppercase tracking-wider text-slate-gray">
                                 {t("statAccepted")}
                             </p>
-                            <p className="mt-1 text-[22px] font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
+                            <p className="mt-1 text-[18px] font-bold tabular-nums text-emerald-600 sm:text-[22px] dark:text-emerald-400">
                                 {acceptedCount}
                             </p>
                         </div>
-                        <div className="rounded-2xl border border-hairline bg-card p-3.5">
+                        <div className="rounded-xl border border-hairline bg-card p-2.5 sm:rounded-2xl sm:p-3.5">
                             <p className="text-[11px] font-medium uppercase tracking-wider text-slate-gray">
                                 {t("statRejected")}
                             </p>
-                            <p className="mt-1 text-[22px] font-bold tabular-nums text-rose-600 dark:text-rose-400">
+                            <p className="mt-1 text-[18px] font-bold tabular-nums text-rose-600 sm:text-[22px] dark:text-rose-400">
                                 {rejectedCount}
                             </p>
                         </div>
@@ -579,7 +475,7 @@ export default function PurchaserPortalBoard() {
                                     type="button"
                                     onClick={() => setStatusFilter(pill.id)}
                                     className={cn(
-                                        "rounded-full border px-4 py-1.5 text-[12px] font-medium transition-colors",
+                                        "rounded-full border px-3 py-1.5 text-[11px] font-medium transition-colors sm:px-4 sm:text-[12px]",
                                         statusFilter === pill.id
                                             ? "border-foreground bg-foreground text-background font-semibold"
                                             : "border-hairline bg-card text-slate-gray hover:bg-secondary hover:text-foreground",
@@ -622,6 +518,7 @@ export default function PurchaserPortalBoard() {
                                 const isPending = h.status === "PENDING";
                                 const isAccepted = h.status === "ACCEPTED";
                                 const isRejected = h.status === "REJECTED";
+                                const isCancelled = h.status === "CANCELLED";
                                 const publicReceipt = filePublicUrl(
                                     h.receiptUrl,
                                 );
@@ -630,7 +527,7 @@ export default function PurchaserPortalBoard() {
                                     <div
                                         key={h.id}
                                         className={cn(
-                                            "rounded-2xl border bg-card p-4 shadow-2xs space-y-3",
+                                            "space-y-3 rounded-2xl border bg-card p-3 shadow-2xs sm:p-4",
                                             isRejected
                                                 ? "border-rose-500/40"
                                                 : "border-hairline",
@@ -648,6 +545,8 @@ export default function PurchaserPortalBoard() {
                                                                 "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
                                                             isRejected &&
                                                                 "bg-rose-500/15 text-rose-700 dark:text-rose-300",
+                                                            isCancelled &&
+                                                                "bg-slate-500/15 text-slate-600 dark:text-slate-300",
                                                         )}
                                                     >
                                                         {isPending ? (
@@ -663,9 +562,13 @@ export default function PurchaserPortalBoard() {
                                                               ? t(
                                                                     "statusAccepted",
                                                                 )
-                                                              : t(
-                                                                    "statusRejected",
-                                                                )}
+                                                              : isCancelled
+                                                                ? t(
+                                                                      "statusCancelled",
+                                                                  )
+                                                                : t(
+                                                                      "statusRejected",
+                                                                  )}
                                                     </span>
                                                     <span className="inline-flex items-center gap-1 text-[12px] font-medium text-foreground">
                                                         <Store className="size-3.5 text-slate-gray" />
@@ -702,7 +605,7 @@ export default function PurchaserPortalBoard() {
                                                 </div>
                                             </div>
 
-                                            <div className="flex items-center gap-2">
+                                            <div className="flex flex-wrap items-center gap-2">
                                                 {publicReceipt ? (
                                                     <button
                                                         type="button"
@@ -723,6 +626,20 @@ export default function PurchaserPortalBoard() {
                                                             h.totalAmount,
                                                         )}
                                                     </span>
+                                                ) : null}
+                                                {isPending ? (
+                                                    <button
+                                                        type="button"
+                                                        disabled={isCancelling}
+                                                        onClick={() =>
+                                                            void handleCancelPurchase(
+                                                                h.id,
+                                                            )
+                                                        }
+                                                        className="inline-flex items-center gap-1.5 rounded-xl border border-destructive/35 bg-destructive/10 px-2.5 py-1.5 text-[12px] font-semibold text-destructive hover:bg-destructive/15 disabled:opacity-50"
+                                                    >
+                                                        {t("cancelPurchase")}
+                                                    </button>
                                                 ) : null}
                                             </div>
                                         </div>
@@ -820,7 +737,7 @@ export default function PurchaserPortalBoard() {
                 <div className="space-y-4">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                         <div className="flex flex-wrap items-center gap-2 flex-1">
-                            <div className="relative w-full max-w-xs">
+                            <div className="relative w-full sm:max-w-xs">
                                 <Search className="pointer-events-none absolute top-2.5 left-3 size-4 text-slate-gray" />
                                 <input
                                     value={catalogSearch}
@@ -855,14 +772,6 @@ export default function PurchaserPortalBoard() {
                                 />
                             </div>
                         </div>
-                        <button
-                            type="button"
-                            onClick={openNewCatalogItemSheet}
-                            className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-hairline bg-card px-3.5 text-[12px] font-semibold text-foreground hover:bg-secondary"
-                        >
-                            <Plus className="size-3.5 text-primary" />
-                            {t("newCatalogItem")}
-                        </button>
                     </div>
 
                     {ingredientsLoading ? (
@@ -933,12 +842,11 @@ export default function PurchaserPortalBoard() {
             {sheetOpen ? (
                 <div className="fixed inset-0 z-50 flex justify-end bg-black/40 backdrop-blur-[2px] animate-in fade-in duration-200">
                     <div
-                        className="flex-1"
+                        className="hidden flex-1 md:block"
                         onClick={() => setSheetOpen(false)}
                     />
-
                     <aside className="relative flex h-full w-full max-w-2xl flex-col border-l border-hairline bg-background shadow-2xl animate-in slide-in-from-right duration-300">
-                        <div className="flex items-start justify-between gap-3 border-b border-hairline px-6 py-4">
+                        <div className="flex items-start justify-between gap-3 border-b border-hairline px-4 py-3 sm:px-6 sm:py-4">
                             <div className="flex items-center gap-3">
                                 <div className="flex size-10 items-center justify-center rounded-xl bg-primary-soft text-primary">
                                     <ShoppingBag className="size-5" />
@@ -965,7 +873,7 @@ export default function PurchaserPortalBoard() {
                             onSubmit={handleSubmitHandover}
                             className="flex min-h-0 flex-1 flex-col"
                         >
-                            <div className="app-scroll flex-1 overflow-y-auto space-y-5 p-6">
+                            <div className="app-scroll flex-1 space-y-5 overflow-y-auto p-4 sm:p-6">
                                 {/* Store Target */}
                                 {locations.length > 1 ? (
                                     <div>
@@ -1110,7 +1018,7 @@ export default function PurchaserPortalBoard() {
                                     )}
                                 </div>
 
-                                {/* Purchased Items */}
+                                {/* Purchased Items — pick existing catalog items only */}
                                 <div className="space-y-3">
                                     <div className="flex items-center justify-between">
                                         <label className="text-[12px] font-semibold text-foreground">
@@ -1139,8 +1047,6 @@ export default function PurchaserPortalBoard() {
                                                         i.id ===
                                                         line.ingredientId,
                                                 );
-                                            const isCreatingForThisLine =
-                                                newItemForLineId === line.id;
 
                                             return (
                                                 <div
@@ -1158,435 +1064,125 @@ export default function PurchaserPortalBoard() {
                                                                 },
                                                             )}
                                                         </span>
-                                                        <div className="flex items-center gap-2">
+                                                        {lines.length > 1 ? (
                                                             <button
                                                                 type="button"
                                                                 onClick={() =>
-                                                                    setNewItemForLineId(
-                                                                        isCreatingForThisLine
-                                                                            ? null
-                                                                            : line.id,
+                                                                    setLines(
+                                                                        prev =>
+                                                                            prev.filter(
+                                                                                l =>
+                                                                                    l.id !==
+                                                                                    line.id,
+                                                                            ),
                                                                     )
                                                                 }
-                                                                className="inline-flex items-center gap-1 text-[11px] font-semibold text-primary hover:underline"
+                                                                className="rounded-lg p-1 text-slate-gray hover:bg-rose-500/10 hover:text-rose-600"
                                                             >
-                                                                <Plus className="size-3" />
-                                                                {isCreatingForThisLine
-                                                                    ? t(
-                                                                          "pickExisting",
-                                                                      )
-                                                                    : t(
-                                                                          "newCatalogItem",
-                                                                      )}
+                                                                <Trash2 className="size-3.5" />
                                                             </button>
-                                                            {lines.length >
-                                                            1 ? (
-                                                                <button
-                                                                    type="button"
-                                                                    onClick={() =>
-                                                                        setLines(
-                                                                            prev =>
-                                                                                prev.filter(
-                                                                                    l =>
-                                                                                        l.id !==
-                                                                                        line.id,
-                                                                                ),
-                                                                        )
-                                                                    }
-                                                                    className="rounded-lg p-1 text-slate-gray hover:bg-rose-500/10 hover:text-rose-600"
-                                                                >
-                                                                    <Trash2 className="size-3.5" />
-                                                                </button>
-                                                            ) : null}
-                                                        </div>
+                                                        ) : null}
                                                     </div>
 
-                                                    {isCreatingForThisLine ? (
-                                                        <div className="space-y-3 rounded-xl border border-primary/30 bg-background p-3">
-                                                            <p className="text-[12px] font-semibold text-foreground">
-                                                                {t(
-                                                                    "createItemBanner",
-                                                                )}
-                                                            </p>
-                                                            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                                                                <input
-                                                                    value={
-                                                                        newItemForm.name
-                                                                    }
-                                                                    onChange={e =>
-                                                                        setNewItemForm(
-                                                                            p => ({
-                                                                                ...p,
-                                                                                name: e
-                                                                                    .target
-                                                                                    .value,
-                                                                            }),
-                                                                        )
-                                                                    }
-                                                                    placeholder={t(
-                                                                        "itemNamePlaceholder",
-                                                                    )}
-                                                                    className="h-9 rounded-lg border border-hairline bg-background px-3 text-[13px]"
-                                                                />
-                                                                <select
-                                                                    value={
-                                                                        newItemForm.unit
-                                                                    }
-                                                                    onChange={e =>
-                                                                        setNewItemForm(
-                                                                            p => ({
-                                                                                ...p,
-                                                                                unit: e
-                                                                                    .target
-                                                                                    .value,
-                                                                            }),
-                                                                        )
-                                                                    }
-                                                                    className="h-9 rounded-lg border border-hairline bg-background px-2.5 text-[13px]"
-                                                                >
-                                                                    {(unitOptions.length >
-                                                                    0
-                                                                        ? unitOptions
-                                                                        : [
-                                                                              {
-                                                                                  code: "kg",
-                                                                                  name: "Kilogram",
-                                                                              },
-                                                                              {
-                                                                                  code: "g",
-                                                                                  name: "Gram",
-                                                                              },
-                                                                              {
-                                                                                  code: "l",
-                                                                                  name: "Liter",
-                                                                              },
-                                                                              {
-                                                                                  code: "pcs",
-                                                                                  name: "Pieces",
-                                                                              },
-                                                                          ]
-                                                                    ).map(u => (
-                                                                        <option
-                                                                            key={
-                                                                                u.code
-                                                                            }
-                                                                            value={
-                                                                                u.code
-                                                                            }
-                                                                        >
-                                                                            {
-                                                                                u.code
-                                                                            }{" "}
-                                                                            —{" "}
-                                                                            {
-                                                                                u.name
-                                                                            }
-                                                                        </option>
-                                                                    ))}
-                                                                </select>
-                                                            </div>
-
-                                                            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                                                                <select
-                                                                    value={
-                                                                        newItemForm.itemKind
-                                                                    }
-                                                                    onChange={e =>
-                                                                        setNewItemForm(
-                                                                            p => ({
-                                                                                ...p,
-                                                                                itemKind:
-                                                                                    e
-                                                                                        .target
-                                                                                        .value as InventoryItemKind,
-                                                                            }),
-                                                                        )
-                                                                    }
-                                                                    className="h-9 rounded-lg border border-hairline bg-background px-2.5 text-[13px]"
-                                                                >
-                                                                    <option value="RAW">
-                                                                        {t(
-                                                                            "kindRaw",
-                                                                        )}
-                                                                    </option>
-                                                                    <option value="FINISHED">
-                                                                        {t(
-                                                                            "kindFinished",
-                                                                        )}
-                                                                    </option>
-                                                                    <option value="PRODUCED">
-                                                                        {t(
-                                                                            "kindProduced",
-                                                                        )}
-                                                                    </option>
-                                                                </select>
-
-                                                                <div className="flex gap-1.5">
-                                                                    <select
-                                                                        value={
-                                                                            newItemForm.categoryId
-                                                                        }
-                                                                        onChange={e =>
-                                                                            setNewItemForm(
-                                                                                p => ({
-                                                                                    ...p,
-                                                                                    categoryId:
-                                                                                        e
-                                                                                            .target
-                                                                                            .value,
-                                                                                }),
-                                                                            )
-                                                                        }
-                                                                        className="h-9 flex-1 rounded-lg border border-hairline bg-background px-2.5 text-[13px]"
-                                                                    >
-                                                                        <option value="">
-                                                                            {t(
-                                                                                "categoryOptional",
-                                                                            )}
-                                                                        </option>
-                                                                        {categories.map(
-                                                                            c => (
-                                                                                <option
-                                                                                    key={
-                                                                                        c.id
-                                                                                    }
-                                                                                    value={
-                                                                                        c.id
-                                                                                    }
-                                                                                >
-                                                                                    {
-                                                                                        c.name
-                                                                                    }
-                                                                                </option>
-                                                                            ),
-                                                                        )}
-                                                                    </select>
-                                                                    <button
-                                                                        type="button"
-                                                                        onClick={() =>
-                                                                            setCategoryFormOpen(
-                                                                                v =>
-                                                                                    !v,
-                                                                            )
-                                                                        }
-                                                                        className="inline-flex h-9 items-center gap-1 rounded-lg border border-hairline bg-secondary/50 px-2.5 text-[12px] font-medium text-foreground hover:bg-secondary"
-                                                                    >
-                                                                        <Tag className="size-3.5 text-emerald-600" />
-                                                                        {t(
-                                                                            "addCatShort",
-                                                                        )}
-                                                                    </button>
-                                                                </div>
-                                                            </div>
-
-                                                            {categoryFormOpen ? (
-                                                                <div className="flex flex-wrap items-center gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-2.5">
-                                                                    <input
-                                                                        value={
-                                                                            newCategoryName
-                                                                        }
-                                                                        onChange={e =>
-                                                                            setNewCategoryName(
-                                                                                e
-                                                                                    .target
-                                                                                    .value,
-                                                                            )
-                                                                        }
-                                                                        placeholder={t(
-                                                                            "categoryNamePlaceholder",
-                                                                        )}
-                                                                        className="h-8 flex-1 min-w-[140px] rounded-md border border-hairline bg-background px-2.5 text-[12px]"
-                                                                    />
-                                                                    <input
-                                                                        value={
-                                                                            newCategoryAmharic
-                                                                        }
-                                                                        onChange={e =>
-                                                                            setNewCategoryAmharic(
-                                                                                e
-                                                                                    .target
-                                                                                    .value,
-                                                                            )
-                                                                        }
-                                                                        placeholder={t(
-                                                                            "categoryAmharicPlaceholder",
-                                                                        )}
-                                                                        className="h-8 flex-1 min-w-[140px] rounded-md border border-hairline bg-background px-2.5 text-[12px]"
-                                                                    />
-                                                                    <button
-                                                                        type="button"
-                                                                        disabled={
-                                                                            isCreatingCategory
-                                                                        }
-                                                                        onClick={
-                                                                            handleCreateCategory
-                                                                        }
-                                                                        className="inline-flex h-8 items-center rounded-md bg-emerald-600 px-3 text-[12px] font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
-                                                                    >
-                                                                        {isCreatingCategory ? (
-                                                                            <RestorchSpinner className="size-3.5" />
-                                                                        ) : (
-                                                                            t(
-                                                                                "addCatBtn",
-                                                                            )
-                                                                        )}
-                                                                    </button>
-                                                                </div>
-                                                            ) : null}
-
-                                                            <ItemImagePicker
+                                                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-12">
+                                                        <div className="sm:col-span-5">
+                                                            <InventoryNiceSelect
                                                                 value={
-                                                                    newItemForm.imageUrl
+                                                                    line.ingredientId
                                                                 }
-                                                                onChange={url =>
-                                                                    setNewItemForm(
-                                                                        p => ({
-                                                                            ...p,
-                                                                            imageUrl:
-                                                                                url,
-                                                                        }),
+                                                                placeholder={t(
+                                                                    "selectItemPlaceholder",
+                                                                )}
+                                                                options={ingredients.map(
+                                                                    i => ({
+                                                                        value: i.id,
+                                                                        label: `${i.name} (${i.unit})`,
+                                                                    }),
+                                                                )}
+                                                                onChange={v =>
+                                                                    handleIngredientChange(
+                                                                        line.id,
+                                                                        v,
                                                                     )
                                                                 }
-                                                                itemName={
-                                                                    newItemForm.name
-                                                                }
-                                                                compact
                                                             />
-
-                                                            <div className="flex justify-end gap-2">
-                                                                <button
-                                                                    type="button"
-                                                                    onClick={() =>
-                                                                        setNewItemForLineId(
-                                                                            null,
-                                                                        )
-                                                                    }
-                                                                    className="h-8 rounded-lg border border-hairline px-3 text-[12px] text-slate-gray hover:bg-secondary"
-                                                                >
-                                                                    {t(
-                                                                        "cancel",
-                                                                    )}
-                                                                </button>
-                                                                <button
-                                                                    type="button"
-                                                                    disabled={
-                                                                        isCreatingItem
-                                                                    }
-                                                                    onClick={
-                                                                        handleCreateNewItem
-                                                                    }
-                                                                    className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-primary px-3 text-[12px] font-semibold text-white hover:bg-primary/90 disabled:opacity-50"
-                                                                >
-                                                                    {isCreatingItem ? (
-                                                                        <RestorchSpinner className="size-3.5" />
-                                                                    ) : null}
-                                                                    {t(
-                                                                        "createUseItem",
-                                                                    )}
-                                                                </button>
-                                                            </div>
                                                         </div>
-                                                    ) : (
-                                                        <div className="grid grid-cols-1 gap-2 sm:grid-cols-12">
-                                                            <div className="sm:col-span-5">
-                                                                <InventoryNiceSelect
-                                                                    value={
-                                                                        line.ingredientId
-                                                                    }
-                                                                    placeholder={t(
-                                                                        "selectItemPlaceholder",
-                                                                    )}
-                                                                    options={ingredients.map(
-                                                                        i => ({
-                                                                            value: i.id,
-                                                                            label: `${i.name} (${i.unit})`,
-                                                                        }),
-                                                                    )}
-                                                                    onChange={v =>
-                                                                        handleIngredientChange(
-                                                                            line.id,
-                                                                            v,
-                                                                        )
-                                                                    }
-                                                                />
-                                                            </div>
-                                                            <div className="sm:col-span-2">
-                                                                <input
-                                                                    type="number"
-                                                                    min="0.0001"
-                                                                    step="any"
-                                                                    value={
-                                                                        line.quantity
-                                                                    }
-                                                                    onChange={e =>
-                                                                        updateLine(
-                                                                            line.id,
-                                                                            {
-                                                                                quantity:
-                                                                                    e
-                                                                                        .target
-                                                                                        .value,
-                                                                            },
-                                                                        )
-                                                                    }
-                                                                    placeholder={t(
-                                                                        "qtyPlaceholder",
-                                                                    )}
-                                                                    className="h-10 w-full rounded-xl border border-hairline bg-background px-3 text-[13px]"
-                                                                />
-                                                            </div>
-                                                            <div className="sm:col-span-2">
-                                                                <UnitPicker
-                                                                    baseUnit={
-                                                                        selectedIng?.unit ||
-                                                                        line.unit ||
-                                                                        "kg"
-                                                                    }
-                                                                    value={
-                                                                        line.unit ||
-                                                                        selectedIng?.unit ||
-                                                                        ""
-                                                                    }
-                                                                    onChange={u =>
-                                                                        updateLine(
-                                                                            line.id,
-                                                                            {
-                                                                                unit: u,
-                                                                            },
-                                                                        )
-                                                                    }
-                                                                    disabled={
-                                                                        !selectedIng
-                                                                    }
-                                                                />
-                                                            </div>
-                                                            <div className="sm:col-span-3">
-                                                                <input
-                                                                    type="number"
-                                                                    min="0"
-                                                                    step="any"
-                                                                    value={
-                                                                        line.unitCost
-                                                                    }
-                                                                    onChange={e =>
-                                                                        updateLine(
-                                                                            line.id,
-                                                                            {
-                                                                                unitCost:
-                                                                                    e
-                                                                                        .target
-                                                                                        .value,
-                                                                            },
-                                                                        )
-                                                                    }
-                                                                    placeholder={t(
-                                                                        "unitCostPlaceholder",
-                                                                    )}
-                                                                    className="h-10 w-full rounded-xl border border-hairline bg-background px-3 text-[13px]"
-                                                                />
-                                                            </div>
+                                                        <div className="sm:col-span-2">
+                                                            <input
+                                                                type="number"
+                                                                min="0.0001"
+                                                                step="any"
+                                                                value={
+                                                                    line.quantity
+                                                                }
+                                                                onChange={e =>
+                                                                    updateLine(
+                                                                        line.id,
+                                                                        {
+                                                                            quantity:
+                                                                                e
+                                                                                    .target
+                                                                                    .value,
+                                                                        },
+                                                                    )
+                                                                }
+                                                                placeholder={t(
+                                                                    "qtyPlaceholder",
+                                                                )}
+                                                                className="h-10 w-full rounded-xl border border-hairline bg-background px-3 text-[13px]"
+                                                            />
                                                         </div>
-                                                    )}
+                                                        <div className="sm:col-span-2">
+                                                            <UnitPicker
+                                                                baseUnit={
+                                                                    selectedIng?.unit ||
+                                                                    line.unit ||
+                                                                    "kg"
+                                                                }
+                                                                value={
+                                                                    line.unit ||
+                                                                    selectedIng?.unit ||
+                                                                    ""
+                                                                }
+                                                                onChange={u =>
+                                                                    updateLine(
+                                                                        line.id,
+                                                                        {
+                                                                            unit: u,
+                                                                        },
+                                                                    )
+                                                                }
+                                                                disabled={
+                                                                    !selectedIng
+                                                                }
+                                                            />
+                                                        </div>
+                                                        <div className="sm:col-span-3">
+                                                            <input
+                                                                type="number"
+                                                                min="0"
+                                                                step="any"
+                                                                value={
+                                                                    line.unitCost
+                                                                }
+                                                                onChange={e =>
+                                                                    updateLine(
+                                                                        line.id,
+                                                                        {
+                                                                            unitCost:
+                                                                                e
+                                                                                    .target
+                                                                                    .value,
+                                                                        },
+                                                                    )
+                                                                }
+                                                                placeholder={t(
+                                                                    "unitCostPlaceholder",
+                                                                )}
+                                                                className="h-10 w-full rounded-xl border border-hairline bg-background px-3 text-[13px]"
+                                                            />
+                                                        </div>
+                                                    </div>
                                                 </div>
                                             );
                                         })}
@@ -1700,7 +1296,7 @@ export default function PurchaserPortalBoard() {
                             </div>
 
                             {/* Sticky Footer */}
-                            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-hairline bg-background px-6 py-4">
+                            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-hairline bg-background px-4 py-3 sm:px-6 sm:py-4">
                                 <div>
                                     <span className="text-[12px] text-slate-gray">
                                         {t("estimatedTotal")}{" "}

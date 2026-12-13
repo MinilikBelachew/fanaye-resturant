@@ -161,7 +161,7 @@ export function InventoryCategoriesPanel() {
                         placeholder={
                             isAm ? "ምድቦችን ይፈልጉ..." : "Search categories..."
                         }
-                        className="h-10 w-full rounded-xl border border-hairline bg-card pl-9 pr-3 text-[13px] text-foreground placeholder:text-slate-gray focus:outline-none focus:ring-1 focus:ring-emerald-500 shadow-xs"
+                        className="h-10 w-full rounded-xl border border-hairline bg-card pl-9 pr-3 text-[13px] text-foreground placeholder:text-slate-gray focus:outline-none focus:ring-1 focus:ring-amber-500 shadow-xs"
                     />
                 </div>
 
@@ -170,7 +170,7 @@ export function InventoryCategoriesPanel() {
                         <button
                             type="button"
                             onClick={() => setPresetImportOpen(true)}
-                            className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-emerald-600/30 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 px-3.5 text-[13px] font-semibold shadow-xs transition-colors shrink-0"
+                            className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-amber-600/30 bg-amber-500/10 hover:bg-amber-500/20 text-amber-700 dark:text-amber-400 px-3.5 text-[13px] font-semibold shadow-xs transition-colors shrink-0"
                         >
                             <Sparkles className="size-4" />
                             <span>
@@ -180,7 +180,7 @@ export function InventoryCategoriesPanel() {
                         <button
                             type="button"
                             onClick={openCreate}
-                            className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white px-4 text-[13px] font-semibold shadow-xs transition-colors shrink-0"
+                            className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-brand hover:opacity-90 text-white px-4 text-[13px] font-semibold shadow-xs transition-colors shrink-0"
                         >
                             <Plus className="size-4 stroke-[2.5]" />
                             <span>{isAm ? "አዲስ ምድብ" : "Add Category"}</span>
@@ -194,7 +194,7 @@ export function InventoryCategoriesPanel() {
                 <div className="overflow-x-auto">
                     <table className="w-full text-left border-collapse text-[13px]">
                         <thead>
-                            <tr className="border-b border-hairline bg-secondary/50 text-[11px] font-bold uppercase tracking-wider text-slate-gray">
+                            <tr className="border-b border-hairline bg-secondary/50 text-[12px] font-medium uppercase tracking-wide text-slate-gray">
                                 <th className="px-5 py-3">
                                     {isAm ? "ምድብ" : "Category"}
                                 </th>
@@ -224,7 +224,7 @@ export function InventoryCategoriesPanel() {
                                         colSpan={canManageInventory ? 6 : 5}
                                         className="py-12 text-center text-slate-gray"
                                     >
-                                        <RestorchSpinner className="mx-auto size-6 text-emerald-600 mb-2" />
+                                        <RestorchSpinner className="mx-auto size-6 text-amber-600 mb-2" />
                                         <span>
                                             {isAm
                                                 ? "ምድቦች በመጫን ላይ…"
@@ -238,7 +238,7 @@ export function InventoryCategoriesPanel() {
                                         colSpan={canManageInventory ? 6 : 5}
                                         className="py-12 text-center text-slate-gray"
                                     >
-                                        <Tag className="mx-auto size-10 stroke-[1.2] opacity-30 text-emerald-600 mb-2" />
+                                        <Tag className="mx-auto size-10 stroke-[1.2] opacity-30 text-amber-600 mb-2" />
                                         <p className="font-semibold text-foreground text-[14px]">
                                             {searchQuery
                                                 ? isAm
@@ -266,7 +266,7 @@ export function InventoryCategoriesPanel() {
                                                             true,
                                                         )
                                                     }
-                                                    className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 text-[12px] font-semibold shadow-xs transition-colors"
+                                                    className="inline-flex items-center gap-2 rounded-xl bg-brand hover:opacity-90 text-white px-4 py-2 text-[13px] font-medium shadow-xs transition-colors"
                                                 >
                                                     <Sparkles className="size-3.5" />
                                                     <span>
@@ -299,7 +299,7 @@ export function InventoryCategoriesPanel() {
                                     >
                                         <td className="px-5 py-3.5">
                                             <div className="flex items-center gap-2.5">
-                                                <div className="flex size-8 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-bold shrink-0">
+                                                <div className="flex size-8 items-center justify-center rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400 font-bold shrink-0">
                                                     <Tag className="size-4" />
                                                 </div>
                                                 <div>
@@ -321,7 +321,7 @@ export function InventoryCategoriesPanel() {
                                             {cat.description || "—"}
                                         </td>
                                         <td className="px-4 py-3.5">
-                                            <span className="inline-flex items-center rounded-full bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20 px-2.5 py-0.5 text-[11px] font-semibold tabular-nums">
+                                            <span className="inline-flex items-center rounded-full bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-500/20 px-2.5 py-0.5 text-[11px] font-semibold tabular-nums">
                                                 {cat.itemCount}{" "}
                                                 {isAm ? "ዕቃዎች" : "items"}
                                             </span>
@@ -380,7 +380,7 @@ export function InventoryCategoriesPanel() {
                     <aside className="relative flex h-full w-full max-w-md flex-col bg-card border-l border-hairline shadow-2xl animate-in slide-in-from-right duration-300">
                         <div className="flex items-center justify-between border-b border-hairline px-6 py-4">
                             <div className="flex items-center gap-2.5">
-                                <div className="flex size-9 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+                                <div className="flex size-9 items-center justify-center rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400">
                                     <FolderPlus className="size-4.5" />
                                 </div>
                                 <h3 className="text-[16px] font-bold text-foreground">
@@ -428,7 +428,7 @@ export function InventoryCategoriesPanel() {
                                             : "e.g. Vegetables, Dairy, Meat"
                                     }
                                     required
-                                    className="h-10 w-full rounded-xl border border-hairline bg-background px-3 text-[13px] text-foreground focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                                    className="h-10 w-full rounded-xl border border-hairline bg-background px-3 text-[13px] text-foreground focus:outline-none focus:ring-1 focus:ring-amber-500"
                                 />
                             </label>
 
@@ -450,7 +450,7 @@ export function InventoryCategoriesPanel() {
                                             ? "ለምሳሌ አትክልት፣ ስጋ፣ የወተት ተዋጽኦ"
                                             : "e.g. አትክልት፣ የወተት ተዋጽኦ"
                                     }
-                                    className="h-10 w-full rounded-xl border border-hairline bg-background px-3 text-[13px] text-foreground focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                                    className="h-10 w-full rounded-xl border border-hairline bg-background px-3 text-[13px] text-foreground focus:outline-none focus:ring-1 focus:ring-amber-500"
                                 />
                             </label>
 
@@ -468,7 +468,7 @@ export function InventoryCategoriesPanel() {
                                         }))
                                     }
                                     placeholder="e.g. VEG, DAIRY, MEAT"
-                                    className="h-10 w-full rounded-xl border border-hairline bg-background px-3 font-mono text-[13px] text-foreground focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                                    className="h-10 w-full rounded-xl border border-hairline bg-background px-3 font-mono text-[13px] text-foreground focus:outline-none focus:ring-1 focus:ring-amber-500"
                                 />
                             </label>
 
@@ -486,7 +486,7 @@ export function InventoryCategoriesPanel() {
                                                 Number(e.target.value) || 0,
                                         }))
                                     }
-                                    className="h-10 w-full rounded-xl border border-hairline bg-background px-3 text-[13px] text-foreground focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                                    className="h-10 w-full rounded-xl border border-hairline bg-background px-3 text-[13px] text-foreground focus:outline-none focus:ring-1 focus:ring-amber-500"
                                 />
                             </label>
 
@@ -508,7 +508,7 @@ export function InventoryCategoriesPanel() {
                                             ? "ስለ ምድቡ ተጨማሪ ማስታወሻ..."
                                             : "Optional notes or details about this category..."
                                     }
-                                    className="w-full rounded-xl border border-hairline bg-background p-3 text-[13px] text-foreground focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                                    className="w-full rounded-xl border border-hairline bg-background p-3 text-[13px] text-foreground focus:outline-none focus:ring-1 focus:ring-amber-500"
                                 />
                             </label>
 
@@ -523,7 +523,7 @@ export function InventoryCategoriesPanel() {
                                 <button
                                     type="submit"
                                     disabled={isCreating || isUpdating}
-                                    className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white px-5 text-[13px] font-semibold shadow-xs disabled:opacity-60 transition-colors"
+                                    className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-brand hover:opacity-90 text-white px-5 text-[13px] font-semibold shadow-xs disabled:opacity-60 transition-colors"
                                 >
                                     {(isCreating || isUpdating) && (
                                         <RestorchSpinner className="size-4 " />

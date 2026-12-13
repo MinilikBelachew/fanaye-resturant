@@ -10,6 +10,7 @@ import BranchSwitcher from "@/components/layout/BranchSwitcher";
 import ShiftTopBarPill from "@/components/layout/ShiftTopBarPill";
 import { roleUsesShiftClock } from "@/domains/identity/domain/role";
 import { navForRole } from "@/domains/identity/application/nav";
+import { pickRoleAccessNavOptions } from "@/domains/identity/application/pickRoleAccessGrants";
 import { useGetInventoryNetworkStatusQuery } from "@/context/services/inventoryApi";
 import { useGetTenantSiteQuery } from "@/context/services/siteApi";
 import { useGetChefSettingsQuery } from "@/context/services/stationsApi";
@@ -151,6 +152,9 @@ function AppTopBarInner({ className }: { className?: string }) {
     const waiterCanGenerateBill = useAppSelector(
         state => state.identity.session?.waiterCanGenerateBill,
     );
+    const waiterFloorMode = useAppSelector(
+        state => state.identity.session?.waiterFloorMode,
+    );
     const isInventoryRole =
         staff?.role === "owner" ||
         staff?.role === "manager" ||
@@ -163,7 +167,7 @@ function AppTopBarInner({ className }: { className?: string }) {
     const { data: siteRes } = useGetTenantSiteQuery();
     const site = siteRes?.data;
     const { data: chefSettings } = useGetChefSettingsQuery(undefined, {
-        skip: staff?.role !== "cashier",
+        skip: staff?.role !== "cashier" && staff?.role !== "supervisor",
     });
 
     const sessionHasMain = useAppSelector(
@@ -176,14 +180,15 @@ function AppTopBarInner({ className }: { className?: string }) {
               serviceMode,
               roomsEnabled: roomsEnabled === true,
               waiterCanGenerateBill: waiterCanGenerateBill === true,
+              waiterFloorMode:
+                  waiterFloorMode === "ROSTER" ? "ROSTER" : "SHIFT",
               hasMainWarehouse,
               featureInventory: site?.featureInventory,
               featureCentralWarehouse: site?.featureCentralWarehouse,
               featureTelegramBackup: site?.featureTelegramBackup,
               featureAiAdvisor: site?.featureAiAdvisor,
               featureOutsideOrders: site?.featureOutsideOrders,
-              cashierApprovalsEnabled:
-                  chefSettings?.cashierMayDecideBillCancellations === true,
+              ...pickRoleAccessNavOptions(chefSettings),
               abilityRules,
           })
         : [];

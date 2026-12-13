@@ -449,7 +449,14 @@ export default function StaffLeaveBoard({
                         type="date"
                         value={startDate}
                         onChange={e => setStartDate(e.target.value)}
-                        className="h-10 w-full rounded-xl border border-hairline bg-background px-3 text-[13px]"
+                        onClick={e => {
+                            try {
+                                e.currentTarget.showPicker?.();
+                            } catch {
+                                // ignore
+                            }
+                        }}
+                        className="h-10 w-full cursor-pointer rounded-xl border border-hairline bg-background px-3 text-[13px]"
                     />
                     {startDate ? (
                         <p className="text-[11px] text-slate-gray">
@@ -466,7 +473,14 @@ export default function StaffLeaveBoard({
                         type="date"
                         value={endDate}
                         onChange={e => setEndDate(e.target.value)}
-                        className="h-10 w-full rounded-xl border border-hairline bg-background px-3 text-[13px]"
+                        onClick={e => {
+                            try {
+                                e.currentTarget.showPicker?.();
+                            } catch {
+                                // ignore
+                            }
+                        }}
+                        className="h-10 w-full cursor-pointer rounded-xl border border-hairline bg-background px-3 text-[13px]"
                     />
                     {endDate ? (
                         <p className="text-[11px] text-slate-gray">

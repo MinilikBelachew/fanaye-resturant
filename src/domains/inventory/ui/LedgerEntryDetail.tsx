@@ -7,6 +7,7 @@ import DashboardFrame from "@/components/custom/organisms/DashboardFrame";
 import PageHeader from "@/components/custom/organisms/PageHeader";
 import { useGetInventoryLedgerEntryQuery } from "@/context/services/inventoryApi";
 import { Link } from "@/i18n/navigation";
+import { useCanSeeInventoryMoney } from "@/domains/inventory/application/inventoryMoneyVisibility";
 import { formatEtb, formatQty } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import { ArrowLeft } from "lucide-react";
@@ -20,6 +21,7 @@ export default function LedgerEntryDetail({
 }) {
     const { id } = use(params);
     const t = useTranslations("inventory");
+    const showMoney = useCanSeeInventoryMoney();
     const { data, isLoading, isError } = useGetInventoryLedgerEntryQuery(id);
     const entry = data?.data;
 
@@ -94,21 +96,25 @@ export default function LedgerEntryDetail({
                                 value={`${entry.quantityDelta > 0 ? "+" : ""}${formatQty(entry.quantityDelta)} ${entry.ingredient.unit}`}
                                 mono
                             />
-                            <Detail
-                                label={t("colCost")}
-                                value={formatEtb(unitCost)}
-                                mono
-                            />
-                            <Detail
-                                label={t("lineValue")}
-                                value={formatEtb(lineValue)}
-                                mono
-                                className={
-                                    lineValue < 0
-                                        ? "text-destructive"
-                                        : undefined
-                                }
-                            />
+                            {showMoney ? (
+                                <>
+                                    <Detail
+                                        label={t("colCost")}
+                                        value={formatEtb(unitCost)}
+                                        mono
+                                    />
+                                    <Detail
+                                        label={t("lineValue")}
+                                        value={formatEtb(lineValue)}
+                                        mono
+                                        className={
+                                            lineValue < 0
+                                                ? "text-destructive"
+                                                : undefined
+                                        }
+                                    />
+                                </>
+                            ) : null}
                             <Detail
                                 label={t("colStore")}
                                 value={

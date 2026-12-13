@@ -826,6 +826,20 @@ export default function AddOrderMenu({
                                                         <span className="ml-1.5 text-[10px] font-semibold text-amber-700 dark:text-amber-400">
                                                             VIP
                                                         </span>
+                                                    ) : item.priceRuleName ? (
+                                                        <span className="ml-1.5 text-[10px] font-semibold text-sky-700 dark:text-sky-400">
+                                                            {item.priceRuleName}
+                                                        </span>
+                                                    ) : null}
+                                                    {!data?.isVip &&
+                                                    item.basePrice != null &&
+                                                    item.basePrice !==
+                                                        item.price ? (
+                                                        <span className="ml-1.5 text-[11px] text-slate-gray line-through">
+                                                            {formatEtb(
+                                                                item.basePrice,
+                                                            )}
+                                                        </span>
                                                     ) : null}
                                                 </div>
 

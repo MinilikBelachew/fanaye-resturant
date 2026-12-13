@@ -513,12 +513,21 @@ export interface InventoryListParams {
     direction?: "incoming" | "outgoing" | "all" | string;
 }
 
-export type BranchAnalyticsRange = "today" | "week" | "month";
+export type BranchAnalyticsRange = "today" | "week" | "month" | "custom";
+
+export type InventoryAnalyticsQuery = {
+    range?: Exclude<BranchAnalyticsRange, "custom"> | BranchAnalyticsRange;
+    from?: string;
+    to?: string;
+};
 
 export interface BranchAnalyticsItem {
     ingredientId: string;
     name: string;
     unit: string;
+    itemKind?: string;
+    categoryId?: string | null;
+    categoryName?: string | null;
     onHandQty: number;
     incomingQty: number;
     usedQty: number;
@@ -545,7 +554,7 @@ export interface BranchAnalyticsMenuItem {
 }
 
 export interface BranchAnalytics {
-    range: BranchAnalyticsRange;
+    range: BranchAnalyticsRange | string;
     from: string;
     to: string;
     summary: {
@@ -586,7 +595,7 @@ export interface CentralAnalyticsItem {
 }
 
 export interface CentralAnalytics {
-    range: BranchAnalyticsRange;
+    range: BranchAnalyticsRange | string;
     from: string;
     to: string;
     summary: {
@@ -632,6 +641,8 @@ export interface CentralAnalytics {
 
 export interface InventoryMaterial {
     id: string;
+    tenantId?: string;
+    branchId: string;
     name: string;
     amharicName?: string | null;
     code: string;
@@ -664,6 +675,8 @@ export interface ListMaterialsQuery {
     category?: string;
     isReusable?: string;
     q?: string;
+    /** Cache key only — backend scopes by session branch. */
+    branchId?: string;
 }
 
 export interface CreateMaterialPayload {
@@ -695,15 +708,17 @@ export interface UpsertMaterialBalancePayload {
     materialId: string;
     branchId?: string;
     locationId?: string;
-    onHandDelta?: number;
-    issuedDelta?: number;
-    lostDelta?: number;
-    setOnHand?: number;
-    setIssued?: number;
-    setLost?: number;
+    /** Absolute quantities — matches backend UpsertMaterialBalanceDto */
+    onHandQty?: number;
+    issuedQty?: number;
+    lostQty?: number;
 }
 
-export type PurchaseHandoverStatus = "PENDING" | "ACCEPTED" | "REJECTED";
+export type PurchaseHandoverStatus =
+    | "PENDING"
+    | "ACCEPTED"
+    | "REJECTED"
+    | "CANCELLED";
 
 export interface PurchaseHandoverLine {
     id: string;
@@ -804,9 +819,9 @@ export const inventoryApi = api.injectEndpoints({
     endpoints: builder => ({
         getBranchAnalytics: builder.query<
             { data: BranchAnalytics },
-            { range?: BranchAnalyticsRange } | void
+            InventoryAnalyticsQuery | void
         >({
-            query: (params: { range?: BranchAnalyticsRange } | void) => ({
+            query: (params: InventoryAnalyticsQuery | void) => ({
                 url: "/inventory/analytics/branch",
                 params: params ?? {},
             }),
@@ -814,9 +829,9 @@ export const inventoryApi = api.injectEndpoints({
         }),
         getCentralAnalytics: builder.query<
             { data: CentralAnalytics },
-            { range?: BranchAnalyticsRange } | void
+            InventoryAnalyticsQuery | void
         >({
-            query: (params: { range?: BranchAnalyticsRange } | void) => ({
+            query: (params: InventoryAnalyticsQuery | void) => ({
                 url: "/inventory/analytics/central",
                 params: params ?? {},
             }),
@@ -1742,6 +1757,16 @@ export const inventoryApi = api.injectEndpoints({
             }),
             invalidatesTags: ["Inventory"],
         }),
+        cancelPurchaseHandover: builder.mutation<
+            { data: PurchaseHandover },
+            string
+        >({
+            query: id => ({
+                url: `/inventory/purchase-handovers/${id}/cancel`,
+                method: "POST",
+            }),
+            invalidatesTags: ["Inventory"],
+        }),
         getMyStationStock: builder.query<
             { data: MyStationStockResponse },
             { stationId?: string } | void
@@ -1925,6 +1950,7 @@ export const {
     useCreatePurchaseHandoverMutation,
     useAcceptPurchaseHandoverMutation,
     useRejectPurchaseHandoverMutation,
+    useCancelPurchaseHandoverMutation,
     useGetMyStationStockQuery,
     useCreateStationRequestMutation,
     useGetStoreStationQueueQuery,

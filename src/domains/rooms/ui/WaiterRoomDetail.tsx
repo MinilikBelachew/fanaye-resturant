@@ -36,9 +36,10 @@ export default function WaiterRoomDetail({
 }: {
     hotelRoomId: string;
 }) {
-    const clockedIn = Boolean(
-        useAppSelector(state => state.identity.session?.shiftSessionId),
-    );
+    const authSession = useAppSelector(state => state.identity.session);
+    const rosterMode = authSession?.waiterFloorMode === "ROSTER";
+    const clockedIn = Boolean(authSession?.shiftSessionId);
+    const canWorkFloor = rosterMode || clockedIn;
     const { data: roomsRes, refetch: refetchRooms } = useMyRoomsQuery();
     const room = useMemo(
         () => roomsRes?.data?.find(r => r.hotelRoomId === hotelRoomId) ?? null,
@@ -111,7 +112,7 @@ export default function WaiterRoomDetail({
 
     async function ensureSession() {
         if (roomSessionId || !room?.stayId) return roomSessionId;
-        if (!clockedIn) {
+        if (!canWorkFloor) {
             toast.error("Clock in first");
             return null;
         }

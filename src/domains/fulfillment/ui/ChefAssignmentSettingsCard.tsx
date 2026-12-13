@@ -1,10 +1,11 @@
 "use client";
 
-import { ChefHat, BarChart3 } from "lucide-react";
+import { BarChart3 } from "lucide-react";
 import {
     useGetChefSettingsQuery,
     useUpdateChefSettingsMutation,
 } from "@/context/services/stationsApi";
+import SettingsToggle from "@/components/custom/molecules/SettingsToggle";
 import { Link } from "@/i18n/navigation";
 import { toast } from "@/lib/toast";
 
@@ -35,66 +36,43 @@ export default function ChefAssignmentSettingsCard({
                     ? "Chef assignment enabled for this branch."
                     : "Chef assignment disabled.",
             );
-        } catch (err: any) {
-            toast.error(
-                err?.data?.message ||
-                    "Could not update chef assignment setting.",
-            );
+        } catch (err: unknown) {
+            const msg =
+                (err as { data?: { message?: string } })?.data?.message ||
+                "Could not update chef assignment setting.";
+            toast.error(msg);
         }
     };
 
     return (
-        <div className="rounded-2xl border border-hairline bg-card p-5 shadow-subtle">
-            <div className="flex flex-wrap items-center justify-between gap-4">
-                <div className="flex items-start gap-3">
-                    <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
-                        <ChefHat className="size-5" />
-                    </div>
-                    <div>
-                        <h3 className="text-sm font-bold text-foreground">
-                            Kitchen Chef Assignment &amp; Work Report
-                        </h3>
-                        <p className="mt-0.5 text-xs text-muted-foreground max-w-xl">
-                            Optional mode for kitchens with multiple chefs. When
-                            ON, managers can register Chefs, Station Operators
-                            can assign dishes to chefs, and the Chef Daily
-                            Report is unlocked.
-                        </p>
-                    </div>
+        <section className="rounded-xl border border-hairline bg-card p-4 sm:p-5">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="min-w-0 space-y-1">
+                    <h3 className="text-[13px] font-semibold text-foreground">
+                        Kitchen Chef Assignment
+                    </h3>
+                    <p className="max-w-2xl text-[12px] text-muted-foreground leading-relaxed">
+                        When on, station operators can assign dishes to chefs
+                        and the chef daily report unlocks.
+                    </p>
                 </div>
-
-                <div className="flex flex-wrap items-center gap-2.5">
+                <div className="flex flex-wrap items-center gap-2">
                     {enabled && reportHref ? (
                         <Link
                             href={reportHref}
-                            className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-background px-3 py-2 text-xs font-semibold text-foreground hover:bg-secondary transition"
+                            className="inline-flex h-8 items-center gap-1.5 rounded-md border border-hairline px-2.5 text-[11px] font-medium text-foreground hover:bg-muted/50"
                         >
-                            <BarChart3 className="size-3.5 text-amber-600 dark:text-amber-400" />
-                            <span>Chef Report</span>
+                            <BarChart3 className="size-3.5" />
+                            Report
                         </Link>
                     ) : null}
-
-                    <button
-                        type="button"
+                    <SettingsToggle
+                        enabled={enabled}
                         disabled={isLoading || isSaving}
-                        onClick={() => void handleToggle()}
-                        className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition cursor-pointer disabled:opacity-50 ${
-                            enabled
-                                ? "bg-emerald-600 text-white hover:bg-emerald-700"
-                                : "border border-border bg-secondary text-foreground hover:bg-secondary/80"
-                        }`}
-                    >
-                        <span
-                            className={`size-2 rounded-full ${
-                                enabled ? "bg-white" : "bg-muted-foreground"
-                            }`}
-                        />
-                        <span>
-                            {enabled ? "ON · Enabled" : "OFF · Disabled"}
-                        </span>
-                    </button>
+                        onToggle={() => void handleToggle()}
+                    />
                 </div>
             </div>
-        </div>
+        </section>
     );
 }

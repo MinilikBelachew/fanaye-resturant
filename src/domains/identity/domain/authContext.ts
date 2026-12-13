@@ -30,6 +30,10 @@ export type AuthContext = {
     stationCode: string | null;
     stationName: string | null;
     shiftSessionId: string | null;
+    /** SHIFT = clock-in required. ROSTER = no clock-in; daily table assign. */
+    waiterFloorMode?: "SHIFT" | "ROSTER";
+    /** Local hour (0–23) when business day rolls. 0 = midnight. */
+    businessDayCutoffHour?: number;
     permissions: string[];
     workspaces: AuthWorkspace[];
 };

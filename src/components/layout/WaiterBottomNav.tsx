@@ -14,6 +14,9 @@ export default function WaiterBottomNav() {
     const t = useTranslations("appNav");
     const staff = useAppSelector(selectCurrentStaff);
     const pathname = usePathname();
+    const rosterMode = useAppSelector(
+        state => state.identity.session?.waiterFloorMode === "ROSTER",
+    );
     const unread = useAppSelector(state =>
         staff ? selectUnreadReadyCount(state, staff.id) : 0,
     );
@@ -29,7 +32,15 @@ export default function WaiterBottomNav() {
             labelKey: "ready" as const,
             icon: CheckCircle2,
         },
-        { href: "/waiter/shift", labelKey: "shift" as const, icon: Clock3 },
+        ...(rosterMode
+            ? []
+            : [
+                  {
+                      href: "/waiter/shift",
+                      labelKey: "shift" as const,
+                      icon: Clock3,
+                  },
+              ]),
         {
             href: "/waiter/profile",
             labelKey: "profile" as const,
@@ -39,7 +50,12 @@ export default function WaiterBottomNav() {
 
     return (
         <nav className="border-t border-hairline bg-card/95 backdrop-blur">
-            <ul className="mx-auto grid max-w-lg grid-cols-4">
+            <ul
+                className={cn(
+                    "mx-auto grid max-w-lg",
+                    items.length === 3 ? "grid-cols-3" : "grid-cols-4",
+                )}
+            >
                 {items.map(item => {
                     const Icon = item.icon;
                     const active = pathname.startsWith(item.href);

@@ -22,6 +22,8 @@ export function mapRoleCodeToRole(
             return "owner";
         case "MANAGER":
             return "manager";
+        case "SUPERVISOR":
+            return "supervisor";
         case "FNB_MANAGER":
             return "fnb_manager";
         case "STORE_MANAGER":

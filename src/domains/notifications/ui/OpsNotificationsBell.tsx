@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Bell, CheckCheck, Radio } from "lucide-react";
+import { Bell, CheckCheck, Inbox, Radio } from "lucide-react";
+import { useTranslations } from "next-intl";
+import EmptyState from "@/components/custom/molecules/EmptyState";
 import { useAppDispatch, useAppSelector } from "@/context/hooks";
 import {
     useMarkAllNotificationsReadMutation,
@@ -14,27 +16,24 @@ import {
 import { notificationsPathForRole } from "@/domains/identity/application/homePath";
 import {
     isNotificationVisibleForRole,
-    notificationHref,
     type OpsNotification,
 } from "@/domains/notifications/domain/opsNotification";
+import OpsNotificationRow from "@/domains/notifications/ui/OpsNotificationRow";
 import { selectCurrentStaff } from "@/domains/ordering/application/selectors";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 
-function severityDot(severity: OpsNotification["severity"]) {
-    if (severity === "URGENT") return "bg-red-500";
-    if (severity === "ATTENTION") return "bg-amber-500";
-    return "bg-emerald-500";
-}
-
-function timeAgo(iso: string) {
-    const diff = Date.now() - Date.parse(iso);
-    const mins = Math.floor(diff / 60000);
-    if (mins < 1) return "just now";
-    if (mins < 60) return `${mins}m`;
-    const hours = Math.floor(mins / 60);
-    if (hours < 24) return `${hours}h`;
-    return `${Math.floor(hours / 24)}d`;
+function useTimeAgo() {
+    const t = useTranslations("notifications");
+    return (iso: string) => {
+        const diff = Date.now() - Date.parse(iso);
+        const mins = Math.floor(diff / 60000);
+        if (mins < 1) return t("justNow");
+        if (mins < 60) return t("minutesAgo", { count: mins });
+        const hours = Math.floor(mins / 60);
+        if (hours < 24) return t("hoursAgo", { count: hours });
+        return t("daysAgo", { count: Math.floor(hours / 24) });
+    };
 }
 
 export default function OpsNotificationsBell({
@@ -42,6 +41,8 @@ export default function OpsNotificationsBell({
 }: {
     className?: string;
 }) {
+    const t = useTranslations("notifications");
+    const timeAgo = useTimeAgo();
     const dispatch = useAppDispatch();
     const staff = useAppSelector(selectCurrentStaff);
     const items = useAppSelector(state => state.notifications.items);
@@ -106,7 +107,7 @@ export default function OpsNotificationsBell({
         <div ref={panelRef} className={cn("relative", className)}>
             <button
                 type="button"
-                aria-label="Notifications"
+                aria-label={t("title")}
                 aria-expanded={open}
                 onClick={() => setOpen(value => !value)}
                 className="relative flex size-8 items-center justify-center rounded-md text-foreground/80 hover:bg-secondary"
@@ -120,124 +121,81 @@ export default function OpsNotificationsBell({
             </button>
 
             {open ? (
-                <div className="fixed inset-x-2 top-[56px] z-50 overflow-hidden rounded-2xl border border-hairline bg-white shadow-xl dark:bg-card sm:absolute sm:inset-x-auto sm:top-10 sm:right-0 sm:w-[360px]">
-                    <div className="flex items-center justify-between gap-3 border-b border-hairline px-4 py-3">
+                <div className="fixed inset-x-2 top-[56px] z-50 overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-xl dark:border-hairline dark:bg-card sm:absolute sm:inset-x-auto sm:top-10 sm:right-0 sm:w-[380px]">
+                    <div className="flex items-start justify-between gap-3 px-5 pt-4 pb-3">
                         <div>
-                            <p className="text-sm font-semibold tracking-tight">
-                                Alerts
+                            <p className="text-[15px] font-semibold tracking-tight text-foreground">
+                                {t("title")}
                             </p>
-                            <p className="mt-0.5 flex items-center gap-1.5 text-[11px] text-slate-gray">
+                            <p className="mt-0.5 text-[12px] text-slate-gray">
+                                {unread > 0
+                                    ? t("unreadCount", { count: unread })
+                                    : t("caughtUp")}
+                            </p>
+                            <p className="mt-1 flex items-center gap-1 text-[10px] text-slate-gray/80">
                                 <Radio
                                     className={cn(
-                                        "size-3",
+                                        "size-2.5",
                                         connected
                                             ? "text-emerald-500"
                                             : "text-slate-400",
                                     )}
                                 />
-                                {connected ? "Live" : "Reconnecting…"}
+                                {connected ? t("live") : t("reconnecting")}
                             </p>
                         </div>
                         {unread > 0 ? (
                             <button
                                 type="button"
+                                title={t("markAllRead")}
                                 onClick={() => void onMarkAll()}
-                                className="inline-flex items-center gap-1 rounded-full border border-hairline px-2.5 py-1 text-[11px] font-medium hover:bg-secondary"
+                                className="inline-flex size-8 shrink-0 items-center justify-center rounded-full border border-slate-200 text-slate-gray transition-colors hover:bg-slate-50 hover:text-foreground dark:border-hairline dark:hover:bg-secondary"
                             >
-                                <CheckCheck className="size-3" />
-                                Mark all
+                                <CheckCheck className="size-3.5" />
                             </button>
                         ) : null}
                     </div>
 
-                    <ul className="max-h-[min(70vh,420px)] overflow-y-auto">
-                        {preview.length === 0 ? (
-                            <li className="px-4 py-10 text-center text-sm text-slate-gray">
-                                No alerts yet. Live events will appear here.
-                            </li>
-                        ) : (
-                            preview.map(note => {
-                                const href = notificationHref(note, staff.role);
-                                const content = (
-                                    <div className="flex gap-3 px-4 py-3">
-                                        <span
-                                            className={cn(
-                                                "mt-1.5 size-2 shrink-0 rounded-full",
-                                                severityDot(note.severity),
-                                            )}
-                                        />
-                                        <div className="min-w-0 flex-1">
-                                            <div className="flex items-start justify-between gap-2">
-                                                <p
-                                                    className={cn(
-                                                        "text-[13px] leading-snug",
-                                                        note.readAt
-                                                            ? "font-medium text-foreground/80"
-                                                            : "font-semibold",
-                                                    )}
-                                                >
-                                                    {note.title}
-                                                </p>
-                                                <span className="shrink-0 text-[11px] text-slate-gray">
-                                                    {timeAgo(note.createdAt)}
-                                                </span>
-                                            </div>
-                                            {note.body ? (
-                                                <p className="mt-1 line-clamp-2 text-[12px] text-slate-gray">
-                                                    {note.body}
-                                                </p>
-                                            ) : null}
-                                        </div>
-                                    </div>
-                                );
+                    {/* Soft wavy divider */}
+                    <div
+                        aria-hidden
+                        className="mx-5 h-px bg-[repeating-linear-gradient(90deg,transparent,transparent_4px,#e2e8f0_4px,#e2e8f0_8px)] dark:bg-[repeating-linear-gradient(90deg,transparent,transparent_4px,#334155_4px,#334155_8px)]"
+                    />
 
-                                return (
-                                    <li
-                                        key={
-                                            note.id ??
-                                            `${note.type}-${note.createdAt}`
-                                        }
-                                        className={cn(
-                                            "border-b border-hairline last:border-b-0",
-                                            !note.readAt &&
-                                                "bg-amber-50/40 dark:bg-amber-500/5",
-                                        )}
-                                    >
-                                        {href ? (
-                                            <Link
-                                                href={href}
-                                                onClick={() =>
-                                                    void onOpenNote(note)
-                                                }
-                                                className="block hover:bg-secondary/60"
-                                            >
-                                                {content}
-                                            </Link>
-                                        ) : (
-                                            <button
-                                                type="button"
-                                                className="block w-full text-left hover:bg-secondary/60"
-                                                onClick={() =>
-                                                    void onOpenNote(note)
-                                                }
-                                            >
-                                                {content}
-                                            </button>
-                                        )}
-                                    </li>
-                                );
-                            })
-                        )}
-                    </ul>
+                    {preview.length === 0 ? (
+                        <EmptyState
+                            compact
+                            icon={Inbox}
+                            title={t("emptyTitle")}
+                            description={t("emptyBell")}
+                        />
+                    ) : (
+                        <ul className="max-h-[min(70vh,420px)] overflow-y-auto py-1">
+                            {preview.map((note, i) => (
+                                <OpsNotificationRow
+                                    key={
+                                        note.id ??
+                                        `${note.type}-${note.createdAt}`
+                                    }
+                                    note={note}
+                                    role={staff.role}
+                                    timeLabel={timeAgo(note.createdAt)}
+                                    onOpen={n => void onOpenNote(n)}
+                                    compact
+                                    isLast={i === preview.length - 1}
+                                />
+                            ))}
+                        </ul>
+                    )}
 
                     {inboxHref ? (
-                        <div className="border-t border-hairline p-2">
+                        <div className="border-t border-slate-100 px-4 py-2.5 dark:border-hairline">
                             <Link
                                 href={inboxHref}
                                 onClick={() => setOpen(false)}
-                                className="flex h-9 items-center justify-center rounded-xl text-[13px] font-medium text-brand hover:bg-secondary"
+                                className="flex h-9 items-center justify-center rounded-xl text-[13px] font-medium text-amber-700 hover:bg-orange-50 dark:hover:bg-secondary"
                             >
-                                View all notifications
+                                {t("viewAll")}
                             </Link>
                         </div>
                     ) : null}

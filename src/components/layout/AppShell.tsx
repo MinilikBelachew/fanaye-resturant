@@ -3,10 +3,12 @@
 import { useEffect } from "react";
 import { useAppSelector } from "@/context/hooks";
 import { useAbilityQuery } from "@/context/services/authApi";
+import { useGetChefSettingsQuery } from "@/context/services/stationsApi";
 import {
     homePathForRole,
     roleAllowsPath,
 } from "@/domains/identity/application/homePath";
+import { pickRoleAccessPathGrants } from "@/domains/identity/application/pickRoleAccessGrants";
 import DispatcherShell from "@/components/layout/DispatcherShell";
 import DriverShell from "@/components/layout/DriverShell";
 import PurchaserShell from "@/components/layout/PurchaserShell";
@@ -37,6 +39,11 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     );
     const abilityRules = useAppSelector(state => state.identity.abilityRules);
     useAbilityQuery(undefined, { skip: !staff });
+    const needsFloorGrants =
+        staff?.role === "supervisor" || staff?.role === "cashier";
+    const { data: chefSettings } = useGetChefSettingsQuery(undefined, {
+        skip: !staff || !needsFloorGrants,
+    });
     const pathname = usePathname();
     const router = useRouter();
 
@@ -47,12 +54,16 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             return;
         }
         if (abilityRules === null) return;
+        if (needsFloorGrants && chefSettings === undefined) return;
         const home = homePathForRole(staff.role);
-        if (!roleAllowsPath(staff.role, pathname, abilityRules)) {
+        const grants = pickRoleAccessPathGrants(chefSettings);
+        if (!roleAllowsPath(staff.role, pathname, abilityRules, grants)) {
             router.replace(home);
             return;
         }
-        if (serviceMode === "BAKERY") {
+        // Bakery redirects manager floor routes to menu — skip for supervisor
+        // (they have no menu access; keep live/waiters/tables).
+        if (serviceMode === "BAKERY" && staff.role !== "supervisor") {
             const rest = pathname.replace(/^\/(en|am|ru|uz)/, "") || "/";
             for (const [from, to] of Object.entries(BAKERY_REDIRECT)) {
                 if (rest === from || rest.startsWith(`${from}/`)) {
@@ -61,7 +72,16 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                 }
             }
         }
-    }, [hydrated, staff, pathname, router, serviceMode, abilityRules]);
+    }, [
+        hydrated,
+        staff,
+        pathname,
+        router,
+        serviceMode,
+        abilityRules,
+        needsFloorGrants,
+        chefSettings,
+    ]);
 
     if (!hydrated) {
         return (

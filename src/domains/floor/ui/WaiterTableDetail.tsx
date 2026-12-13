@@ -130,9 +130,10 @@ function sessionLabel(status: string | null | undefined) {
 }
 
 export default function WaiterTableDetail({ tableId }: { tableId: string }) {
-    const clockedIn = Boolean(
-        useAppSelector(state => state.identity.session?.shiftSessionId),
-    );
+    const authSession = useAppSelector(state => state.identity.session);
+    const rosterMode = authSession?.waiterFloorMode === "ROSTER";
+    const clockedIn = Boolean(authSession?.shiftSessionId);
+    const canWorkFloor = rosterMode || clockedIn;
     const sessionWaiterCanGenerateBill = useAppSelector(
         state => state.identity.session?.waiterCanGenerateBill,
     );
@@ -242,7 +243,7 @@ export default function WaiterTableDetail({ tableId }: { tableId: string }) {
 
     async function takeTable() {
         setError("");
-        if (!clockedIn) {
+        if (!canWorkFloor) {
             const message = tWaiter("clockInBeforeTable");
             setError(message);
             toast.error(message);
@@ -375,12 +376,12 @@ export default function WaiterTableDetail({ tableId }: { tableId: string }) {
     const canOrder =
         occupied &&
         table.mine &&
-        clockedIn &&
+        canWorkFloor &&
         ORDERABLE.has(sessionStatus ?? "");
     const canRequestBill =
         occupied &&
         table.mine &&
-        clockedIn &&
+        canWorkFloor &&
         itemCount > 0 &&
         !bill &&
         (REQUESTABLE.has(sessionStatus ?? "") ||
@@ -396,20 +397,23 @@ export default function WaiterTableDetail({ tableId }: { tableId: string }) {
     const canTransferSession =
         occupied &&
         table.mine &&
-        clockedIn &&
+        canWorkFloor &&
         sessionStatus !== "PAID" &&
         sessionStatus !== "CLOSED";
 
     return (
-        <div className="space-y-6 pb-16 animate-in fade-in duration-150">
+        <div className="space-y-3 pb-14 animate-in fade-in duration-150 sm:space-y-4 sm:pb-16">
             {/* 1. TOP BREADCRUMB & CONTEXT BAR */}
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
                 <Link
                     href="/waiter/tables"
-                    className="group inline-flex items-center gap-2 rounded-full border border-hairline bg-card px-3.5 py-1.5 text-[12.5px] font-semibold text-muted-foreground transition-all hover:bg-secondary hover:text-foreground shadow-2xs"
+                    className="group inline-flex items-center gap-1.5 rounded-full border border-hairline bg-card px-2.5 py-1 text-[11.5px] font-semibold text-muted-foreground transition-all hover:bg-secondary hover:text-foreground shadow-2xs sm:gap-2 sm:px-3.5 sm:py-1.5 sm:text-[12.5px]"
                 >
                     <ArrowLeft className="size-3.5 transition-transform group-hover:-translate-x-0.5" />
-                    <span>{tWaiter("backToFloorOverview")}</span>
+                    <span className="sm:hidden">{tWaiter("backToFloor")}</span>
+                    <span className="hidden sm:inline">
+                        {tWaiter("backToFloorOverview")}
+                    </span>
                 </Link>
                 <div className="hidden sm:flex items-center gap-2 text-xs text-muted-foreground">
                     <span className="inline-block size-2 rounded-full bg-emerald-500 animate-pulse" />
@@ -417,100 +421,100 @@ export default function WaiterTableDetail({ tableId }: { tableId: string }) {
                 </div>
             </div>
 
-            {/* 2. TABLE HERO FLIGHT DECK */}
-            <div className="relative overflow-hidden rounded-[24px] border border-hairline bg-card p-5 sm:p-6 shadow-xs">
-                {/* Subtle decorative background gradient */}
-                <div className="pointer-events-none absolute -top-12 -right-12 size-56 rounded-full bg-primary-soft blur-3xl" />
+            {/* 2. TABLE HEADER — compact on phone */}
+            <div className="relative overflow-hidden rounded-[16px] border border-hairline bg-card p-3 shadow-xs sm:rounded-[24px] sm:p-5">
+                <div className="pointer-events-none absolute -top-12 -right-12 hidden size-56 rounded-full bg-primary-soft blur-3xl sm:block" />
 
-                <div className="relative flex flex-col justify-between gap-5 lg:flex-row lg:items-center">
-                    {/* Left: Table Identifier & Meta Chips */}
-                    <div className="flex items-start gap-4">
-                        {/* Table Number Avatar / Badge */}
-                        <div className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-primary-soft border border-primary-border text-primary font-bold text-xl shadow-xs">
-                            {tableNumber(table)}
-                        </div>
+                <div className="relative flex flex-col gap-2.5 sm:gap-3">
+                    {/* Top row: identity left · running tab right */}
+                    <div className="flex min-w-0 items-start justify-between gap-2.5 sm:gap-4">
+                        <div className="flex min-w-0 items-start gap-2.5 sm:gap-4">
+                            <div className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-primary-border bg-primary-soft text-[15px] font-bold text-primary shadow-xs sm:size-12 sm:rounded-2xl sm:text-lg">
+                                {tableNumber(table)}
+                            </div>
 
-                        <div className="space-y-1.5 min-w-0">
-                            <div className="flex flex-wrap items-center gap-2.5">
-                                <h1 className="text-[22px] font-bold tracking-tight text-foreground sm:text-[24px]">
-                                    {tCommon("table")} {tableNumber(table)}
-                                </h1>
-                                <span
-                                    className={cn(
-                                        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold",
-                                        occupied
-                                            ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
-                                            : "border-hairline bg-secondary text-muted-foreground",
-                                    )}
-                                >
+                            <div className="min-w-0 space-y-1 sm:space-y-1.5">
+                                <div className="flex flex-wrap items-center gap-1.5 sm:gap-2.5">
+                                    <h1 className="text-[16px] font-bold tracking-tight text-foreground sm:text-[20px]">
+                                        {tCommon("table")} {tableNumber(table)}
+                                    </h1>
                                     <span
                                         className={cn(
-                                            "size-2 rounded-full",
+                                            "inline-flex max-w-full items-center gap-1 truncate rounded-full border px-1.5 py-0.5 text-[10px] font-semibold sm:gap-1.5 sm:px-2.5 sm:text-xs",
                                             occupied
-                                                ? "bg-emerald-500 animate-pulse"
-                                                : "bg-slate-400",
+                                                ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                                                : "border-hairline bg-secondary text-muted-foreground",
                                         )}
-                                    />
-                                    <span>
-                                        {occupied
-                                            ? `${tWaiter("inService")} · ${sessionLabel(sessionStatus)}`
-                                            : tWaiter("available")}
+                                    >
+                                        <span
+                                            className={cn(
+                                                "size-1.5 shrink-0 rounded-full sm:size-2",
+                                                occupied
+                                                    ? "bg-emerald-500 animate-pulse"
+                                                    : "bg-slate-400",
+                                            )}
+                                        />
+                                        <span className="truncate">
+                                            {occupied
+                                                ? `${tWaiter("inService")} · ${sessionLabel(sessionStatus)}`
+                                                : tWaiter("available")}
+                                        </span>
                                     </span>
-                                </span>
-                            </div>
+                                </div>
 
-                            {/* Meta chips row */}
-                            <div className="flex flex-wrap items-center gap-2 sm:gap-3 text-[12.5px] text-muted-foreground">
-                                {table.locationName ? (
-                                    <div className="inline-flex items-center gap-1.5 rounded-md bg-secondary/60 px-2 py-0.5 font-medium">
-                                        <MapPin className="size-3 text-muted-foreground" />
-                                        <span>{table.locationName}</span>
-                                    </div>
-                                ) : null}
+                                <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground sm:gap-2 sm:text-[12.5px]">
+                                    {table.locationName ? (
+                                        <div className="inline-flex items-center gap-1 rounded-md bg-secondary/60 px-1.5 py-0.5 font-medium sm:gap-1.5 sm:px-2">
+                                            <MapPin className="size-3 text-muted-foreground" />
+                                            <span>{table.locationName}</span>
+                                        </div>
+                                    ) : null}
 
-                                {occupied && table.waiterName ? (
-                                    <div className="inline-flex items-center gap-1.5 rounded-md bg-secondary/60 px-2 py-0.5 font-medium text-foreground">
-                                        <User className="size-3 text-primary" />
-                                        <span>
-                                            {tWaiter("server")}:{" "}
-                                            <strong>{table.waiterName}</strong>
-                                        </span>
-                                    </div>
-                                ) : null}
+                                    {occupied && table.waiterName ? (
+                                        <div className="inline-flex items-center gap-1 rounded-md bg-secondary/60 px-1.5 py-0.5 font-medium text-foreground sm:gap-1.5 sm:px-2">
+                                            <User className="size-3 text-primary" />
+                                            <span>
+                                                {tWaiter("server")}:{" "}
+                                                <strong>
+                                                    {table.waiterName}
+                                                </strong>
+                                            </span>
+                                        </div>
+                                    ) : null}
 
-                                {table.guestCount ? (
-                                    <div className="inline-flex items-center gap-1.5 rounded-md bg-secondary/60 px-2 py-0.5 font-medium">
-                                        <Users className="size-3 text-muted-foreground" />
-                                        <span>
-                                            {table.guestCount}{" "}
-                                            {tWaiter("guests")}
-                                        </span>
-                                    </div>
-                                ) : null}
+                                    {table.guestCount ? (
+                                        <div className="inline-flex items-center gap-1 rounded-md bg-secondary/60 px-1.5 py-0.5 font-medium sm:gap-1.5 sm:px-2">
+                                            <Users className="size-3 text-muted-foreground" />
+                                            <span>
+                                                {table.guestCount}{" "}
+                                                {tWaiter("guests")}
+                                            </span>
+                                        </div>
+                                    ) : null}
+                                </div>
                             </div>
                         </div>
-                    </div>
 
-                    {/* Right: Running Tab & Quick Actions */}
-                    <div className="flex flex-wrap items-center gap-3 border-t border-hairline/60 pt-3.5 lg:border-t-0 lg:pt-0 shrink-0">
                         {occupied ? (
-                            <div className="rounded-[16px] bg-secondary/40 border border-hairline/60 px-4 py-2 text-right shadow-2xs">
-                                <span className="text-[10.5px] font-semibold text-muted-foreground uppercase tracking-wider block">
+                            <div className="shrink-0 self-start rounded-xl border border-hairline/60 bg-secondary/40 px-2.5 py-1.5 text-right shadow-2xs sm:px-3.5 sm:py-2">
+                                <span className="block text-[9px] font-semibold tracking-wider text-muted-foreground uppercase sm:text-[10px]">
                                     {tWaiter("runningTab")}
                                 </span>
-                                <p className="text-[18px] font-bold text-foreground tracking-tight">
+                                <p className="text-[13px] font-bold tracking-tight text-foreground sm:text-[16px]">
                                     {formatEtb(runningTotal)}
                                 </p>
                             </div>
                         ) : null}
+                    </div>
 
+                    <div className="flex flex-wrap items-center gap-2 border-t border-hairline/60 pt-2.5 sm:gap-3">
                         {pendingKitchenCount > 0 && table.mine ? (
                             <Button
                                 onClick={() => onSendToKitchen()}
                                 disabled={isSendingToKitchen}
-                                className="h-10 gap-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 px-4 text-[13px] font-bold text-white shadow-xs animate-pulse"
+                                className="h-8 gap-1.5 rounded-xl bg-amber-600 px-3 text-[12px] font-bold text-white shadow-xs animate-pulse hover:bg-amber-700 sm:h-10 sm:px-4 sm:text-[13px]"
                             >
-                                <ChefHat className="size-4" />
+                                <ChefHat className="size-3.5 sm:size-4" />
                                 <span>
                                     {isSendingToKitchen
                                         ? tWaiter("sending")
@@ -522,9 +526,9 @@ export default function WaiterTableDetail({ tableId }: { tableId: string }) {
                         {canOrder ? (
                             <Button
                                 onClick={() => setMenuOpen(true)}
-                                className="h-10 gap-1.5 rounded-xl bg-primary hover:bg-primary-deep px-4.5 text-[13px] font-semibold text-primary-foreground shadow-sm shadow-primary/20 transition-all active:scale-95"
+                                className="h-8 gap-1.5 rounded-xl bg-primary px-3 text-[12px] font-semibold text-primary-foreground shadow-sm shadow-primary/20 transition-all hover:bg-primary-deep active:scale-95 sm:h-10 sm:px-4.5 sm:text-[13px]"
                             >
-                                <Plus className="size-4" />
+                                <Plus className="size-3.5 sm:size-4" />
                                 <span>{tWaiter("addOrder")}</span>
                             </Button>
                         ) : null}
@@ -535,9 +539,9 @@ export default function WaiterTableDetail({ tableId }: { tableId: string }) {
                             />
                         ) : null}
 
-                        {!occupied && clockedIn ? (
+                        {!occupied && canWorkFloor ? (
                             <Button
-                                className="h-10 rounded-xl bg-primary hover:bg-primary-deep px-5 text-[13px] font-semibold text-primary-foreground shadow-sm transition-all active:scale-95"
+                                className="h-8 rounded-xl bg-primary px-4 text-[12px] font-semibold text-primary-foreground shadow-sm transition-all hover:bg-primary-deep active:scale-95 sm:h-10 sm:px-5 sm:text-[13px]"
                                 disabled={starting}
                                 onClick={takeTable}
                             >
@@ -557,7 +561,7 @@ export default function WaiterTableDetail({ tableId }: { tableId: string }) {
             ) : null}
 
             {occupied && !table.mine ? (
-                <div className="rounded-[18px] border border-amber-500/30 bg-amber-500/10 p-4 text-[14px] font-semibold text-amber-900 dark:text-amber-200">
+                <div className="rounded-[14px] border border-amber-500/30 bg-amber-500/10 p-3 text-[12.5px] font-semibold text-amber-900 dark:text-amber-200 sm:rounded-[18px] sm:p-4 sm:text-[14px]">
                     {tWaiter("assignedWarning")}
                 </div>
             ) : null}
@@ -600,15 +604,15 @@ export default function WaiterTableDetail({ tableId }: { tableId: string }) {
 
             {/* 3. SPLIT WORKSPACE: ACTIVE ORDERS (LEFT) & TABLE SUMMARY (RIGHT) */}
             {occupied && table.mine ? (
-                <div className="grid grid-cols-1 gap-6 md:grid-cols-12">
+                <div className="grid grid-cols-1 gap-3 md:grid-cols-12 md:gap-6">
                     {/* LEFT COLUMN: LIVE TICKETS (7 or 8 cols on desktop) */}
-                    <div className="space-y-4 md:col-span-7 lg:col-span-7 xl:col-span-8">
-                        <div className="flex items-center justify-between">
-                            <div>
-                                <h2 className="text-[15px] font-bold text-foreground">
+                    <div className="space-y-2.5 sm:space-y-4 md:col-span-7 lg:col-span-7 xl:col-span-8">
+                        <div className="flex items-center justify-between gap-2">
+                            <div className="min-w-0">
+                                <h2 className="text-[13px] font-bold text-foreground sm:text-[15px]">
                                     {tWaiter("kitchenTickets")}
                                 </h2>
-                                <p className="text-[12px] text-muted-foreground">
+                                <p className="text-[11px] text-muted-foreground sm:text-[12px]">
                                     {allItemCount}{" "}
                                     {allItemCount === 1
                                         ? tCommon.has("item")
@@ -631,21 +635,21 @@ export default function WaiterTableDetail({ tableId }: { tableId: string }) {
                         </div>
 
                         {tickets.length > 0 ? (
-                            <div className="space-y-4">
+                            <div className="space-y-2 sm:space-y-3">
                                 {tickets.map((order, orderIndex) => (
                                     <div
                                         key={order.orderId}
-                                        className="overflow-hidden rounded-[18px] border border-hairline bg-card shadow-subtle"
+                                        className="overflow-hidden rounded-[12px] border border-hairline bg-card shadow-subtle sm:rounded-[16px]"
                                     >
                                         {/* Ticket Header */}
-                                        <div className="flex items-center justify-between border-b border-hairline bg-secondary/30 px-4 py-2.5 text-[12.5px]">
-                                            <div className="flex items-center gap-2">
-                                                <Clock className="size-3.5 text-slate-gray" />
-                                                <span className="font-medium text-foreground">
+                                        <div className="flex items-center justify-between gap-2 border-b border-hairline bg-secondary/30 px-2.5 py-1.5 text-[11px] sm:px-3.5 sm:py-2 sm:text-[12.5px]">
+                                            <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
+                                                <Clock className="size-3 shrink-0 text-slate-gray sm:size-3.5" />
+                                                <span className="truncate font-medium text-foreground">
                                                     {tWaiter("ticket")} #
                                                     {orderIndex + 1}
                                                 </span>
-                                                <span className="text-slate-gray">
+                                                <span className="shrink-0 text-slate-gray">
                                                     ·{" "}
                                                     {new Date(
                                                         order.confirmedAt,
@@ -655,7 +659,7 @@ export default function WaiterTableDetail({ tableId }: { tableId: string }) {
                                                     })}
                                                 </span>
                                             </div>
-                                            <div className="flex items-center gap-2">
+                                            <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
                                                 {order.items.some(
                                                     i =>
                                                         i.state === "CONFIRMED",
@@ -670,7 +674,7 @@ export default function WaiterTableDetail({ tableId }: { tableId: string }) {
                                                         disabled={
                                                             isSendingToKitchen
                                                         }
-                                                        className="h-6 gap-1 rounded-full bg-amber-600 hover:bg-amber-700 px-2.5 text-[11px] font-bold text-white shadow-xs"
+                                                        className="h-6 gap-1 rounded-full bg-amber-600 px-2 text-[10.5px] font-bold text-white shadow-xs hover:bg-amber-700 sm:px-2.5 sm:text-[11px]"
                                                     >
                                                         <ChefHat className="size-3" />
                                                         <span>
@@ -680,7 +684,7 @@ export default function WaiterTableDetail({ tableId }: { tableId: string }) {
                                                         </span>
                                                     </Button>
                                                 ) : null}
-                                                <span className="rounded-full bg-secondary px-2 py-0.5 text-[11px] font-semibold text-slate-gray">
+                                                <span className="rounded-full bg-secondary px-1.5 py-0.5 text-[10px] font-semibold text-slate-gray sm:px-2 sm:text-[11px]">
                                                     {order.items.length}{" "}
                                                     {tCommon("items")}
                                                 </span>
@@ -688,7 +692,7 @@ export default function WaiterTableDetail({ tableId }: { tableId: string }) {
                                         </div>
 
                                         {/* Ticket Line Items */}
-                                        <div className="divide-y divide-hairline/60 p-2">
+                                        <div className="divide-y divide-hairline/60">
                                             {order.items.map(item => {
                                                 const stateInfo = itemStateInfo(
                                                     item.state,
@@ -716,39 +720,39 @@ export default function WaiterTableDetail({ tableId }: { tableId: string }) {
                                                 return (
                                                     <div
                                                         key={item.orderItemId}
-                                                        className="space-y-2.5 p-3"
+                                                        className="space-y-1.5 px-2.5 py-2 sm:space-y-2 sm:px-3.5 sm:py-2.5"
                                                     >
-                                                        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                                                        <div className="flex items-start justify-between gap-2">
                                                             <div className="min-w-0 flex-1">
-                                                                <div className="flex items-center gap-2">
-                                                                    <span className="flex size-5 items-center justify-center rounded bg-brand-soft text-[11px] font-semibold text-brand">
+                                                                <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                                                                    <span className="flex size-4 shrink-0 items-center justify-center rounded bg-brand-soft text-[10.5px] font-semibold text-brand sm:size-5 sm:text-[11px]">
                                                                         {
                                                                             item.quantity
                                                                         }
                                                                         ×
                                                                     </span>
-                                                                    <span className="text-[14px] font-medium text-foreground">
+                                                                    <span className="text-[13px] font-medium text-foreground sm:text-[14px]">
                                                                         {
                                                                             item.itemName
                                                                         }
                                                                     </span>
                                                                     {isSharedTray ? (
-                                                                        <span className="inline-flex items-center gap-1 rounded bg-amber-500/20 text-amber-950 dark:text-amber-200 border border-amber-500/40 px-1.5 py-0.2 text-[10px] font-bold uppercase tracking-wider">
+                                                                        <span className="inline-flex items-center gap-1 rounded border border-amber-500/40 bg-amber-500/20 px-1.5 py-0.2 text-[9.5px] font-bold tracking-wider text-amber-950 uppercase dark:text-amber-200">
                                                                             🍱{" "}
                                                                             {
                                                                                 trayLabel
                                                                             }
                                                                         </span>
                                                                     ) : (
-                                                                        <span className="inline-flex items-center gap-1 rounded bg-secondary text-slate-gray border border-hairline px-1.5 py-0.2 text-[9.5px] font-medium uppercase tracking-wider">
+                                                                        <span className="inline-flex items-center gap-1 rounded border border-hairline bg-secondary px-1.5 py-0.2 text-[9px] font-medium tracking-wider text-slate-gray uppercase">
                                                                             🍽️
                                                                             Separate
                                                                         </span>
                                                                     )}
                                                                 </div>
 
-                                                                <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[12px]">
-                                                                    <span className="inline-flex items-center gap-1 rounded-md bg-secondary px-2 py-0.5 font-medium text-slate-gray">
+                                                                <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] sm:gap-2 sm:text-[12px]">
+                                                                    <span className="inline-flex items-center gap-1 rounded-md bg-secondary px-1.5 py-0.5 font-medium text-slate-gray sm:px-2">
                                                                         {
                                                                             item.stationName
                                                                         }
@@ -756,7 +760,7 @@ export default function WaiterTableDetail({ tableId }: { tableId: string }) {
 
                                                                     <span
                                                                         className={cn(
-                                                                            "inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-semibold",
+                                                                            "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-semibold sm:px-2.5",
                                                                             stateInfo.badgeClass,
                                                                         )}
                                                                     >
@@ -771,7 +775,7 @@ export default function WaiterTableDetail({ tableId }: { tableId: string }) {
                                                                     </span>
 
                                                                     {extras ? (
-                                                                        <span className="inline-flex items-center gap-1 rounded-md bg-amber-500/10 px-2 py-0.5 font-medium text-amber-700 dark:text-amber-300">
+                                                                        <span className="inline-flex items-center gap-1 rounded-md bg-amber-500/10 px-1.5 py-0.5 font-medium text-amber-700 dark:text-amber-300 sm:px-2">
                                                                             <Tag className="size-3" />
                                                                             {
                                                                                 extras
@@ -781,8 +785,8 @@ export default function WaiterTableDetail({ tableId }: { tableId: string }) {
                                                                 </div>
                                                             </div>
 
-                                                            <div className="flex shrink-0 items-center justify-between gap-3 border-t border-hairline/40 pt-2 sm:border-t-0 sm:pt-0">
-                                                                <span className="text-[14px] font-semibold text-foreground">
+                                                            <div className="flex shrink-0 flex-col items-end gap-1">
+                                                                <span className="text-[12.5px] font-semibold text-foreground sm:text-[14px]">
                                                                     {formatEtb(
                                                                         lineTotal(
                                                                             item.unitPrice,
@@ -791,8 +795,7 @@ export default function WaiterTableDetail({ tableId }: { tableId: string }) {
                                                                         ),
                                                                     )}
                                                                 </span>
-
-                                                                <div className="flex items-center gap-2">
+                                                                <div className="flex items-center gap-1.5">
                                                                     {item.state ===
                                                                         "CONFIRMED" &&
                                                                     table.mine ? (
@@ -806,7 +809,7 @@ export default function WaiterTableDetail({ tableId }: { tableId: string }) {
                                                                             disabled={
                                                                                 isSendingToKitchen
                                                                             }
-                                                                            className="h-7 gap-1 rounded-full bg-amber-600 hover:bg-amber-700 px-2.5 text-[11px] font-bold text-white shadow-xs"
+                                                                            className="h-6 gap-1 rounded-full bg-amber-600 px-2 text-[10.5px] font-bold text-white shadow-xs hover:bg-amber-700"
                                                                         >
                                                                             <ChefHat className="size-3" />
                                                                             <span>
@@ -836,6 +839,7 @@ export default function WaiterTableDetail({ tableId }: { tableId: string }) {
                                                                 tableSessionId={
                                                                     table.tableSessionId
                                                                 }
+                                                                className="pt-0.5"
                                                             />
                                                         ) : null}
                                                     </div>
@@ -846,24 +850,24 @@ export default function WaiterTableDetail({ tableId }: { tableId: string }) {
                                 ))}
                             </div>
                         ) : (
-                            <div className="relative overflow-hidden flex flex-col items-center justify-center gap-3.5 rounded-[22px] border border-hairline border-dashed bg-card/60 p-8 sm:p-12 text-center text-slate-gray">
-                                <div className="flex size-16 items-center justify-center rounded-2xl bg-primary-soft border border-primary-border text-primary shadow-xs">
-                                    <UtensilsCrossed className="size-7" />
+                            <div className="relative flex flex-col items-center justify-center gap-2 overflow-hidden rounded-[14px] border border-dashed border-hairline bg-card/60 px-3 py-4 text-center text-slate-gray sm:gap-2.5 sm:rounded-[18px] sm:px-5 sm:py-5">
+                                <div className="flex size-9 items-center justify-center rounded-xl border border-primary-border bg-primary-soft text-primary shadow-xs sm:size-10">
+                                    <UtensilsCrossed className="size-4" />
                                 </div>
-                                <div className="space-y-1 max-w-sm">
-                                    <p className="text-[16px] font-bold text-foreground">
+                                <div className="max-w-sm space-y-0.5">
+                                    <p className="text-[13px] font-bold text-foreground sm:text-[14px]">
                                         {tWaiter("noOrders")}
                                     </p>
-                                    <p className="text-[12.5px] text-muted-foreground leading-relaxed">
+                                    <p className="text-[11px] leading-snug text-muted-foreground sm:text-[12px]">
                                         {tWaiter("openMenuToOrder")}
                                     </p>
                                 </div>
                                 {canOrder ? (
                                     <Button
                                         onClick={() => setMenuOpen(true)}
-                                        className="mt-2 h-10 gap-2 rounded-xl bg-primary hover:bg-primary-deep px-5 text-[13px] font-semibold text-primary-foreground shadow-sm shadow-primary/20 transition-all active:scale-95"
+                                        className="h-8 gap-1.5 rounded-xl bg-primary px-3.5 text-[12px] font-semibold text-primary-foreground shadow-sm shadow-primary/20 transition-all hover:bg-primary-deep active:scale-95 sm:h-9 sm:px-4 sm:text-[12.5px]"
                                     >
-                                        <Plus className="size-4" />
+                                        <Plus className="size-3.5" />
                                         <span>{tWaiter("addFirstOrder")}</span>
                                     </Button>
                                 ) : null}
@@ -872,22 +876,22 @@ export default function WaiterTableDetail({ tableId }: { tableId: string }) {
                     </div>
 
                     {/* RIGHT COLUMN: TABLE TAB & ACTIONS (5 or 4 cols on desktop) */}
-                    <div className="space-y-4 md:col-span-5 lg:col-span-5 xl:col-span-4">
+                    <div className="space-y-2.5 sm:space-y-4 md:col-span-5 lg:col-span-5 xl:col-span-4">
                         {/* Tab & Bill Summary Card */}
-                        <div className="rounded-[22px] border border-hairline bg-card p-5 shadow-xs space-y-4">
-                            <div className="flex items-center justify-between border-b border-hairline pb-3">
-                                <div className="flex items-center gap-2">
-                                    <Receipt className="size-4 text-primary" />
-                                    <h3 className="text-[14px] font-bold text-foreground">
+                        <div className="space-y-2 rounded-[14px] border border-hairline bg-card p-2.5 shadow-xs sm:space-y-3 sm:rounded-[18px] sm:p-4">
+                            <div className="flex items-center justify-between border-b border-hairline pb-1.5 sm:pb-2">
+                                <div className="flex items-center gap-1.5 sm:gap-2">
+                                    <Receipt className="size-3.5 text-primary" />
+                                    <h3 className="text-[12.5px] font-bold text-foreground sm:text-[13.5px]">
                                         {tWaiter("tabSummary")}
                                     </h3>
                                 </div>
-                                <span className="rounded-full bg-secondary/80 px-2.5 py-0.5 text-[11px] font-semibold text-muted-foreground border border-hairline/60">
+                                <span className="rounded-full border border-hairline/60 bg-secondary/80 px-2 py-0.5 text-[10px] font-semibold text-muted-foreground">
                                     {tCommon("table")} {tableNumber(table)}
                                 </span>
                             </div>
 
-                            <div className="space-y-2 text-[13px]">
+                            <div className="space-y-1 text-[12px] sm:text-[12.5px]">
                                 <div className="flex justify-between text-muted-foreground">
                                     <span>{tWaiter("itemsOrdered")}</span>
                                     <span className="font-semibold text-foreground">
@@ -900,18 +904,18 @@ export default function WaiterTableDetail({ tableId }: { tableId: string }) {
                                         {formatEtb(runningTotal)}
                                     </span>
                                 </div>
-                                <div className="flex justify-between text-[11.5px] text-muted-foreground/75">
+                                <div className="flex justify-between text-[10.5px] text-muted-foreground/75 sm:text-[11px]">
                                     <span>Tax & Service</span>
                                     <span>Inclusive 15% VAT</span>
                                 </div>
                             </div>
 
                             {/* Total Tab Highlight Box */}
-                            <div className="rounded-xl bg-secondary/40 border border-hairline/60 p-3 flex items-center justify-between">
-                                <span className="text-[13px] font-bold text-foreground">
+                            <div className="flex items-center justify-between rounded-lg border border-hairline/60 bg-secondary/40 px-2.5 py-2 sm:rounded-xl sm:p-2.5">
+                                <span className="text-[12px] font-bold text-foreground sm:text-[12.5px]">
                                     {tWaiter("totalTab")}
                                 </span>
-                                <span className="text-[17px] font-bold text-foreground tracking-tight">
+                                <span className="text-[14px] font-bold tracking-tight text-foreground sm:text-[15px]">
                                     {formatEtb(runningTotal)}
                                 </span>
                             </div>
@@ -920,17 +924,17 @@ export default function WaiterTableDetail({ tableId }: { tableId: string }) {
                             {!waiterCanGenerateBill &&
                             sessionStatus === "BILL_REQUESTED" &&
                             pendingRequest ? (
-                                <div className="rounded-[14px] border border-purple-500/30 bg-purple-500/10 p-3.5 text-purple-900 dark:text-purple-200">
-                                    <p className="text-[13px] font-bold">
+                                <div className="rounded-[12px] border border-purple-500/30 bg-purple-500/10 p-2.5 text-purple-900 dark:text-purple-200 sm:rounded-[14px] sm:p-3">
+                                    <p className="text-[12px] font-bold sm:text-[13px]">
                                         {tWaiter("billRequested")}
                                     </p>
-                                    <p className="mt-0.5 text-[12px] opacity-80">
+                                    <p className="mt-0.5 text-[11px] opacity-80 sm:text-[12px]">
                                         {tWaiter("cancelBill")}
                                     </p>
                                     <Button
                                         variant="outline"
                                         size="sm"
-                                        className="mt-2.5 w-full rounded-full border-hairline font-semibold"
+                                        className="mt-2 h-8 w-full rounded-full border-hairline text-[12px] font-semibold"
                                         disabled={cancelling}
                                         onClick={onResumeOrdering}
                                     >
@@ -979,14 +983,14 @@ export default function WaiterTableDetail({ tableId }: { tableId: string }) {
                             ) : null}
 
                             {/* Action Buttons */}
-                            <div className="space-y-2 pt-1.5">
+                            <div className="space-y-1.5 pt-0.5 sm:space-y-2 sm:pt-1">
                                 {canRequestBill ? (
                                     <Button
-                                        className="h-10 w-full rounded-xl bg-primary text-[13px] font-semibold text-primary-foreground shadow-sm shadow-primary/20 hover:bg-primary-deep transition-all active:scale-95"
+                                        className="h-9 w-full rounded-xl bg-primary text-[12.5px] font-semibold text-primary-foreground shadow-sm shadow-primary/20 transition-all hover:bg-primary-deep active:scale-95 sm:h-10 sm:text-[13px]"
                                         disabled={requesting || generatingBill}
                                         onClick={onRequestOrGenerateBill}
                                     >
-                                        <Receipt className="mr-1.5 size-4" />
+                                        <Receipt className="mr-1.5 size-3.5 sm:size-4" />
                                         <span>
                                             {requesting || generatingBill
                                                 ? tCommon("loading")
@@ -998,29 +1002,29 @@ export default function WaiterTableDetail({ tableId }: { tableId: string }) {
                                 ) : null}
 
                                 {canTransferSession ? (
-                                    <div className="grid grid-cols-2 gap-2">
+                                    <div className="grid grid-cols-2 gap-1.5 sm:gap-2">
                                         <Button
                                             type="button"
                                             variant="outline"
-                                            className="h-10 rounded-xl border-hairline text-[12px] font-semibold"
+                                            className="h-8 rounded-xl border-hairline text-[11.5px] font-semibold sm:h-9 sm:text-[12px]"
                                             onClick={() =>
                                                 setSessionAction("move")
                                             }
                                         >
-                                            <ArrowLeftRight className="mr-1.5 size-3.5" />
+                                            <ArrowLeftRight className="mr-1 size-3.5" />
                                             Move table
                                         </Button>
                                         <Button
                                             type="button"
                                             variant="outline"
-                                            className="h-10 rounded-xl border-hairline text-[12px] font-semibold"
+                                            className="h-8 rounded-xl border-hairline text-[11.5px] font-semibold sm:h-9 sm:text-[12px]"
                                             onClick={() =>
                                                 setSessionAction(
                                                     "change-waiter",
                                                 )
                                             }
                                         >
-                                            <UserRoundCog className="mr-1.5 size-3.5" />
+                                            <UserRoundCog className="mr-1 size-3.5" />
                                             Change waiter
                                         </Button>
                                     </div>
@@ -1029,7 +1033,7 @@ export default function WaiterTableDetail({ tableId }: { tableId: string }) {
                                 {canClosePaid || canCloseEmpty ? (
                                     <Button
                                         variant="outline"
-                                        className="h-10 w-full rounded-xl border-hairline text-[13px] font-semibold text-muted-foreground hover:text-foreground hover:bg-secondary/70 transition-all"
+                                        className="h-9 w-full rounded-xl border-hairline text-[12.5px] font-semibold text-muted-foreground transition-all hover:bg-secondary/70 hover:text-foreground sm:h-10 sm:text-[13px]"
                                         disabled={closing}
                                         onClick={releaseTable}
                                     >
@@ -1041,7 +1045,7 @@ export default function WaiterTableDetail({ tableId }: { tableId: string }) {
                                     </Button>
                                 ) : itemCount > 0 &&
                                   sessionStatus !== "PAID" ? (
-                                    <p className="text-center text-[12px] text-slate-gray">
+                                    <p className="text-center text-[11px] text-slate-gray sm:text-[12px]">
                                         {tWaiter("closeAfterPayment")}
                                     </p>
                                 ) : null}

@@ -11,9 +11,11 @@ import SidebarNav from "@/components/layout/SidebarNav";
 import StationKdsNav from "@/components/layout/StationKdsNav";
 import StationTopBarTools from "@/components/layout/StationTopBarTools";
 import { useCurrentStationQueue } from "@/domains/fulfillment/application/useCurrentStationQueue";
+import ShiftTopBarPill from "@/components/layout/ShiftTopBarPill";
 import OpsNotificationsBell from "@/domains/notifications/ui/OpsNotificationsBell";
 import BranchSwitcher from "@/components/layout/BranchSwitcher";
 import { navForRole } from "@/domains/identity/application/nav";
+import { pickRoleAccessNavOptions } from "@/domains/identity/application/pickRoleAccessGrants";
 import { useGetInventoryNetworkStatusQuery } from "@/context/services/inventoryApi";
 import { useGetTenantSiteQuery } from "@/context/services/siteApi";
 import { useGetChefSettingsQuery } from "@/context/services/stationsApi";
@@ -366,7 +368,10 @@ export default function ResponsiveDeskShell({
     const station = isStationRole(role);
     const home = homePathForRole(role);
     const stationQueueHome = station && pathname === home;
-    const roleLabel = tRoles.has(role) ? tRoles(role) : role;
+    const roleKey = String(role ?? "").toLowerCase();
+    const roleLabel = tRoles.has(roleKey)
+        ? tRoles(roleKey)
+        : roleKey || String(role ?? "");
 
     const [drawerOpen, setDrawerOpen] = useState(false);
 
@@ -379,6 +384,9 @@ export default function ResponsiveDeskShell({
     );
     const waiterCanGenerateBill = useAppSelector(
         state => state.identity.session?.waiterCanGenerateBill,
+    );
+    const waiterFloorMode = useAppSelector(
+        state => state.identity.session?.waiterFloorMode,
     );
     const isInventoryRole =
         role === "owner" ||
@@ -394,8 +402,10 @@ export default function ResponsiveDeskShell({
     const site = siteRes?.data;
     const isStation = isStationRole(role);
     const { directOrderEnabled } = useCurrentStationQueue(role, isStation);
+    const needsChefSettings =
+        role === "cashier" || role === "supervisor" || isStation;
     const { data: chefSettings } = useGetChefSettingsQuery(undefined, {
-        skip: role !== "cashier" && !isStation,
+        skip: !needsChefSettings,
     });
 
     const sessionHasMain = useAppSelector(
@@ -412,14 +422,15 @@ export default function ResponsiveDeskShell({
                 serviceMode,
                 roomsEnabled: roomsEnabled === true,
                 waiterCanGenerateBill: waiterCanGenerateBill === true,
+                waiterFloorMode:
+                    waiterFloorMode === "ROSTER" ? "ROSTER" : "SHIFT",
                 hasMainWarehouse,
                 featureInventory: site?.featureInventory,
                 featureCentralWarehouse: site?.featureCentralWarehouse,
                 featureTelegramBackup: site?.featureTelegramBackup,
                 featureAiAdvisor: site?.featureAiAdvisor,
                 featureOutsideOrders: site?.featureOutsideOrders,
-                cashierApprovalsEnabled:
-                    chefSettings?.cashierMayDecideBillCancellations === true,
+                ...pickRoleAccessNavOptions(chefSettings),
                 stationInventoryEnabled:
                     chefSettings?.stationInventoryEnabled === true,
                 directOrderEnabled,
@@ -430,14 +441,14 @@ export default function ResponsiveDeskShell({
             serviceMode,
             roomsEnabled,
             waiterCanGenerateBill,
+            waiterFloorMode,
             hasMainWarehouse,
             site?.featureInventory,
             site?.featureCentralWarehouse,
             site?.featureTelegramBackup,
             site?.featureAiAdvisor,
             site?.featureOutsideOrders,
-            chefSettings?.cashierMayDecideBillCancellations,
-            chefSettings?.stationInventoryEnabled,
+            chefSettings,
             directOrderEnabled,
             abilityRules,
         ],
@@ -500,6 +511,7 @@ export default function ResponsiveDeskShell({
 
                             {/* Right: Actions & Tools */}
                             <div className="ml-auto flex shrink-0 items-center gap-0.5 sm:gap-1">
+                                <ShiftTopBarPill />
                                 {stationQueueHome ? (
                                     <StationTopBarTools search={false} />
                                 ) : hideNotifications ? null : (
@@ -509,6 +521,22 @@ export default function ResponsiveDeskShell({
                                 <LocaleSwitcher className="scale-90 origin-right sm:scale-100" />
                                 <ThemeToggleButton />
                                 <AccountMenu compact />
+                                <button
+                                    type="button"
+                                    onClick={async () => {
+                                        const r = staff?.role;
+                                        await performSignOut(dispatch);
+                                        router.push(getPostSignOutPath(r));
+                                    }}
+                                    className="inline-flex h-7 max-w-[5.5rem] items-center gap-1 rounded-full border border-destructive/35 bg-destructive/10 px-2 text-[11px] font-semibold text-destructive transition-colors hover:bg-destructive/15 sm:max-w-none"
+                                    title={tTopBar("logOut")}
+                                    aria-label={tTopBar("logOut")}
+                                >
+                                    <LogOut className="size-3 shrink-0" />
+                                    <span className="truncate">
+                                        {tTopBar("logOut")}
+                                    </span>
+                                </button>
                             </div>
                         </div>
 

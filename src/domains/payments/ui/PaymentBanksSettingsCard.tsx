@@ -38,7 +38,7 @@ function SettingSwitch({
         >
             <span
                 className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors ${
-                    enabled ? "bg-emerald-600" : "bg-muted-foreground/30"
+                    enabled ? "bg-primary" : "bg-muted-foreground/30"
                 }`}
             >
                 <span

@@ -25,7 +25,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { selectCurrentStaff } from "@/domains/ordering/application/selectors";
 import WaiterHandoverModal from "@/domains/ordering/ui/WaiterHandoverModal";
-import { Link } from "@/i18n/navigation";
+import { Link, useRouter } from "@/i18n/navigation";
 import {
     type CalendarMode,
     ETHIOPIAN_DAYS,
@@ -122,19 +122,30 @@ export default function WaiterShiftPage() {
 
     const staff = useAppSelector(selectCurrentStaff);
     const hasSession = useAppSelector(state => Boolean(state.identity.session));
+    const rosterMode = useAppSelector(
+        state => state.identity.session?.waiterFloorMode === "ROSTER",
+    );
+    const router = useRouter();
+
+    useEffect(() => {
+        if (rosterMode) {
+            router.replace("/waiter/tables");
+        }
+    }, [rosterMode, router]);
+
     const { data: shift, isFetching } = useCurrentShiftQuery(undefined, {
-        skip: !hasSession,
+        skip: !hasSession || rosterMode,
     });
     const [clockIn, { isLoading: clockingIn }] = useClockInMutation();
     const [clockOut, { isLoading: clockingOut }] = useClockOutMutation();
     const [actionError, setActionError] = useState("");
     const [openHandover, setOpenHandover] = useState(false);
     const { data: floor } = useWaiterTablesQuery("my", {
-        skip: !staff,
+        skip: !staff || rosterMode,
         pollingInterval: 5000,
     });
     const { data: cashSummary } = useWaiterCashSummaryQuery(undefined, {
-        skip: !staff || !hasSession,
+        skip: !staff || !hasSession || rosterMode,
         pollingInterval: 5000,
     });
     const myTables = floor?.data ?? [];
@@ -314,6 +325,8 @@ export default function WaiterShiftPage() {
             setActionError(shiftErrorMessage(error));
         }
     }
+
+    if (rosterMode) return null;
 
     return (
         <DashboardFrame>

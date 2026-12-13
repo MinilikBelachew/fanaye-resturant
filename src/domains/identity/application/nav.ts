@@ -115,6 +115,11 @@ function stationQueueNav(home: string): NavSection[] {
                     label: "My leave",
                     icon: CalendarDays,
                 },
+                {
+                    href: `${home}/profile`,
+                    label: "Profile",
+                    icon: UserRound,
+                },
             ],
         },
         {
@@ -255,6 +260,11 @@ function navSectionsForRole(role: Role): NavSection[] {
                             label: "Testimonials",
                             icon: MessageSquareQuote,
                         },
+                        {
+                            href: "/super-admin/account",
+                            label: "Profile",
+                            icon: UserRound,
+                        },
                     ],
                 },
             ];
@@ -349,6 +359,11 @@ function navSectionsForRole(role: Role): NavSection[] {
                                     href: "/owner/menu/vip-pricing",
                                     label: "VIP Pricing",
                                     icon: Crown,
+                                },
+                                {
+                                    href: "/owner/menu/timed-pricing",
+                                    label: "Timed pricing",
+                                    icon: Clock3,
                                 },
                                 {
                                     href: "/owner/menu-engineering",
@@ -528,6 +543,215 @@ function navSectionsForRole(role: Role): NavSection[] {
                     ],
                 },
             ];
+        case "supervisor":
+            return [
+                {
+                    title: "Overview",
+                    items: [
+                        {
+                            href: "/manager/live",
+                            label: "Live Operations",
+                            icon: Activity,
+                        },
+                        {
+                            href: "/manager",
+                            label: "Dashboard",
+                            icon: LayoutDashboard,
+                        },
+                        {
+                            href: "/manager/waiters",
+                            label: "Waiters",
+                            icon: UserRound,
+                        },
+                        {
+                            href: "/manager/approvals",
+                            label: "Approvals",
+                            icon: Shield,
+                        },
+                        {
+                            href: "/manager/reports",
+                            label: "Reports",
+                            icon: BarChart3,
+                        },
+                    ],
+                },
+                {
+                    title: "Floor",
+                    items: [
+                        {
+                            href: "/manager/staff",
+                            label: "Assign tables",
+                            icon: Users,
+                        },
+                        {
+                            href: "/manager/tables",
+                            label: "Tables",
+                            icon: Store,
+                        },
+                        {
+                            href: "/manager/front-desk",
+                            label: "Front desk",
+                            icon: ConciergeBell,
+                        },
+                        {
+                            href: "/manager/stations",
+                            label: "Stations",
+                            icon: Flame,
+                        },
+                    ],
+                },
+                {
+                    title: "Operations",
+                    items: [
+                        {
+                            href: "/manager/menu",
+                            label: "Menu",
+                            icon: UtensilsCrossed,
+                            children: [
+                                {
+                                    href: "/manager/menu",
+                                    label: "Menu Items",
+                                    icon: UtensilsCrossed,
+                                },
+                                {
+                                    href: "/manager/qr-menu",
+                                    label: "QR Menu Builder",
+                                    icon: QrCode,
+                                },
+                                {
+                                    href: "/manager/print-menu",
+                                    label: "Print Menu Builder",
+                                    icon: BookOpen,
+                                },
+                                {
+                                    href: "/manager/menu/vip-pricing",
+                                    label: "VIP Pricing",
+                                    icon: Crown,
+                                },
+                                {
+                                    href: "/manager/menu/timed-pricing",
+                                    label: "Timed pricing",
+                                    icon: Clock3,
+                                },
+                                {
+                                    href: "/manager/menu-engineering",
+                                    label: "Menu Engineering",
+                                    icon: BarChart3,
+                                },
+                            ],
+                        },
+                        {
+                            href: "/manager/inventory",
+                            label: "Inventory",
+                            icon: Package,
+                            children: [
+                                {
+                                    href: "/manager/inventory/analytics",
+                                    label: "Analytics",
+                                    icon: BarChart3,
+                                },
+                                {
+                                    href: "/manager/inventory",
+                                    label: "Stock & Items",
+                                    icon: Boxes,
+                                },
+                                {
+                                    href: "/manager/inventory/materials",
+                                    label: "Materials",
+                                    icon: UtensilsCrossed,
+                                },
+                                {
+                                    href: "/manager/inventory/transfers",
+                                    label: "Branch Supply",
+                                    icon: Truck,
+                                },
+                                {
+                                    href: "/manager/inventory/receiving",
+                                    label: "Receiving & Audit",
+                                    icon: ClipboardCheck,
+                                },
+                                {
+                                    href: "/manager/inventory/prep",
+                                    label: "Central Prep",
+                                    icon: ChefHat,
+                                },
+                            ],
+                        },
+                        {
+                            href: "/manager/finance",
+                            label: "Finance",
+                            icon: Wallet,
+                            children: [
+                                {
+                                    href: "/manager/finance",
+                                    label: "Overview",
+                                    icon: LayoutDashboard,
+                                },
+                                {
+                                    href: "/manager/finance/cash",
+                                    label: "Cash",
+                                    icon: Banknote,
+                                },
+                                {
+                                    href: "/manager/finance/closes",
+                                    label: "Closes",
+                                    icon: ClipboardCheck,
+                                },
+                                {
+                                    href: "/manager/finance/payroll",
+                                    label: "Payroll",
+                                    icon: HandCoins,
+                                },
+                            ],
+                        },
+                        {
+                            href: "/manager/finance/payroll",
+                            label: "Payroll",
+                            icon: HandCoins,
+                        },
+                        {
+                            href: "/manager/marketing",
+                            label: "Promotions",
+                            icon: Megaphone,
+                        },
+                        {
+                            href: "/manager/talent",
+                            label: "Staff HR",
+                            icon: UserPlus,
+                        },
+                        {
+                            href: "/manager/staff/schedule",
+                            label: "Scheduling",
+                            icon: CalendarDays,
+                        },
+                        {
+                            href: "/manager/audit",
+                            label: "Audit",
+                            icon: ScrollText,
+                        },
+                        {
+                            href: "/manager/settings",
+                            label: "Settings",
+                            icon: Settings,
+                        },
+                    ],
+                },
+                {
+                    title: "Control",
+                    items: [
+                        {
+                            href: "/manager/notifications",
+                            label: "Notifications",
+                            icon: Bell,
+                        },
+                        {
+                            href: "/manager/profile",
+                            label: "Profile",
+                            icon: UserRound,
+                        },
+                    ],
+                },
+            ];
         case "manager":
             return [
                 {
@@ -577,6 +801,11 @@ function navSectionsForRole(role: Role): NavSection[] {
                                     href: "/manager/menu/vip-pricing",
                                     label: "VIP Pricing",
                                     icon: Crown,
+                                },
+                                {
+                                    href: "/manager/menu/timed-pricing",
+                                    label: "Timed pricing",
+                                    icon: Clock3,
                                 },
                                 {
                                     href: "/manager/menu-engineering",
@@ -839,6 +1068,11 @@ function navSectionsForRole(role: Role): NavSection[] {
                                     icon: Crown,
                                 },
                                 {
+                                    href: "/manager/menu/timed-pricing",
+                                    label: "Timed pricing",
+                                    icon: Clock3,
+                                },
+                                {
                                     href: "/manager/menu-engineering",
                                     label: "Menu Engineering",
                                     icon: BarChart3,
@@ -877,25 +1111,20 @@ function navSectionsForRole(role: Role): NavSection[] {
                                 },
                             ],
                         },
-                        {
-                            href: "/manager/feedback",
-                            label: "Feedback",
-                            icon: MessageSquareQuote,
-                        },
                     ],
                 },
                 {
                     title: "Control",
                     items: [
                         {
-                            href: "/manager/approvals",
-                            label: "Approvals",
-                            icon: ClipboardCheck,
-                        },
-                        {
                             href: "/manager/notifications",
                             label: "Notifications",
                             icon: Bell,
+                        },
+                        {
+                            href: "/manager/profile",
+                            label: "Profile",
+                            icon: UserRound,
                         },
                     ],
                 },
@@ -934,6 +1163,11 @@ function navSectionsForRole(role: Role): NavSection[] {
                             href: "/cashier/tables",
                             label: "Live Tables",
                             icon: LayoutGrid,
+                        },
+                        {
+                            href: "/cashier/staff",
+                            label: "Assign tables",
+                            icon: Users,
                         },
                         {
                             href: "/cashier/cash-drops",
@@ -1151,6 +1385,11 @@ function navSectionsForRole(role: Role): NavSection[] {
                             label: "My leave",
                             icon: CalendarDays,
                         },
+                        {
+                            href: "/store/profile",
+                            label: "Profile",
+                            icon: UserRound,
+                        },
                     ],
                 },
             ];
@@ -1174,6 +1413,11 @@ function navSectionsForRole(role: Role): NavSection[] {
                             label: "Revenue & Cash",
                             icon: BarChart3,
                         },
+                        {
+                            href: "/receptionist/profile",
+                            label: "Profile",
+                            icon: UserRound,
+                        },
                     ],
                 },
             ];
@@ -1186,6 +1430,11 @@ function navSectionsForRole(role: Role): NavSection[] {
                             href: "/driver",
                             label: "Shipments & Transfers",
                             icon: Truck,
+                        },
+                        {
+                            href: "/driver/profile",
+                            label: "Profile",
+                            icon: UserRound,
                         },
                     ],
                 },
@@ -1200,6 +1449,11 @@ function navSectionsForRole(role: Role): NavSection[] {
                             label: "Purchases & Handover",
                             icon: ShoppingBag,
                         },
+                        {
+                            href: "/purchaser/profile",
+                            label: "Profile",
+                            icon: UserRound,
+                        },
                     ],
                 },
             ];
@@ -1212,6 +1466,11 @@ function navSectionsForRole(role: Role): NavSection[] {
                             href: "/butchery",
                             label: "Butchery & Meat Counter",
                             icon: Beef,
+                        },
+                        {
+                            href: "/butchery/profile",
+                            label: "Profile",
+                            icon: UserRound,
                         },
                     ],
                 },
@@ -1241,6 +1500,7 @@ const BAKERY_HIDDEN = new Set([
 
 const WAITER_ROOMS_HREF = "/waiter/rooms";
 const WAITER_PAYMENTS_HREF = "/waiter/payments";
+const WAITER_SHIFT_HREF = "/waiter/shift";
 
 export type NavOptions = {
     serviceMode?: string | null;
@@ -1251,6 +1511,11 @@ export type NavOptions = {
      * (alone-waiter flow). Shows Payments in the waiter sidebar.
      */
     waiterCanGenerateBill?: boolean | null;
+    /**
+     * When ROSTER, hide waiter Shift / clock-in (coverage is day-based).
+     * SHIFT (or unset) keeps the Shift nav item.
+     */
+    waiterFloorMode?: "SHIFT" | "ROSTER" | null;
     /** When false or undefined, hide multi-branch supply & central prep. */
     hasMainWarehouse?: boolean | null;
     featureInventory?: boolean | null;
@@ -1259,10 +1524,279 @@ export type NavOptions = {
     featureAiAdvisor?: boolean | null;
     featureOutsideOrders?: boolean | null;
     cashierApprovalsEnabled?: boolean | null;
+    cashierMayAssignTables?: boolean | null;
+    cashierMayFinance?: boolean | null;
+    cashierMayInventory?: boolean | null;
+    cashierMayMenu?: boolean | null;
+    cashierMayReports?: boolean | null;
+    cashierMayPayroll?: boolean | null;
+    cashierMaySettings?: boolean | null;
+    cashierMayStaffHr?: boolean | null;
+    cashierMayScheduling?: boolean | null;
+    cashierMayStations?: boolean | null;
+    cashierMayReservations?: boolean | null;
+    cashierMayPromotions?: boolean | null;
+    cashierMayAudit?: boolean | null;
+    cashierMayMultiBranch?: boolean | null;
+    supervisorMayAssignTables?: boolean | null;
+    supervisorMayManageFloor?: boolean | null;
+    supervisorMayFinance?: boolean | null;
+    supervisorMayInventory?: boolean | null;
+    supervisorMayMenu?: boolean | null;
+    supervisorMayReports?: boolean | null;
+    supervisorMayPayroll?: boolean | null;
+    supervisorMaySettings?: boolean | null;
+    supervisorMayStaffHr?: boolean | null;
+    supervisorMayScheduling?: boolean | null;
+    supervisorMayStations?: boolean | null;
+    supervisorMayApprovals?: boolean | null;
+    supervisorMayReservations?: boolean | null;
+    supervisorMayPromotions?: boolean | null;
+    supervisorMayAudit?: boolean | null;
+    supervisorMayMultiBranch?: boolean | null;
     stationInventoryEnabled?: boolean | null;
     directOrderEnabled?: boolean | null;
     abilityRules?: readonly AbilityRule[] | null;
 };
+
+const SUPERVISOR_NAV_GRANT_HREFS: {
+    href: string;
+    grant: keyof NavOptions;
+}[] = [
+    { href: "/manager/staff", grant: "supervisorMayAssignTables" },
+    { href: "/manager/tables", grant: "supervisorMayManageFloor" },
+    { href: "/manager/approvals", grant: "supervisorMayApprovals" },
+    { href: "/manager/reports", grant: "supervisorMayReports" },
+    { href: "/manager/front-desk", grant: "supervisorMayReservations" },
+    { href: "/manager/stations", grant: "supervisorMayStations" },
+    { href: "/manager/menu", grant: "supervisorMayMenu" },
+    { href: "/manager/inventory", grant: "supervisorMayInventory" },
+    { href: "/manager/finance", grant: "supervisorMayFinance" },
+    { href: "/manager/finance/payroll", grant: "supervisorMayPayroll" },
+    { href: "/manager/marketing", grant: "supervisorMayPromotions" },
+    { href: "/manager/talent", grant: "supervisorMayStaffHr" },
+    { href: "/manager/staff/schedule", grant: "supervisorMayScheduling" },
+    { href: "/manager/audit", grant: "supervisorMayAudit" },
+    { href: "/manager/settings", grant: "supervisorMaySettings" },
+];
+
+const CASHIER_EXTRA_NAV_ITEMS: {
+    href: string;
+    label: string;
+    icon: LucideIcon;
+    grant: keyof NavOptions;
+    children?: NavItem[];
+}[] = [
+    {
+        href: "/manager/menu",
+        label: "Menu",
+        icon: UtensilsCrossed,
+        grant: "cashierMayMenu",
+        children: [
+            {
+                href: "/manager/menu",
+                label: "Menu Items",
+                icon: UtensilsCrossed,
+            },
+            {
+                href: "/manager/qr-menu",
+                label: "QR Menu Builder",
+                icon: QrCode,
+            },
+            {
+                href: "/manager/print-menu",
+                label: "Print Menu Builder",
+                icon: BookOpen,
+            },
+            {
+                href: "/manager/menu/vip-pricing",
+                label: "VIP Pricing",
+                icon: Crown,
+            },
+            {
+                href: "/manager/menu/timed-pricing",
+                label: "Timed pricing",
+                icon: Clock3,
+            },
+            {
+                href: "/manager/menu-engineering",
+                label: "Menu Engineering",
+                icon: BarChart3,
+            },
+        ],
+    },
+    {
+        href: "/manager/inventory",
+        label: "Inventory",
+        icon: Package,
+        grant: "cashierMayInventory",
+        children: [
+            {
+                href: "/manager/inventory/analytics",
+                label: "Analytics",
+                icon: BarChart3,
+            },
+            {
+                href: "/manager/inventory",
+                label: "Stock & Items",
+                icon: Boxes,
+            },
+            {
+                href: "/manager/inventory/materials",
+                label: "Materials",
+                icon: UtensilsCrossed,
+            },
+            {
+                href: "/manager/inventory/transfers",
+                label: "Branch Supply",
+                icon: Truck,
+            },
+            {
+                href: "/manager/inventory/receiving",
+                label: "Receiving & Audit",
+                icon: ClipboardCheck,
+            },
+            {
+                href: "/manager/inventory/prep",
+                label: "Central Prep",
+                icon: ChefHat,
+            },
+        ],
+    },
+    {
+        href: "/manager/finance",
+        label: "Finance",
+        icon: Wallet,
+        grant: "cashierMayFinance",
+        children: [
+            {
+                href: "/manager/finance",
+                label: "Overview",
+                icon: LayoutDashboard,
+            },
+            {
+                href: "/manager/finance/cash",
+                label: "Cash",
+                icon: Banknote,
+            },
+            {
+                href: "/manager/finance/closes",
+                label: "Closes",
+                icon: ClipboardCheck,
+            },
+            {
+                href: "/manager/finance/payroll",
+                label: "Payroll",
+                icon: HandCoins,
+            },
+        ],
+    },
+    {
+        href: "/manager/reports",
+        label: "Reports",
+        icon: BarChart3,
+        grant: "cashierMayReports",
+    },
+    {
+        href: "/manager/finance/payroll",
+        label: "Payroll",
+        icon: HandCoins,
+        grant: "cashierMayPayroll",
+    },
+    {
+        href: "/manager/settings",
+        label: "Settings",
+        icon: Settings,
+        grant: "cashierMaySettings",
+    },
+    {
+        href: "/manager/staff",
+        label: "Staff HR",
+        icon: Users,
+        grant: "cashierMayStaffHr",
+        children: [
+            {
+                href: "/manager/staff",
+                label: "Directory",
+                icon: Users,
+            },
+            {
+                href: "/manager/talent",
+                label: "Talent",
+                icon: UserPlus,
+            },
+        ],
+    },
+    {
+        href: "/manager/staff/schedule",
+        label: "Scheduling",
+        icon: CalendarDays,
+        grant: "cashierMayScheduling",
+        children: [
+            {
+                href: "/manager/staff/schedule",
+                label: "Schedule",
+                icon: CalendarDays,
+            },
+            {
+                href: "/manager/staff/shifts",
+                label: "Shifts",
+                icon: Clock3,
+            },
+            {
+                href: "/manager/staff/attendance",
+                label: "Attendance",
+                icon: ClipboardCheck,
+            },
+            {
+                href: "/manager/staff/leave",
+                label: "Leave",
+                icon: Inbox,
+            },
+        ],
+    },
+    {
+        href: "/manager/stations",
+        label: "Stations",
+        icon: Flame,
+        grant: "cashierMayStations",
+    },
+    {
+        href: "/manager/front-desk",
+        label: "Reservations",
+        icon: ConciergeBell,
+        grant: "cashierMayReservations",
+        children: [
+            {
+                href: "/manager/front-desk",
+                label: "Front desk",
+                icon: ConciergeBell,
+            },
+            {
+                href: "/manager/rooms",
+                label: "Rooms & Rates",
+                icon: BedDouble,
+            },
+            {
+                href: "/manager/rooms/reports",
+                label: "Revenue & Cash",
+                icon: BarChart3,
+            },
+        ],
+    },
+    {
+        href: "/manager/marketing",
+        label: "Promotions",
+        icon: Megaphone,
+        grant: "cashierMayPromotions",
+    },
+    {
+        href: "/manager/audit",
+        label: "Audit",
+        icon: ScrollText,
+        grant: "cashierMayAudit",
+    },
+];
 
 function navForRole(
     role: Role,
@@ -1303,6 +1837,18 @@ function navForRole(
             .filter(section => section.items.length > 0);
     }
 
+    // Roster floor mode: no clock-in Shift page for waiters.
+    if (role === "waiter" && options.waiterFloorMode === "ROSTER") {
+        sections = sections
+            .map(section => ({
+                ...section,
+                items: section.items.filter(
+                    item => item.href !== WAITER_SHIFT_HREF,
+                ),
+            }))
+            .filter(section => section.items.length > 0);
+    }
+
     // Cashier Approvals only when Manager Setting enables Cashier Approvals.
     if (role === "cashier" && options.cashierApprovalsEnabled !== true) {
         sections = sections
@@ -1313,6 +1859,104 @@ function navForRole(
                 ),
             }))
             .filter(section => section.items.length > 0);
+    }
+
+    // Cashier Assign Tables only when manager grant is on.
+    if (role === "cashier" && options.cashierMayAssignTables !== true) {
+        sections = sections
+            .map(section => ({
+                ...section,
+                items: section.items.filter(
+                    item => item.href !== "/cashier/staff",
+                ),
+            }))
+            .filter(section => section.items.length > 0);
+    }
+
+    // Supervisor packs from manager Role access grants.
+    if (role === "supervisor") {
+        const blocked = new Set(
+            SUPERVISOR_NAV_GRANT_HREFS.filter(
+                row => options[row.grant] !== true,
+            ).map(row => row.href),
+        );
+        // Flat Payroll duplicates Finance → Payroll when finance is granted.
+        if (options.supervisorMayFinance === true) {
+            blocked.add("/manager/finance/payroll");
+        }
+        if (blocked.size) {
+            sections = sections
+                .map(section => ({
+                    ...section,
+                    items: section.items
+                        .filter(item => !blocked.has(item.href))
+                        .map(item => {
+                            if (
+                                item.href === "/manager/finance" &&
+                                item.children?.length &&
+                                options.supervisorMayPayroll !== true
+                            ) {
+                                return {
+                                    ...item,
+                                    children: item.children.filter(
+                                        child =>
+                                            child.href !==
+                                            "/manager/finance/payroll",
+                                    ),
+                                };
+                            }
+                            return item;
+                        }),
+                }))
+                .filter(section => section.items.length > 0);
+        }
+    }
+
+    // Cashier extras (manager routes) from Role access grants.
+    if (role === "cashier") {
+        const extras = CASHIER_EXTRA_NAV_ITEMS.filter(row => {
+            if (options[row.grant] !== true) return false;
+            // Flat Payroll duplicates Finance → Payroll when finance is granted.
+            if (
+                row.href === "/manager/finance/payroll" &&
+                options.cashierMayFinance === true
+            ) {
+                return false;
+            }
+            return true;
+        }).map(({ href, label, icon, children, grant }) => {
+            let nextChildren = children;
+            if (
+                href === "/manager/finance" &&
+                children?.length &&
+                options.cashierMayPayroll !== true
+            ) {
+                nextChildren = children.filter(
+                    child => child.href !== "/manager/finance/payroll",
+                );
+            }
+            return {
+                href,
+                label,
+                icon,
+                children: nextChildren,
+                grant,
+            };
+        });
+        if (extras.length) {
+            sections = [
+                ...sections,
+                {
+                    title: "Granted access",
+                    items: extras.map(({ href, label, icon, children }) => ({
+                        href,
+                        label,
+                        icon,
+                        ...(children?.length ? { children } : {}),
+                    })),
+                },
+            ];
+        }
     }
 
     // Station Stock sidebar item only when branch setting stationInventoryEnabled is ON.

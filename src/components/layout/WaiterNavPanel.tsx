@@ -29,6 +29,9 @@ export default function WaiterNavPanel({
     const waiterCanGenerateBill = useAppSelector(
         state => state.identity.session?.waiterCanGenerateBill,
     );
+    const waiterFloorMode = useAppSelector(
+        state => state.identity.session?.waiterFloorMode,
+    );
     const router = useRouter();
     const dispatch = useAppDispatch();
     const tTopBar = useTranslations("topbar");
@@ -43,6 +46,7 @@ export default function WaiterNavPanel({
     const waiterSections = navForRole("waiter", {
         roomsEnabled: roomsEnabled === true,
         waiterCanGenerateBill: waiterCanGenerateBill === true,
+        waiterFloorMode: waiterFloorMode === "ROSTER" ? "ROSTER" : "SHIFT",
     });
     const extraBadges: Record<string, number> =
         readyCount > 0 ? { "/waiter/ready": readyCount } : {};
@@ -96,10 +100,10 @@ export default function WaiterNavPanel({
             <div className="shrink-0 border-t border-border/60 p-3">
                 <button
                     type="button"
-                    className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] font-medium text-muted-foreground hover:bg-destructive-soft-hover hover:text-destructive hover:border hover:border-destructive-border border border-transparent transition-all duration-150"
+                    className="flex h-9 w-full items-center gap-2 rounded-xl border border-destructive/35 bg-destructive/10 px-3 text-[12.5px] font-semibold text-destructive transition-colors hover:bg-destructive/15"
                     onClick={logOut}
                 >
-                    <LogOut className="size-4 shrink-0" />
+                    <LogOut className="size-3.5 shrink-0" />
                     <span>{tTopBar("logOut")}</span>
                 </button>
             </div>

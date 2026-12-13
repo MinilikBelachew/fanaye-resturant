@@ -19,8 +19,10 @@ import {
     TableHeader,
     TableRow,
 } from "@/components/ui/table";
+import EmptyState from "@/components/custom/molecules/EmptyState";
 import { cn } from "@/lib/utils";
 import { RestorchLoader } from "@/components/common/RestorchLoader";
+import { Inbox } from "lucide-react";
 
 export interface DataTableColumn<T> {
     id: string;
@@ -31,6 +33,10 @@ export interface DataTableColumn<T> {
     defaultHidden?: boolean;
     className?: string;
     headerClassName?: string;
+    /** Prefer this column as the card title on mobile */
+    cardPrimary?: boolean;
+    /** Hide this field on mobile cards (still in table) */
+    hideOnMobileCard?: boolean;
 }
 
 export interface DataTablePagination {
@@ -60,6 +66,8 @@ export default function DataTable<T>({
     showColumnToggle = true,
     rowClassName,
     onRowClick,
+    /** Mobile (< md): card list. Tablet/desktop: table. Default on. */
+    mobileCards = true,
 }: {
     columns: DataTableColumn<T>[];
     data: T[];
@@ -77,6 +85,7 @@ export default function DataTable<T>({
     showColumnToggle?: boolean;
     rowClassName?: (row: T) => string | undefined;
     onRowClick?: (row: T) => void;
+    mobileCards?: boolean;
 }) {
     const [internalQuery, setInternalQuery] = useState("");
     const isControlledSearch = searchQuery !== undefined;
@@ -104,6 +113,19 @@ export default function DataTable<T>({
     }, []);
 
     const visibleColumns = columns.filter(column => !hidden[column.id]);
+
+    const cardPrimaryColumn = useMemo(() => {
+        const marked = visibleColumns.find(c => c.cardPrimary);
+        return marked ?? visibleColumns[0] ?? null;
+    }, [visibleColumns]);
+
+    const cardDetailColumns = useMemo(
+        () =>
+            visibleColumns.filter(
+                c => c.id !== cardPrimaryColumn?.id && !c.hideOnMobileCard,
+            ),
+        [visibleColumns, cardPrimaryColumn],
+    );
 
     const preparedRows = useMemo(() => {
         if (serverSide) return data;
@@ -192,6 +214,17 @@ export default function DataTable<T>({
         }
     };
 
+    const emptyIsLoading = typeof empty === "string" && /loading/i.test(empty);
+    const emptyContent = emptyIsLoading ? (
+        <div className="flex justify-center py-2">
+            <RestorchLoader size="sm" label={String(empty)} />
+        </div>
+    ) : typeof empty === "string" ? (
+        <EmptyState compact icon={Inbox} title={empty} />
+    ) : (
+        empty
+    );
+
     return (
         <div className={cn("space-y-3", className)}>
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -210,7 +243,7 @@ export default function DataTable<T>({
                     {headerActions}
                 </div>
                 {showColumnToggle ? (
-                    <div className="relative" ref={columnsRef}>
+                    <div className="relative hidden md:block" ref={columnsRef}>
                         <Button
                             type="button"
                             variant="outline"
@@ -255,7 +288,81 @@ export default function DataTable<T>({
                 ) : null}
             </div>
 
-            <div className="overflow-x-auto rounded-[12px] border border-hairline bg-card">
+            {/* Mobile cards — phones only */}
+            {mobileCards ? (
+                <div className="space-y-2 md:hidden">
+                    {loading ? (
+                        <div className="flex justify-center rounded-xl border border-hairline bg-card py-10">
+                            <RestorchLoader
+                                size="sm"
+                                label="Loading table records..."
+                            />
+                        </div>
+                    ) : rows.length === 0 ? (
+                        <div className="rounded-xl border border-dashed border-hairline bg-card px-4 py-10 text-center text-[12px] text-slate-gray">
+                            {emptyContent}
+                        </div>
+                    ) : (
+                        rows.map(row => {
+                            const clickable = Boolean(onRowClick);
+                            const Wrapper = clickable ? "button" : "div";
+                            return (
+                                <Wrapper
+                                    key={rowKey(row)}
+                                    type={clickable ? "button" : undefined}
+                                    className={cn(
+                                        "w-full rounded-xl border border-hairline bg-card p-3.5 text-left shadow-2xs",
+                                        clickable &&
+                                            "transition-colors active:bg-secondary/50",
+                                        rowClassName?.(row),
+                                    )}
+                                    onClick={
+                                        onRowClick
+                                            ? () => onRowClick(row)
+                                            : undefined
+                                    }
+                                >
+                                    {cardPrimaryColumn ? (
+                                        <div className="text-[13px] font-semibold text-foreground">
+                                            {cardPrimaryColumn.cell(row)}
+                                        </div>
+                                    ) : null}
+                                    {cardDetailColumns.length > 0 ? (
+                                        <dl className="mt-2.5 space-y-2 border-t border-hairline pt-2.5">
+                                            {cardDetailColumns.map(column => (
+                                                <div
+                                                    key={column.id}
+                                                    className="flex items-start justify-between gap-3"
+                                                >
+                                                    <dt className="shrink-0 text-[11px] font-medium text-slate-gray">
+                                                        {column.header}
+                                                    </dt>
+                                                    <dd
+                                                        className={cn(
+                                                            "min-w-0 text-right text-[12px] text-foreground",
+                                                            column.className,
+                                                        )}
+                                                    >
+                                                        {column.cell(row)}
+                                                    </dd>
+                                                </div>
+                                            ))}
+                                        </dl>
+                                    ) : null}
+                                </Wrapper>
+                            );
+                        })
+                    )}
+                </div>
+            ) : null}
+
+            {/* Tablet + desktop table */}
+            <div
+                className={cn(
+                    "overflow-x-auto rounded-[12px] border border-hairline bg-card",
+                    mobileCards && "hidden md:block",
+                )}
+            >
                 <Table className="min-w-[640px]">
                     <TableHeader className="bg-muted [&_tr]:hover:bg-muted">
                         <TableRow className="border-hairline hover:bg-muted">
@@ -317,17 +424,7 @@ export default function DataTable<T>({
                                     colSpan={Math.max(visibleColumns.length, 1)}
                                     className="h-24 text-center text-[12px] text-slate-gray"
                                 >
-                                    {typeof empty === "string" &&
-                                    /loading/i.test(empty) ? (
-                                        <div className="flex justify-center py-2">
-                                            <RestorchLoader
-                                                size="sm"
-                                                label={empty}
-                                            />
-                                        </div>
-                                    ) : (
-                                        empty
-                                    )}
+                                    {emptyContent}
                                 </TableCell>
                             </TableRow>
                         ) : (

@@ -16,12 +16,12 @@ import {
     Phone,
     Plus,
     Receipt,
-    RefreshCw,
     Search,
     Sprout,
     Store,
     X,
 } from "lucide-react";
+import UnderlineTabs from "@/components/custom/molecules/UnderlineTabs";
 import {
     useListInventoryLedgerQuery,
     type InventoryLedgerRow,
@@ -34,12 +34,14 @@ export interface ReceiveHistoryViewProps {
     locationId?: string;
     stockTargetName?: string;
     onOpenReceiveSheet: () => void;
+    showMoney?: boolean;
 }
 
 export function ReceiveHistoryView({
     locationId,
     stockTargetName,
     onOpenReceiveSheet,
+    showMoney = true,
 }: ReceiveHistoryViewProps) {
     const t = useTranslations("inventory");
     const [page, setPage] = useState(1);
@@ -55,14 +57,16 @@ export function ReceiveHistoryView({
         data: ledgerRes,
         isLoading,
         isFetching,
-        refetch,
-    } = useListInventoryLedgerQuery({
-        page,
-        limit: 15,
-        type: "RECEIVE",
-        ...(locationId ? { locationId } : {}),
-        q: searchQuery.trim() || undefined,
-    });
+    } = useListInventoryLedgerQuery(
+        {
+            page,
+            limit: 15,
+            type: "RECEIVE",
+            ...(locationId ? { locationId } : {}),
+            q: searchQuery.trim() || undefined,
+        },
+        { pollingInterval: 15000 },
+    );
 
     const entries = ledgerRes?.data ?? [];
     const meta = ledgerRes?.meta;
@@ -106,7 +110,7 @@ export function ReceiveHistoryView({
             {/* 1. TOP SUMMARY CARD & ACTION BUTTON */}
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 rounded-2xl border border-hairline bg-card p-5 shadow-sm">
                 <div className="flex items-start gap-3.5">
-                    <div className="flex size-11 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-400">
+                    <div className="flex size-11 items-center justify-center rounded-xl bg-brand/10 text-brand">
                         <ArrowDownToLine className="size-5" />
                     </div>
                     <div>
@@ -134,7 +138,7 @@ export function ReceiveHistoryView({
                     <button
                         type="button"
                         onClick={onOpenReceiveSheet}
-                        className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 text-[13px] font-semibold text-white shadow-sm transition-all hover:bg-emerald-700 active:scale-[0.98]"
+                        className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-brand px-4 text-[13px] font-semibold text-white shadow-sm transition-all hover:opacity-90 active:scale-[0.98]"
                     >
                         <Plus className="size-4" />
                         <span>{t("receiveStockButton")}</span>
@@ -142,107 +146,76 @@ export function ReceiveHistoryView({
                 </div>
             </div>
 
-            {/* 2. FILTER & STATS BAR */}
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 rounded-xl border border-hairline bg-card/60 p-3">
-                {/* Search & Source filter */}
-                <div className="flex flex-wrap items-center gap-2.5">
-                    <div className="relative min-w-[220px]">
-                        <Search className="absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-slate-gray" />
-                        <input
-                            type="text"
-                            placeholder={t("searchPlaceholder")}
-                            value={searchQuery}
-                            onChange={e => {
-                                setSearchQuery(e.target.value);
-                                setPage(1);
-                            }}
-                            className="h-9 w-full rounded-lg border border-hairline bg-background pl-8 pr-3 text-[12px] text-foreground placeholder:text-slate-gray focus:outline-none focus:ring-1 focus:ring-emerald-500"
-                        />
-                        {searchQuery ? (
-                            <button
-                                type="button"
-                                onClick={() => setSearchQuery("")}
-                                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-gray hover:text-foreground"
-                            >
-                                <X className="size-3.5" />
-                            </button>
-                        ) : null}
+            {/* 2. SOURCE TABS + SEARCH */}
+            <UnderlineTabs
+                ariaLabel={t("receiveSummaryTitle")}
+                tabs={[
+                    { id: "ALL", label: t("sourceAll") },
+                    {
+                        id: "FARM",
+                        label: t("sourceFarm"),
+                        icon: Sprout,
+                        iconClassName: "text-brand",
+                    },
+                    {
+                        id: "NEGADE",
+                        label: t("sourceNegade"),
+                        icon: Store,
+                        iconClassName: "text-brand",
+                    },
+                ]}
+                value={sourceFilter}
+                onChange={id => {
+                    setSourceFilter(id);
+                    setPage(1);
+                }}
+                barClassName="mx-0 px-0 sm:mx-0 sm:px-0"
+                endSlot={
+                    <div className="flex flex-wrap items-center gap-3">
+                        <div className="relative min-w-[220px]">
+                            <Search className="absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-slate-gray" />
+                            <input
+                                type="text"
+                                placeholder={t("searchPlaceholder")}
+                                value={searchQuery}
+                                onChange={e => {
+                                    setSearchQuery(e.target.value);
+                                    setPage(1);
+                                }}
+                                className="h-9 w-full rounded-lg border border-hairline bg-background pl-8 pr-3 text-[12px] text-foreground placeholder:text-slate-gray focus:outline-none focus:ring-1 focus:ring-brand"
+                            />
+                            {searchQuery ? (
+                                <button
+                                    type="button"
+                                    onClick={() => setSearchQuery("")}
+                                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-gray hover:text-foreground"
+                                >
+                                    <X className="size-3.5" />
+                                </button>
+                            ) : null}
+                        </div>
+                        <div className="flex items-center gap-3 text-[12px] text-slate-gray">
+                            <span>
+                                {t("colLines")}:{" "}
+                                <strong className="font-semibold text-foreground">
+                                    {meta?.total ?? entries.length}
+                                </strong>
+                            </span>
+                            {showMoney ? (
+                                <>
+                                    <span>•</span>
+                                    <span>
+                                        {t("colValue")}:{" "}
+                                        <strong className="font-semibold text-foreground">
+                                            {formatEtb(pageTotalValue)}
+                                        </strong>
+                                    </span>
+                                </>
+                            ) : null}
+                        </div>
                     </div>
-
-                    {/* Source filter buttons */}
-                    <div className="flex items-center gap-1 rounded-lg border border-hairline bg-background p-1 text-[11px]">
-                        <button
-                            type="button"
-                            onClick={() => setSourceFilter("ALL")}
-                            className={cn(
-                                "rounded-md px-2.5 py-1 font-medium transition-colors",
-                                sourceFilter === "ALL"
-                                    ? "bg-secondary text-foreground font-semibold"
-                                    : "text-slate-gray hover:text-foreground",
-                            )}
-                        >
-                            {t("sourceAll")}
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => setSourceFilter("FARM")}
-                            className={cn(
-                                "inline-flex items-center gap-1 rounded-md px-2.5 py-1 font-medium transition-colors",
-                                sourceFilter === "FARM"
-                                    ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-semibold"
-                                    : "text-slate-gray hover:text-foreground",
-                            )}
-                        >
-                            <Sprout className="size-3" />
-                            <span>{t("sourceFarm")}</span>
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => setSourceFilter("NEGADE")}
-                            className={cn(
-                                "inline-flex items-center gap-1 rounded-md px-2.5 py-1 font-medium transition-colors",
-                                sourceFilter === "NEGADE"
-                                    ? "bg-blue-500/10 text-blue-600 dark:text-blue-400 font-semibold"
-                                    : "text-slate-gray hover:text-foreground",
-                            )}
-                        >
-                            <Store className="size-3" />
-                            <span>{t("sourceNegade")}</span>
-                        </button>
-                    </div>
-
-                    <button
-                        type="button"
-                        onClick={() => refetch()}
-                        disabled={isFetching}
-                        className="flex size-9 items-center justify-center rounded-lg border border-hairline bg-background text-slate-gray hover:bg-secondary hover:text-foreground"
-                    >
-                        <RefreshCw
-                            className={cn(
-                                "size-3.5",
-                                isFetching && "animate-spin text-emerald-600",
-                            )}
-                        />
-                    </button>
-                </div>
-
-                {/* KPI metrics in current view */}
-                <div className="flex items-center gap-4 text-[12px] text-slate-gray">
-                    <span>
-                        {t("colLines")}:{" "}
-                        <strong className="text-foreground font-semibold">
-                            {meta?.total ?? entries.length}
-                        </strong>
-                    </span>
-                    <span>•</span>
-                    <span>
-                        {t("colValue")}:{" "}
-                        <strong className="text-foreground font-semibold">
-                            {formatEtb(pageTotalValue)}
-                        </strong>
-                    </span>
-                </div>
-            </div>
+                }
+            />
 
             {/* 3. RECEIVING HISTORY TABLE */}
             <div className="overflow-hidden rounded-2xl border border-hairline bg-card shadow-sm">
@@ -258,12 +231,16 @@ export function ReceiveHistoryView({
                                 <th className="px-4 py-3 text-right">
                                     {t("fieldQuantity")}
                                 </th>
-                                <th className="px-4 py-3 text-right">
-                                    {t("colCost")}
-                                </th>
-                                <th className="px-4 py-3 text-right">
-                                    {t("colValue")}
-                                </th>
+                                {showMoney ? (
+                                    <>
+                                        <th className="px-4 py-3 text-right">
+                                            {t("colCost")}
+                                        </th>
+                                        <th className="px-4 py-3 text-right">
+                                            {t("colValue")}
+                                        </th>
+                                    </>
+                                ) : null}
                                 <th className="px-4 py-3 text-center">
                                     {t("colReceipt")}
                                 </th>
@@ -283,7 +260,7 @@ export function ReceiveHistoryView({
                                         className="py-12 text-center text-slate-gray"
                                     >
                                         <div className="flex flex-col items-center justify-center gap-2">
-                                            <RestorchSpinner className="size-6 text-emerald-600" />
+                                            <RestorchSpinner className="size-6 text-brand" />
                                             <span>{t("loadingSupply")}</span>
                                         </div>
                                     </td>
@@ -307,7 +284,7 @@ export function ReceiveHistoryView({
                                             <button
                                                 type="button"
                                                 onClick={onOpenReceiveSheet}
-                                                className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-[12px] font-semibold text-white shadow-sm hover:bg-emerald-700"
+                                                className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-brand px-4 py-2 text-[12px] font-semibold text-white shadow-sm hover:opacity-90"
                                             >
                                                 <Plus className="size-3.5" />
                                                 <span>
@@ -447,19 +424,24 @@ export function ReceiveHistoryView({
                                                     {row.ingredient?.unit}
                                                 </td>
 
-                                                {/* Unit Cost */}
-                                                <td className="whitespace-nowrap px-4 py-3 text-right font-mono text-slate-gray">
-                                                    {unitCost > 0
-                                                        ? formatEtb(unitCost)
-                                                        : "—"}
-                                                </td>
-
-                                                {/* Total Value */}
-                                                <td className="whitespace-nowrap px-4 py-3 text-right font-mono font-semibold text-foreground">
-                                                    {lineVal > 0
-                                                        ? formatEtb(lineVal)
-                                                        : "—"}
-                                                </td>
+                                                {showMoney ? (
+                                                    <>
+                                                        <td className="whitespace-nowrap px-4 py-3 text-right font-mono text-slate-gray">
+                                                            {unitCost > 0
+                                                                ? formatEtb(
+                                                                      unitCost,
+                                                                  )
+                                                                : "—"}
+                                                        </td>
+                                                        <td className="whitespace-nowrap px-4 py-3 text-right font-mono font-semibold text-foreground">
+                                                            {lineVal > 0
+                                                                ? formatEtb(
+                                                                      lineVal,
+                                                                  )
+                                                                : "—"}
+                                                        </td>
+                                                    </>
+                                                ) : null}
 
                                                 {/* Receipt Photo */}
                                                 <td className="whitespace-nowrap px-4 py-3 text-center">
@@ -633,7 +615,7 @@ export function ReceiveHistoryView({
                     >
                         <div className="flex items-center justify-between border-b border-hairline pb-2 mb-2">
                             <div className="flex items-center gap-2 text-[13px] font-semibold text-foreground">
-                                <Receipt className="size-4 text-emerald-600" />
+                                <Receipt className="size-4 text-brand" />
                                 <span>{t("receiptPhotoModalTitle")}</span>
                             </div>
                             <button

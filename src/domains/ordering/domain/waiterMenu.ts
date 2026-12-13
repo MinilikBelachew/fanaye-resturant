@@ -25,6 +25,10 @@ export type WaiterMenuItem = {
     name: string;
     description: string | null;
     price: string;
+    /** Menu base before timed rule; null when unchanged / VIP. */
+    basePrice?: string | null;
+    /** Active timed rule name when applied. */
+    priceRuleName?: string | null;
     currencyCode: string;
     soldOut: boolean;
     remainingQty?: number | null;
