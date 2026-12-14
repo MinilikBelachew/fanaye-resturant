@@ -149,7 +149,7 @@ export default function LiveFloorBoard() {
                 open.length === 0 ? (
                     <EmptyFloor />
                 ) : (
-                    <div className="grid grid-cols-2 gap-2 sm:gap-3 md:grid-cols-3 lg:grid-cols-4">
+                    <div className="grid grid-cols-3 gap-1.5 sm:gap-2 md:grid-cols-4 lg:grid-cols-5">
                         {open.map(table => (
                             <TableCard
                                 key={table.tableId}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
     Beef,
     CheckCircle2,
@@ -28,7 +28,10 @@ import {
     useGetButcherySettingsQuery,
     useListButcheryKitchenOrdersQuery,
     useListButcheryMenuItemsQuery,
+    useListTableMeatJobsQuery,
     useListTakeawayMeatSalesQuery,
+    useMarkTableMeatCantFulfillMutation,
+    useMarkTableMeatReadyMutation,
     useRejectTakeawayMeatSaleMutation,
 } from "@/context/services/butcheryApi";
 import {
@@ -64,14 +67,26 @@ function resolveItemImage(item: ButcheryMenuItem): string | undefined {
 export default function ButcheryPage() {
     const staff = useAppSelector(selectCurrentStaff);
     const panelRef = useRef<HTMLFormElement | null>(null);
+    const takeawaySubmitLock = useRef(false);
+    const kitchenSubmitLock = useRef(false);
+    const approveLock = useRef(false);
+    const meatActionLock = useRef(false);
 
     const { data: settings, isLoading: loadingSettings } =
         useGetButcherySettingsQuery();
     const enabled = settings?.butcheryEnabled ?? false;
+    const canSell = settings?.canSell !== false;
+    const isApproveOnly = settings?.isApproveOnly === true;
 
-    const [activeTab, setActiveTab] = useState<"takeaway" | "kitchen" | "cash">(
-        "takeaway",
-    );
+    const [activeTab, setActiveTab] = useState<
+        "tables" | "takeaway" | "kitchen" | "cash"
+    >("tables");
+
+    useEffect(() => {
+        if (!canSell && activeTab === "kitchen") {
+            setActiveTab("tables");
+        }
+    }, [canSell, activeTab]);
     const [searchQuery, setSearchQuery] = useState("");
     const [selectedCategory, setSelectedCategory] = useState("ALL");
     const [selectedMenuItemId, setSelectedMenuItemId] = useState("");
@@ -102,6 +117,16 @@ export default function ButcheryPage() {
     });
     const menuItems = useMemo(() => menuRes?.data ?? [], [menuRes?.data]);
 
+    const { data: meatJobsRes, isLoading: loadingMeatJobs } =
+        useListTableMeatJobsQuery(undefined, {
+            skip: !enabled,
+            pollingInterval: 8000,
+        });
+    const meatJobs = useMemo(
+        () => meatJobsRes?.data ?? [],
+        [meatJobsRes?.data],
+    );
+
     const { data: takeawayRes, isLoading: loadingTakeaway } =
         useListTakeawayMeatSalesQuery(undefined, {
             skip: !enabled,
@@ -130,6 +155,10 @@ export default function ButcheryPage() {
         useRejectTakeawayMeatSaleMutation();
     const [createKitchenOrder, { isLoading: creatingKitchen }] =
         useCreateButcheryKitchenOrderMutation();
+    const [markMeatReady, { isLoading: markingReady }] =
+        useMarkTableMeatReadyMutation();
+    const [markMeatCant, { isLoading: markingCant }] =
+        useMarkTableMeatCantFulfillMutation();
 
     const categories = useMemo(() => {
         const set = new Set<string>();
@@ -218,6 +247,7 @@ export default function ButcheryPage() {
 
     async function handleCreateTakeaway(e: React.FormEvent) {
         e.preventDefault();
+        if (takeawaySubmitLock.current || creatingTakeaway) return;
         if (!selectedMenuItemId) {
             toast.error("Select a meat item from the menu.");
             return;
@@ -226,6 +256,7 @@ export default function ButcheryPage() {
             toast.error("Enter a valid weight in kg.");
             return;
         }
+        takeawaySubmitLock.current = true;
         try {
             const res = await createTakeaway({
                 menuItemId: selectedMenuItemId,
@@ -258,11 +289,14 @@ export default function ButcheryPage() {
             setNote("");
         } catch (err) {
             toast.fromUnknown(err, "Failed to record takeaway meat sale.");
+        } finally {
+            takeawaySubmitLock.current = false;
         }
     }
 
     async function handleCreateKitchenOrder(e: React.FormEvent) {
         e.preventDefault();
+        if (kitchenSubmitLock.current || creatingKitchen) return;
         if (!selectedMenuItemId) {
             toast.error("Select a meat item from the menu.");
             return;
@@ -290,6 +324,7 @@ export default function ButcheryPage() {
             return;
         }
 
+        kitchenSubmitLock.current = true;
         try {
             const res = await createKitchenOrder({
                 items: validRows.map(r => ({
@@ -314,19 +349,27 @@ export default function ButcheryPage() {
             setNote("");
         } catch (err) {
             toast.fromUnknown(err, "Failed to send meat to kitchen.");
+        } finally {
+            kitchenSubmitLock.current = false;
         }
     }
 
     async function handleApprove(id: string) {
+        if (approveLock.current || approving) return;
+        approveLock.current = true;
         try {
             await approveSale(id).unwrap();
             toast.success("Takeaway meat sale approved.");
         } catch (err) {
             toast.fromUnknown(err, "Could not approve sale.");
+        } finally {
+            approveLock.current = false;
         }
     }
 
     async function handleReject(id: string) {
+        if (approveLock.current || rejecting) return;
+        approveLock.current = true;
         try {
             await rejectSale({
                 id,
@@ -335,6 +378,8 @@ export default function ButcheryPage() {
             toast.success("Takeaway meat sale rejected.");
         } catch (err) {
             toast.fromUnknown(err, "Could not reject sale.");
+        } finally {
+            approveLock.current = false;
         }
     }
 
@@ -342,7 +387,11 @@ export default function ButcheryPage() {
         <DashboardFrame>
             <PageHeader
                 title="Butchery & Meat Counter"
-                description="Select meat from the menu, weigh in kg, and choose Takeaway (2-person approval) or Inside / Kitchen."
+                description={
+                    isApproveOnly
+                        ? "Approve-only mode — release table meat to kitchen, and approve or reject takeaway sales. Selling is disabled."
+                        : "Release waiter meat jobs to kitchen, sell takeaway by kg, or send unassigned dine-in meat."
+                }
             />
 
             {loadingSettings ? (
@@ -364,9 +413,41 @@ export default function ButcheryPage() {
                 </div>
             ) : (
                 <div className="mt-4 space-y-4 pb-8">
+                    {isApproveOnly ? (
+                        <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3.5 py-2.5 text-[12px] text-amber-800 dark:text-amber-200">
+                            You are set to <strong>Approve only</strong>. You
+                            can approve or reject takeaway sales, but you cannot
+                            record sales or send kitchen orders. Owner can
+                            change this in Settings → Butchery.
+                        </div>
+                    ) : null}
+
                     {/* Top Mode Switcher + Search Bar */}
                     <div className="sticky top-0 z-20 rounded-2xl border border-hairline bg-card/95 backdrop-blur p-2.5 sm:p-3 shadow-subtle flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
-                        <div className="grid grid-cols-3 sm:inline-flex rounded-xl bg-muted/60 p-1 gap-1 w-full sm:w-auto">
+                        <div
+                            className={cn(
+                                "grid sm:inline-flex rounded-xl bg-muted/60 p-1 gap-1 w-full sm:w-auto",
+                                canSell ? "grid-cols-4" : "grid-cols-3",
+                            )}
+                        >
+                            <button
+                                type="button"
+                                onClick={() => setActiveTab("tables")}
+                                className={cn(
+                                    "inline-flex items-center justify-center gap-1.5 rounded-lg px-3 sm:px-4 py-2 text-xs font-semibold transition",
+                                    activeTab === "tables"
+                                        ? "bg-foreground text-background shadow-sm"
+                                        : "text-muted-foreground hover:text-foreground",
+                                )}
+                            >
+                                <Beef className="size-3.5 shrink-0" />
+                                <span className="truncate">
+                                    Tables
+                                    {meatJobs.length > 0
+                                        ? ` (${meatJobs.length})`
+                                        : ""}
+                                </span>
+                            </button>
                             <button
                                 type="button"
                                 onClick={() => setActiveTab("takeaway")}
@@ -378,23 +459,27 @@ export default function ButcheryPage() {
                                 )}
                             >
                                 <ShoppingBag className="size-3.5 shrink-0" />
-                                <span className="truncate">Takeaway</span>
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => setActiveTab("kitchen")}
-                                className={cn(
-                                    "inline-flex items-center justify-center gap-1.5 rounded-lg px-3 sm:px-4 py-2 text-xs font-semibold transition",
-                                    activeTab === "kitchen"
-                                        ? "bg-foreground text-background shadow-sm"
-                                        : "text-muted-foreground hover:text-foreground",
-                                )}
-                            >
-                                <Flame className="size-3.5 shrink-0" />
                                 <span className="truncate">
-                                    Inside / Kitchen
+                                    {canSell ? "Takeaway" : "Approvals"}
                                 </span>
                             </button>
+                            {canSell ? (
+                                <button
+                                    type="button"
+                                    onClick={() => setActiveTab("kitchen")}
+                                    className={cn(
+                                        "inline-flex items-center justify-center gap-1.5 rounded-lg px-3 sm:px-4 py-2 text-xs font-semibold transition",
+                                        activeTab === "kitchen"
+                                            ? "bg-foreground text-background shadow-sm"
+                                            : "text-muted-foreground hover:text-foreground",
+                                    )}
+                                >
+                                    <Flame className="size-3.5 shrink-0" />
+                                    <span className="truncate">
+                                        Inside / Kitchen
+                                    </span>
+                                </button>
+                            ) : null}
                             <button
                                 type="button"
                                 onClick={() => setActiveTab("cash")}
@@ -412,7 +497,9 @@ export default function ButcheryPage() {
                             </button>
                         </div>
 
-                        {activeTab !== "cash" && (
+                        {activeTab !== "cash" &&
+                        activeTab !== "tables" &&
+                        canSell ? (
                             <div className="relative w-full sm:w-64">
                                 <Search className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
                                 <Input
@@ -424,15 +511,159 @@ export default function ButcheryPage() {
                                     className="h-9 pl-8 text-xs"
                                 />
                             </div>
-                        )}
+                        ) : null}
                     </div>
 
                     {activeTab === "cash" ? (
                         <ButcheryCashHandoverPanel />
+                    ) : activeTab === "tables" ? (
+                        <div className="rounded-2xl border border-hairline bg-card p-4 shadow-subtle space-y-3">
+                            <div className="flex items-center justify-between gap-2">
+                                <h3 className="text-sm font-bold text-foreground">
+                                    Meat for tables
+                                </h3>
+                                <p className="text-[11px] text-muted-foreground">
+                                    Waiter-sent butchery items — release to
+                                    kitchen or mark unavailable
+                                </p>
+                            </div>
+                            {loadingMeatJobs ? (
+                                <div className="py-8 text-center text-xs text-muted-foreground">
+                                    Loading meat jobs...
+                                </div>
+                            ) : meatJobs.length === 0 ? (
+                                <div className="py-10 text-center text-xs text-muted-foreground border border-dashed rounded-xl">
+                                    No table meat waiting. When a waiter sends
+                                    an item from the Butchery menu category, it
+                                    appears here.
+                                </div>
+                            ) : (
+                                <div className="space-y-2">
+                                    {meatJobs.map(job => (
+                                        <div
+                                            key={job.orderItemId}
+                                            className="rounded-xl border border-rose-500/20 bg-rose-500/5 p-3 flex flex-wrap items-center justify-between gap-3"
+                                        >
+                                            <div className="min-w-0 space-y-0.5">
+                                                <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-foreground">
+                                                    <span>
+                                                        {job.tableDisplayName}
+                                                    </span>
+                                                    <span>·</span>
+                                                    <span>
+                                                        {job.quantity}×{" "}
+                                                        {job.itemName}
+                                                    </span>
+                                                </div>
+                                                <p className="text-[11px] text-muted-foreground">
+                                                    Waiter: {job.waiterName}
+                                                    {job.specialInstruction
+                                                        ? ` · ${job.specialInstruction}`
+                                                        : ""}
+                                                    {` · → ${job.stationName}`}
+                                                </p>
+                                            </div>
+                                            <div className="flex items-center gap-2">
+                                                <Button
+                                                    type="button"
+                                                    size="sm"
+                                                    disabled={
+                                                        markingReady ||
+                                                        markingCant
+                                                    }
+                                                    onClick={() => {
+                                                        if (
+                                                            meatActionLock.current ||
+                                                            markingReady ||
+                                                            markingCant
+                                                        )
+                                                            return;
+                                                        meatActionLock.current = true;
+                                                        void markMeatReady(
+                                                            job.orderItemId,
+                                                        )
+                                                            .unwrap()
+                                                            .then(() =>
+                                                                toast.success(
+                                                                    "Meat ready — kitchen unlocked",
+                                                                ),
+                                                            )
+                                                            .catch(err =>
+                                                                toast.fromUnknown(
+                                                                    err,
+                                                                    "Could not mark ready",
+                                                                ),
+                                                            )
+                                                            .finally(() => {
+                                                                meatActionLock.current = false;
+                                                            });
+                                                    }}
+                                                    className="h-8 text-xs gap-1"
+                                                >
+                                                    <CheckCircle2 className="size-3.5" />
+                                                    Meat ready
+                                                </Button>
+                                                <Button
+                                                    type="button"
+                                                    size="sm"
+                                                    variant="outline"
+                                                    disabled={
+                                                        markingReady ||
+                                                        markingCant
+                                                    }
+                                                    onClick={() => {
+                                                        if (
+                                                            meatActionLock.current ||
+                                                            markingReady ||
+                                                            markingCant
+                                                        )
+                                                            return;
+                                                        const reason =
+                                                            window.prompt(
+                                                                "Reason (optional)",
+                                                                "Out of stock",
+                                                            );
+                                                        if (reason === null)
+                                                            return;
+                                                        meatActionLock.current = true;
+                                                        void markMeatCant({
+                                                            orderItemId:
+                                                                job.orderItemId,
+                                                            reason:
+                                                                reason.trim() ||
+                                                                undefined,
+                                                        })
+                                                            .unwrap()
+                                                            .then(() =>
+                                                                toast.success(
+                                                                    "Marked unavailable — kitchen/waiter notified",
+                                                                ),
+                                                            )
+                                                            .catch(err =>
+                                                                toast.fromUnknown(
+                                                                    err,
+                                                                    "Could not update",
+                                                                ),
+                                                            )
+                                                            .finally(() => {
+                                                                meatActionLock.current = false;
+                                                            });
+                                                    }}
+                                                    className="h-8 text-xs gap-1 text-rose-600 border-rose-500/30"
+                                                >
+                                                    <XCircle className="size-3.5" />
+                                                    Can&apos;t fulfill
+                                                </Button>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
                     ) : (
                         <>
-                            {/* Category Filter Pills */}
-                            {categories.length > 0 && (
+                            {/* Category Filter Pills — sellers only */}
+                            {canSell && categories.length > 0 && (
                                 <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
                                     <button
                                         type="button"
@@ -469,257 +700,228 @@ export default function ButcheryPage() {
                             )}
 
                             {/* Responsive Grid: Mobile stacks Menu -> Weigh Panel -> History; Tablet/Desktop puts Menu+History left (7 cols) & Weigh Panel right (5 cols) */}
-                            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-start">
-                                {/* 1. Visual Menu Cards */}
-                                <div className="lg:col-span-7 order-1 space-y-4">
-                                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3">
-                                        {filteredMenuItems.map(item => {
-                                            const img = resolveItemImage(item);
-                                            const isSelected =
-                                                selectedMenuItemId === item.id;
-                                            return (
-                                                <button
-                                                    key={item.id}
-                                                    type="button"
-                                                    onClick={() =>
-                                                        handleSelectMenuItem(
-                                                            item.id,
-                                                        )
-                                                    }
-                                                    className={cn(
-                                                        "group text-left rounded-2xl border bg-card overflow-hidden transition-all shadow-subtle hover:shadow-md active:scale-[0.98]",
-                                                        isSelected
-                                                            ? "border-primary ring-2 ring-primary/30"
-                                                            : "border-hairline hover:border-border",
-                                                    )}
-                                                >
-                                                    <div className="relative h-24 sm:h-28 w-full bg-muted/40 overflow-hidden flex items-center justify-center">
-                                                        {img ? (
-                                                            <img
-                                                                src={img}
-                                                                alt={item.name}
-                                                                className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                                                            />
-                                                        ) : (
-                                                            <Beef className="size-8 text-muted-foreground/40" />
+                            <div
+                                className={cn(
+                                    "grid grid-cols-1 gap-4 sm:gap-5 items-start",
+                                    canSell && "lg:grid-cols-12",
+                                )}
+                            >
+                                {/* 1. Visual Menu Cards — sellers only */}
+                                {canSell ? (
+                                    <div className="lg:col-span-7 order-1 space-y-4">
+                                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3">
+                                            {filteredMenuItems.map(item => {
+                                                const img =
+                                                    resolveItemImage(item);
+                                                const isSelected =
+                                                    selectedMenuItemId ===
+                                                    item.id;
+                                                return (
+                                                    <button
+                                                        key={item.id}
+                                                        type="button"
+                                                        onClick={() =>
+                                                            handleSelectMenuItem(
+                                                                item.id,
+                                                            )
+                                                        }
+                                                        className={cn(
+                                                            "group text-left rounded-2xl border bg-card overflow-hidden transition-all shadow-subtle hover:shadow-md active:scale-[0.98]",
+                                                            isSelected
+                                                                ? "border-primary ring-2 ring-primary/30"
+                                                                : "border-hairline hover:border-border",
                                                         )}
-                                                        {item.categoryName ? (
-                                                            <span className="absolute top-2 left-2 rounded-full bg-background/90 backdrop-blur px-2 py-0.5 text-[10px] font-medium text-foreground">
-                                                                {
-                                                                    item.categoryName
-                                                                }
-                                                            </span>
-                                                        ) : null}
-                                                    </div>
-                                                    <div className="p-2.5 space-y-0.5">
-                                                        <div className="text-xs font-semibold text-foreground line-clamp-1">
-                                                            {item.name}
+                                                    >
+                                                        <div className="relative h-24 sm:h-28 w-full bg-muted/40 overflow-hidden flex items-center justify-center">
+                                                            {img ? (
+                                                                <img
+                                                                    src={img}
+                                                                    alt={
+                                                                        item.name
+                                                                    }
+                                                                    className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                                                                />
+                                                            ) : (
+                                                                <Beef className="size-8 text-muted-foreground/40" />
+                                                            )}
+                                                            {item.categoryName ? (
+                                                                <span className="absolute top-2 left-2 rounded-full bg-background/90 backdrop-blur px-2 py-0.5 text-[10px] font-medium text-foreground">
+                                                                    {
+                                                                        item.categoryName
+                                                                    }
+                                                                </span>
+                                                            ) : null}
                                                         </div>
-                                                        <div className="text-[11px] font-bold text-primary">
-                                                            {formatEtb(
-                                                                item.price,
-                                                            )}{" "}
-                                                            / kg
+                                                        <div className="p-2.5 space-y-0.5">
+                                                            <div className="text-xs font-semibold text-foreground line-clamp-1">
+                                                                {item.name}
+                                                            </div>
+                                                            <div className="text-[11px] font-bold text-primary">
+                                                                {formatEtb(
+                                                                    item.price,
+                                                                )}{" "}
+                                                                / kg
+                                                            </div>
                                                         </div>
-                                                    </div>
-                                                </button>
-                                            );
-                                        })}
+                                                    </button>
+                                                );
+                                            })}
+                                        </div>
                                     </div>
-                                </div>
+                                ) : null}
 
-                                {/* 2. Weigh / Split / Order Panel (2nd on mobile, sticky right column on tablet/desktop) */}
-                                <form
-                                    ref={panelRef}
-                                    onSubmit={
-                                        activeTab === "takeaway"
-                                            ? handleCreateTakeaway
-                                            : handleCreateKitchenOrder
-                                    }
-                                    className="lg:col-span-5 lg:row-span-2 order-2 lg:sticky lg:top-20 rounded-2xl border border-hairline bg-card p-4 sm:p-5 shadow-subtle space-y-4"
-                                >
-                                    <div className="flex items-center justify-between gap-2">
-                                        <div className="flex items-center gap-2">
-                                            <Scale className="size-4 text-rose-500" />
-                                            <h2 className="text-sm font-bold text-foreground">
-                                                {activeTab === "takeaway"
-                                                    ? "Takeaway Meat Sale"
-                                                    : "Send Dine-In Meat to Kitchen"}
-                                            </h2>
-                                        </div>
-                                        {selectedItem && (
-                                            <button
-                                                type="button"
-                                                onClick={() =>
-                                                    setSelectedMenuItemId("")
-                                                }
-                                                className="text-[11px] text-muted-foreground hover:text-foreground"
-                                            >
-                                                Clear
-                                            </button>
-                                        )}
-                                    </div>
-
-                                    {selectedItem ? (
-                                        <div className="rounded-xl border border-border/60 bg-muted/20 p-3 flex items-center justify-between gap-3">
-                                            <div>
-                                                <div className="text-xs font-bold text-foreground">
-                                                    {selectedItem.name}
-                                                </div>
-                                                <div className="text-[11px] text-muted-foreground">
-                                                    {formatEtb(
-                                                        selectedItem.price,
-                                                    )}{" "}
-                                                    / kg
-                                                </div>
+                                {/* 2. Weigh / Split / Order Panel — sellers only */}
+                                {canSell ? (
+                                    <form
+                                        ref={panelRef}
+                                        onSubmit={
+                                            activeTab === "takeaway"
+                                                ? handleCreateTakeaway
+                                                : handleCreateKitchenOrder
+                                        }
+                                        className="lg:col-span-5 lg:row-span-2 order-2 lg:sticky lg:top-20 rounded-2xl border border-hairline bg-card p-4 sm:p-5 shadow-subtle space-y-4"
+                                    >
+                                        <div className="flex items-center justify-between gap-2">
+                                            <div className="flex items-center gap-2">
+                                                <Scale className="size-4 text-rose-500" />
+                                                <h2 className="text-sm font-bold text-foreground">
+                                                    {activeTab === "takeaway"
+                                                        ? "Takeaway Meat Sale"
+                                                        : "Send Dine-In Meat to Kitchen"}
+                                                </h2>
                                             </div>
-                                            <div className="text-right">
-                                                <div className="text-[10px] uppercase tracking-wide text-muted-foreground">
-                                                    This Line
-                                                </div>
-                                                <div className="text-xs font-bold text-foreground">
-                                                    {formatEtb(lineTotal)}
-                                                </div>
-                                            </div>
-                                        </div>
-                                    ) : (
-                                        <div className="rounded-xl border border-dashed border-border p-3 text-center text-xs text-muted-foreground">
-                                            Tap a meat item card to weigh and
-                                            select it.
-                                        </div>
-                                    )}
-
-                                    {/* 1. Total Weight at Top */}
-                                    <div className="space-y-2">
-                                        <div className="flex items-center justify-between">
-                                            <label className="text-xs font-medium text-foreground">
-                                                {activeTab === "kitchen"
-                                                    ? "Total Order Weight (kg)"
-                                                    : "Weight (kg)"}
-                                            </label>
-                                            {activeTab === "kitchen" &&
-                                            selectedItem &&
-                                            parsedWeight > 0 ? (
-                                                <span className="text-[11px] font-semibold text-foreground">
-                                                    {formatEtb(lineTotal)}
-                                                </span>
-                                            ) : null}
-                                        </div>
-                                        <div className="grid grid-cols-5 gap-1.5">
-                                            {QUICK_WEIGHTS.map(w => (
+                                            {selectedItem && (
                                                 <button
-                                                    key={w.value}
                                                     type="button"
                                                     onClick={() =>
-                                                        handleTotalWeightChange(
-                                                            w.value,
+                                                        setSelectedMenuItemId(
+                                                            "",
                                                         )
                                                     }
-                                                    className={cn(
-                                                        "rounded-lg border py-2 text-[11px] font-semibold transition",
-                                                        weightKg === w.value
-                                                            ? "border-foreground bg-foreground text-background"
-                                                            : "border-border bg-background text-foreground hover:bg-muted",
-                                                    )}
+                                                    className="text-[11px] text-muted-foreground hover:text-foreground"
                                                 >
-                                                    {w.label}
+                                                    Clear
                                                 </button>
-                                            ))}
+                                            )}
                                         </div>
-                                        <Input
-                                            type="number"
-                                            step="0.05"
-                                            min="0.05"
-                                            value={weightKg}
-                                            onChange={e =>
-                                                handleTotalWeightChange(
-                                                    e.target.value,
-                                                )
-                                            }
-                                            className="h-9 text-xs"
-                                            placeholder="e.g. 1, 2, 3"
-                                        />
-                                    </div>
 
-                                    {/* 2. Direct Inline Split Rows (Inside / Kitchen) */}
-                                    {activeTab === "kitchen" && (
-                                        <div className="rounded-xl border border-border/70 bg-muted/20 p-3 space-y-2.5">
-                                            <div className="flex items-center justify-between gap-2">
-                                                <span className="text-xs font-bold text-foreground flex items-center gap-1.5">
-                                                    <Split className="size-3.5 text-rose-500" />
-                                                    Split by Style
-                                                </span>
-                                                <span
-                                                    className={cn(
-                                                        "rounded-full px-2 py-0.5 text-[10px] font-bold",
-                                                        splitExceedsTotal
-                                                            ? "bg-rose-500/15 text-rose-600"
-                                                            : remainingKg === 0
-                                                              ? "bg-emerald-500/15 text-emerald-600"
-                                                              : "bg-amber-500/15 text-amber-700 dark:text-amber-300",
-                                                    )}
-                                                >
-                                                    {splitExceedsTotal
-                                                        ? `Over by ${Math.abs(remainingKg)} kg`
-                                                        : remainingKg === 0
-                                                          ? `${splitSumKg} / ${parsedWeight} kg`
-                                                          : `${remainingKg} kg left`}
-                                                </span>
+                                        {selectedItem ? (
+                                            <div className="rounded-xl border border-border/60 bg-muted/20 p-3 flex items-center justify-between gap-3">
+                                                <div>
+                                                    <div className="text-xs font-bold text-foreground">
+                                                        {selectedItem.name}
+                                                    </div>
+                                                    <div className="text-[11px] text-muted-foreground">
+                                                        {formatEtb(
+                                                            selectedItem.price,
+                                                        )}{" "}
+                                                        / kg
+                                                    </div>
+                                                </div>
+                                                <div className="text-right">
+                                                    <div className="text-[10px] uppercase tracking-wide text-muted-foreground">
+                                                        This Line
+                                                    </div>
+                                                    <div className="text-xs font-bold text-foreground">
+                                                        {formatEtb(lineTotal)}
+                                                    </div>
+                                                </div>
                                             </div>
+                                        ) : (
+                                            <div className="rounded-xl border border-dashed border-border p-3 text-center text-xs text-muted-foreground">
+                                                Tap a meat item card to weigh
+                                                and select it.
+                                            </div>
+                                        )}
 
-                                            <div className="space-y-2">
-                                                {splitRows.map(row => (
-                                                    <div
-                                                        key={row.id}
-                                                        className="flex items-center gap-2"
+                                        {/* 1. Total Weight at Top */}
+                                        <div className="space-y-2">
+                                            <div className="flex items-center justify-between">
+                                                <label className="text-xs font-medium text-foreground">
+                                                    {activeTab === "kitchen"
+                                                        ? "Total Order Weight (kg)"
+                                                        : "Weight (kg)"}
+                                                </label>
+                                                {activeTab === "kitchen" &&
+                                                selectedItem &&
+                                                parsedWeight > 0 ? (
+                                                    <span className="text-[11px] font-semibold text-foreground">
+                                                        {formatEtb(lineTotal)}
+                                                    </span>
+                                                ) : null}
+                                            </div>
+                                            <div className="grid grid-cols-5 gap-1.5">
+                                                {QUICK_WEIGHTS.map(w => (
+                                                    <button
+                                                        key={w.value}
+                                                        type="button"
+                                                        onClick={() =>
+                                                            handleTotalWeightChange(
+                                                                w.value,
+                                                            )
+                                                        }
+                                                        className={cn(
+                                                            "rounded-lg border py-2 text-[11px] font-semibold transition",
+                                                            weightKg === w.value
+                                                                ? "border-foreground bg-foreground text-background"
+                                                                : "border-border bg-background text-foreground hover:bg-muted",
+                                                        )}
                                                     >
-                                                        <select
-                                                            value={
-                                                                row.prepStyle
-                                                            }
-                                                            onChange={e =>
-                                                                setSplitRows(
-                                                                    prev =>
-                                                                        prev.map(
-                                                                            r =>
-                                                                                r.id ===
-                                                                                row.id
-                                                                                    ? {
-                                                                                          ...r,
-                                                                                          prepStyle:
-                                                                                              e
-                                                                                                  .target
-                                                                                                  .value,
-                                                                                      }
-                                                                                    : r,
-                                                                        ),
-                                                                )
-                                                            }
-                                                            className="h-9 flex-1 min-w-0 rounded-md border border-input bg-background px-2.5 text-xs font-medium"
-                                                        >
-                                                            {prepStyles.map(
-                                                                style => (
-                                                                    <option
-                                                                        key={
-                                                                            style
-                                                                        }
-                                                                        value={
-                                                                            style
-                                                                        }
-                                                                    >
-                                                                        {style}
-                                                                    </option>
-                                                                ),
-                                                            )}
-                                                        </select>
+                                                        {w.label}
+                                                    </button>
+                                                ))}
+                                            </div>
+                                            <Input
+                                                type="number"
+                                                step="0.05"
+                                                min="0.05"
+                                                value={weightKg}
+                                                onChange={e =>
+                                                    handleTotalWeightChange(
+                                                        e.target.value,
+                                                    )
+                                                }
+                                                className="h-9 text-xs"
+                                                placeholder="e.g. 1, 2, 3"
+                                            />
+                                        </div>
 
-                                                        <div className="relative w-24 shrink-0">
-                                                            <Input
-                                                                type="number"
-                                                                step="0.05"
-                                                                min="0.05"
+                                        {/* 2. Direct Inline Split Rows (Inside / Kitchen) */}
+                                        {activeTab === "kitchen" && (
+                                            <div className="rounded-xl border border-border/70 bg-muted/20 p-3 space-y-2.5">
+                                                <div className="flex items-center justify-between gap-2">
+                                                    <span className="text-xs font-bold text-foreground flex items-center gap-1.5">
+                                                        <Split className="size-3.5 text-rose-500" />
+                                                        Split by Style
+                                                    </span>
+                                                    <span
+                                                        className={cn(
+                                                            "rounded-full px-2 py-0.5 text-[10px] font-bold",
+                                                            splitExceedsTotal
+                                                                ? "bg-rose-500/15 text-rose-600"
+                                                                : remainingKg ===
+                                                                    0
+                                                                  ? "bg-emerald-500/15 text-emerald-600"
+                                                                  : "bg-amber-500/15 text-amber-700 dark:text-amber-300",
+                                                        )}
+                                                    >
+                                                        {splitExceedsTotal
+                                                            ? `Over by ${Math.abs(remainingKg)} kg`
+                                                            : remainingKg === 0
+                                                              ? `${splitSumKg} / ${parsedWeight} kg`
+                                                              : `${remainingKg} kg left`}
+                                                    </span>
+                                                </div>
+
+                                                <div className="space-y-2">
+                                                    {splitRows.map(row => (
+                                                        <div
+                                                            key={row.id}
+                                                            className="flex items-center gap-2"
+                                                        >
+                                                            <select
                                                                 value={
-                                                                    row.weightKg
+                                                                    row.prepStyle
                                                                 }
                                                                 onChange={e =>
                                                                     setSplitRows(
@@ -730,7 +932,7 @@ export default function ButcheryPage() {
                                                                                     row.id
                                                                                         ? {
                                                                                               ...r,
-                                                                                              weightKg:
+                                                                                              prepStyle:
                                                                                                   e
                                                                                                       .target
                                                                                                       .value,
@@ -739,171 +941,224 @@ export default function ButcheryPage() {
                                                                             ),
                                                                     )
                                                                 }
-                                                                className="h-9 pr-7 text-xs"
-                                                                placeholder="kg"
-                                                            />
-                                                            <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] text-muted-foreground">
-                                                                kg
-                                                            </span>
-                                                        </div>
-
-                                                        {splitRows.length >
-                                                        1 ? (
-                                                            <button
-                                                                type="button"
-                                                                onClick={() =>
-                                                                    setSplitRows(
-                                                                        prev =>
-                                                                            prev.filter(
-                                                                                r =>
-                                                                                    r.id !==
-                                                                                    row.id,
-                                                                            ),
-                                                                    )
-                                                                }
-                                                                className="p-1.5 text-muted-foreground hover:text-rose-600 shrink-0"
+                                                                className="h-9 flex-1 min-w-0 rounded-md border border-input bg-background px-2.5 text-xs font-medium"
                                                             >
-                                                                <Trash2 className="size-3.5" />
-                                                            </button>
-                                                        ) : null}
-                                                    </div>
-                                                ))}
-                                            </div>
+                                                                {prepStyles.map(
+                                                                    style => (
+                                                                        <option
+                                                                            key={
+                                                                                style
+                                                                            }
+                                                                            value={
+                                                                                style
+                                                                            }
+                                                                        >
+                                                                            {
+                                                                                style
+                                                                            }
+                                                                        </option>
+                                                                    ),
+                                                                )}
+                                                            </select>
 
-                                            {splitExceedsTotal ? (
-                                                <p className="text-[11px] font-medium text-rose-600">
-                                                    Split sum ({splitSumKg} kg)
-                                                    cannot exceed total (
-                                                    {parsedWeight} kg).
-                                                </p>
-                                            ) : null}
+                                                            <div className="relative w-24 shrink-0">
+                                                                <Input
+                                                                    type="number"
+                                                                    step="0.05"
+                                                                    min="0.05"
+                                                                    value={
+                                                                        row.weightKg
+                                                                    }
+                                                                    onChange={e =>
+                                                                        setSplitRows(
+                                                                            prev =>
+                                                                                prev.map(
+                                                                                    r =>
+                                                                                        r.id ===
+                                                                                        row.id
+                                                                                            ? {
+                                                                                                  ...r,
+                                                                                                  weightKg:
+                                                                                                      e
+                                                                                                          .target
+                                                                                                          .value,
+                                                                                              }
+                                                                                            : r,
+                                                                                ),
+                                                                        )
+                                                                    }
+                                                                    className="h-9 pr-7 text-xs"
+                                                                    placeholder="kg"
+                                                                />
+                                                                <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] text-muted-foreground">
+                                                                    kg
+                                                                </span>
+                                                            </div>
 
-                                            <Button
-                                                type="button"
-                                                variant="outline"
-                                                size="sm"
-                                                disabled={remainingKg <= 0}
-                                                onClick={handleAddSplitRow}
-                                                className="w-full h-8 text-xs font-semibold"
-                                            >
-                                                <Plus className="mr-1.5 size-3.5" />
-                                                Add Style Split
-                                            </Button>
-                                        </div>
-                                    )}
-
-                                    {/* Payment (Takeaway) */}
-                                    {activeTab === "takeaway" && (
-                                        <>
-                                            <div className="space-y-1.5">
-                                                <label className="text-xs font-medium text-foreground">
-                                                    Payment Method (Collected by
-                                                    Butcher)
-                                                </label>
-                                                <div className="grid grid-cols-2 gap-2">
-                                                    {(
-                                                        [
-                                                            "CASH",
-                                                            "TRANSFER",
-                                                        ] as const
-                                                    ).map(m => (
-                                                        <button
-                                                            key={m}
-                                                            type="button"
-                                                            onClick={() =>
-                                                                setPaymentMethod(
-                                                                    m,
-                                                                )
-                                                            }
-                                                            className={cn(
-                                                                "h-9 rounded-lg border text-xs font-semibold transition",
-                                                                paymentMethod ===
-                                                                    m
-                                                                    ? "border-foreground bg-foreground text-background"
-                                                                    : "border-border bg-background text-foreground",
-                                                            )}
-                                                        >
-                                                            {m === "CASH"
-                                                                ? "Cash"
-                                                                : "Bank / Telebirr"}
-                                                        </button>
+                                                            {splitRows.length >
+                                                            1 ? (
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() =>
+                                                                        setSplitRows(
+                                                                            prev =>
+                                                                                prev.filter(
+                                                                                    r =>
+                                                                                        r.id !==
+                                                                                        row.id,
+                                                                                ),
+                                                                        )
+                                                                    }
+                                                                    className="p-1.5 text-muted-foreground hover:text-rose-600 shrink-0"
+                                                                >
+                                                                    <Trash2 className="size-3.5" />
+                                                                </button>
+                                                            ) : null}
+                                                        </div>
                                                     ))}
                                                 </div>
+
+                                                {splitExceedsTotal ? (
+                                                    <p className="text-[11px] font-medium text-rose-600">
+                                                        Split sum ({splitSumKg}{" "}
+                                                        kg) cannot exceed total
+                                                        ({parsedWeight} kg).
+                                                    </p>
+                                                ) : null}
+
+                                                <Button
+                                                    type="button"
+                                                    variant="outline"
+                                                    size="sm"
+                                                    disabled={remainingKg <= 0}
+                                                    onClick={handleAddSplitRow}
+                                                    className="w-full h-8 text-xs font-semibold"
+                                                >
+                                                    <Plus className="mr-1.5 size-3.5" />
+                                                    Add Style Split
+                                                </Button>
                                             </div>
+                                        )}
 
-                                            {paymentMethod === "TRANSFER" ? (
-                                                <BankTransferCapture
-                                                    compact
-                                                    value={transferCapture}
-                                                    onChange={
-                                                        setTransferCapture
-                                                    }
-                                                />
-                                            ) : null}
-                                        </>
-                                    )}
+                                        {/* Payment (Takeaway) */}
+                                        {activeTab === "takeaway" && (
+                                            <>
+                                                <div className="space-y-1.5">
+                                                    <label className="text-xs font-medium text-foreground">
+                                                        Payment Method
+                                                        (Collected by Butcher)
+                                                    </label>
+                                                    <div className="grid grid-cols-2 gap-2">
+                                                        {(
+                                                            [
+                                                                "CASH",
+                                                                "TRANSFER",
+                                                            ] as const
+                                                        ).map(m => (
+                                                            <button
+                                                                key={m}
+                                                                type="button"
+                                                                onClick={() =>
+                                                                    setPaymentMethod(
+                                                                        m,
+                                                                    )
+                                                                }
+                                                                className={cn(
+                                                                    "h-9 rounded-lg border text-xs font-semibold transition",
+                                                                    paymentMethod ===
+                                                                        m
+                                                                        ? "border-foreground bg-foreground text-background"
+                                                                        : "border-border bg-background text-foreground",
+                                                                )}
+                                                            >
+                                                                {m === "CASH"
+                                                                    ? "Cash"
+                                                                    : "Bank / Telebirr"}
+                                                            </button>
+                                                        ))}
+                                                    </div>
+                                                </div>
 
-                                    <div className="space-y-1.5">
-                                        <label className="text-xs font-medium text-foreground">
-                                            Note (optional)
-                                        </label>
-                                        <Input
-                                            value={note}
-                                            onChange={e =>
-                                                setNote(e.target.value)
-                                            }
-                                            placeholder={
-                                                activeTab === "takeaway"
-                                                    ? "e.g. Boneless, packed"
-                                                    : "e.g. Less spicy / guest note"
-                                            }
-                                            className="h-9 text-xs"
-                                        />
-                                    </div>
+                                                {paymentMethod ===
+                                                "TRANSFER" ? (
+                                                    <BankTransferCapture
+                                                        compact
+                                                        value={transferCapture}
+                                                        onChange={
+                                                            setTransferCapture
+                                                        }
+                                                    />
+                                                ) : null}
+                                            </>
+                                        )}
 
-                                    {/* Step 3: Order Total + Submit */}
-                                    <div className="rounded-xl bg-muted/50 border border-border/60 px-3.5 py-2.5 flex items-center justify-between">
-                                        <div className="text-xs font-medium text-muted-foreground">
-                                            {activeTab === "kitchen"
-                                                ? `Order Total (${splitSumKg} kg)`
-                                                : "Order Total"}
+                                        <div className="space-y-1.5">
+                                            <label className="text-xs font-medium text-foreground">
+                                                Note (optional)
+                                            </label>
+                                            <Input
+                                                value={note}
+                                                onChange={e =>
+                                                    setNote(e.target.value)
+                                                }
+                                                placeholder={
+                                                    activeTab === "takeaway"
+                                                        ? "e.g. Boneless, packed"
+                                                        : "e.g. Less spicy / guest note"
+                                                }
+                                                className="h-9 text-xs"
+                                            />
                                         </div>
-                                        <span className="text-base font-bold text-foreground">
-                                            {formatEtb(
-                                                activeTab === "kitchen" &&
-                                                    selectedItem
-                                                    ? Math.round(
-                                                          selectedItem.price *
-                                                              splitSumKg *
-                                                              100,
-                                                      ) / 100
-                                                    : lineTotal,
-                                            )}
-                                        </span>
-                                    </div>
 
-                                    <Button
-                                        type="submit"
-                                        disabled={
-                                            creatingTakeaway ||
-                                            creatingKitchen ||
-                                            !selectedItem ||
-                                            (activeTab === "kitchen" &&
-                                                (splitExceedsTotal ||
-                                                    splitSumKg <= 0))
-                                        }
-                                        className="w-full h-10 text-xs font-semibold"
-                                    >
-                                        {creatingTakeaway || creatingKitchen
-                                            ? "Submitting..."
-                                            : activeTab === "takeaway"
-                                              ? "Record Takeaway Sale (2nd Approval)"
-                                              : `Send Order to Kitchen (${splitRows.filter(r => Number(r.weightKg) > 0).length} ${splitRows.filter(r => Number(r.weightKg) > 0).length === 1 ? "line" : "lines"})`}
-                                    </Button>
-                                </form>
+                                        {/* Step 3: Order Total + Submit */}
+                                        <div className="rounded-xl bg-muted/50 border border-border/60 px-3.5 py-2.5 flex items-center justify-between">
+                                            <div className="text-xs font-medium text-muted-foreground">
+                                                {activeTab === "kitchen"
+                                                    ? `Order Total (${splitSumKg} kg)`
+                                                    : "Order Total"}
+                                            </div>
+                                            <span className="text-base font-bold text-foreground">
+                                                {formatEtb(
+                                                    activeTab === "kitchen" &&
+                                                        selectedItem
+                                                        ? Math.round(
+                                                              selectedItem.price *
+                                                                  splitSumKg *
+                                                                  100,
+                                                          ) / 100
+                                                        : lineTotal,
+                                                )}
+                                            </span>
+                                        </div>
+
+                                        <Button
+                                            type="submit"
+                                            disabled={
+                                                creatingTakeaway ||
+                                                creatingKitchen ||
+                                                !selectedItem ||
+                                                (activeTab === "kitchen" &&
+                                                    (splitExceedsTotal ||
+                                                        splitSumKg <= 0))
+                                            }
+                                            className="w-full h-10 text-xs font-semibold"
+                                        >
+                                            {creatingTakeaway || creatingKitchen
+                                                ? "Submitting..."
+                                                : activeTab === "takeaway"
+                                                  ? "Record Takeaway Sale (2nd Approval)"
+                                                  : `Send Order to Kitchen (${splitRows.filter(r => Number(r.weightKg) > 0).length} ${splitRows.filter(r => Number(r.weightKg) > 0).length === 1 ? "line" : "lines"})`}
+                                        </Button>
+                                    </form>
+                                ) : null}
 
                                 {/* 3. Live Queue / History (3rd on mobile, below menu on desktop) */}
-                                <div className="lg:col-span-7 order-3 rounded-2xl border border-hairline bg-card p-4 shadow-subtle space-y-3">
+                                <div
+                                    className={cn(
+                                        "order-3 rounded-2xl border border-hairline bg-card p-4 shadow-subtle space-y-3",
+                                        canSell ? "lg:col-span-7" : "w-full",
+                                    )}
+                                >
                                     {activeTab === "takeaway" ? (
                                         <>
                                             <h3 className="text-sm font-bold text-foreground">

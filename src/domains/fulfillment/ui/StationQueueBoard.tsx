@@ -67,11 +67,12 @@ import { playKitchenNewOrderChime } from "@/lib/kitchenSound";
 import { toast } from "@/lib/toast";
 
 const STATUS_RANK: Record<string, number> = {
-    QUEUED: 0,
-    ACKNOWLEDGED: 1,
-    IN_PREPARATION: 2,
-    READY: 3,
-    CANNOT_PREPARE: 4,
+    WAITING_BUTCHER: 0,
+    QUEUED: 1,
+    ACKNOWLEDGED: 2,
+    IN_PREPARATION: 3,
+    READY: 4,
+    CANNOT_PREPARE: 5,
 };
 
 function MaterialsButton({

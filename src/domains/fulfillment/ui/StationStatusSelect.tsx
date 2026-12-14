@@ -44,6 +44,9 @@ function tone(ticket: StationTicket) {
     if (ticket.state === "CANNOT_PREPARE" || ticket.delayed) {
         return "bg-destructive-soft text-destructive hover:bg-destructive-soft-hover";
     }
+    if (ticket.state === "WAITING_BUTCHER") {
+        return "bg-rose-500/10 text-rose-700 hover:bg-rose-500/15";
+    }
     if (ticket.state === "READY") {
         return "bg-accent text-accent-foreground hover:bg-accent/80";
     }

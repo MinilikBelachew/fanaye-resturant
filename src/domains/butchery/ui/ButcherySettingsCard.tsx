@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ExternalLink, Plus, X } from "lucide-react";
 import SettingsToggle from "@/components/custom/molecules/SettingsToggle";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import {
     useGetButcherySettingsQuery,
@@ -27,6 +28,8 @@ export default function ButcherySettingsCard({
     const selectedCategoryId = data?.butcheryCategoryId ?? "";
     const categories = data?.categories ?? [];
     const prepStyles = data?.prepStyles ?? [];
+    const butchers = data?.butchers ?? [];
+    const approveOnlyIds = data?.approveOnlyMembershipIds ?? [];
     const [newStyle, setNewStyle] = useState("");
 
     const handleToggle = async () => {
@@ -99,6 +102,30 @@ export default function ButcherySettingsCard({
         } catch (err: any) {
             toast.error(
                 err?.data?.message || "Could not remove preparation style.",
+            );
+        }
+    };
+
+    const handleToggleApproveOnly = async (
+        membershipId: string,
+        checked: boolean,
+    ) => {
+        const next = checked
+            ? Array.from(new Set([...approveOnlyIds, membershipId]))
+            : approveOnlyIds.filter(id => id !== membershipId);
+        try {
+            await updateButcherySettings({
+                branchId,
+                approveOnlyMembershipIds: next,
+            }).unwrap();
+            toast.success(
+                checked
+                    ? "Butcher set to Approve only (cannot sell)."
+                    : "Butcher can sell again.",
+            );
+        } catch (err: any) {
+            toast.error(
+                err?.data?.message || "Could not update approve-only butchers.",
             );
         }
     };
@@ -213,6 +240,66 @@ export default function ButcherySettingsCard({
                                 Add
                             </Button>
                         </div>
+                    </div>
+
+                    <div className="space-y-2">
+                        <div>
+                            <div className="text-xs font-semibold text-foreground">
+                                Approve-only butchers
+                            </div>
+                            <p className="text-[11px] text-muted-foreground">
+                                Checked staff can approve / reject takeaway
+                                sales only — they cannot record sales or send
+                                meat to kitchen. Leave unchecked so both can
+                                sell (still can&apos;t approve their own sale).
+                            </p>
+                        </div>
+                        {butchers.length === 0 ? (
+                            <p className="rounded-lg border border-dashed border-border px-3 py-2.5 text-[11px] text-muted-foreground">
+                                No butcher staff on this branch yet. Assign the
+                                Butcher role in HR → Directory first.
+                            </p>
+                        ) : (
+                            <div className="space-y-1.5 rounded-lg border border-hairline bg-secondary/20 p-2.5">
+                                {butchers.map(b => {
+                                    const checked = approveOnlyIds.includes(
+                                        b.membershipId,
+                                    );
+                                    return (
+                                        <label
+                                            key={b.membershipId}
+                                            className="flex cursor-pointer items-center gap-2.5 rounded-md px-2 py-1.5 hover:bg-background/80"
+                                        >
+                                            <Checkbox
+                                                checked={checked}
+                                                disabled={isLoading || isSaving}
+                                                onCheckedChange={value =>
+                                                    void handleToggleApproveOnly(
+                                                        b.membershipId,
+                                                        value === true,
+                                                    )
+                                                }
+                                            />
+                                            <span className="min-w-0 flex-1">
+                                                <span className="block text-xs font-medium text-foreground">
+                                                    {b.name}
+                                                </span>
+                                                {b.email ? (
+                                                    <span className="block truncate text-[10px] text-muted-foreground">
+                                                        {b.email}
+                                                    </span>
+                                                ) : null}
+                                            </span>
+                                            <span className="shrink-0 text-[10px] font-semibold text-muted-foreground">
+                                                {checked
+                                                    ? "Approve only"
+                                                    : "Can sell"}
+                                            </span>
+                                        </label>
+                                    );
+                                })}
+                            </div>
+                        )}
                     </div>
                 </div>
             ) : null}

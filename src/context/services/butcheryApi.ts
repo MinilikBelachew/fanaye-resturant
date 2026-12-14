@@ -70,6 +70,19 @@ export type UnclaimedMeatOrder = {
     }>;
 };
 
+export type TableMeatJob = {
+    orderItemId: string;
+    orderId: string;
+    itemName: string;
+    quantity: number;
+    specialInstruction?: string | null;
+    confirmedAt: string;
+    version: number;
+    tableDisplayName: string;
+    waiterName: string;
+    stationName: string;
+};
+
 export type ButcheryCashHandover = {
     id: string;
     businessDate: string;
@@ -117,6 +130,14 @@ export const butcheryApi = api.injectEndpoints({
                 butcheryCategoryId?: string | null;
                 prepStyles?: string[];
                 categories?: Array<{ id: string; name: string }>;
+                approveOnlyMembershipIds?: string[];
+                butchers?: Array<{
+                    membershipId: string;
+                    name: string;
+                    email?: string | null;
+                }>;
+                canSell?: boolean;
+                isApproveOnly?: boolean;
             },
             { branchId?: string } | void
         >({
@@ -136,12 +157,15 @@ export const butcheryApi = api.injectEndpoints({
                 butcheryEnabled: boolean;
                 butcheryCategoryId?: string | null;
                 prepStyles?: string[];
+                approveOnlyMembershipIds?: string[];
+                butchers?: Array<{ membershipId: string; name: string }>;
             },
             {
                 branchId?: string;
                 butcheryEnabled?: boolean;
                 butcheryCategoryId?: string | null;
                 prepStyles?: string[];
+                approveOnlyMembershipIds?: string[];
             }
         >({
             query: body => ({
@@ -260,6 +284,34 @@ export const butcheryApi = api.injectEndpoints({
             }),
             invalidatesTags: ["Butchery", "Order", "Station"],
         }),
+        listTableMeatJobs: builder.query<{ data: TableMeatJob[] }, void>({
+            query: () => ({
+                url: "/butchery/table-meat-jobs",
+                method: "GET",
+            }),
+            providesTags: ["Butchery", "Order", "Station"],
+        }),
+        markTableMeatReady: builder.mutation<
+            { data: { orderItemId: string; state: string } },
+            string
+        >({
+            query: orderItemId => ({
+                url: `/butchery/table-meat-jobs/${orderItemId}/ready`,
+                method: "POST",
+            }),
+            invalidatesTags: ["Butchery", "Order", "Station"],
+        }),
+        markTableMeatCantFulfill: builder.mutation<
+            { data: { orderItemId: string; state: string } },
+            { orderItemId: string; reason?: string }
+        >({
+            query: ({ orderItemId, reason }) => ({
+                url: `/butchery/table-meat-jobs/${orderItemId}/cant-fulfill`,
+                method: "POST",
+                body: reason ? { reason } : {},
+            }),
+            invalidatesTags: ["Butchery", "Order", "Station"],
+        }),
         listUnclaimedMeatOrders: builder.query<
             {
                 data: UnclaimedMeatOrder[];
@@ -351,6 +403,9 @@ export const {
     useRejectTakeawayMeatSaleMutation,
     useListButcheryKitchenOrdersQuery,
     useCreateButcheryKitchenOrderMutation,
+    useListTableMeatJobsQuery,
+    useMarkTableMeatReadyMutation,
+    useMarkTableMeatCantFulfillMutation,
     useListUnclaimedMeatOrdersQuery,
     useClaimMeatOrderToTableMutation,
     useGetButcheryCashSummaryQuery,

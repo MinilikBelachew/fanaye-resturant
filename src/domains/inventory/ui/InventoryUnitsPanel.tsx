@@ -50,7 +50,9 @@ export function InventoryUnitsPanel() {
     const isAm = locale === "am";
     const t = useTranslations("inventory.units");
     const { can } = useAppAbility();
-    const canManageInventory = can("manage", "Inventory");
+    /** Owner/manager (manage) or F&B (catalog) can add units & conversions. */
+    const canManageUnits =
+        can("manage", "Inventory") || can("catalog", "Inventory");
     const [subTab, setSubTab] = useState<"units" | "conversions">("units");
     const [searchQuery, setSearchQuery] = useState("");
 
@@ -306,7 +308,7 @@ export function InventoryUnitsPanel() {
                                 className="h-8 w-[8.5rem] rounded-md border border-hairline bg-background pl-7 pr-2 text-[12px] text-foreground outline-none transition-colors focus:border-amber-500 sm:w-40"
                             />
                         </div>
-                        {canManageInventory ? (
+                        {canManageUnits ? (
                             <button
                                 type="button"
                                 onClick={openCreate}
@@ -347,7 +349,7 @@ export function InventoryUnitsPanel() {
                                     <th className="px-4 py-3">
                                         {isAm ? "ዓይነት" : "Type"}
                                     </th>
-                                    {canManageInventory ? (
+                                    {canManageUnits ? (
                                         <th className="px-5 py-3 text-right">
                                             {isAm ? "ተግባራት" : "Actions"}
                                         </th>
@@ -358,7 +360,7 @@ export function InventoryUnitsPanel() {
                                 {unitsLoading ? (
                                     <tr>
                                         <td
-                                            colSpan={canManageInventory ? 5 : 4}
+                                            colSpan={canManageUnits ? 5 : 4}
                                             className="py-12 text-center text-slate-gray"
                                         >
                                             <RestorchSpinner className="mx-auto size-6 text-amber-600 mb-2" />
@@ -372,7 +374,7 @@ export function InventoryUnitsPanel() {
                                 ) : filteredUnits.length === 0 ? (
                                     <tr>
                                         <td
-                                            colSpan={canManageInventory ? 5 : 4}
+                                            colSpan={canManageUnits ? 5 : 4}
                                             className="py-12 text-center text-slate-gray"
                                         >
                                             <Ruler className="mx-auto size-10 stroke-[1.2] opacity-30 text-amber-600 mb-2" />
@@ -422,7 +424,7 @@ export function InventoryUnitsPanel() {
                                                     </span>
                                                 )}
                                             </td>
-                                            {canManageInventory ? (
+                                            {canManageUnits ? (
                                                 <td className="px-5 py-3.5 text-right">
                                                     {!unit.isBuiltIn ? (
                                                         <div className="flex items-center justify-end gap-1">
@@ -485,7 +487,7 @@ export function InventoryUnitsPanel() {
                                     <th className="px-4 py-3">
                                         {isAm ? "ወደ መለኪያ" : "To Base Unit"}
                                     </th>
-                                    {canManageInventory ? (
+                                    {canManageUnits ? (
                                         <th className="px-5 py-3 text-right">
                                             {isAm ? "ተግባራት" : "Actions"}
                                         </th>
@@ -496,7 +498,7 @@ export function InventoryUnitsPanel() {
                                 {convLoading ? (
                                     <tr>
                                         <td
-                                            colSpan={canManageInventory ? 5 : 4}
+                                            colSpan={canManageUnits ? 5 : 4}
                                             className="py-12 text-center text-slate-gray"
                                         >
                                             <RestorchSpinner className="mx-auto size-6 text-amber-600 mb-2" />
@@ -510,7 +512,7 @@ export function InventoryUnitsPanel() {
                                 ) : filteredConversions.length === 0 ? (
                                     <tr>
                                         <td
-                                            colSpan={canManageInventory ? 5 : 4}
+                                            colSpan={canManageUnits ? 5 : 4}
                                             className="py-12 text-center text-slate-gray"
                                         >
                                             <ArrowLeftRight className="mx-auto size-10 stroke-[1.2] opacity-30 text-amber-600 mb-2" />
@@ -550,7 +552,7 @@ export function InventoryUnitsPanel() {
                                             <td className="px-4 py-3.5 font-mono text-slate-gray">
                                                 {conv.toUnit}
                                             </td>
-                                            {canManageInventory ? (
+                                            {canManageUnits ? (
                                                 <td className="px-5 py-3.5 text-right">
                                                     <div className="flex items-center justify-end gap-1">
                                                         <button

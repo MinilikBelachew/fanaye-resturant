@@ -90,6 +90,7 @@ const NAV_LABEL_KEYS: Record<string, string> = {
     "New sale": "newSale",
     "Bakery POS": "bakeryPos",
     "Counter POS": "counterPos",
+    "Spot Orders": "counterPos",
     "Cash drops": "cashDrops",
     "Closed Bills": "closedBills",
     Reconciliation: "reconciliation",

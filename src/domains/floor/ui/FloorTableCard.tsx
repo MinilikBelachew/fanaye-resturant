@@ -67,7 +67,7 @@ export default function FloorTableCard({
             type="button"
             onClick={onClick}
             className={cn(
-                "group relative flex w-full flex-col justify-between overflow-hidden rounded-[16px] border-2 p-3 text-left transition-all duration-200 hover:scale-[1.015] hover:shadow-md sm:rounded-[20px] sm:p-4.5",
+                "group relative flex w-full flex-col justify-between overflow-hidden rounded-xl border p-2 text-left transition-all duration-200 hover:scale-[1.01] hover:shadow-md sm:rounded-2xl sm:border-2 sm:p-2.5 md:p-3",
                 isMine
                     ? "border-brand-border bg-card ring-1 ring-brand/15 hover:border-brand shadow-xs"
                     : isFree
@@ -77,25 +77,25 @@ export default function FloorTableCard({
         >
             {/* TOP ROW: TABLE NUMBER & BADGE */}
             <div>
-                <div className="flex items-start justify-between gap-1.5 sm:gap-2">
+                <div className="flex items-start justify-between gap-1">
                     <div className="min-w-0">
-                        <span className="text-[10px] font-medium tracking-wider text-slate-gray uppercase sm:text-[11px]">
+                        <span className="text-[8px] font-medium tracking-wider text-slate-gray uppercase sm:text-[9px]">
                             {tCommon("table")}
                         </span>
-                        <h3 className="truncate text-[17px] font-semibold leading-none text-foreground transition-colors group-hover:text-brand sm:text-[20px]">
+                        <h3 className="truncate text-[13px] font-semibold leading-tight text-foreground transition-colors group-hover:text-brand sm:text-[15px] md:text-[16px]">
                             {tableNumber}
                         </h3>
                         {location ? (
-                            <p className="mt-0.5 truncate text-[11px] font-medium text-slate-gray sm:mt-1 sm:text-[12px]">
+                            <p className="mt-0.5 truncate text-[9px] font-medium text-slate-gray sm:text-[10px]">
                                 {location}
                             </p>
                         ) : null}
                     </div>
 
-                    <div className="flex shrink-0 flex-col items-end gap-1 sm:gap-1.5">
+                    <div className="flex shrink-0 flex-col items-end gap-0.5 sm:gap-1">
                         <span
                             className={cn(
-                                "inline-flex max-w-[7.5rem] items-center gap-1 truncate rounded-full border px-1.5 py-0.5 text-[10px] font-medium tracking-tight sm:max-w-none sm:gap-1.5 sm:px-2.5 sm:text-[11px]",
+                                "inline-flex max-w-[4.5rem] items-center gap-0.5 truncate rounded-full border px-1 py-0.5 text-[8px] font-medium tracking-tight sm:max-w-[6rem] sm:gap-1 sm:px-1.5 sm:text-[9px] md:max-w-none md:px-2 md:text-[10px]",
                                 isMine
                                     ? "border-brand-border bg-brand-soft text-brand"
                                     : isFree
@@ -135,17 +135,17 @@ export default function FloorTableCard({
 
                 {/* DINING TABLE IMAGE — optional via settings */}
                 {showImage ? (
-                    <div className="relative mt-2 h-20 w-full overflow-hidden rounded-lg border border-hairline/80 bg-neutral-900/40 sm:mt-3 sm:h-28 sm:rounded-xl">
+                    <div className="relative mt-1.5 h-12 w-full overflow-hidden rounded-md border border-hairline/80 bg-neutral-900/40 sm:mt-2 sm:h-16 sm:rounded-lg md:h-20">
                         <Image
                             src={imageSrc || "/images/dining_table_round.jpg"}
                             alt={`Table ${tableNumber}`}
                             fill
-                            sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+                            sizes="(max-width: 640px) 33vw, (max-width: 1024px) 25vw, 20vw"
                             className="object-cover object-center transition-transform duration-500 ease-out group-hover:scale-105"
                         />
                         <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-black/20" />
-                        <div className="absolute top-1/2 left-1/2 z-10 flex -translate-x-1/2 -translate-y-1/2 items-center gap-1.5 rounded-full border border-white/20 bg-black/70 px-2 py-0.5 shadow-md backdrop-blur-md sm:px-2.5">
-                            <span className="text-[10px] font-bold tracking-wide text-white sm:text-[11px]">
+                        <div className="absolute top-1/2 left-1/2 z-10 flex -translate-x-1/2 -translate-y-1/2 items-center gap-1 rounded-full border border-white/20 bg-black/70 px-1.5 py-0.5 shadow-md backdrop-blur-md sm:px-2">
+                            <span className="text-[9px] font-bold tracking-wide text-white sm:text-[10px]">
                                 #{tableNumber}
                             </span>
                         </div>
@@ -156,19 +156,18 @@ export default function FloorTableCard({
                 {hasMeta ? (
                     <div
                         className={cn(
-                            "space-y-1.5 border-t border-hairline/60 sm:space-y-2",
+                            "space-y-1 border-t border-hairline/60",
                             showImage
-                                ? "mt-2.5 pt-2.5 sm:mt-3.5 sm:pt-3"
-                                : "mt-2 pt-2 sm:mt-3 sm:pt-3",
+                                ? "mt-1.5 pt-1.5 sm:mt-2 sm:pt-2"
+                                : "mt-1.5 pt-1.5 sm:mt-2 sm:pt-2",
                         )}
                     >
                         {waiter ? (
-                            <div className="flex items-center gap-1.5 text-[11.5px] font-medium text-foreground sm:text-[12.5px]">
-                                <div className="flex size-4 shrink-0 items-center justify-center rounded-full bg-brand-soft text-brand sm:size-5">
-                                    <User className="size-2.5 sm:size-3" />
+                            <div className="flex items-center gap-1 text-[10px] font-medium text-foreground sm:text-[11px]">
+                                <div className="flex size-3.5 shrink-0 items-center justify-center rounded-full bg-brand-soft text-brand sm:size-4">
+                                    <User className="size-2 sm:size-2.5" />
                                 </div>
                                 <span className="truncate">
-                                    {tWaiter("server")}:{" "}
                                     <strong className="font-semibold">
                                         {waiter}
                                     </strong>
@@ -177,14 +176,14 @@ export default function FloorTableCard({
                         ) : null}
 
                         {note ? (
-                            <p className="text-[11px] text-slate-gray sm:text-[12px]">
+                            <p className="truncate text-[9px] text-slate-gray sm:text-[10px]">
                                 {note}
                             </p>
                         ) : null}
 
                         {total ? (
-                            <div className="flex items-center justify-between rounded-lg bg-secondary/40 px-2 py-1 text-[12px] sm:px-2.5 sm:text-[13px]">
-                                <span className="text-[10.5px] font-medium text-slate-gray sm:text-[11.5px]">
+                            <div className="flex items-center justify-between rounded-md bg-secondary/40 px-1.5 py-0.5 text-[10px] sm:px-2 sm:text-[11px]">
+                                <span className="text-[9px] font-medium text-slate-gray sm:text-[10px]">
                                     {tWaiter("runningTab")}
                                 </span>
                                 <span className="font-semibold text-foreground">
@@ -194,7 +193,7 @@ export default function FloorTableCard({
                         ) : null}
 
                         {extraStatus ? (
-                            <p className="text-[11px] font-semibold text-brand sm:text-[12px]">
+                            <p className="truncate text-[9px] font-semibold text-brand sm:text-[10px]">
                                 {extraStatus}
                             </p>
                         ) : null}
@@ -203,7 +202,7 @@ export default function FloorTableCard({
             </div>
 
             {/* BOTTOM ROW: KITCHEN STATUS & ACTION CTA */}
-            <div className="mt-2.5 flex items-center justify-between gap-1 border-t border-hairline pt-2 text-[11px] sm:mt-4 sm:pt-3 sm:text-[12px]">
+            <div className="mt-1.5 flex items-center justify-between gap-1 border-t border-hairline pt-1.5 text-[9px] sm:mt-2 sm:pt-2 sm:text-[10px]">
                 <div className="flex min-w-0 items-center gap-1 font-medium sm:gap-1.5">
                     {isReady ? (
                         <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-bold text-emerald-600 dark:text-emerald-400 sm:px-2 sm:text-[11px]">

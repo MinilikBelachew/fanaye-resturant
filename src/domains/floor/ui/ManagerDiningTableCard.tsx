@@ -11,6 +11,7 @@ import {
 import { Link } from "@/i18n/navigation";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import type { AdminDiningTable } from "@/domains/floor/domain/floorLayoutApi";
 import { ArchitecturalTableVector } from "@/domains/floor/ui/ArchitecturalTableVector";
 import { cn } from "@/lib/utils";
@@ -18,6 +19,7 @@ import { cn } from "@/lib/utils";
 export interface ManagerDiningTableCardProps {
     table: AdminDiningTable;
     index?: number;
+    detailHref: string;
     labels: {
         assigned: string;
         open: string;
@@ -30,6 +32,8 @@ export interface ManagerDiningTableCardProps {
     };
     saving: boolean;
     confirmTableId: string | null;
+    selected?: boolean;
+    onToggleSelect?: (table: AdminDiningTable, selected: boolean) => void;
     onOpenEdit: (table: AdminDiningTable) => void;
     onDeleteTable: (table: AdminDiningTable) => Promise<void>;
     onResetConfirm: () => void;
@@ -38,9 +42,12 @@ export interface ManagerDiningTableCardProps {
 export function ManagerDiningTableCard({
     table,
     index = 0,
+    detailHref,
     labels,
     saving,
     confirmTableId,
+    selected = false,
+    onToggleSelect,
     onOpenEdit,
     onDeleteTable,
     onResetConfirm,
@@ -48,7 +55,6 @@ export function ManagerDiningTableCard({
     const assigned = Boolean(table.assignedWaiterName);
     const isConfirmingDelete = confirmTableId === table.id;
 
-    // Architectural table shape: alternate round (4-top) and rectangle (6-top)
     const tableShape: "round" | "rectangle" =
         index % 2 === 0 ? "rectangle" : "round";
 
@@ -74,98 +80,98 @@ export function ManagerDiningTableCard({
     return (
         <article
             className={cn(
-                "group relative flex flex-col justify-between overflow-hidden rounded-[18px] border border-hairline transition-all duration-200",
-                "bg-card shadow-xs hover:-translate-y-0.5 hover:border-primary-border hover:shadow-md",
+                "group relative flex flex-col overflow-hidden rounded-2xl border border-hairline bg-card transition-all duration-200",
+                "shadow-xs hover:-translate-y-0.5 hover:border-primary-border hover:shadow-md",
                 table.effectiveVip && "ring-1 ring-amber-500/30",
+                selected && "border-brand ring-1 ring-brand/30",
             )}
         >
-            <div className="p-4">
-                {/* Header: Table identifier and status badges */}
-                <div className="flex items-start justify-between gap-2">
-                    <div>
-                        <div className="flex items-center gap-2">
-                            <span className="text-[17px] font-bold tracking-tight text-foreground">
-                                {tableLabel}
-                            </span>
-                            {table.effectiveVip ? (
-                                <Badge
-                                    variant="outline"
-                                    className="border-amber-500/40 bg-amber-500/10 text-amber-600 dark:text-amber-400 gap-1 px-1.5 py-0 text-[10px] font-semibold shadow-2xs"
-                                >
-                                    <Sparkles className="size-2.5 text-amber-500" />
-                                    {labels.vipBadge}
-                                </Badge>
+            <div className="p-2.5">
+                <div className="flex items-start justify-between gap-1.5">
+                    <div className="flex min-w-0 items-start gap-1.5">
+                        {onToggleSelect ? (
+                            <Checkbox
+                                checked={selected}
+                                onCheckedChange={checked =>
+                                    onToggleSelect(table, checked === true)
+                                }
+                                className="mt-0.5"
+                                aria-label={tableLabel}
+                            />
+                        ) : null}
+                        <div className="min-w-0">
+                            <div className="flex flex-wrap items-center gap-1">
+                                <span className="truncate text-[14px] font-bold tracking-tight text-foreground">
+                                    {tableLabel}
+                                </span>
+                                {table.effectiveVip ? (
+                                    <Badge
+                                        variant="outline"
+                                        className="gap-0.5 border-amber-500/40 bg-amber-500/10 px-1 py-0 text-[9px] font-semibold text-amber-600 dark:text-amber-400"
+                                    >
+                                        <Sparkles className="size-2.5 text-amber-500" />
+                                        {labels.vipBadge}
+                                    </Badge>
+                                ) : null}
+                            </div>
+                            {table.displayNumber ? (
+                                <p className="truncate text-[11px] font-medium text-slate-gray">
+                                    {table.displayName}
+                                </p>
                             ) : null}
                         </div>
-                        {table.displayNumber ? (
-                            <p className="text-[12px] font-medium text-slate-gray">
-                                {table.displayName}
-                            </p>
-                        ) : null}
                     </div>
 
-                    <Badge variant={assigned ? "success" : "warning"}>
+                    <Badge
+                        variant={assigned ? "success" : "warning"}
+                        className="shrink-0 px-1.5 py-0 text-[9px]"
+                    >
                         {assigned ? labels.assigned : labels.open}
                     </Badge>
                 </div>
 
-                {/* Central Architectural 2D Vector Dining Table */}
                 <ArchitecturalTableVector
                     tableNumber={tableRawNum}
                     shape={tableShape}
                     status={assigned ? "assigned" : "open"}
                     isVip={table.effectiveVip}
-                    className="mt-3.5"
+                    className="mt-2 h-28"
                 />
 
-                {/* Assigned Waiter Banner */}
-                <div className="mt-3 flex items-center justify-between rounded-xl border border-hairline/60 bg-secondary/35 px-3 py-2">
-                    <div className="flex min-w-0 items-center gap-2">
-                        {assigned ? (
-                            <>
-                                <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-emerald-500/15 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
-                                    {waiterInitials}
-                                </span>
-                                <div className="min-w-0">
-                                    <p className="truncate text-[12px] font-semibold text-foreground leading-tight">
-                                        {table.assignedWaiterName}
-                                    </p>
-                                    <p className="text-[10px] text-slate-gray leading-tight">
-                                        Assigned Waiter
-                                    </p>
-                                </div>
-                            </>
-                        ) : (
-                            <>
-                                <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400">
-                                    <UserRound className="size-3" />
-                                </span>
-                                <div className="min-w-0">
-                                    <p className="truncate text-[12px] font-medium text-amber-700 dark:text-amber-400 leading-tight">
-                                        {labels.noWaiterAssigned}
-                                    </p>
-                                    <p className="text-[10px] text-slate-gray leading-tight">
-                                        Open for assignment
-                                    </p>
-                                </div>
-                            </>
-                        )}
-                    </div>
+                <div className="mt-2 flex items-center gap-1.5 rounded-lg border border-hairline/60 bg-secondary/35 px-2 py-1.5">
+                    {assigned ? (
+                        <>
+                            <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-emerald-500/15 text-[9px] font-bold text-emerald-700 dark:text-emerald-300">
+                                {waiterInitials}
+                            </span>
+                            <p className="min-w-0 truncate text-[11px] font-semibold leading-tight text-foreground">
+                                {table.assignedWaiterName}
+                            </p>
+                        </>
+                    ) : (
+                        <>
+                            <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400">
+                                <UserRound className="size-2.5" />
+                            </span>
+                            <p className="min-w-0 truncate text-[11px] font-medium leading-tight text-amber-700 dark:text-amber-400">
+                                {labels.noWaiterAssigned}
+                            </p>
+                        </>
+                    )}
                 </div>
             </div>
 
-            {/* Action Buttons Footer */}
-            <div className="flex items-center gap-2 border-t border-hairline/70 bg-card/60 px-4 py-3">
+            <div className="flex items-center gap-1 border-t border-hairline/70 bg-card/60 px-2 py-1.5">
                 <Button
                     type="button"
                     size="sm"
                     variant="outline"
-                    className="flex-1 font-medium transition-colors hover:border-primary-border hover:bg-primary-soft-hover"
+                    className="h-7 flex-1 px-2 text-[11px] font-medium"
                     asChild
                 >
-                    <Link href={`/manager/tables/${table.id}`}>
+                    <Link href={detailHref}>
                         {labels.viewDetail}
-                        <ChevronRight className="size-3.5 transition-transform group-hover:translate-x-0.5" />
+                        <ChevronRight className="size-3" />
                     </Link>
                 </Button>
 
@@ -174,10 +180,11 @@ export function ManagerDiningTableCard({
                     size="sm"
                     variant="outline"
                     onClick={() => onOpenEdit(table)}
-                    className="gap-1 font-medium"
+                    className="h-7 gap-0.5 px-2 text-[11px] font-medium"
+                    title={labels.edit}
                 >
-                    <Pencil className="size-3.5" />
-                    {labels.edit}
+                    <Pencil className="size-3" />
+                    <span className="hidden sm:inline">{labels.edit}</span>
                 </Button>
 
                 <Button
@@ -192,14 +199,16 @@ export function ManagerDiningTableCard({
                         }
                     }}
                     className={cn(
-                        "transition-all",
+                        "h-7 px-2",
                         isConfirmingDelete && "animate-pulse",
                     )}
                     title={labels.delete}
                 >
-                    <Trash2 className="size-3.5" />
+                    <Trash2 className="size-3" />
                     {isConfirmingDelete ? (
-                        <span>{labels.confirm}</span>
+                        <span className="ml-0.5 text-[10px]">
+                            {labels.confirm}
+                        </span>
                     ) : (
                         <span className="sr-only">{labels.delete}</span>
                     )}

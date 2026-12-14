@@ -172,6 +172,48 @@ export const floorApi = api.injectEndpoints({
             }),
             invalidatesTags: ["Floor"],
         }),
+        bulkCreateDiningTables: builder.mutation<
+            {
+                created: number;
+                skipped: number;
+                skippedNumbers: string[];
+                message: string;
+            },
+            {
+                locationId: string;
+                startNumber: number;
+                count: number;
+                prefix?: string;
+                isVip?: boolean;
+            }
+        >({
+            query: body => ({
+                url: "/admin/dining-tables/bulk",
+                method: "POST",
+                body,
+            }),
+            invalidatesTags: ["Floor"],
+        }),
+        bulkDeleteDiningTables: builder.mutation<
+            {
+                deleted: number;
+                skipped: number;
+                skippedItems: Array<{
+                    id: string;
+                    displayNumber: string;
+                    reason: string;
+                }>;
+                message: string;
+            },
+            { tableIds: string[] }
+        >({
+            query: body => ({
+                url: "/admin/dining-tables/bulk-delete",
+                method: "POST",
+                body,
+            }),
+            invalidatesTags: ["Floor"],
+        }),
         updateDiningTable: builder.mutation<
             { data: AdminDiningTable },
             {
@@ -312,6 +354,7 @@ export const floorApi = api.injectEndpoints({
                 targetTableId: string;
                 expectedVersion: number;
                 confirmMerge?: boolean;
+                targetWaiterPin?: string;
             }
         >({
             query: ({
@@ -319,6 +362,7 @@ export const floorApi = api.injectEndpoints({
                 targetTableId,
                 expectedVersion,
                 confirmMerge,
+                targetWaiterPin,
             }) => ({
                 url: `/table-sessions/${tableSessionId}/move`,
                 method: "POST",
@@ -326,6 +370,7 @@ export const floorApi = api.injectEndpoints({
                     targetTableId,
                     expectedVersion,
                     ...(confirmMerge ? { confirmMerge: true } : {}),
+                    ...(targetWaiterPin ? { targetWaiterPin } : {}),
                 },
             }),
             invalidatesTags: ["Floor", "Shift", "Bill", "Order"],
@@ -336,6 +381,7 @@ export const floorApi = api.injectEndpoints({
                 tableSessionId: string;
                 waiterMembershipId: string;
                 expectedVersion: number;
+                targetWaiterPin: string;
                 reason?: string;
             }
         >({
@@ -343,6 +389,7 @@ export const floorApi = api.injectEndpoints({
                 tableSessionId,
                 waiterMembershipId,
                 expectedVersion,
+                targetWaiterPin,
                 reason,
             }) => ({
                 url: `/table-sessions/${tableSessionId}/change-waiter`,
@@ -350,6 +397,7 @@ export const floorApi = api.injectEndpoints({
                 body: {
                     waiterMembershipId,
                     expectedVersion,
+                    targetWaiterPin,
                     ...(reason ? { reason } : {}),
                 },
             }),
@@ -410,6 +458,10 @@ export const useDeleteTableLocationMutation =
     floorApi.useDeleteTableLocationMutation;
 export const useCreateDiningTableMutation =
     floorApi.useCreateDiningTableMutation;
+export const useBulkCreateDiningTablesMutation =
+    floorApi.useBulkCreateDiningTablesMutation;
+export const useBulkDeleteDiningTablesMutation =
+    floorApi.useBulkDeleteDiningTablesMutation;
 export const useUpdateDiningTableMutation =
     floorApi.useUpdateDiningTableMutation;
 export const useDeleteDiningTableMutation =

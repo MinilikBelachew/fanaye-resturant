@@ -17,6 +17,25 @@ import { cn } from "@/lib/utils";
 
 type Mode = "move" | "change-waiter";
 
+type PinPrompt =
+    | {
+          kind: "change-waiter";
+          waiterMembershipId: string;
+          waiterName: string;
+      }
+    | {
+          kind: "move-section";
+          targetTableId: string;
+          label: string;
+          waiterName: string;
+      }
+    | {
+          kind: "merge";
+          targetTableId: string;
+          label: string;
+          waiterName: string | null;
+      };
+
 export default function WaiterSessionActionsSheet({
     open,
     mode,
@@ -32,11 +51,8 @@ export default function WaiterSessionActionsSheet({
 }) {
     const router = useRouter();
     const [pendingTargetId, setPendingTargetId] = useState<string | null>(null);
-    const [mergePrompt, setMergePrompt] = useState<{
-        targetTableId: string;
-        label: string;
-        waiterName: string | null;
-    } | null>(null);
+    const [pinPrompt, setPinPrompt] = useState<PinPrompt | null>(null);
+    const [targetPin, setTargetPin] = useState("");
 
     const { data: transferRes, isLoading: loadingTables } =
         useWaiterTablesQuery("transfer", { skip: !open || mode !== "move" });
@@ -67,28 +83,50 @@ export default function WaiterSessionActionsSheet({
 
     if (!open || !table.tableSessionId) return null;
 
-    async function runMove(targetTableId: string, confirmMerge = false) {
+    function resetPin() {
+        setTargetPin("");
+        setPinPrompt(null);
+    }
+
+    function pinErrorCode(err: unknown): string | null {
+        const e = err as {
+            status?: number;
+            data?: { code?: string; errors?: { targetWaiterPin?: string } };
+        };
+        if (e?.data?.code) return e.data.code;
+        if (e?.data?.errors?.targetWaiterPin) {
+            return e.data.errors.targetWaiterPin === "invalid"
+                ? "TARGET_WAITER_PIN_INVALID"
+                : "TARGET_WAITER_PIN_REQUIRED";
+        }
+        return null;
+    }
+
+    async function runMove(
+        targetTableId: string,
+        options?: { confirmMerge?: boolean; pin?: string },
+    ) {
         try {
             const res = await moveSession({
                 tableSessionId: table.tableSessionId!,
                 targetTableId,
                 expectedVersion: sessionVersion,
-                confirmMerge,
+                confirmMerge: options?.confirmMerge,
+                targetWaiterPin: options?.pin,
             }).unwrap();
             toast.success(
-                confirmMerge
+                options?.confirmMerge
                     ? `Merged into Table ${tableNumber({ displayNumber: res.displayNumber, displayName: res.displayName } as FloorTable)}`
                     : `Moved to Table ${tableNumber({ displayNumber: res.displayNumber, displayName: res.displayName } as FloorTable)}`,
             );
+            resetPin();
             onClose();
-            setMergePrompt(null);
             router.replace(`/waiter/tables/${res.tableId}`);
         } catch (err) {
             const e = err as {
                 status?: number;
                 data?: {
                     code?: string;
-                    errors?: { targetTableId?: string };
                     targetWaiterName?: string;
                 };
             };
@@ -99,7 +137,20 @@ export default function WaiterSessionActionsSheet({
                 const dest = destinations.find(
                     t => t.tableId === targetTableId,
                 );
-                setMergePrompt({
+                const targetWaiterMembershipId = (
+                    e.data as { targetWaiterMembershipId?: string }
+                )?.targetWaiterMembershipId;
+                const sameOwner =
+                    Boolean(targetWaiterMembershipId) &&
+                    targetWaiterMembershipId ===
+                        table.primaryWaiterMembershipId;
+                if (sameOwner) {
+                    void runMove(targetTableId, { confirmMerge: true });
+                    return;
+                }
+                setTargetPin("");
+                setPinPrompt({
+                    kind: "merge",
                     targetTableId,
                     label: dest ? tableNumber(dest) : targetTableId.slice(0, 6),
                     waiterName:
@@ -107,23 +158,77 @@ export default function WaiterSessionActionsSheet({
                 });
                 return;
             }
+            const code = pinErrorCode(err);
+            if (code === "TARGET_WAITER_PIN_INVALID") {
+                toast.error("Wrong PIN for the receiving waiter");
+                setTargetPin("");
+                return;
+            }
+            if (code === "TARGET_WAITER_PIN_REQUIRED") {
+                const dest = destinations.find(
+                    t => t.tableId === targetTableId,
+                );
+                setTargetPin("");
+                setPinPrompt({
+                    kind: "move-section",
+                    targetTableId,
+                    label: dest ? tableNumber(dest) : targetTableId.slice(0, 6),
+                    waiterName:
+                        dest?.assignedWaiterName ||
+                        dest?.waiterName ||
+                        "Section waiter",
+                });
+                return;
+            }
             toast.fromUnknown(err, "Could not move table");
         }
     }
 
-    async function runChangeWaiter(waiterMembershipId: string) {
+    async function runChangeWaiter(
+        waiterMembershipId: string,
+        pin: string,
+        waiterName: string,
+    ) {
         try {
             await changeWaiter({
                 tableSessionId: table.tableSessionId!,
                 waiterMembershipId,
                 expectedVersion: sessionVersion,
+                targetWaiterPin: pin,
             }).unwrap();
             toast.success("Table handed to the other waiter");
+            resetPin();
             onClose();
             router.replace("/waiter/tables");
         } catch (err) {
+            const code = pinErrorCode(err);
+            if (code === "TARGET_WAITER_PIN_INVALID") {
+                toast.error(`Wrong PIN for ${waiterName}`);
+                setTargetPin("");
+                return;
+            }
             toast.fromUnknown(err, "Could not change waiter");
         }
+    }
+
+    function submitPin() {
+        if (!pinPrompt || targetPin.length !== 4) return;
+        if (pinPrompt.kind === "change-waiter") {
+            void runChangeWaiter(
+                pinPrompt.waiterMembershipId,
+                targetPin,
+                pinPrompt.waiterName,
+            );
+            return;
+        }
+        if (pinPrompt.kind === "merge") {
+            void runMove(pinPrompt.targetTableId, {
+                confirmMerge: true,
+                pin: targetPin,
+            });
+            return;
+        }
+        void runMove(pinPrompt.targetTableId, { pin: targetPin });
     }
 
     const busy = moving || changing;
@@ -140,9 +245,11 @@ export default function WaiterSessionActionsSheet({
                         )}
                         <div>
                             <p className="text-[14px] font-semibold text-foreground">
-                                {mode === "move"
-                                    ? "Move to table"
-                                    : "Change waiter"}
+                                {pinPrompt
+                                    ? "Receiving waiter PIN"
+                                    : mode === "move"
+                                      ? "Move to table"
+                                      : "Change waiter"}
                             </p>
                             <p className="text-[11px] text-slate-gray">
                                 Table {tableNumber(table)}
@@ -154,39 +261,91 @@ export default function WaiterSessionActionsSheet({
                     </div>
                     <button
                         type="button"
-                        onClick={onClose}
+                        onClick={() => {
+                            resetPin();
+                            onClose();
+                        }}
                         className="flex size-8 items-center justify-center rounded-full hover:bg-secondary"
                     >
                         <X className="size-4" />
                     </button>
                 </div>
 
-                {mergePrompt ? (
+                {pinPrompt ? (
                     <div className="space-y-3 p-4">
                         <p className="text-[13px] text-foreground">
-                            Table {mergePrompt.label} is already open
-                            {mergePrompt.waiterName
-                                ? ` (${mergePrompt.waiterName})`
-                                : ""}
-                            . Merge this check into that table?
+                            {pinPrompt.kind === "merge" ? (
+                                <>
+                                    Table {pinPrompt.label} is already open
+                                    {pinPrompt.waiterName
+                                        ? ` (${pinPrompt.waiterName})`
+                                        : ""}
+                                    . They must enter their PIN to merge.
+                                </>
+                            ) : pinPrompt.kind === "move-section" ? (
+                                <>
+                                    Table {pinPrompt.label} is in{" "}
+                                    <span className="font-semibold">
+                                        {pinPrompt.waiterName}
+                                    </span>
+                                    ’s section. They must enter their PIN to
+                                    receive this check.
+                                </>
+                            ) : (
+                                <>
+                                    <span className="font-semibold">
+                                        {pinPrompt.waiterName}
+                                    </span>{" "}
+                                    must enter their PIN to take this table.
+                                </>
+                            )}
                         </p>
+                        <div>
+                            <label className="mb-1 block text-center text-xs text-slate-gray">
+                                {pinPrompt.waiterName
+                                    ? `${pinPrompt.waiterName}'s 4-digit PIN`
+                                    : "Receiving waiter PIN"}
+                            </label>
+                            <input
+                                type="password"
+                                inputMode="numeric"
+                                pattern="[0-9]*"
+                                maxLength={4}
+                                autoFocus
+                                value={targetPin}
+                                onChange={e =>
+                                    setTargetPin(
+                                        e.target.value
+                                            .replace(/\D/g, "")
+                                            .slice(0, 4),
+                                    )
+                                }
+                                onKeyDown={e => {
+                                    if (e.key === "Enter") submitPin();
+                                }}
+                                placeholder="••••"
+                                className="w-full rounded-xl border border-hairline bg-background px-4 py-2.5 text-center font-mono text-xl tracking-widest text-foreground focus:border-brand focus:outline-none"
+                            />
+                        </div>
                         <div className="flex gap-2">
                             <Button
                                 variant="outline"
                                 className="flex-1 rounded-xl"
                                 disabled={busy}
-                                onClick={() => setMergePrompt(null)}
+                                onClick={resetPin}
                             >
-                                Cancel
+                                Back
                             </Button>
                             <Button
                                 className="flex-1 rounded-xl"
-                                disabled={busy}
-                                onClick={() =>
-                                    runMove(mergePrompt.targetTableId, true)
-                                }
+                                disabled={busy || targetPin.length !== 4}
+                                onClick={submitPin}
                             >
-                                {busy ? "Merging…" : "Merge checks"}
+                                {busy
+                                    ? "Confirming…"
+                                    : pinPrompt.kind === "merge"
+                                      ? "Confirm merge"
+                                      : "Confirm handoff"}
                             </Button>
                         </div>
                     </div>
@@ -206,6 +365,13 @@ export default function WaiterSessionActionsSheet({
                                     const occupied = Boolean(
                                         dest.tableSessionId,
                                     );
+                                    const sectionHandoff =
+                                        !occupied &&
+                                        Boolean(
+                                            dest.assignedWaiterMembershipId,
+                                        ) &&
+                                        dest.assignedWaiterMembershipId !==
+                                            table.primaryWaiterMembershipId;
                                     return (
                                         <li key={dest.tableId}>
                                             <button
@@ -215,6 +381,21 @@ export default function WaiterSessionActionsSheet({
                                                     setPendingTargetId(
                                                         dest.tableId,
                                                     );
+                                                    if (sectionHandoff) {
+                                                        setTargetPin("");
+                                                        setPinPrompt({
+                                                            kind: "move-section",
+                                                            targetTableId:
+                                                                dest.tableId,
+                                                            label: tableNumber(
+                                                                dest,
+                                                            ),
+                                                            waiterName:
+                                                                dest.assignedWaiterName ||
+                                                                "Section waiter",
+                                                        });
+                                                        return;
+                                                    }
                                                     void runMove(dest.tableId);
                                                 }}
                                                 className={cn(
@@ -238,19 +419,27 @@ export default function WaiterSessionActionsSheet({
                                                         {dest.assignedWaiterName
                                                             ? ` · Section: ${dest.assignedWaiterName}`
                                                             : ""}
+                                                        {sectionHandoff
+                                                            ? " · PIN required"
+                                                            : occupied
+                                                              ? " · PIN required"
+                                                              : ""}
                                                     </p>
                                                 </div>
                                                 <span
                                                     className={cn(
                                                         "rounded-full px-2 py-0.5 text-[10px] font-semibold",
-                                                        occupied
+                                                        occupied ||
+                                                            sectionHandoff
                                                             ? "bg-amber-500/15 text-amber-700 dark:text-amber-300"
                                                             : "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
                                                     )}
                                                 >
                                                     {occupied
                                                         ? "Merge"
-                                                        : "Move"}
+                                                        : sectionHandoff
+                                                          ? "Handoff"
+                                                          : "Move"}
                                                 </span>
                                             </button>
                                         </li>
@@ -276,11 +465,15 @@ export default function WaiterSessionActionsSheet({
                                         <button
                                             type="button"
                                             disabled={busy}
-                                            onClick={() =>
-                                                void runChangeWaiter(
-                                                    w.membershipId,
-                                                )
-                                            }
+                                            onClick={() => {
+                                                setTargetPin("");
+                                                setPinPrompt({
+                                                    kind: "change-waiter",
+                                                    waiterMembershipId:
+                                                        w.membershipId,
+                                                    waiterName: w.displayName,
+                                                });
+                                            }}
                                             className="flex w-full items-center justify-between rounded-xl border border-hairline px-3 py-2.5 text-left transition-colors hover:bg-secondary/70"
                                         >
                                             <div>
@@ -288,8 +481,8 @@ export default function WaiterSessionActionsSheet({
                                                     {w.displayName}
                                                 </p>
                                                 <p className="text-[11px] text-slate-gray">
-                                                    Clocked in · takes this
-                                                    table
+                                                    Clocked in · their PIN
+                                                    required
                                                 </p>
                                             </div>
                                             <span className="text-[11px] font-semibold text-brand">

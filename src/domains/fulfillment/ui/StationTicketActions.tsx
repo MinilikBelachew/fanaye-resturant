@@ -155,6 +155,21 @@ export default function StationTicketActions({
         </Dialog>
     );
 
+    if (ticket.state === "WAITING_BUTCHER") {
+        return (
+            <div
+                className={cn(
+                    "inline-flex items-center rounded-md border px-3 py-1.5 text-xs font-semibold",
+                    overlay
+                        ? "border-rose-300/40 bg-rose-500/25 text-rose-50"
+                        : "border-rose-500/30 bg-rose-500/10 text-rose-700",
+                )}
+            >
+                Waiting for butcher
+            </div>
+        );
+    }
+
     if (ticket.state === "QUEUED") {
         if (quickServe) {
             return (

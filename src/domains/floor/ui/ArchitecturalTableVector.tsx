@@ -28,6 +28,7 @@ export function ArchitecturalTableVector({
             className={cn(
                 "relative flex h-44 w-full items-center justify-center overflow-hidden rounded-xl border border-hairline/80 select-none",
                 "bg-[#131417] shadow-inner group-hover:border-primary-border transition-colors",
+                // className last so callers can shrink (e.g. h-28)
                 className,
             )}
         >

@@ -47,6 +47,7 @@ export function isQuickServeWorkflow(
 }
 
 export const STATION_STATE_LABELS: Record<string, string> = {
+    WAITING_BUTCHER: "Waiting for butcher",
     QUEUED: "New order",
     ACKNOWLEDGED: "Acknowledged",
     IN_PREPARATION: "In progress",
@@ -82,7 +83,8 @@ export function stationQueueCounts(tickets: StationTicket[]) {
         new: tickets.filter(
             ticket =>
                 (ticket.state === "QUEUED" ||
-                    ticket.state === "ACKNOWLEDGED") &&
+                    ticket.state === "ACKNOWLEDGED" ||
+                    ticket.state === "WAITING_BUTCHER") &&
                 !isStaleStationTicket(ticket),
         ).length,
         preparing: tickets.filter(

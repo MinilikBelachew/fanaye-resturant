@@ -31,6 +31,27 @@ export const diningTableCreateSchema = z.object({
 
 export type DiningTableCreateValues = z.infer<typeof diningTableCreateSchema>;
 
+export const diningTableBulkCreateSchema = z.object({
+    locationId: z.string().min(1, "Select a place."),
+    startNumber: z.number().int().min(1, "Start at 1 or higher.").max(9999),
+    count: z
+        .number()
+        .int()
+        .min(1, "Create at least 1 table.")
+        .max(200, "Max 200 tables at once."),
+    prefix: z
+        .string()
+        .trim()
+        .max(20, "Prefix max 20 characters.")
+        .optional()
+        .or(z.literal("")),
+    isVip: z.boolean(),
+});
+
+export type DiningTableBulkCreateValues = z.infer<
+    typeof diningTableBulkCreateSchema
+>;
+
 export const diningTableEditSchema = z.object({
     displayNumber: z
         .string()

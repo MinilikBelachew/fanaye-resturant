@@ -92,7 +92,7 @@ function stationQueueNav(home: string): NavSection[] {
             items: [
                 {
                     href: `${home}/counter`,
-                    label: "Counter POS",
+                    label: "Spot Orders",
                     icon: ShoppingBag,
                 },
                 {
@@ -1098,6 +1098,11 @@ function navSectionsForRole(role: Role): NavSection[] {
                                     href: "/manager/inventory",
                                     label: "Stock & Items",
                                     icon: Boxes,
+                                },
+                                {
+                                    href: "/manager/inventory?tab=yield",
+                                    label: "Yield tests",
+                                    icon: ChefHat,
                                 },
                                 {
                                     href: "/manager/inventory/materials",
@@ -2143,6 +2148,8 @@ function navForRole(
                         .filter(child => {
                             if (child.href.endsWith("/inventory/analytics"))
                                 return canReadInv;
+                            if (child.href.includes("tab=yield"))
+                                return canProduceInv;
                             if (child.href.endsWith("/inventory"))
                                 return canReadInv;
                             if (child.href.endsWith("/inventory/materials"))

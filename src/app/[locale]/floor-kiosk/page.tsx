@@ -16,6 +16,7 @@ import { RestorchLogo } from "@/components/common/RestorchLogo";
 import { ThemeToggleButton } from "@/components/theme/ThemeSwitcher";
 import { LocaleSwitcher } from "@/components/theme/LocaleSwitcher";
 import { toast } from "@/lib/toast";
+import { cn } from "@/lib/utils";
 import {
     formatCalendarDateTime,
     useCalendarMode,
@@ -107,6 +108,7 @@ function WaiterAvatar({
     hasReady,
     hasBill,
     size = "lg",
+    className,
 }: {
     name: string;
     avatarIndex?: number;
@@ -115,31 +117,35 @@ function WaiterAvatar({
     hasOverdue?: boolean;
     hasReady?: boolean;
     hasBill?: boolean;
-    size?: "md" | "lg";
+    size?: "sm" | "md" | "lg";
+    className?: string;
 }) {
     const avatarSrc =
         avatarIndex !== undefined
             ? WAITER_AVATAR_PATHS[avatarIndex % WAITER_AVATAR_PATHS.length]
             : getWaiterAvatarSrc(name);
-    const dims = size === "lg" ? "size-24" : "size-12";
+    const dims =
+        size === "lg" ? "size-24" : size === "md" ? "size-12" : "size-8";
     const ringClass = hasOverdue
-        ? "p-[3px] bg-gradient-to-tr from-rose-600 via-red-500 to-amber-400 animate-pulse"
+        ? "p-[2px] bg-gradient-to-tr from-rose-600 via-red-500 to-amber-400 animate-pulse"
         : hasReady
-          ? "p-[3px] bg-gradient-to-tr from-emerald-500 via-teal-400 to-sky-400"
+          ? "p-[2px] bg-gradient-to-tr from-emerald-500 via-teal-400 to-sky-400"
           : hasBill
-            ? "p-[3px] bg-gradient-to-tr from-amber-500 via-yellow-400 to-orange-400"
-            : "p-[3px] bg-gradient-to-tr from-pink-400/70 via-sky-400/70 to-emerald-400/70";
+            ? "p-[2px] bg-gradient-to-tr from-amber-500 via-yellow-400 to-orange-400"
+            : "p-[2px] bg-gradient-to-tr from-pink-400/70 via-sky-400/70 to-emerald-400/70";
 
     return (
-        <div className="relative inline-flex shrink-0">
+        <div className={cn("relative inline-flex shrink-0", className)}>
             <div className={`${dims} ${ringClass} rounded-full shadow-md`}>
-                <div className="size-full rounded-full overflow-hidden border-[3px] border-card flex items-center justify-center bg-gradient-to-b from-slate-100 to-slate-200 dark:from-slate-700 dark:to-slate-800">
+                <div className="flex size-full items-center justify-center overflow-hidden rounded-full border-2 border-card bg-gradient-to-b from-slate-100 to-slate-200 dark:from-slate-700 dark:to-slate-800">
                     {isUnassigned ? (
                         <Users
                             className={
                                 size === "lg"
                                     ? "size-8 text-slate-600 dark:text-slate-200"
-                                    : "size-5 text-slate-600 dark:text-slate-200"
+                                    : size === "md"
+                                      ? "size-5 text-slate-600 dark:text-slate-200"
+                                      : "size-3.5 text-slate-600 dark:text-slate-200"
                             }
                         />
                     ) : (
@@ -153,9 +159,15 @@ function WaiterAvatar({
             </div>
             {alertCount && alertCount > 0 ? (
                 <span
-                    className={`absolute -top-0.5 -right-0.5 min-w-6 h-6 px-1.5 rounded-full text-[11px] font-mono font-extrabold text-white flex items-center justify-center shadow-md border-2 border-card ${
+                    className={`absolute -top-0.5 -right-0.5 flex items-center justify-center rounded-full border-2 border-card px-1 font-mono font-extrabold text-white shadow-md ${
+                        size === "lg"
+                            ? "h-6 min-w-6 text-[11px]"
+                            : size === "md"
+                              ? "h-4 min-w-4 text-[9px]"
+                              : "h-3.5 min-w-3.5 text-[8px]"
+                    } ${
                         hasOverdue
-                            ? "bg-rose-600 animate-bounce"
+                            ? "animate-bounce bg-rose-600"
                             : hasReady
                               ? "bg-emerald-600"
                               : "bg-amber-500"
@@ -617,9 +629,9 @@ export default function FloorKioskPage() {
                         </p>
                     </div>
 
-                    {/* Waiter Cards Grid (Profile Card Layout) */}
-                    <main className="mx-auto w-full max-w-7xl flex-1 p-4 sm:p-6">
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+                    {/* Waiter Cards — compact: ~6–8+ per screen; avatars from md+ */}
+                    <main className="mx-auto w-full max-w-7xl flex-1 p-2 sm:p-3 md:p-4">
+                        <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-4 sm:gap-2 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7 2xl:grid-cols-8">
                             {waiterGroups.map((waiter, idx) => {
                                 const hasOverdue = waiter.overdueCount > 0;
                                 const hasReady = waiter.readyItemsCount > 0;
@@ -650,40 +662,39 @@ export default function FloorKioskPage() {
                                             setSelectedWaiterKey(waiter.key);
                                             setFilter("ALL");
                                         }}
-                                        className={`group relative flex flex-col justify-between overflow-hidden rounded-[28px] border-2 bg-card p-3 text-center transition-all duration-200 hover:-translate-y-1 shadow-sm hover:shadow-xl cursor-pointer ${
+                                        className={cn(
+                                            "group relative flex flex-col overflow-hidden rounded-xl border bg-card p-1 text-center shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md cursor-pointer",
                                             hasOverdue
-                                                ? "border-rose-500 ring-2 ring-rose-500/35"
+                                                ? "border-rose-500 ring-1 ring-rose-500/35"
                                                 : hasReady
-                                                  ? "border-emerald-500 ring-2 ring-emerald-500/30"
+                                                  ? "border-emerald-500 ring-1 ring-emerald-500/30"
                                                   : hasBill
                                                     ? "border-amber-500/80"
-                                                    : "border-border hover:border-foreground/30"
-                                        }`}
+                                                    : "border-border hover:border-foreground/30",
+                                        )}
                                     >
-                                        {/* Top Soft Banner */}
                                         <div
-                                            className={`relative h-24 w-full rounded-[20px] bg-gradient-to-br ${bannerGradient} overflow-hidden`}
+                                            className={cn(
+                                                "relative h-6 w-full overflow-hidden rounded-lg bg-gradient-to-br md:h-8",
+                                                bannerGradient,
+                                            )}
                                         >
-                                            {/* Subtle decorative cloud/glow */}
-                                            <div className="absolute -left-6 -top-6 size-24 rounded-full bg-white/50 dark:bg-white/5 blur-xl" />
-                                            <div className="absolute right-4 bottom-0 size-20 rounded-full bg-white/50 dark:bg-white/5 blur-lg" />
-
-                                            {/* Top-right status / open pill */}
                                             <span
-                                                className={`absolute top-2.5 right-2.5 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-extrabold shadow-xs backdrop-blur-xs ${
+                                                className={cn(
+                                                    "absolute top-0.5 right-0.5 inline-flex max-w-[calc(100%-0.25rem)] items-center gap-0.5 truncate rounded-full px-1 py-px text-[7px] font-extrabold shadow-xs backdrop-blur-xs md:top-1 md:right-1 md:px-1.5 md:text-[8px]",
                                                     hasOverdue
                                                         ? "bg-rose-600 text-white animate-pulse"
                                                         : hasReady
                                                           ? "bg-emerald-600 text-white"
                                                           : hasBill
                                                             ? "bg-amber-500 text-white"
-                                                            : "bg-white/90 dark:bg-card/90 text-foreground"
-                                                }`}
+                                                            : "bg-white/90 text-foreground dark:bg-card/90",
+                                                )}
                                             >
                                                 {hasOverdue ? (
                                                     <>
-                                                        <AlertTriangle className="size-3.5" />
-                                                        <span>
+                                                        <AlertTriangle className="size-2 shrink-0" />
+                                                        <span className="truncate">
                                                             {formatElapsed(
                                                                 waiter.maxReadyElapsedMs,
                                                             )}
@@ -691,8 +702,8 @@ export default function FloorKioskPage() {
                                                     </>
                                                 ) : hasReady ? (
                                                     <>
-                                                        <BellRing className="size-3.5" />
-                                                        <span>
+                                                        <BellRing className="size-2 shrink-0" />
+                                                        <span className="truncate">
                                                             {
                                                                 waiter.readyItemsCount
                                                             }{" "}
@@ -703,8 +714,8 @@ export default function FloorKioskPage() {
                                                     </>
                                                 ) : hasBill ? (
                                                     <>
-                                                        <Receipt className="size-3.5" />
-                                                        <span>
+                                                        <Receipt className="size-2 shrink-0" />
+                                                        <span className="truncate">
                                                             {
                                                                 waiter.billRequestedCount
                                                             }{" "}
@@ -714,20 +725,15 @@ export default function FloorKioskPage() {
                                                         </span>
                                                     </>
                                                 ) : (
-                                                    <>
-                                                        <span>
-                                                            {isAm
-                                                                ? "ክፈት"
-                                                                : "Open"}
-                                                        </span>
-                                                        <ChevronRight className="size-3.5 group-hover:translate-x-0.5 transition-transform" />
-                                                    </>
+                                                    <span>
+                                                        {isAm ? "ክፈት" : "Open"}
+                                                    </span>
                                                 )}
                                             </span>
                                         </div>
 
-                                        {/* Overlapping Centered Avatar */}
-                                        <div className="-mt-12 flex justify-center">
+                                        {/* Avatars only from md up — saves height on phones/small tablets */}
+                                        <div className="-mt-3.5 hidden justify-center md:flex">
                                             <WaiterAvatar
                                                 name={waiter.name}
                                                 avatarIndex={idx}
@@ -738,23 +744,23 @@ export default function FloorKioskPage() {
                                                 hasOverdue={hasOverdue}
                                                 hasReady={hasReady}
                                                 hasBill={hasBill}
-                                                size="lg"
+                                                size="sm"
                                             />
                                         </div>
 
-                                        {/* Waiter Name & Live Subtitle */}
-                                        <div className="px-3 pt-3 pb-3.5">
-                                            <h3 className="text-xl font-extrabold tracking-tight text-foreground truncate">
+                                        <div className="px-0.5 pt-1 pb-0.5 md:pt-1.5">
+                                            <h3 className="truncate text-[10px] font-extrabold tracking-tight text-foreground sm:text-[11px] md:text-[12px]">
                                                 {waiter.name}
                                             </h3>
                                             <p
-                                                className={`mt-1 text-sm font-semibold truncate ${
+                                                className={cn(
+                                                    "mt-px truncate text-[7px] font-semibold md:text-[8px]",
                                                     hasOverdue
                                                         ? "text-rose-600 dark:text-rose-400"
                                                         : hasReady
                                                           ? "text-emerald-700 dark:text-emerald-400"
-                                                          : "text-muted-foreground"
-                                                }`}
+                                                          : "text-muted-foreground",
+                                                )}
                                             >
                                                 {hasOverdue && firstReadyItem
                                                     ? isAm
@@ -766,54 +772,55 @@ export default function FloorKioskPage() {
                                                           : `At pass: ${firstReadyItem.quantity}× ${firstReadyItem.name}`
                                                       : waiter.occupiedCount > 0
                                                         ? isAm
-                                                            ? `${waiter.occupiedCount} ጠረጴዛዎችን በማስተናገድ ላይ`
-                                                            : `Serving ${waiter.occupiedCount} active table${waiter.occupiedCount === 1 ? "" : "s"}`
+                                                            ? `${waiter.occupiedCount} ጠረጴዛ`
+                                                            : `${waiter.occupiedCount} active`
                                                         : isAm
-                                                          ? "ሁሉም ጠረጴዛዎች ዝግጁ ናቸው"
-                                                          : "All tables clear & ready"}
+                                                          ? "ዝግጁ"
+                                                          : "Clear"}
                                             </p>
                                         </div>
 
-                                        {/* 3-Column Rounded Stats Pill */}
-                                        <div className="mx-1 rounded-2xl border border-border/80 bg-secondary/55 px-2 py-3 grid grid-cols-3 divide-x divide-border/80">
+                                        <div className="mx-0.5 grid grid-cols-3 divide-x divide-border/80 rounded-md border border-border/80 bg-secondary/55 px-0.5 py-1 md:rounded-lg md:py-1.5">
                                             <div>
-                                                <p className="text-xl font-black font-mono text-foreground">
+                                                <p className="font-mono text-[10px] font-black text-foreground md:text-[11px]">
                                                     {waiter.occupiedCount}/
                                                     {waiter.tables.length}
                                                 </p>
-                                                <p className="text-xs font-semibold text-muted-foreground">
+                                                <p className="text-[7px] font-semibold text-muted-foreground">
                                                     {isAm ? "ተይዟል" : "Busy"}
                                                 </p>
                                             </div>
                                             <div>
                                                 <p
-                                                    className={`text-xl font-black font-mono ${
+                                                    className={cn(
+                                                        "font-mono text-[10px] font-black md:text-[11px]",
                                                         hasOverdue
                                                             ? "text-rose-600 dark:text-rose-400"
                                                             : hasReady
                                                               ? "text-emerald-600 dark:text-emerald-400"
-                                                              : "text-foreground"
-                                                    }`}
+                                                              : "text-foreground",
+                                                    )}
                                                 >
                                                     {waiter.readyItemsCount}
                                                 </p>
-                                                <p className="text-xs font-semibold text-muted-foreground">
+                                                <p className="text-[7px] font-semibold text-muted-foreground">
                                                     {isAm ? "ዝግጁ" : "Ready"}
                                                 </p>
                                             </div>
                                             <div>
                                                 <p
-                                                    className={`text-xl font-black font-mono ${
+                                                    className={cn(
+                                                        "font-mono text-[10px] font-black md:text-[11px]",
                                                         hasBill
                                                             ? "text-amber-600 dark:text-amber-400"
-                                                            : "text-foreground"
-                                                    }`}
+                                                            : "text-foreground",
+                                                    )}
                                                 >
                                                     {hasBill
                                                         ? waiter.billRequestedCount
                                                         : freeCount}
                                                 </p>
-                                                <p className="text-xs font-semibold text-muted-foreground">
+                                                <p className="text-[7px] font-semibold text-muted-foreground">
                                                     {hasBill
                                                         ? isAm
                                                             ? "ሂሳብ"
@@ -825,43 +832,46 @@ export default function FloorKioskPage() {
                                             </div>
                                         </div>
 
-                                        {/* Bottom 3-Slot Footer Bar */}
-                                        <div className="mt-2.5 pt-2 pb-1 px-2 flex items-center justify-between text-xs text-muted-foreground">
-                                            <span className="inline-flex items-center gap-1.5 truncate">
-                                                {waiter.tables
-                                                    .slice(0, 3)
-                                                    .map(tbl => (
-                                                        <span
-                                                            key={tbl.id}
-                                                            className={`rounded-md px-2 py-0.5 font-mono text-xs font-bold ${
-                                                                tbl.isOverdue
-                                                                    ? "bg-rose-600/20 text-rose-700 dark:text-rose-300"
-                                                                    : tbl.hasReady
-                                                                      ? "bg-emerald-600/20 text-emerald-700 dark:text-emerald-300"
-                                                                      : tbl.status ===
-                                                                          "OCCUPIED"
-                                                                        ? "bg-orange-500/15 text-orange-700 dark:text-orange-300"
-                                                                        : "bg-secondary text-muted-foreground"
-                                                            }`}
-                                                        >
-                                                            {tbl.displayName}
-                                                        </span>
-                                                    ))}
-                                                {waiter.tables.length > 3 ? (
-                                                    <span className="font-mono text-xs font-bold">
-                                                        +
-                                                        {waiter.tables.length -
-                                                            3}
-                                                    </span>
-                                                ) : null}
-                                            </span>
-
-                                            <span className="inline-flex items-center gap-1 text-xs font-extrabold text-foreground group-hover:translate-x-0.5 transition-transform shrink-0">
-                                                <span>
-                                                    {isAm ? "ጠረጴዛዎች" : "Tables"}
+                                        <div className="mt-1 flex items-center justify-between gap-0.5 px-0.5 pb-0.5">
+                                            <span className="inline-flex min-w-0 items-center gap-0.5 truncate">
+                                                <span className="truncate font-mono text-[7px] font-bold text-muted-foreground md:hidden">
+                                                    {waiter.tables.length}{" "}
+                                                    {isAm ? "ጠረጴዛ" : "tbl"}
                                                 </span>
-                                                <ChevronRight className="size-4" />
+                                                <span className="hidden min-w-0 items-center gap-0.5 md:inline-flex">
+                                                    {waiter.tables
+                                                        .slice(0, 2)
+                                                        .map(tbl => (
+                                                            <span
+                                                                key={tbl.id}
+                                                                className={cn(
+                                                                    "max-w-[3.5rem] truncate rounded px-1 py-px font-mono text-[8px] font-bold",
+                                                                    tbl.isOverdue
+                                                                        ? "bg-rose-600/20 text-rose-700 dark:text-rose-300"
+                                                                        : tbl.hasReady
+                                                                          ? "bg-emerald-600/20 text-emerald-700 dark:text-emerald-300"
+                                                                          : tbl.status ===
+                                                                              "OCCUPIED"
+                                                                            ? "bg-orange-500/15 text-orange-700 dark:text-orange-300"
+                                                                            : "bg-secondary text-muted-foreground",
+                                                                )}
+                                                            >
+                                                                {
+                                                                    tbl.displayName
+                                                                }
+                                                            </span>
+                                                        ))}
+                                                    {waiter.tables.length >
+                                                    2 ? (
+                                                        <span className="shrink-0 font-mono text-[8px] font-bold">
+                                                            +
+                                                            {waiter.tables
+                                                                .length - 2}
+                                                        </span>
+                                                    ) : null}
+                                                </span>
                                             </span>
+                                            <ChevronRight className="size-3 shrink-0 text-foreground transition-transform group-hover:translate-x-0.5" />
                                         </div>
                                     </button>
                                 );
@@ -978,9 +988,9 @@ export default function FloorKioskPage() {
                         </p>
                     </div>
 
-                    {/* Table Grid */}
-                    <main className="mx-auto w-full max-w-7xl flex-1 p-4 sm:p-6">
-                        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3.5">
+                    {/* Table Grid — dense: 3 mobile / 4 tablet */}
+                    <main className="mx-auto w-full max-w-7xl flex-1 p-3 sm:p-4 md:p-5">
+                        <div className="grid grid-cols-3 gap-1.5 sm:gap-2 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
                             {filteredTables.map(table => {
                                 const isOverdue = table.isOverdue;
                                 const hasReady = table.hasReady;
@@ -994,11 +1004,11 @@ export default function FloorKioskPage() {
                                             setWaiterPin("");
                                             setWaiterPinError("");
                                         }}
-                                        className={`group relative flex flex-col justify-between rounded-2xl border-2 p-4 text-left transition-all duration-200 hover:-translate-y-0.5 ${
+                                        className={`group relative flex min-h-0 flex-col justify-between rounded-xl border p-2 text-left transition-all duration-200 sm:rounded-2xl sm:border-2 sm:p-2.5 md:p-3 ${
                                             isOverdue
-                                                ? "border-rose-600 bg-rose-500/25 dark:bg-rose-600/30 ring-2 ring-rose-500/60 shadow-[0_0_28px_rgba(244,63,94,0.35)]"
+                                                ? "border-rose-600 bg-rose-500/25 dark:bg-rose-600/30 ring-1 ring-rose-500/60 shadow-[0_0_16px_rgba(244,63,94,0.28)]"
                                                 : hasReady
-                                                  ? "border-emerald-500 bg-emerald-500/20 dark:bg-emerald-500/25 ring-2 ring-emerald-500/50 shadow-[0_0_22px_rgba(16,185,129,0.28)]"
+                                                  ? "border-emerald-500 bg-emerald-500/20 dark:bg-emerald-500/25 ring-1 ring-emerald-500/50 shadow-[0_0_14px_rgba(16,185,129,0.22)]"
                                                   : table.status ===
                                                       "BILL_REQUESTED"
                                                     ? "border-amber-500/60 bg-amber-500/10"
@@ -1008,22 +1018,22 @@ export default function FloorKioskPage() {
                                                       : "border-border bg-card/70 hover:border-foreground/30"
                                         }`}
                                     >
-                                        <div>
-                                            <div className="flex items-start justify-between gap-2">
-                                                <div>
-                                                    <span className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground">
+                                        <div className="min-w-0">
+                                            <div className="flex items-start justify-between gap-1">
+                                                <div className="min-w-0">
+                                                    <span className="block truncate text-[8px] font-mono uppercase tracking-wider text-muted-foreground sm:text-[9px]">
                                                         {table.locationName}
                                                     </span>
-                                                    <h3 className="text-base font-bold tracking-tight flex items-center gap-1.5">
+                                                    <h3 className="flex items-center gap-0.5 truncate text-[12px] font-bold leading-tight tracking-tight sm:text-[13px] md:text-sm">
                                                         {table.displayName}
                                                         {table.isVip ? (
-                                                            <Crown className="size-3.5 text-amber-500" />
+                                                            <Crown className="size-2.5 shrink-0 text-amber-500 sm:size-3" />
                                                         ) : null}
                                                     </h3>
                                                 </div>
 
                                                 <span
-                                                    className={`rounded-full px-2 py-0.5 text-[10px] font-mono font-bold ${
+                                                    className={`shrink-0 rounded-full px-1 py-0.5 text-[8px] font-mono font-bold sm:px-1.5 sm:text-[9px] ${
                                                         isOverdue
                                                             ? "bg-rose-600 text-white animate-pulse"
                                                             : hasReady
@@ -1064,18 +1074,18 @@ export default function FloorKioskPage() {
                                             {/* Ready Items Alert Box */}
                                             {hasReady ? (
                                                 <div
-                                                    className={`mt-3 rounded-xl px-2.5 py-2 text-xs ${
+                                                    className={`mt-1.5 rounded-lg px-1.5 py-1 text-[10px] sm:mt-2 sm:rounded-xl sm:px-2 sm:py-1.5 ${
                                                         isOverdue
                                                             ? "bg-rose-600/15 text-rose-700 dark:text-rose-200"
                                                             : "bg-emerald-600/15 text-emerald-800 dark:text-emerald-200"
                                                     }`}
                                                 >
-                                                    <div className="flex items-center justify-between font-mono font-bold text-[11px]">
-                                                        <span className="inline-flex items-center gap-1">
+                                                    <div className="flex items-center justify-between gap-1 font-mono text-[9px] font-bold sm:text-[10px]">
+                                                        <span className="inline-flex min-w-0 items-center gap-0.5 truncate">
                                                             {isOverdue ? (
-                                                                <AlertTriangle className="size-3.5" />
+                                                                <AlertTriangle className="size-2.5 shrink-0 sm:size-3" />
                                                             ) : (
-                                                                <CheckCircle2 className="size-3.5" />
+                                                                <CheckCircle2 className="size-2.5 shrink-0 sm:size-3" />
                                                             )}
                                                             {
                                                                 table.readyItems
@@ -1085,16 +1095,16 @@ export default function FloorKioskPage() {
                                                                 ? "ዝግጁ"
                                                                 : "ready"}
                                                         </span>
-                                                        <span className="inline-flex items-center gap-1">
-                                                            <Clock className="size-3" />
+                                                        <span className="inline-flex shrink-0 items-center gap-0.5">
+                                                            <Clock className="size-2.5 sm:size-3" />
                                                             {formatElapsed(
                                                                 table.readyElapsedMs,
                                                             )}
                                                         </span>
                                                     </div>
-                                                    <div className="mt-1 space-y-0.5 text-[11px] truncate">
+                                                    <div className="mt-0.5 hidden space-y-0.5 truncate text-[9px] sm:block sm:text-[10px]">
                                                         {table.readyItems
-                                                            .slice(0, 2)
+                                                            .slice(0, 1)
                                                             .map(ri => (
                                                                 <div
                                                                     key={ri.id}
@@ -1113,9 +1123,9 @@ export default function FloorKioskPage() {
                                         </div>
 
                                         {/* Assigned Waiter for Current Shift */}
-                                        <div className="mt-4 pt-2.5 border-t border-border/60 flex items-center justify-between text-[11px]">
-                                            <span className="inline-flex items-center gap-1.5 text-muted-foreground truncate">
-                                                <User className="size-3 shrink-0" />
+                                        <div className="mt-1.5 flex items-center border-t border-border/60 pt-1.5 text-[9px] sm:mt-2 sm:pt-2 sm:text-[10px]">
+                                            <span className="inline-flex min-w-0 items-center gap-1 truncate text-muted-foreground">
+                                                <User className="size-2.5 shrink-0 sm:size-3" />
                                                 <span className="truncate font-medium text-foreground/85">
                                                     {table.assignedWaiterName ||
                                                         (isAm

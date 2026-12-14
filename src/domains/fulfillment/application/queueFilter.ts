@@ -75,7 +75,9 @@ export function matchesStationFilter(
     if (filter === "all") return !stale;
     if (filter === "new") {
         return (
-            (ticket.state === "QUEUED" || ticket.state === "ACKNOWLEDGED") &&
+            (ticket.state === "QUEUED" ||
+                ticket.state === "ACKNOWLEDGED" ||
+                ticket.state === "WAITING_BUTCHER") &&
             !stale
         );
     }

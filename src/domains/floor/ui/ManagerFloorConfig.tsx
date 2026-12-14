@@ -5,6 +5,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import Image from "next/image";
 import {
+    ChevronDown,
     ChevronRight,
     LayoutGrid,
     MapPin,
@@ -14,10 +15,13 @@ import {
     Table2,
     Trash2,
     Utensils,
+    X,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import {
     useAdminFloorLayoutQuery,
+    useBulkCreateDiningTablesMutation,
+    useBulkDeleteDiningTablesMutation,
     useCreateDiningTableMutation,
     useCreateTableLocationMutation,
     useDeleteDiningTableMutation,
@@ -42,9 +46,11 @@ import {
 import { Input } from "@/components/ui/input";
 import { toast } from "@/lib/toast";
 import {
+    diningTableBulkCreateSchema,
     diningTableCreateSchema,
     diningTableEditSchema,
     placeSchema,
+    type DiningTableBulkCreateValues,
     type DiningTableCreateValues,
     type DiningTableEditValues,
     type PlaceFormValues,
@@ -66,6 +72,10 @@ export default function ManagerFloorConfig() {
     const [updatePlace] = useUpdateTableLocationMutation();
     const [createTable, { isLoading: creatingTable }] =
         useCreateDiningTableMutation();
+    const [bulkCreateTables, { isLoading: bulkCreating }] =
+        useBulkCreateDiningTablesMutation();
+    const [bulkDeleteTables, { isLoading: bulkDeleting }] =
+        useBulkDeleteDiningTablesMutation();
     const [updateTable, { isLoading: updatingTable }] =
         useUpdateDiningTableMutation();
     const [deleteTable, { isLoading: deletingTable }] =
@@ -84,6 +94,15 @@ export default function ManagerFloorConfig() {
     const [confirmPlaceId, setConfirmPlaceId] = useState<string | null>(null);
     const [confirmTableId, setConfirmTableId] = useState<string | null>(null);
     const [viewMode, setViewMode] = useState<"cards" | "table">("cards");
+    const [createMode, setCreateMode] = useState<"one" | "many">("one");
+    const [selectedTableIds, setSelectedTableIds] = useState<Set<string>>(
+        () => new Set(),
+    );
+    const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
+    const [collapsedPlaceIds, setCollapsedPlaceIds] = useState<Set<string>>(
+        () => new Set(),
+    );
+    const [placeCollapseReady, setPlaceCollapseReady] = useState(false);
 
     useEffect(() => {
         try {
@@ -93,15 +112,80 @@ export default function ManagerFloorConfig() {
             if (saved === "cards" || saved === "table") {
                 setViewMode(saved);
             }
+            const collapsed = localStorage.getItem(
+                "fanaye_manager_floor_collapsed_places",
+            );
+            if (collapsed) {
+                const ids = JSON.parse(collapsed);
+                if (Array.isArray(ids)) {
+                    setCollapsedPlaceIds(new Set(ids.filter(Boolean)));
+                }
+            }
+        } catch {
+            // ignore
+        } finally {
+            setPlaceCollapseReady(true);
+        }
+    }, []);
+
+    // First visit: collapse every place except the first so large floors stay scannable
+    useEffect(() => {
+        if (!placeCollapseReady || locations.length === 0) return;
+        try {
+            const key = "fanaye_manager_floor_collapsed_places";
+            if (localStorage.getItem(key) != null) return;
+            if (locations.length <= 1) return;
+            const initial = new Set(locations.slice(1).map(l => l.id));
+            setCollapsedPlaceIds(initial);
+            localStorage.setItem(key, JSON.stringify([...initial]));
         } catch {
             // ignore
         }
-    }, []);
+    }, [placeCollapseReady, locations]);
 
     const handleSetViewMode = (mode: "cards" | "table") => {
         setViewMode(mode);
         try {
             localStorage.setItem("fanaye_manager_floor_config_view", mode);
+        } catch {
+            // ignore
+        }
+    };
+
+    const togglePlaceCollapsed = (placeId: string) => {
+        setCollapsedPlaceIds(prev => {
+            const next = new Set(prev);
+            if (next.has(placeId)) next.delete(placeId);
+            else next.add(placeId);
+            try {
+                localStorage.setItem(
+                    "fanaye_manager_floor_collapsed_places",
+                    JSON.stringify([...next]),
+                );
+            } catch {
+                // ignore
+            }
+            return next;
+        });
+    };
+
+    const expandAllPlaces = () => {
+        setCollapsedPlaceIds(new Set());
+        try {
+            localStorage.setItem("fanaye_manager_floor_collapsed_places", "[]");
+        } catch {
+            // ignore
+        }
+    };
+
+    const collapseAllPlaces = () => {
+        const all = new Set(locations.map(l => l.id));
+        setCollapsedPlaceIds(all);
+        try {
+            localStorage.setItem(
+                "fanaye_manager_floor_collapsed_places",
+                JSON.stringify([...all]),
+            );
         } catch {
             // ignore
         }
@@ -141,6 +225,17 @@ export default function ManagerFloorConfig() {
         },
     });
 
+    const bulkForm = useForm<DiningTableBulkCreateValues>({
+        resolver: zodResolver(diningTableBulkCreateSchema),
+        defaultValues: {
+            locationId: "",
+            startNumber: 1,
+            count: 10,
+            prefix: "",
+            isVip: false,
+        },
+    });
+
     const editForm = useForm<DiningTableEditValues>({
         resolver: zodResolver(diningTableEditSchema),
         defaultValues: {
@@ -156,7 +251,33 @@ export default function ManagerFloorConfig() {
         if (!tableForm.getValues("locationId") && locations[0]?.id) {
             tableForm.setValue("locationId", locations[0].id);
         }
-    }, [locations, tableForm]);
+        if (!bulkForm.getValues("locationId") && locations[0]?.id) {
+            bulkForm.setValue("locationId", locations[0].id);
+        }
+    }, [locations, tableForm, bulkForm]);
+
+    const allTables = useMemo(
+        () => locations.flatMap(loc => loc.tables),
+        [locations],
+    );
+
+    const selectedTables = useMemo(
+        () => allTables.filter(t => selectedTableIds.has(t.id)),
+        [allTables, selectedTableIds],
+    );
+
+    const bulkStartWatch = bulkForm.watch("startNumber");
+    const bulkCountWatch = bulkForm.watch("count");
+    const bulkPrefixWatch = bulkForm.watch("prefix");
+    const bulkPreview = useMemo(() => {
+        const start = Number(bulkStartWatch) || 1;
+        const count = Math.min(Math.max(Number(bulkCountWatch) || 0, 0), 200);
+        const prefix = (bulkPrefixWatch ?? "").trim();
+        if (count < 1) return "";
+        const first = `${prefix}${start}`;
+        const last = `${prefix}${start + count - 1}`;
+        return count === 1 ? first : `${first} … ${last}`;
+    }, [bulkStartWatch, bulkCountWatch, bulkPrefixWatch]);
 
     async function onCreatePlace(values: PlaceFormValues) {
         try {
@@ -200,6 +321,62 @@ export default function ManagerFloorConfig() {
             toast.success(t("toastTableCreated"), `#${number} · ${label}`);
         } catch (err) {
             toast.fromUnknown(err, t("toastTableCreateError"));
+        }
+    }
+
+    async function onBulkCreateTables(values: DiningTableBulkCreateValues) {
+        try {
+            const res = await bulkCreateTables({
+                locationId: values.locationId,
+                startNumber: values.startNumber,
+                count: values.count,
+                prefix: values.prefix?.trim() || undefined,
+                isVip: values.isVip ?? false,
+            }).unwrap();
+            toast.success(t("toastBulkCreated"), res.message);
+            bulkForm.reset({
+                locationId: values.locationId,
+                startNumber: values.startNumber + values.count,
+                count: values.count,
+                prefix: values.prefix ?? "",
+                isVip: false,
+            });
+        } catch (err) {
+            toast.fromUnknown(err, t("toastBulkCreateError"));
+        }
+    }
+
+    function toggleTableSelected(table: AdminDiningTable, selected: boolean) {
+        setSelectedTableIds(prev => {
+            const next = new Set(prev);
+            if (selected) next.add(table.id);
+            else next.delete(table.id);
+            return next;
+        });
+    }
+
+    function togglePlaceSelection(tableIds: string[], selectAll: boolean) {
+        setSelectedTableIds(prev => {
+            const next = new Set(prev);
+            for (const id of tableIds) {
+                if (selectAll) next.add(id);
+                else next.delete(id);
+            }
+            return next;
+        });
+    }
+
+    async function onConfirmBulkDelete() {
+        if (selectedTables.length === 0) return;
+        try {
+            const res = await bulkDeleteTables({
+                tableIds: selectedTables.map(t => t.id),
+            }).unwrap();
+            toast.success(t("toastBulkDeleted"), res.message);
+            setSelectedTableIds(new Set());
+            setBulkDeleteOpen(false);
+        } catch (err) {
+            toast.fromUnknown(err, t("toastBulkDeleteError"));
         }
     }
 
@@ -289,8 +466,10 @@ export default function ManagerFloorConfig() {
     const saving =
         creatingPlace ||
         creatingTable ||
+        bulkCreating ||
         updatingTable ||
         deletingTable ||
+        bulkDeleting ||
         deletingPlace;
 
     return (
@@ -394,13 +573,8 @@ export default function ManagerFloorConfig() {
                     </form>
                 </Form>
 
-                <Form {...tableForm}>
-                    <form
-                        onSubmit={tableForm.handleSubmit(
-                            values => void onCreateTable(values),
-                        )}
-                        className="space-y-3 rounded-[16px] border border-hairline bg-card p-4"
-                    >
+                <div className="space-y-3 rounded-[16px] border border-hairline bg-card p-4">
+                    <div className="flex flex-wrap items-start justify-between gap-2">
                         <div className="flex items-center gap-2">
                             <Utensils className="size-4 text-brand" />
                             <div>
@@ -408,123 +582,346 @@ export default function ManagerFloorConfig() {
                                     {t("createTable")}
                                 </h3>
                                 <p className="text-[12px] text-slate-gray">
-                                    {t("createTableDesc")}
+                                    {createMode === "one"
+                                        ? t("createTableDesc")
+                                        : t("createManyDesc")}
                                 </p>
                             </div>
                         </div>
-                        <div className="grid gap-2 sm:grid-cols-2">
-                            <FormField
-                                control={tableForm.control}
-                                name="displayNumber"
-                                render={({ field }) => (
-                                    <FormItem>
-                                        <FormControl>
-                                            <Input
-                                                placeholder={t(
-                                                    "tableNumberPlaceholder",
-                                                )}
-                                                className="h-10"
-                                                {...field}
-                                            />
-                                        </FormControl>
-                                        <FormMessage />
-                                    </FormItem>
+                        <div className="flex items-center rounded-full border border-hairline bg-surface-ivory p-0.5">
+                            <button
+                                type="button"
+                                onClick={() => setCreateMode("one")}
+                                className={cn(
+                                    "rounded-full px-3 py-1 text-[12px] font-medium transition-all",
+                                    createMode === "one"
+                                        ? "bg-foreground text-background shadow-xs font-semibold"
+                                        : "text-slate-gray hover:text-foreground",
                                 )}
-                            />
-                            <FormField
-                                control={tableForm.control}
-                                name="displayName"
-                                render={({ field }) => (
-                                    <FormItem>
-                                        <FormControl>
-                                            <Input
-                                                placeholder={t(
-                                                    "tableLabelPlaceholder",
-                                                )}
-                                                className="h-10"
-                                                {...field}
-                                            />
-                                        </FormControl>
-                                        <FormMessage />
-                                    </FormItem>
+                            >
+                                {t("createModeOne")}
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setCreateMode("many")}
+                                className={cn(
+                                    "rounded-full px-3 py-1 text-[12px] font-medium transition-all",
+                                    createMode === "many"
+                                        ? "bg-foreground text-background shadow-xs font-semibold"
+                                        : "text-slate-gray hover:text-foreground",
                                 )}
-                            />
+                            >
+                                {t("createModeMany")}
+                            </button>
                         </div>
-                        <p className="text-[11px] text-slate-gray">
-                            {t("tableIdentityHint")}
-                        </p>
-                        <div className="grid gap-2 sm:grid-cols-2">
-                            <FormField
-                                control={tableForm.control}
-                                name="locationId"
-                                render={({ field }) => (
-                                    <FormItem>
-                                        <FormControl>
-                                            <select
-                                                value={field.value}
-                                                onChange={e =>
-                                                    field.onChange(
-                                                        e.target.value,
-                                                    )
-                                                }
-                                                className="h-10 w-full rounded-[10px] border border-input bg-card px-3 text-[13px]"
-                                            >
-                                                {locations.length === 0 ? (
-                                                    <option value="">
-                                                        {t("createPlaceFirst")}
-                                                    </option>
-                                                ) : null}
-                                                {locations.map(location => (
-                                                    <option
-                                                        key={location.id}
-                                                        value={location.id}
-                                                    >
-                                                        {location.name}
-                                                    </option>
-                                                ))}
-                                            </select>
-                                        </FormControl>
-                                        <FormMessage />
-                                    </FormItem>
+                    </div>
+
+                    {createMode === "one" ? (
+                        <Form {...tableForm}>
+                            <form
+                                onSubmit={tableForm.handleSubmit(
+                                    values => void onCreateTable(values),
                                 )}
-                            />
-                        </div>
-                        <p className="text-[11px] text-slate-gray">
-                            Waiter assignments are scheduled by shift in{" "}
-                            <span className="font-semibold text-foreground">
-                                HR → Directory
-                            </span>
-                            .
-                        </p>
-                        <FormField
-                            control={tableForm.control}
-                            name="isVip"
-                            render={({ field }) => (
-                                <FormItem className="flex flex-row items-center gap-2 space-y-0">
-                                    <FormControl>
-                                        <Checkbox
-                                            checked={field.value}
-                                            onCheckedChange={checked =>
-                                                field.onChange(checked === true)
-                                            }
-                                        />
-                                    </FormControl>
-                                    <FormLabel className="text-[13px] font-normal">
-                                        {t("markTableVip")}
-                                    </FormLabel>
-                                </FormItem>
-                            )}
-                        />
-                        <Button
-                            type="submit"
-                            disabled={saving || locations.length === 0}
-                            className="w-full sm:w-auto"
-                        >
-                            <Plus className="size-4" />
-                            {t("addTable")}
-                        </Button>
-                    </form>
-                </Form>
+                                className="space-y-3"
+                            >
+                                <div className="grid gap-2 sm:grid-cols-2">
+                                    <FormField
+                                        control={tableForm.control}
+                                        name="displayNumber"
+                                        render={({ field }) => (
+                                            <FormItem>
+                                                <FormControl>
+                                                    <Input
+                                                        placeholder={t(
+                                                            "tableNumberPlaceholder",
+                                                        )}
+                                                        className="h-10"
+                                                        {...field}
+                                                    />
+                                                </FormControl>
+                                                <FormMessage />
+                                            </FormItem>
+                                        )}
+                                    />
+                                    <FormField
+                                        control={tableForm.control}
+                                        name="displayName"
+                                        render={({ field }) => (
+                                            <FormItem>
+                                                <FormControl>
+                                                    <Input
+                                                        placeholder={t(
+                                                            "tableLabelPlaceholder",
+                                                        )}
+                                                        className="h-10"
+                                                        {...field}
+                                                    />
+                                                </FormControl>
+                                                <FormMessage />
+                                            </FormItem>
+                                        )}
+                                    />
+                                </div>
+                                <p className="text-[11px] text-slate-gray">
+                                    {t("tableIdentityHint")}
+                                </p>
+                                <FormField
+                                    control={tableForm.control}
+                                    name="locationId"
+                                    render={({ field }) => (
+                                        <FormItem>
+                                            <FormControl>
+                                                <select
+                                                    value={field.value}
+                                                    onChange={e =>
+                                                        field.onChange(
+                                                            e.target.value,
+                                                        )
+                                                    }
+                                                    className="h-10 w-full rounded-[10px] border border-input bg-card px-3 text-[13px]"
+                                                >
+                                                    {locations.length === 0 ? (
+                                                        <option value="">
+                                                            {t(
+                                                                "createPlaceFirst",
+                                                            )}
+                                                        </option>
+                                                    ) : null}
+                                                    {locations.map(location => (
+                                                        <option
+                                                            key={location.id}
+                                                            value={location.id}
+                                                        >
+                                                            {location.name}
+                                                        </option>
+                                                    ))}
+                                                </select>
+                                            </FormControl>
+                                            <FormMessage />
+                                        </FormItem>
+                                    )}
+                                />
+                                <p className="text-[11px] text-slate-gray">
+                                    {t("waiterAssignHint")}
+                                </p>
+                                <FormField
+                                    control={tableForm.control}
+                                    name="isVip"
+                                    render={({ field }) => (
+                                        <FormItem className="flex flex-row items-center gap-2 space-y-0">
+                                            <FormControl>
+                                                <Checkbox
+                                                    checked={field.value}
+                                                    onCheckedChange={checked =>
+                                                        field.onChange(
+                                                            checked === true,
+                                                        )
+                                                    }
+                                                />
+                                            </FormControl>
+                                            <FormLabel className="text-[13px] font-normal">
+                                                {t("markTableVip")}
+                                            </FormLabel>
+                                        </FormItem>
+                                    )}
+                                />
+                                <Button
+                                    type="submit"
+                                    disabled={saving || locations.length === 0}
+                                    className="w-full sm:w-auto"
+                                >
+                                    <Plus className="size-4" />
+                                    {t("addTable")}
+                                </Button>
+                            </form>
+                        </Form>
+                    ) : (
+                        <Form {...bulkForm}>
+                            <form
+                                onSubmit={bulkForm.handleSubmit(
+                                    values => void onBulkCreateTables(values),
+                                )}
+                                className="space-y-3"
+                            >
+                                <FormField
+                                    control={bulkForm.control}
+                                    name="locationId"
+                                    render={({ field }) => (
+                                        <FormItem>
+                                            <FormLabel className="text-[12px]">
+                                                {t("place")}
+                                            </FormLabel>
+                                            <FormControl>
+                                                <select
+                                                    value={field.value}
+                                                    onChange={e =>
+                                                        field.onChange(
+                                                            e.target.value,
+                                                        )
+                                                    }
+                                                    className="h-10 w-full rounded-[10px] border border-input bg-card px-3 text-[13px]"
+                                                >
+                                                    {locations.length === 0 ? (
+                                                        <option value="">
+                                                            {t(
+                                                                "createPlaceFirst",
+                                                            )}
+                                                        </option>
+                                                    ) : null}
+                                                    {locations.map(location => (
+                                                        <option
+                                                            key={location.id}
+                                                            value={location.id}
+                                                        >
+                                                            {location.name}
+                                                        </option>
+                                                    ))}
+                                                </select>
+                                            </FormControl>
+                                            <FormMessage />
+                                        </FormItem>
+                                    )}
+                                />
+                                <div className="grid gap-2 grid-cols-2 sm:grid-cols-3">
+                                    <FormField
+                                        control={bulkForm.control}
+                                        name="startNumber"
+                                        render={({ field }) => (
+                                            <FormItem>
+                                                <FormLabel className="text-[12px]">
+                                                    {t("bulkStart")}
+                                                </FormLabel>
+                                                <FormControl>
+                                                    <Input
+                                                        type="number"
+                                                        min={1}
+                                                        max={9999}
+                                                        className="h-10"
+                                                        value={field.value}
+                                                        onBlur={field.onBlur}
+                                                        name={field.name}
+                                                        ref={field.ref}
+                                                        onChange={e =>
+                                                            field.onChange(
+                                                                e.target
+                                                                    .value ===
+                                                                    ""
+                                                                    ? NaN
+                                                                    : Number(
+                                                                          e
+                                                                              .target
+                                                                              .value,
+                                                                      ),
+                                                            )
+                                                        }
+                                                    />
+                                                </FormControl>
+                                                <FormMessage />
+                                            </FormItem>
+                                        )}
+                                    />
+                                    <FormField
+                                        control={bulkForm.control}
+                                        name="count"
+                                        render={({ field }) => (
+                                            <FormItem>
+                                                <FormLabel className="text-[12px]">
+                                                    {t("bulkCount")}
+                                                </FormLabel>
+                                                <FormControl>
+                                                    <Input
+                                                        type="number"
+                                                        min={1}
+                                                        max={200}
+                                                        className="h-10"
+                                                        value={field.value}
+                                                        onBlur={field.onBlur}
+                                                        name={field.name}
+                                                        ref={field.ref}
+                                                        onChange={e =>
+                                                            field.onChange(
+                                                                e.target
+                                                                    .value ===
+                                                                    ""
+                                                                    ? NaN
+                                                                    : Number(
+                                                                          e
+                                                                              .target
+                                                                              .value,
+                                                                      ),
+                                                            )
+                                                        }
+                                                    />
+                                                </FormControl>
+                                                <FormMessage />
+                                            </FormItem>
+                                        )}
+                                    />
+                                    <FormField
+                                        control={bulkForm.control}
+                                        name="prefix"
+                                        render={({ field }) => (
+                                            <FormItem className="col-span-2 sm:col-span-1">
+                                                <FormLabel className="text-[12px]">
+                                                    {t("bulkPrefix")}
+                                                </FormLabel>
+                                                <FormControl>
+                                                    <Input
+                                                        placeholder={t(
+                                                            "bulkPrefixPlaceholder",
+                                                        )}
+                                                        className="h-10"
+                                                        {...field}
+                                                    />
+                                                </FormControl>
+                                                <FormMessage />
+                                            </FormItem>
+                                        )}
+                                    />
+                                </div>
+                                <p className="text-[11px] text-slate-gray">
+                                    {t("bulkPrefixHint")}
+                                </p>
+                                {bulkPreview ? (
+                                    <p className="rounded-[10px] border border-hairline bg-secondary/40 px-3 py-2 text-[12px] font-medium text-foreground">
+                                        {t("bulkPreview", {
+                                            range: bulkPreview,
+                                        })}
+                                    </p>
+                                ) : null}
+                                <FormField
+                                    control={bulkForm.control}
+                                    name="isVip"
+                                    render={({ field }) => (
+                                        <FormItem className="flex flex-row items-center gap-2 space-y-0">
+                                            <FormControl>
+                                                <Checkbox
+                                                    checked={field.value}
+                                                    onCheckedChange={checked =>
+                                                        field.onChange(
+                                                            checked === true,
+                                                        )
+                                                    }
+                                                />
+                                            </FormControl>
+                                            <FormLabel className="text-[13px] font-normal">
+                                                {t("markBulkVip")}
+                                            </FormLabel>
+                                        </FormItem>
+                                    )}
+                                />
+                                <Button
+                                    type="submit"
+                                    disabled={saving || locations.length === 0}
+                                    className="w-full sm:w-auto"
+                                >
+                                    <Plus className="size-4" />
+                                    {t("addManyTables")}
+                                </Button>
+                            </form>
+                        </Form>
+                    )}
+                </div>
             </div>
 
             {locations.length === 0 ? (
@@ -553,7 +950,35 @@ export default function ManagerFloorConfig() {
                         </div>
 
                         <div className="flex flex-wrap items-center gap-2.5">
-                            {/* View Switcher: Cards vs Table with localStorage persistence */}
+                            {selectedTableIds.size > 0 ? (
+                                <div className="flex items-center gap-2 rounded-full border border-rose-500/30 bg-rose-500/10 px-2 py-0.5">
+                                    <span className="pl-1 text-[12px] font-semibold text-rose-700 dark:text-rose-300">
+                                        {t("selectedCount", {
+                                            count: selectedTableIds.size,
+                                        })}
+                                    </span>
+                                    <Button
+                                        type="button"
+                                        size="sm"
+                                        variant="destructive"
+                                        className="h-7 rounded-full px-2.5 text-[11px]"
+                                        onClick={() => setBulkDeleteOpen(true)}
+                                    >
+                                        <Trash2 className="size-3.5" />
+                                        {t("deleteSelected")}
+                                    </Button>
+                                    <button
+                                        type="button"
+                                        onClick={() =>
+                                            setSelectedTableIds(new Set())
+                                        }
+                                        className="rounded-full p-1 text-rose-600 hover:bg-rose-500/15"
+                                        aria-label={t("clearSelection")}
+                                    >
+                                        <X className="size-3.5" />
+                                    </button>
+                                </div>
+                            ) : null}
                             <div className="flex items-center rounded-full border border-hairline bg-surface-ivory p-0.5 shadow-2xs">
                                 <button
                                     type="button"
@@ -591,42 +1016,109 @@ export default function ManagerFloorConfig() {
                         </div>
                     </div>
 
-                    {locations.map(location => (
-                        <section
-                            key={location.id}
-                            className="overflow-hidden rounded-[16px] border border-hairline bg-card"
-                        >
-                            <div className="flex flex-col gap-3 border-b border-hairline px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-                                <div className="flex items-start gap-3">
-                                    <div className="mt-0.5 flex size-9 items-center justify-center rounded-xl bg-brand-soft text-brand">
-                                        <MapPin className="size-4" />
-                                    </div>
-                                    <div>
-                                        <div className="flex flex-wrap items-center gap-2">
-                                            <h3 className="text-[15px] font-semibold">
-                                                {location.name}
-                                            </h3>
-                                            <Badge variant="secondary">
-                                                {location.tables.length === 1
-                                                    ? t("tableOne", {
-                                                          count: location.tables
-                                                              .length,
-                                                      })
-                                                    : t("tableMany", {
-                                                          count: location.tables
-                                                              .length,
-                                                      })}
+                    {locations.length > 1 ? (
+                        <div className="flex flex-wrap items-center gap-2 px-1">
+                            <button
+                                type="button"
+                                onClick={expandAllPlaces}
+                                className="text-[11px] font-semibold text-slate-gray hover:text-foreground"
+                            >
+                                {t("expandAllPlaces")}
+                            </button>
+                            <span className="text-slate-gray/50">·</span>
+                            <button
+                                type="button"
+                                onClick={collapseAllPlaces}
+                                className="text-[11px] font-semibold text-slate-gray hover:text-foreground"
+                            >
+                                {t("collapseAllPlaces")}
+                            </button>
+                        </div>
+                    ) : null}
+
+                    {locations.map(location => {
+                        const isCollapsed = collapsedPlaceIds.has(location.id);
+                        return (
+                            <section
+                                key={location.id}
+                                className="overflow-hidden rounded-xl border border-hairline bg-card"
+                            >
+                                <div className="flex flex-wrap items-center gap-2 border-b border-hairline px-3 py-2">
+                                    <button
+                                        type="button"
+                                        onClick={() =>
+                                            togglePlaceCollapsed(location.id)
+                                        }
+                                        className="flex min-w-0 flex-1 items-center gap-2 rounded-lg px-1 py-1 text-left hover:bg-secondary/40"
+                                        aria-expanded={!isCollapsed}
+                                    >
+                                        <ChevronDown
+                                            className={cn(
+                                                "size-4 shrink-0 text-slate-gray transition-transform",
+                                                isCollapsed && "-rotate-90",
+                                            )}
+                                        />
+                                        <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand">
+                                            <MapPin className="size-3.5" />
+                                        </span>
+                                        <span className="min-w-0 truncate text-[13px] font-semibold">
+                                            {location.name}
+                                        </span>
+                                        <Badge
+                                            variant="secondary"
+                                            className="px-1.5 py-0 text-[10px]"
+                                        >
+                                            {location.tables.length === 1
+                                                ? t("tableOne", {
+                                                      count: location.tables
+                                                          .length,
+                                                  })
+                                                : t("tableMany", {
+                                                      count: location.tables
+                                                          .length,
+                                                  })}
+                                        </Badge>
+                                        {location.isVip ? (
+                                            <Badge
+                                                variant="default"
+                                                className="px-1.5 py-0 text-[10px]"
+                                            >
+                                                {t("vipBadge")}
                                             </Badge>
-                                            {location.isVip ? (
-                                                <Badge variant="default">
-                                                    {t("vipBadge")}
-                                                </Badge>
-                                            ) : null}
-                                        </div>
-                                        <p className="text-[12px] text-slate-gray">
-                                            {t("deletePlaceHint")}
-                                        </p>
-                                        <label className="mt-2 inline-flex cursor-pointer items-center gap-2 text-[12px] text-slate-gray">
+                                        ) : null}
+                                        <span className="hidden text-[11px] text-slate-gray sm:inline">
+                                            {isCollapsed
+                                                ? t("placeCollapsed")
+                                                : t("placeExpanded")}
+                                        </span>
+                                    </button>
+
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        {location.tables.length > 0 &&
+                                        !isCollapsed ? (
+                                            <label className="inline-flex cursor-pointer items-center gap-1.5 text-[11px] text-slate-gray">
+                                                <Checkbox
+                                                    checked={location.tables.every(
+                                                        tb =>
+                                                            selectedTableIds.has(
+                                                                tb.id,
+                                                            ),
+                                                    )}
+                                                    onCheckedChange={checked =>
+                                                        togglePlaceSelection(
+                                                            location.tables.map(
+                                                                tb => tb.id,
+                                                            ),
+                                                            checked === true,
+                                                        )
+                                                    }
+                                                />
+                                                <span>
+                                                    {t("selectAllInPlace")}
+                                                </span>
+                                            </label>
+                                        ) : null}
+                                        <label className="inline-flex cursor-pointer items-center gap-1.5 text-[11px] text-slate-gray">
                                             <Checkbox
                                                 checked={location.isVip}
                                                 disabled={saving}
@@ -639,261 +1131,364 @@ export default function ManagerFloorConfig() {
                                             />
                                             {t("markPlaceVip")}
                                         </label>
+                                        <Button
+                                            type="button"
+                                            size="sm"
+                                            variant={
+                                                confirmPlaceId === location.id
+                                                    ? "destructive"
+                                                    : "ghost"
+                                            }
+                                            disabled={saving}
+                                            className="h-7 px-2 text-[11px]"
+                                            onClick={() =>
+                                                void onDeletePlace(
+                                                    location.id,
+                                                    location.name,
+                                                )
+                                            }
+                                            onBlur={() => {
+                                                if (
+                                                    confirmPlaceId ===
+                                                    location.id
+                                                ) {
+                                                    setTimeout(
+                                                        () =>
+                                                            setConfirmPlaceId(
+                                                                null,
+                                                            ),
+                                                        200,
+                                                    );
+                                                }
+                                            }}
+                                        >
+                                            <Trash2 className="size-3.5" />
+                                            {confirmPlaceId === location.id
+                                                ? t("confirmDeletePlace")
+                                                : t("deletePlace")}
+                                        </Button>
                                     </div>
                                 </div>
-                                <Button
-                                    type="button"
-                                    size="sm"
-                                    variant={
-                                        confirmPlaceId === location.id
-                                            ? "destructive"
-                                            : "outline"
-                                    }
-                                    disabled={saving}
-                                    onClick={() =>
-                                        void onDeletePlace(
-                                            location.id,
-                                            location.name,
-                                        )
-                                    }
-                                    onBlur={() => {
-                                        if (confirmPlaceId === location.id) {
-                                            setTimeout(
-                                                () => setConfirmPlaceId(null),
-                                                200,
-                                            );
-                                        }
-                                    }}
-                                >
-                                    <Trash2 className="size-3.5" />
-                                    {confirmPlaceId === location.id
-                                        ? t("confirmDeletePlace")
-                                        : t("deletePlace")}
-                                </Button>
-                            </div>
 
-                            {location.tables.length === 0 ? (
-                                <p className="px-4 py-8 text-center text-[13px] text-slate-gray">
-                                    {t("noTablesInPlace")}
-                                </p>
-                            ) : viewMode === "cards" ? (
-                                <div className="grid gap-3.5 p-4 sm:grid-cols-2 xl:grid-cols-3">
-                                    {location.tables.map((table, index) => (
-                                        <ManagerDiningTableCard
-                                            key={table.id}
-                                            table={table}
-                                            index={index}
-                                            saving={saving}
-                                            confirmTableId={confirmTableId}
-                                            onOpenEdit={openEdit}
-                                            onDeleteTable={onDeleteTable}
-                                            onResetConfirm={() =>
-                                                setConfirmTableId(null)
-                                            }
-                                            labels={{
-                                                assigned: t("assigned"),
-                                                open: t("open"),
-                                                vipBadge: t("vipBadge"),
-                                                noWaiterAssigned:
-                                                    t("noWaiterAssigned"),
-                                                viewDetail:
-                                                    tDetail("viewDetail"),
-                                                edit: tCommon("edit"),
-                                                delete: tCommon("delete"),
-                                                confirm: tCommon("confirm"),
-                                            }}
-                                        />
-                                    ))}
-                                </div>
-                            ) : (
-                                <div className="overflow-x-auto">
-                                    <table className="w-full border-collapse text-left text-[13px]">
-                                        <thead>
-                                            <tr className="border-b border-hairline/60 bg-muted/20 text-[11px] font-semibold uppercase tracking-wider text-slate-gray">
-                                                <th className="px-4 py-3">
-                                                    {tCommon("table")}
-                                                </th>
-                                                <th className="px-4 py-3">
-                                                    Status
-                                                </th>
-                                                <th className="px-4 py-3 text-right">
-                                                    Actions
-                                                </th>
-                                            </tr>
-                                        </thead>
-                                        <tbody className="divide-y divide-hairline/50">
-                                            {location.tables.map(table => {
-                                                const assigned = Boolean(
-                                                    table.assignedWaiterName,
-                                                );
-                                                const isConfirmingDelete =
-                                                    confirmTableId === table.id;
-                                                const tableNum =
-                                                    table.displayNumber
-                                                        ? `#${table.displayNumber}`
-                                                        : table.displayName;
+                                {isCollapsed ? null : location.tables.length ===
+                                  0 ? (
+                                    <p className="px-3 py-5 text-center text-[12px] text-slate-gray">
+                                        {t("noTablesInPlace")}
+                                    </p>
+                                ) : viewMode === "cards" ? (
+                                    <div className="grid gap-2.5 p-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
+                                        {location.tables.map((table, index) => (
+                                            <ManagerDiningTableCard
+                                                key={table.id}
+                                                table={table}
+                                                index={index}
+                                                detailHref={`${basePath}/tables/${table.id}`}
+                                                saving={saving}
+                                                confirmTableId={confirmTableId}
+                                                selected={selectedTableIds.has(
+                                                    table.id,
+                                                )}
+                                                onToggleSelect={
+                                                    toggleTableSelected
+                                                }
+                                                onOpenEdit={openEdit}
+                                                onDeleteTable={onDeleteTable}
+                                                onResetConfirm={() =>
+                                                    setConfirmTableId(null)
+                                                }
+                                                labels={{
+                                                    assigned: t("assigned"),
+                                                    open: t("open"),
+                                                    vipBadge: t("vipBadge"),
+                                                    noWaiterAssigned:
+                                                        t("noWaiterAssigned"),
+                                                    viewDetail:
+                                                        tDetail("viewDetail"),
+                                                    edit: tCommon("edit"),
+                                                    delete: tCommon("delete"),
+                                                    confirm: tCommon("confirm"),
+                                                }}
+                                            />
+                                        ))}
+                                    </div>
+                                ) : (
+                                    <div className="overflow-x-auto">
+                                        <table className="w-full border-collapse text-left text-[13px]">
+                                            <thead>
+                                                <tr className="border-b border-hairline/60 bg-muted/20 text-[11px] font-semibold uppercase tracking-wider text-slate-gray">
+                                                    <th className="w-10 px-3 py-3">
+                                                        <span className="sr-only">
+                                                            Select
+                                                        </span>
+                                                    </th>
+                                                    <th className="px-4 py-3">
+                                                        {tCommon("table")}
+                                                    </th>
+                                                    <th className="px-4 py-3">
+                                                        Status
+                                                    </th>
+                                                    <th className="px-4 py-3 text-right">
+                                                        Actions
+                                                    </th>
+                                                </tr>
+                                            </thead>
+                                            <tbody className="divide-y divide-hairline/50">
+                                                {location.tables.map(table => {
+                                                    const assigned = Boolean(
+                                                        table.assignedWaiterName,
+                                                    );
+                                                    const isConfirmingDelete =
+                                                        confirmTableId ===
+                                                        table.id;
+                                                    const tableNum =
+                                                        table.displayNumber
+                                                            ? `#${table.displayNumber}`
+                                                            : table.displayName;
 
-                                                return (
-                                                    <tr
-                                                        key={table.id}
-                                                        className="group transition-colors hover:bg-secondary/40"
-                                                    >
-                                                        {/* Table column with thumbnail preview */}
-                                                        <td className="px-4 py-3">
-                                                            <div className="flex items-center gap-3">
-                                                                <div className="relative size-10 shrink-0 overflow-hidden rounded-lg border border-hairline bg-neutral-900 shadow-2xs">
-                                                                    <Image
-                                                                        src="/images/dining_table_round.jpg"
-                                                                        alt={
-                                                                            table.displayName
-                                                                        }
-                                                                        fill
-                                                                        sizes="40px"
-                                                                        className="object-cover object-center"
-                                                                    />
-                                                                </div>
-                                                                <div className="min-w-0">
-                                                                    <div className="flex items-center gap-1.5">
-                                                                        <span className="font-bold text-foreground">
-                                                                            {
-                                                                                tableNum
-                                                                            }
-                                                                        </span>
-                                                                        {table.effectiveVip ? (
-                                                                            <Badge
-                                                                                variant="outline"
-                                                                                className="border-amber-500/40 bg-amber-500/10 text-amber-600 dark:text-amber-400 px-1 py-0 text-[9px] font-semibold"
-                                                                            >
-                                                                                VIP
-                                                                            </Badge>
-                                                                        ) : null}
-                                                                    </div>
-                                                                    {table.displayNumber ? (
-                                                                        <p className="truncate text-[11px] text-slate-gray">
-                                                                            {
+                                                    return (
+                                                        <tr
+                                                            key={table.id}
+                                                            className={cn(
+                                                                "group transition-colors hover:bg-secondary/40",
+                                                                selectedTableIds.has(
+                                                                    table.id,
+                                                                ) &&
+                                                                    "bg-brand/5",
+                                                            )}
+                                                        >
+                                                            <td className="px-3 py-3">
+                                                                <Checkbox
+                                                                    checked={selectedTableIds.has(
+                                                                        table.id,
+                                                                    )}
+                                                                    onCheckedChange={checked =>
+                                                                        toggleTableSelected(
+                                                                            table,
+                                                                            checked ===
+                                                                                true,
+                                                                        )
+                                                                    }
+                                                                    aria-label={
+                                                                        tableNum
+                                                                    }
+                                                                />
+                                                            </td>
+                                                            {/* Table column with thumbnail preview */}
+                                                            <td className="px-4 py-3">
+                                                                <div className="flex items-center gap-3">
+                                                                    <div className="relative size-10 shrink-0 overflow-hidden rounded-lg border border-hairline bg-neutral-900 shadow-2xs">
+                                                                        <Image
+                                                                            src="/images/dining_table_round.jpg"
+                                                                            alt={
                                                                                 table.displayName
                                                                             }
-                                                                        </p>
-                                                                    ) : null}
+                                                                            fill
+                                                                            sizes="40px"
+                                                                            className="object-cover object-center"
+                                                                        />
+                                                                    </div>
+                                                                    <div className="min-w-0">
+                                                                        <div className="flex items-center gap-1.5">
+                                                                            <span className="font-bold text-foreground">
+                                                                                {
+                                                                                    tableNum
+                                                                                }
+                                                                            </span>
+                                                                            {table.effectiveVip ? (
+                                                                                <Badge
+                                                                                    variant="outline"
+                                                                                    className="border-amber-500/40 bg-amber-500/10 text-amber-600 dark:text-amber-400 px-1 py-0 text-[9px] font-semibold"
+                                                                                >
+                                                                                    VIP
+                                                                                </Badge>
+                                                                            ) : null}
+                                                                        </div>
+                                                                        {table.displayNumber ? (
+                                                                            <p className="truncate text-[11px] text-slate-gray">
+                                                                                {
+                                                                                    table.displayName
+                                                                                }
+                                                                            </p>
+                                                                        ) : null}
+                                                                    </div>
                                                                 </div>
-                                                            </div>
-                                                        </td>
+                                                            </td>
 
-                                                        {/* Status column */}
-                                                        <td className="px-4 py-3">
-                                                            <Badge
-                                                                variant={
-                                                                    assigned
-                                                                        ? "success"
-                                                                        : "warning"
-                                                                }
-                                                                className="gap-1.5 px-2.5 py-0.5 text-[11px] font-medium"
-                                                            >
-                                                                <span
-                                                                    className={cn(
-                                                                        "size-1.5 rounded-full",
-                                                                        assigned
-                                                                            ? "bg-emerald-500 animate-pulse"
-                                                                            : "bg-amber-500",
-                                                                    )}
-                                                                />
-                                                                {assigned
-                                                                    ? t(
-                                                                          "assigned",
-                                                                      )
-                                                                    : t("open")}
-                                                            </Badge>
-                                                        </td>
-
-                                                        {/* Actions column */}
-                                                        <td className="px-4 py-3 text-right">
-                                                            <div className="flex items-center justify-end gap-1.5">
-                                                                <Button
-                                                                    type="button"
-                                                                    size="sm"
-                                                                    variant="outline"
-                                                                    className="h-8 gap-1 px-2.5 text-[12px] font-medium"
-                                                                    asChild
-                                                                >
-                                                                    <Link
-                                                                        href={`${basePath}/tables/${table.id}`}
-                                                                    >
-                                                                        {tDetail(
-                                                                            "viewDetail",
-                                                                        )}
-                                                                        <ChevronRight className="size-3.5" />
-                                                                    </Link>
-                                                                </Button>
-                                                                <Button
-                                                                    type="button"
-                                                                    size="sm"
-                                                                    variant="outline"
-                                                                    onClick={() =>
-                                                                        openEdit(
-                                                                            table,
-                                                                        )
-                                                                    }
-                                                                    className="h-8 gap-1 px-2.5 text-[12px] font-medium"
-                                                                >
-                                                                    <Pencil className="size-3.5" />
-                                                                    {tCommon(
-                                                                        "edit",
-                                                                    )}
-                                                                </Button>
-                                                                <Button
-                                                                    type="button"
-                                                                    size="sm"
+                                                            {/* Status column */}
+                                                            <td className="px-4 py-3">
+                                                                <Badge
                                                                     variant={
-                                                                        isConfirmingDelete
-                                                                            ? "destructive"
-                                                                            : "outline"
+                                                                        assigned
+                                                                            ? "success"
+                                                                            : "warning"
                                                                     }
-                                                                    disabled={
-                                                                        saving
-                                                                    }
-                                                                    onClick={() =>
-                                                                        void onDeleteTable(
-                                                                            table,
-                                                                        )
-                                                                    }
-                                                                    onBlur={() => {
-                                                                        if (
-                                                                            isConfirmingDelete
-                                                                        ) {
-                                                                            setTimeout(
-                                                                                () =>
-                                                                                    setConfirmTableId(
-                                                                                        null,
-                                                                                    ),
-                                                                                200,
-                                                                            );
-                                                                        }
-                                                                    }}
-                                                                    className="h-8 px-2.5"
-                                                                    title={tCommon(
-                                                                        "delete",
-                                                                    )}
+                                                                    className="gap-1.5 px-2.5 py-0.5 text-[11px] font-medium"
                                                                 >
-                                                                    <Trash2 className="size-3.5" />
-                                                                    {isConfirmingDelete
-                                                                        ? tCommon(
-                                                                              "confirm",
+                                                                    <span
+                                                                        className={cn(
+                                                                            "size-1.5 rounded-full",
+                                                                            assigned
+                                                                                ? "bg-emerald-500 animate-pulse"
+                                                                                : "bg-amber-500",
+                                                                        )}
+                                                                    />
+                                                                    {assigned
+                                                                        ? t(
+                                                                              "assigned",
                                                                           )
-                                                                        : null}
-                                                                </Button>
-                                                            </div>
-                                                        </td>
-                                                    </tr>
-                                                );
-                                            })}
-                                        </tbody>
-                                    </table>
-                                </div>
-                            )}
-                        </section>
-                    ))}
+                                                                        : t(
+                                                                              "open",
+                                                                          )}
+                                                                </Badge>
+                                                            </td>
+
+                                                            {/* Actions column */}
+                                                            <td className="px-4 py-3 text-right">
+                                                                <div className="flex items-center justify-end gap-1.5">
+                                                                    <Button
+                                                                        type="button"
+                                                                        size="sm"
+                                                                        variant="outline"
+                                                                        className="h-8 gap-1 px-2.5 text-[12px] font-medium"
+                                                                        asChild
+                                                                    >
+                                                                        <Link
+                                                                            href={`${basePath}/tables/${table.id}`}
+                                                                        >
+                                                                            {tDetail(
+                                                                                "viewDetail",
+                                                                            )}
+                                                                            <ChevronRight className="size-3.5" />
+                                                                        </Link>
+                                                                    </Button>
+                                                                    <Button
+                                                                        type="button"
+                                                                        size="sm"
+                                                                        variant="outline"
+                                                                        onClick={() =>
+                                                                            openEdit(
+                                                                                table,
+                                                                            )
+                                                                        }
+                                                                        className="h-8 gap-1 px-2.5 text-[12px] font-medium"
+                                                                    >
+                                                                        <Pencil className="size-3.5" />
+                                                                        {tCommon(
+                                                                            "edit",
+                                                                        )}
+                                                                    </Button>
+                                                                    <Button
+                                                                        type="button"
+                                                                        size="sm"
+                                                                        variant={
+                                                                            isConfirmingDelete
+                                                                                ? "destructive"
+                                                                                : "outline"
+                                                                        }
+                                                                        disabled={
+                                                                            saving
+                                                                        }
+                                                                        onClick={() =>
+                                                                            void onDeleteTable(
+                                                                                table,
+                                                                            )
+                                                                        }
+                                                                        onBlur={() => {
+                                                                            if (
+                                                                                isConfirmingDelete
+                                                                            ) {
+                                                                                setTimeout(
+                                                                                    () =>
+                                                                                        setConfirmTableId(
+                                                                                            null,
+                                                                                        ),
+                                                                                    200,
+                                                                                );
+                                                                            }
+                                                                        }}
+                                                                        className="h-8 px-2.5"
+                                                                        title={tCommon(
+                                                                            "delete",
+                                                                        )}
+                                                                    >
+                                                                        <Trash2 className="size-3.5" />
+                                                                        {isConfirmingDelete
+                                                                            ? tCommon(
+                                                                                  "confirm",
+                                                                              )
+                                                                            : null}
+                                                                    </Button>
+                                                                </div>
+                                                            </td>
+                                                        </tr>
+                                                    );
+                                                })}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                )}
+                            </section>
+                        );
+                    })}
                 </div>
             )}
+
+            {bulkDeleteOpen ? (
+                <div className="fixed inset-0 z-[60] flex items-end justify-center bg-black/50 p-4 sm:items-center">
+                    <button
+                        type="button"
+                        aria-label={tCommon("cancel")}
+                        className="absolute inset-0 cursor-default"
+                        onClick={() => setBulkDeleteOpen(false)}
+                    />
+                    <div className="relative w-full max-w-md rounded-2xl border border-hairline bg-card p-5 shadow-2xl">
+                        <h3 className="text-[16px] font-semibold text-foreground">
+                            {t("bulkDeleteTitle")}
+                        </h3>
+                        <p className="mt-1 text-[13px] text-slate-gray">
+                            {t("bulkDeleteDesc", {
+                                count: selectedTables.length,
+                            })}
+                        </p>
+                        <div className="mt-3 max-h-40 overflow-y-auto rounded-xl border border-hairline bg-secondary/30 px-3 py-2">
+                            <p className="text-[12px] font-medium text-foreground">
+                                {selectedTables
+                                    .map(
+                                        tb =>
+                                            `#${tb.displayNumber || tb.displayName}`,
+                                    )
+                                    .join(", ")}
+                            </p>
+                        </div>
+                        <p className="mt-2 text-[11px] text-amber-700 dark:text-amber-400">
+                            {t("bulkDeleteWarn")}
+                        </p>
+                        <div className="mt-4 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={() => setBulkDeleteOpen(false)}
+                                disabled={bulkDeleting}
+                            >
+                                {tCommon("cancel")}
+                            </Button>
+                            <Button
+                                type="button"
+                                variant="destructive"
+                                disabled={bulkDeleting}
+                                onClick={() => void onConfirmBulkDelete()}
+                            >
+                                <Trash2 className="size-4" />
+                                {bulkDeleting
+                                    ? t("bulkDeleting")
+                                    : t("confirmBulkDelete", {
+                                          count: selectedTables.length,
+                                      })}
+                            </Button>
+                        </div>
+                    </div>
+                </div>
+            ) : null}
 
             {editingTable ? (
                 <div className="fixed inset-0 z-50 flex justify-end bg-black/40 backdrop-blur-[2px]">

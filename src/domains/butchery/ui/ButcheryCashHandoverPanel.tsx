@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Banknote, CheckCircle2, HandCoins } from "lucide-react";
 import { RestorchSpinner } from "@/components/common/RestorchSpinner";
 import { Input } from "@/components/ui/input";
@@ -28,7 +28,10 @@ export function ButcheryCashHandoverPanel({
     const roleCode = useAppSelector(
         state => state.identity.session?.roleCode ?? "",
     );
-    const canConfirm = roleCode === "OWNER_ADMIN" || roleCode === "MANAGER";
+    const canConfirm =
+        roleCode === "OWNER_ADMIN" ||
+        roleCode === "MANAGER" ||
+        roleCode === "CASHIER";
 
     const { data: res, isLoading } = useGetButcheryCashSummaryQuery(
         from || to ? { from, to } : undefined,
@@ -40,6 +43,8 @@ export function ButcheryCashHandoverPanel({
         useCreateButcheryCashHandoverMutation();
     const [confirmHandover, { isLoading: confirming }] =
         useConfirmButcheryCashHandoverMutation();
+    const handoverLock = useRef(false);
+    const confirmLock = useRef(false);
 
     const [amount, setAmount] = useState("");
     const [note, setNote] = useState("");
@@ -59,33 +64,41 @@ export function ButcheryCashHandoverPanel({
 
     async function handleHandover(e: React.FormEvent) {
         e.preventDefault();
+        if (handoverLock.current || submitting) return;
         const fallback = summary?.drawer.cashInDrawer ?? 0;
         const parsed = amount.trim() ? Number(amount) : fallback;
         if (!Number.isFinite(parsed) || parsed <= 0) {
             toast.error("Enter a cash handover amount greater than 0");
             return;
         }
+        handoverLock.current = true;
         try {
             await createHandover({
                 amount: parsed,
                 note: note.trim() || undefined,
             }).unwrap();
             toast.success(
-                `Handover of ${formatEtb(parsed)} submitted for Manager / Owner confirmation`,
+                `Handover of ${formatEtb(parsed)} submitted for Cashier confirmation`,
             );
             setAmount("");
             setNote("");
         } catch (err) {
             toast.fromUnknown(err, "Could not submit cash handover");
+        } finally {
+            handoverLock.current = false;
         }
     }
 
     async function handleConfirm(id: string) {
+        if (confirmLock.current || confirming) return;
+        confirmLock.current = true;
         try {
             await confirmHandover(id).unwrap();
             toast.success("Butchery cash handover confirmed");
         } catch (err) {
             toast.fromUnknown(err, "Could not confirm handover");
+        } finally {
+            confirmLock.current = false;
         }
     }
 
@@ -100,7 +113,7 @@ export function ButcheryCashHandoverPanel({
                         </h3>
                         <p className="text-[11px] text-slate-gray">
                             Approved takeaway meat cash collected vs. handed
-                            over to Manager / Owner ({summary.range.from}
+                            over to Cashier ({summary.range.from}
                             {summary.range.to !== summary.range.from
                                 ? ` → ${summary.range.to}`
                                 : ""}
@@ -201,7 +214,7 @@ export function ButcheryCashHandoverPanel({
                         ) : (
                             <Banknote className="size-3.5" />
                         )}
-                        Hand over to Manager / Owner
+                        Hand over to Cashier
                     </button>
                 </form>
             )}
@@ -248,7 +261,7 @@ export function ButcheryCashHandoverPanel({
                                 </button>
                             ) : (
                                 <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-700 dark:bg-amber-950/40 dark:text-amber-400">
-                                    Pending Manager / Owner
+                                    Pending Cashier
                                 </span>
                             )}
                         </div>

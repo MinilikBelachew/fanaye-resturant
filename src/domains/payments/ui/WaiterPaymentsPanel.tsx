@@ -44,13 +44,22 @@ function formatTime(iso: string | null | undefined, isAm: boolean) {
     });
 }
 
-export default function WaiterPaymentsPanel() {
+export default function WaiterPaymentsPanel({
+    forceEnabled = false,
+    hideDropLink = false,
+}: {
+    /** Station Counter / Spot Orders cash tab — show even without waiter bill setting. */
+    forceEnabled?: boolean;
+    /** Hide the jump-to-waiter-cash CTA when already embedded in a cash tab. */
+    hideDropLink?: boolean;
+} = {}) {
     const t = useTranslations("waiter");
     const tCommon = useTranslations("common");
     const isAm = useLocale() === "am";
     const waiterCanGenerateBill = useAppSelector(
         state => state.identity.session?.waiterCanGenerateBill === true,
     );
+    const paymentsEnabled = forceEnabled || waiterCanGenerateBill;
 
     const [period, setPeriod] = useState<Period>("today");
     const [pickerOpen, setPickerOpen] = useState(false);
@@ -98,12 +107,12 @@ export default function WaiterPaymentsPanel() {
         useWaiterPaymentsQuery(
             { from, to, page, limit: PAGE_SIZE },
             {
-                skip: !waiterCanGenerateBill,
+                skip: !paymentsEnabled,
                 pollingInterval: pollMs,
             },
         );
     const { data: cashSummary } = useWaiterCashSummaryQuery(undefined, {
-        skip: !waiterCanGenerateBill,
+        skip: !paymentsEnabled,
         pollingInterval: pollMs,
     });
 
@@ -208,7 +217,7 @@ export default function WaiterPaymentsPanel() {
         [isAm, t, tCommon],
     );
 
-    if (!waiterCanGenerateBill) {
+    if (!paymentsEnabled) {
         return (
             <div className="mt-6 rounded-2xl border border-hairline bg-card p-5">
                 <p className="text-[14px] font-medium text-foreground">
@@ -358,12 +367,14 @@ export default function WaiterPaymentsPanel() {
                             </p>
                         </div>
                     </div>
-                    <Link
-                        href="/waiter/cash"
-                        className="inline-flex h-9 items-center rounded-full bg-foreground px-3.5 text-[12px] font-semibold text-background"
-                    >
-                        {t("paymentsDropCash")}
-                    </Link>
+                    {!hideDropLink ? (
+                        <Link
+                            href="/waiter/cash"
+                            className="inline-flex h-9 items-center rounded-full bg-foreground px-3.5 text-[12px] font-semibold text-background"
+                        >
+                            {t("paymentsDropCash")}
+                        </Link>
+                    ) : null}
                 </div>
             ) : null}
 
