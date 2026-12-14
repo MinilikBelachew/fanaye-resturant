@@ -529,14 +529,12 @@ export default function ResponsiveDeskShell({
                                         await performSignOut(dispatch);
                                         router.push(getPostSignOutPath(r));
                                     }}
-                                    className="inline-flex h-7 max-w-[5.5rem] items-center gap-1 rounded-full border border-destructive/35 bg-destructive/10 px-2 text-[11px] font-semibold text-destructive transition-colors hover:bg-destructive/15 sm:max-w-none"
+                                    className="inline-flex h-7 shrink-0 items-center gap-1 rounded-full border border-hairline bg-card px-2.5 text-[11px] font-semibold text-foreground transition-colors hover:bg-secondary"
                                     title={tTopBar("logOut")}
                                     aria-label={tTopBar("logOut")}
                                 >
-                                    <LogOut className="size-3 shrink-0" />
-                                    <span className="truncate">
-                                        {tTopBar("logOut")}
-                                    </span>
+                                    <LogOut className="size-3 shrink-0 text-muted-foreground" />
+                                    <span>{tTopBar("logOut")}</span>
                                 </button>
                             </div>
                         </div>
@@ -636,9 +634,9 @@ export default function ResponsiveDeskShell({
                                         await performSignOut(dispatch);
                                         router.push(getPostSignOutPath(r));
                                     }}
-                                    className="flex items-center gap-1.5 rounded-xl border border-border/50 px-2.5 py-1.5 text-xs text-muted-foreground hover:bg-destructive/10 hover:text-destructive hover:border-destructive/30 transition-colors"
+                                    className="flex items-center gap-1.5 rounded-xl border border-hairline bg-card px-2.5 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-secondary"
                                 >
-                                    <LogOut className="size-3.5" />
+                                    <LogOut className="size-3.5 text-muted-foreground" />
                                     <span>{tTopBar("logOut")}</span>
                                 </button>
                             </div>

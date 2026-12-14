@@ -263,7 +263,7 @@ export default function AccountMenu({
                             role="menuitem"
                             disabled={signingOut}
                             onClick={() => void logOut()}
-                            className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-destructive-soft-hover hover:text-destructive disabled:opacity-60"
+                            className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground disabled:opacity-60"
                         >
                             <LogOut className="size-4 shrink-0" />
                             {signingOut

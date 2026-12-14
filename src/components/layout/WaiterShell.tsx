@@ -105,35 +105,31 @@ export default function WaiterShell({ children }: { children: ReactNode }) {
                             <Menu className="size-4" />
                         )}
                     </button>
-                    <div className="flex min-w-0 flex-1 items-center gap-3 sm:gap-4">
-                        <div className="min-w-0">
-                            <p className="truncate text-[14px] font-semibold tracking-tight">
-                                {title}
+                    <div className="min-w-0 flex-1">
+                        <p className="truncate text-[14px] font-semibold tracking-tight">
+                            {title}
+                        </p>
+                        {staff ? (
+                            <p className="truncate text-[10px] text-slate-gray">
+                                {staff.name}
                             </p>
-                            {staff ? (
-                                <p className="truncate text-[10px] text-slate-gray">
-                                    {staff.name}
-                                </p>
-                            ) : null}
-                        </div>
-                        <button
-                            type="button"
-                            onClick={() => void logOut()}
-                            className="inline-flex h-7 shrink-0 items-center gap-1 rounded-full border border-destructive/35 bg-destructive/10 px-2 text-[11px] font-semibold text-destructive transition-colors hover:bg-destructive/15"
-                            title={tTopBar("logOut")}
-                            aria-label={tTopBar("logOut")}
-                        >
-                            <LogOut className="size-3 shrink-0" />
-                            <span className="truncate">
-                                {tTopBar("logOut")}
-                            </span>
-                        </button>
+                        ) : null}
                     </div>
                     <div className="ml-auto flex shrink-0 items-center gap-1.5">
                         <ShiftTopBarPill />
                         <OpsNotificationsBell />
                         <ThemeToggleButton />
                         <AccountMenu compact />
+                        <button
+                            type="button"
+                            onClick={() => void logOut()}
+                            className="inline-flex h-7 shrink-0 items-center gap-1 rounded-full border border-hairline bg-card px-2.5 text-[11px] font-semibold text-foreground transition-colors hover:bg-secondary"
+                            title={tTopBar("logOut")}
+                            aria-label={tTopBar("logOut")}
+                        >
+                            <LogOut className="size-3 shrink-0 text-muted-foreground" />
+                            <span>{tTopBar("logOut")}</span>
+                        </button>
                     </div>
                 </header>
 

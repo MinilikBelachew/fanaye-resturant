@@ -50,12 +50,12 @@ export default function PurchaserShell({ children }: { children: ReactNode }) {
                     <button
                         type="button"
                         onClick={() => void logOut()}
-                        className="inline-flex h-7 shrink-0 items-center gap-1 rounded-full border border-destructive/35 bg-destructive/10 px-2 text-[11px] font-semibold text-destructive transition-colors hover:bg-destructive/15"
+                        className="inline-flex h-7 shrink-0 items-center gap-1 rounded-full border border-hairline bg-card px-2.5 text-[11px] font-semibold text-foreground transition-colors hover:bg-secondary"
                         title={tTopBar("logOut")}
                         aria-label={tTopBar("logOut")}
                     >
-                        <LogOut className="size-3 shrink-0" />
-                        <span className="truncate">{tTopBar("logOut")}</span>
+                        <LogOut className="size-3 shrink-0 text-muted-foreground" />
+                        <span>{tTopBar("logOut")}</span>
                     </button>
                 </div>
 

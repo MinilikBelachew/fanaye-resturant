@@ -135,7 +135,7 @@ export default function DesktopSidebar({ className }: { className?: string }) {
                         aria-label={tTopBar("logOut")}
                         className={cn(
                             "flex items-center gap-3 rounded-full text-[13px] text-foreground/80 transition-colors",
-                            "hover:bg-background/70 hover:text-destructive",
+                            "hover:bg-secondary hover:text-foreground",
                             collapsed
                                 ? "size-10 justify-center"
                                 : "h-9 w-full px-3",

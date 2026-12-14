@@ -74,7 +74,7 @@ export default function WaiterNavPanel({
                         type="button"
                         title={tTopBar("logOut")}
                         aria-label={tTopBar("logOut")}
-                        className="flex size-10 items-center justify-center rounded-xl text-muted-foreground hover:bg-destructive-soft-hover hover:text-destructive hover:border hover:border-destructive-border transition-colors"
+                        className="flex size-10 items-center justify-center rounded-xl border border-transparent text-muted-foreground transition-colors hover:border-hairline hover:bg-secondary hover:text-foreground"
                         onClick={logOut}
                     >
                         <LogOut className="size-4" />
@@ -100,10 +100,10 @@ export default function WaiterNavPanel({
             <div className="shrink-0 border-t border-border/60 p-3">
                 <button
                     type="button"
-                    className="flex h-9 w-full items-center gap-2 rounded-xl border border-destructive/35 bg-destructive/10 px-3 text-[12.5px] font-semibold text-destructive transition-colors hover:bg-destructive/15"
+                    className="flex h-9 w-full items-center gap-2 rounded-xl border border-hairline bg-secondary/50 px-3 text-[12.5px] font-semibold text-foreground transition-colors hover:bg-secondary"
                     onClick={logOut}
                 >
-                    <LogOut className="size-3.5 shrink-0" />
+                    <LogOut className="size-3.5 shrink-0 text-muted-foreground" />
                     <span>{tTopBar("logOut")}</span>
                 </button>
             </div>
