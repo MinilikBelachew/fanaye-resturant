@@ -65,6 +65,8 @@
         "ready": "ዝግጁ",
         "exceptions": "ልዩ ሁኔታዎች",
         "tables": "ጠረጴዛዎች",
+        "butchery": "ሥጋ ቆጣሪ",
+        "butcheryMeatCounter": "ሥጋ ቆጣሪ",
         "activeOrders": "ትዕዛዞች",
         "billRequests": "የሂሳብ ጥያቄዎች",
         "liveTables": "ቀጥታ ጠረጴዛዎች",
@@ -175,6 +177,7 @@
         "cakes": "ኬክ",
         "soft_drinks": "ለስላሳ መጠጦች",
         "station_operator": "የጣቢያ ኦፕሬተር",
+        "butcher": "ሥጋ ቆጣሪ",
         "system": "ሲስተም"
     },
     "topbar": {

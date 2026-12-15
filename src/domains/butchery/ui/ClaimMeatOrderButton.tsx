@@ -105,7 +105,11 @@ export default function ClaimMeatOrderButton({
                                     >
                                         <div className="space-y-1">
                                             <div className="text-xs font-semibold text-foreground">
-                                                {ord.shortCode} ·{" "}
+                                                {ord.ticketNumbers &&
+                                                ord.ticketNumbers.length > 0
+                                                    ? `Ticket ${ord.ticketNumbers.join(", ")}`
+                                                    : ord.shortCode}{" "}
+                                                ·{" "}
                                                 {ord.items
                                                     .map(i => i.itemName)
                                                     .join(", ")}

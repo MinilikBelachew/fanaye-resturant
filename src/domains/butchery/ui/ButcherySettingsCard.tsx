@@ -25,6 +25,7 @@ export default function ButcherySettingsCard({
         useUpdateButcherySettingsMutation();
 
     const enabled = data?.butcheryEnabled ?? false;
+    const ticketsEnabled = data?.butcherTicketsEnabled ?? false;
     const selectedCategoryId = data?.butcheryCategoryId ?? "";
     const categories = data?.categories ?? [];
     const prepStyles = data?.prepStyles ?? [];
@@ -106,6 +107,25 @@ export default function ButcherySettingsCard({
         }
     };
 
+    const handleTicketsToggle = async () => {
+        try {
+            const next = !ticketsEnabled;
+            await updateButcherySettings({
+                branchId,
+                butcherTicketsEnabled: next,
+            }).unwrap();
+            toast.success(
+                next
+                    ? "Waiter table meat orders will get ticket numbers."
+                    : "Waiter table meat orders will not create tickets.",
+            );
+        } catch (err: any) {
+            toast.error(
+                err?.data?.message || "Could not update ticket setting.",
+            );
+        }
+    };
+
     const handleToggleApproveOnly = async (
         membershipId: string,
         checked: boolean,
@@ -162,6 +182,24 @@ export default function ButcherySettingsCard({
 
             {enabled ? (
                 <div className="mt-3 space-y-4 border-t border-hairline pt-3">
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                        <div className="min-w-0 space-y-1">
+                            <div className="text-xs font-semibold text-foreground">
+                                Tickets for waiter table meat
+                            </div>
+                            <p className="max-w-xl text-[11px] text-muted-foreground leading-relaxed">
+                                When on, meat sent from a waiter table gets a
+                                short ticket number for butcher print and waiter
+                                lookup. Customer walk-up print at butcher still
+                                works either way.
+                            </p>
+                        </div>
+                        <SettingsToggle
+                            enabled={ticketsEnabled}
+                            disabled={isLoading || isSaving}
+                            onToggle={() => void handleTicketsToggle()}
+                        />
+                    </div>
                     <div className="flex flex-wrap items-center justify-between gap-3">
                         <div>
                             <div className="text-xs font-semibold text-foreground">

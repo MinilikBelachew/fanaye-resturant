@@ -10,8 +10,14 @@ import { useGetEnabledPaymentBanksQuery } from "@/context/services/paymentBanksA
 import CameraCapture from "@/domains/payments/ui/CameraCapture";
 import { RestorchSpinner } from "@/components/common/RestorchSpinner";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from "@/components/ui/select";
 import { filePublicUrl } from "@/domains/catalog/application/menuImages";
 import {
     FALLBACK_PAYMENT_BANK_KEYS,
@@ -117,11 +123,11 @@ export default function BankTransferCapture({
         ? filePublicUrl(value.receiptImageUrl) || value.receiptImageUrl
         : "";
 
+    /** Upload receipt; optionally OCR in the background (no typing). */
     async function attachFile(file: File, withExtract: boolean) {
         try {
             const next = { ...value };
             if (withExtract && value.bankProvider !== "other") {
-                toast.info("Reading receipt…");
                 try {
                     const extracted = await extractReceipt({
                         file,
@@ -134,9 +140,6 @@ export default function BankTransferCapture({
                         extracted.reference.length >= 4
                     ) {
                         next.referenceNumber = extracted.reference.trim();
-                        toast.success(
-                            `Reference: ${extracted.reference.trim()}`,
-                        );
                     }
                     const detected = (extracted.bankProvider || "")
                         .trim()
@@ -157,21 +160,14 @@ export default function BankTransferCapture({
                             next.bankProvider = inferred;
                         }
                     }
-                } catch (err) {
-                    toast.fromUnknown(
-                        err,
-                        "Could not read reference from photo",
-                    );
+                } catch {
+                    // Photo still uploads even if OCR fails — no txn typing needed.
                 }
             }
             const uploaded = await uploadReceipt(file).unwrap();
             next.receiptImageUrl = uploaded.file.path;
             onChange(next);
-            toast.success(
-                withExtract
-                    ? "Receipt scanned and attached"
-                    : "Receipt photo attached",
-            );
+            toast.success("Receipt attached");
         } catch (err) {
             toast.fromUnknown(err, "Receipt upload failed");
         }
@@ -185,80 +181,35 @@ export default function BankTransferCapture({
                 className,
             )}
         >
-            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                <div className="space-y-1">
-                    <Label className="text-[11px]">Bank / wallet</Label>
-                    <select
-                        value={value.bankProvider}
-                        onChange={e =>
-                            onChange({
-                                ...value,
-                                bankProvider: e.target.value,
-                            })
-                        }
-                        className="h-9 w-full rounded-xl border border-input bg-background px-2.5 text-[12px] outline-none focus:ring-2 focus:ring-ring/30"
-                    >
+            <div className="space-y-1">
+                <Label className="text-[11px]">Bank / wallet</Label>
+                <Select
+                    value={value.bankProvider}
+                    onValueChange={next =>
+                        onChange({
+                            ...value,
+                            bankProvider: next,
+                        })
+                    }
+                >
+                    <SelectTrigger className="h-9 w-full rounded-xl border-hairline bg-background text-[12px] shadow-none">
+                        <SelectValue placeholder="Select bank" />
+                    </SelectTrigger>
+                    <SelectContent className="rounded-xl z-[200]">
                         {bankOptions.map(opt => (
-                            <option key={opt.value} value={opt.value}>
+                            <SelectItem key={opt.value} value={opt.value}>
                                 {opt.label}
-                            </option>
+                            </SelectItem>
                         ))}
-                    </select>
-                </div>
-                <div className="space-y-1">
-                    <Label className="text-[11px]">
-                        Reference #{" "}
-                        <span className="text-slate-gray">(optional)</span>
-                    </Label>
-                    <Input
-                        value={value.referenceNumber}
-                        onChange={e => {
-                            const next = e.target.value;
-                            const inferred = inferBankFromReference(next);
-                            onChange({
-                                ...value,
-                                referenceNumber: next,
-                                ...(inferred &&
-                                bankOptions.some(o => o.value === inferred)
-                                    ? { bankProvider: inferred }
-                                    : {}),
-                            });
-                        }}
-                        placeholder="e.g. FT24341… / Telebirr ID"
-                        className="h-9 rounded-xl text-[12px]"
-                        autoCapitalize="characters"
-                    />
-                </div>
+                    </SelectContent>
+                </Select>
             </div>
 
-            {value.bankProvider === "boa" ? (
-                <Input
-                    value={value.accountSuffix ?? ""}
-                    onChange={e =>
-                        onChange({ ...value, accountSuffix: e.target.value })
-                    }
-                    placeholder="Account suffix (last 5–8 digits)"
-                    inputMode="numeric"
-                    className="h-9 rounded-xl text-[12px]"
-                />
-            ) : null}
-            {value.bankProvider === "cbebirr" ? (
-                <Input
-                    value={value.phoneNumber ?? ""}
-                    onChange={e =>
-                        onChange({ ...value, phoneNumber: e.target.value })
-                    }
-                    placeholder="Phone (09… or 251…)"
-                    inputMode="tel"
-                    className="h-9 rounded-xl text-[12px]"
-                />
-            ) : null}
-
-            <div className="flex flex-col gap-2">
+            <div className="grid grid-cols-2 gap-2">
                 <Button
                     type="button"
                     variant="outline"
-                    className="h-11 w-full gap-2 rounded-xl border-foreground/15 bg-secondary/40 text-[12px] font-medium hover:bg-secondary/70"
+                    className="h-11 gap-2 rounded-xl border-foreground/15 bg-secondary/40 text-[12px] font-semibold hover:bg-secondary/70"
                     disabled={busy}
                     onClick={() => setCameraOpen(true)}
                 >
@@ -267,12 +218,12 @@ export default function BankTransferCapture({
                     ) : (
                         <Camera className="size-3.5" />
                     )}
-                    {extracting ? "Reading receipt…" : "Scan receipt (verify)"}
+                    {extracting ? "Scanning…" : "Scan"}
                 </Button>
                 <Button
                     type="button"
                     variant="outline"
-                    className="h-10 w-full gap-2 rounded-xl border-foreground/15 bg-background text-[12px] font-medium hover:bg-secondary/40"
+                    className="h-11 gap-2 rounded-xl border-foreground/15 bg-background text-[12px] font-semibold hover:bg-secondary/40"
                     disabled={busy}
                     onClick={() => fileRef.current?.click()}
                 >
@@ -281,7 +232,7 @@ export default function BankTransferCapture({
                     ) : (
                         <ImagePlus className="size-3.5" />
                     )}
-                    Photo only (no verify)
+                    Upload
                 </Button>
             </div>
 
@@ -295,7 +246,11 @@ export default function BankTransferCapture({
                     <button
                         type="button"
                         onClick={() =>
-                            onChange({ ...value, receiptImageUrl: "" })
+                            onChange({
+                                ...value,
+                                receiptImageUrl: "",
+                                referenceNumber: "",
+                            })
                         }
                         className="absolute right-1.5 top-1.5 flex size-6 items-center justify-center rounded-full bg-black/60 text-white"
                     >
@@ -304,8 +259,7 @@ export default function BankTransferCapture({
                 </div>
             ) : (
                 <p className="text-[11px] text-slate-gray">
-                    Scan to read the reference automatically, or attach a photo
-                    for manual review.
+                    Scan or upload the transfer receipt — no reference typing.
                 </p>
             )}
 

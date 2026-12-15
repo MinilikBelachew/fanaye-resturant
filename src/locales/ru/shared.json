@@ -64,6 +64,8 @@
         "ready": "Готовы",
         "exceptions": "Исключения",
         "tables": "Столы",
+        "butchery": "Butchery",
+        "butcheryMeatCounter": "Meat Counter",
         "activeOrders": "Заказы",
         "billRequests": "Запросы счетов",
         "newSale": "Новая продажа",

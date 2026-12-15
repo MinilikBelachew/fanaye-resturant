@@ -48,6 +48,8 @@ const LABEL_KEYS: Record<string, string> = {
     Feedback: "feedback",
     Stations: "stations",
     Tables: "tables",
+    Butchery: "butchery",
+    "Butchery & Meat Counter": "butcheryMeatCounter",
     Staff: "staff",
     HR: "staff",
     Finance: "finance",

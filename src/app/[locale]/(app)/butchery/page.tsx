@@ -8,15 +8,17 @@ import {
     Flame,
     HandCoins,
     Plus,
+    Printer,
     Scale,
     Search,
     ShoppingBag,
     Split,
+    Ticket,
     Trash2,
     XCircle,
 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import DashboardFrame from "@/components/custom/organisms/DashboardFrame";
-import PageHeader from "@/components/custom/organisms/PageHeader";
 import { RestorchSpinner } from "@/components/common/RestorchSpinner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -28,10 +30,12 @@ import {
     useGetButcherySettingsQuery,
     useListButcheryKitchenOrdersQuery,
     useListButcheryMenuItemsQuery,
+    useIssueTableMeatTicketMutation,
     useListTableMeatJobsQuery,
     useListTakeawayMeatSalesQuery,
     useMarkTableMeatCantFulfillMutation,
     useMarkTableMeatReadyMutation,
+    useMarkTableMeatTicketPrintedMutation,
     useRejectTakeawayMeatSaleMutation,
 } from "@/context/services/butcheryApi";
 import {
@@ -42,6 +46,10 @@ import {
 import { useAppSelector } from "@/context/hooks";
 import { selectCurrentStaff } from "@/domains/ordering/application/selectors";
 import { ButcheryCashHandoverPanel } from "@/domains/butchery/ui/ButcheryCashHandoverPanel";
+import ButcherTicketPreview, {
+    type ButcherTicketPreviewItem,
+} from "@/domains/butchery/ui/ButcherTicketPreview";
+import { formatMeatWaitLabel } from "@/domains/butchery/ui/printButcherTicket";
 import BankTransferCapture from "@/domains/payments/ui/BankTransferCapture";
 import { formatEtb } from "@/lib/money";
 import { paymentBankLabel } from "@/lib/paymentBanks";
@@ -65,6 +73,7 @@ function resolveItemImage(item: ButcheryMenuItem): string | undefined {
 }
 
 export default function ButcheryPage() {
+    const t = useTranslations("butchery");
     const staff = useAppSelector(selectCurrentStaff);
     const panelRef = useRef<HTMLFormElement | null>(null);
     const takeawaySubmitLock = useRef(false);
@@ -103,6 +112,14 @@ export default function ButcheryPage() {
         receiptImageUrl: "",
     });
     const [note, setNote] = useState("");
+    const [recentOpen, setRecentOpen] = useState(false);
+    const [ticketModalOpen, setTicketModalOpen] = useState(false);
+    const [ticketModalTickets, setTicketModalTickets] = useState<
+        ButcherTicketPreviewItem[]
+    >([]);
+    const [lastWalkupTickets, setLastWalkupTickets] = useState<
+        ButcherTicketPreviewItem[]
+    >([]);
 
     const prepStyles = useMemo(
         () =>
@@ -157,6 +174,13 @@ export default function ButcheryPage() {
         useCreateButcheryKitchenOrderMutation();
     const [markMeatReady, { isLoading: markingReady }] =
         useMarkTableMeatReadyMutation();
+    const [issueMeatTicket, { isLoading: issuingTicket }] =
+        useIssueTableMeatTicketMutation();
+    const [markTicketPrinted] = useMarkTableMeatTicketPrintedMutation();
+    const butcherTicketsEnabled =
+        meatJobsRes?.butcherTicketsEnabled ??
+        settings?.butcherTicketsEnabled ??
+        false;
     const [markMeatCant, { isLoading: markingCant }] =
         useMarkTableMeatCantFulfillMutation();
 
@@ -288,7 +312,7 @@ export default function ButcheryPage() {
             });
             setNote("");
         } catch (err) {
-            toast.fromUnknown(err, "Failed to record takeaway meat sale.");
+            toast.fromUnknown(err, t("failedTakeaway"));
         } finally {
             takeawaySubmitLock.current = false;
         }
@@ -298,16 +322,16 @@ export default function ButcheryPage() {
         e.preventDefault();
         if (kitchenSubmitLock.current || creatingKitchen) return;
         if (!selectedMenuItemId) {
-            toast.error("Select a meat item from the menu.");
+            toast.error(t("selectMeat"));
             return;
         }
         if (parsedWeight <= 0) {
-            toast.error("Enter the total weight in kg.");
+            toast.error(t("enterWeight"));
             return;
         }
         if (splitExceedsTotal) {
             toast.error(
-                `Split sum (${splitSumKg} kg) cannot exceed total weight (${parsedWeight} kg).`,
+                t("splitExceeds", { sum: splitSumKg, total: parsedWeight }),
             );
             return;
         }
@@ -320,7 +344,7 @@ export default function ButcheryPage() {
             .filter(r => r.weightKg > 0);
 
         if (validRows.length === 0) {
-            toast.error("Enter a weight for at least one preparation style.");
+            toast.error(t("enterStyleWeight"));
             return;
         }
 
@@ -334,9 +358,23 @@ export default function ButcheryPage() {
                     note: note.trim() || undefined,
                 })),
             }).unwrap();
+            const tickets = (res.data.tickets ?? []).map(tk => ({
+                orderItemId: tk.orderItemId,
+                ticketNumber: tk.ticketNumber,
+                issuedAt: tk.issuedAt,
+            }));
+            setLastWalkupTickets(tickets);
+            if (tickets.length > 0) {
+                setTicketModalTickets(tickets);
+                setTicketModalOpen(true);
+            }
+            const ticketLabel =
+                tickets.length > 0
+                    ? `${t("ticket")} ${tickets.map(tk => tk.ticketNumber).join(", ")}`
+                    : res.data.itemName;
             toast.success(
-                `Sent to ${res.data.stationName}`,
-                `${res.data.itemName} — ready for waiter to claim to a table.`,
+                t("sentToStation", { station: res.data.stationName }),
+                t("ticketGiveSlip", { tickets: ticketLabel }),
             );
             setWeightKg("1");
             setSplitRows([
@@ -348,9 +386,21 @@ export default function ButcheryPage() {
             ]);
             setNote("");
         } catch (err) {
-            toast.fromUnknown(err, "Failed to send meat to kitchen.");
+            toast.fromUnknown(err, t("failedKitchen"));
         } finally {
             kitchenSubmitLock.current = false;
+        }
+    }
+
+    function openTicketPreview(tickets: ButcherTicketPreviewItem[]) {
+        if (tickets.length === 0) return;
+        setTicketModalTickets(tickets);
+        setTicketModalOpen(true);
+    }
+
+    function handleTicketsPrinted(orderItemIds: string[]) {
+        for (const id of orderItemIds) {
+            void markTicketPrinted(id);
         }
     }
 
@@ -385,45 +435,43 @@ export default function ButcheryPage() {
 
     return (
         <DashboardFrame>
-            <PageHeader
-                title="Butchery & Meat Counter"
-                description={
-                    isApproveOnly
-                        ? "Approve-only mode — release table meat to kitchen, and approve or reject takeaway sales. Selling is disabled."
-                        : "Release waiter meat jobs to kitchen, sell takeaway by kg, or send unassigned dine-in meat."
-                }
-            />
-
             {loadingSettings ? (
                 <div className="flex items-center justify-center py-16 text-xs text-muted-foreground">
                     <RestorchSpinner className="mr-2 size-4" />
-                    Loading butchery workspace...
+                    {t("loadingWorkspace")}
                 </div>
             ) : !enabled ? (
                 <div className="mt-6 rounded-2xl border border-dashed border-border p-8 text-center">
                     <Beef className="mx-auto size-8 text-muted-foreground/60 mb-2" />
                     <h3 className="text-sm font-semibold text-foreground">
-                        Butchery Feature is Disabled
+                        {t("disabledTitle")}
                     </h3>
                     <p className="mt-1 text-xs text-muted-foreground">
-                        Enable &ldquo;Butchery &amp; Meat Counter&rdquo; in
-                        Owner Settings &rarr; Floor &amp; Kitchen to use this
-                        workspace.
+                        {t("disabledBody")}
                     </p>
                 </div>
             ) : (
-                <div className="mt-4 space-y-4 pb-8">
+                <div className="space-y-4 pb-8">
                     {isApproveOnly ? (
                         <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3.5 py-2.5 text-[12px] text-amber-800 dark:text-amber-200">
-                            You are set to <strong>Approve only</strong>. You
-                            can approve or reject takeaway sales, but you cannot
-                            record sales or send kitchen orders. Owner can
-                            change this in Settings → Butchery.
+                            {t("approveOnlyBanner")}
                         </div>
                     ) : null}
 
+                    {meatJobs.length > 0 && activeTab !== "tables" ? (
+                        <button
+                            type="button"
+                            onClick={() => setActiveTab("tables")}
+                            className="w-full rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2 text-left text-xs font-semibold text-rose-800 dark:text-rose-200 hover:bg-rose-500/15 transition"
+                        >
+                            {t("tablesQueueBanner", {
+                                count: meatJobs.length,
+                            })}
+                        </button>
+                    ) : null}
+
                     {/* Top Mode Switcher + Search Bar */}
-                    <div className="sticky top-0 z-20 rounded-2xl border border-hairline bg-card/95 backdrop-blur p-2.5 sm:p-3 shadow-subtle flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+                    <div className="rounded-2xl border border-hairline bg-card p-2.5 sm:p-3 shadow-subtle flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
                         <div
                             className={cn(
                                 "grid sm:inline-flex rounded-xl bg-muted/60 p-1 gap-1 w-full sm:w-auto",
@@ -442,7 +490,7 @@ export default function ButcheryPage() {
                             >
                                 <Beef className="size-3.5 shrink-0" />
                                 <span className="truncate">
-                                    Tables
+                                    {t("tabTables")}
                                     {meatJobs.length > 0
                                         ? ` (${meatJobs.length})`
                                         : ""}
@@ -460,7 +508,9 @@ export default function ButcheryPage() {
                             >
                                 <ShoppingBag className="size-3.5 shrink-0" />
                                 <span className="truncate">
-                                    {canSell ? "Takeaway" : "Approvals"}
+                                    {canSell
+                                        ? t("tabTakeaway")
+                                        : t("tabApprovals")}
                                 </span>
                             </button>
                             {canSell ? (
@@ -476,7 +526,7 @@ export default function ButcheryPage() {
                                 >
                                     <Flame className="size-3.5 shrink-0" />
                                     <span className="truncate">
-                                        Inside / Kitchen
+                                        {t("tabGuest")}
                                     </span>
                                 </button>
                             ) : null}
@@ -491,9 +541,7 @@ export default function ButcheryPage() {
                                 )}
                             >
                                 <HandCoins className="size-3.5 shrink-0" />
-                                <span className="truncate">
-                                    Cash &amp; Handover
-                                </span>
+                                <span className="truncate">{t("tabCash")}</span>
                             </button>
                         </div>
 
@@ -507,7 +555,7 @@ export default function ButcheryPage() {
                                     onChange={e =>
                                         setSearchQuery(e.target.value)
                                     }
-                                    placeholder="Search meat or menu item..."
+                                    placeholder={t("searchPlaceholder")}
                                     className="h-9 pl-8 text-xs"
                                 />
                             </div>
@@ -517,25 +565,17 @@ export default function ButcheryPage() {
                     {activeTab === "cash" ? (
                         <ButcheryCashHandoverPanel />
                     ) : activeTab === "tables" ? (
-                        <div className="rounded-2xl border border-hairline bg-card p-4 shadow-subtle space-y-3">
-                            <div className="flex items-center justify-between gap-2">
-                                <h3 className="text-sm font-bold text-foreground">
-                                    Meat for tables
-                                </h3>
-                                <p className="text-[11px] text-muted-foreground">
-                                    Waiter-sent butchery items — release to
-                                    kitchen or mark unavailable
-                                </p>
-                            </div>
+                        <div className="rounded-2xl border border-hairline bg-card p-3 sm:p-4 shadow-subtle space-y-3">
+                            <h3 className="text-sm font-bold text-foreground">
+                                {t("meatForTables")}
+                            </h3>
                             {loadingMeatJobs ? (
                                 <div className="py-8 text-center text-xs text-muted-foreground">
-                                    Loading meat jobs...
+                                    {t("loadingMeatJobs")}
                                 </div>
                             ) : meatJobs.length === 0 ? (
                                 <div className="py-10 text-center text-xs text-muted-foreground border border-dashed rounded-xl">
-                                    No table meat waiting. When a waiter sends
-                                    an item from the Butchery menu category, it
-                                    appears here.
+                                    {t("noTableMeat")}
                                 </div>
                             ) : (
                                 <div className="space-y-2">
@@ -546,6 +586,13 @@ export default function ButcheryPage() {
                                         >
                                             <div className="min-w-0 space-y-0.5">
                                                 <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-foreground">
+                                                    {job.ticketNumber !=
+                                                    null ? (
+                                                        <span className="inline-flex items-center gap-1 rounded-md bg-foreground px-2 py-0.5 text-[12px] font-bold text-background">
+                                                            <Ticket className="size-3.5" />
+                                                            {job.ticketNumber}
+                                                        </span>
+                                                    ) : null}
                                                     <span>
                                                         {job.tableDisplayName}
                                                     </span>
@@ -556,14 +603,90 @@ export default function ButcheryPage() {
                                                     </span>
                                                 </div>
                                                 <p className="text-[11px] text-muted-foreground">
-                                                    Waiter: {job.waiterName}
+                                                    {t("waiter")}:{" "}
+                                                    {job.waiterName}
                                                     {job.specialInstruction
                                                         ? ` · ${job.specialInstruction}`
                                                         : ""}
                                                     {` · → ${job.stationName}`}
+                                                    {` · ${formatMeatWaitLabel(job.confirmedAt)}`}
                                                 </p>
                                             </div>
                                             <div className="flex items-center gap-2">
+                                                <Button
+                                                    type="button"
+                                                    size="sm"
+                                                    variant="outline"
+                                                    disabled={
+                                                        issuingTicket ||
+                                                        markingReady ||
+                                                        markingCant
+                                                    }
+                                                    onClick={() => {
+                                                        if (
+                                                            job.ticketNumber !=
+                                                                null &&
+                                                            job.ticketIssuedAt
+                                                        ) {
+                                                            openTicketPreview([
+                                                                {
+                                                                    orderItemId:
+                                                                        job.orderItemId,
+                                                                    ticketNumber:
+                                                                        job.ticketNumber,
+                                                                    issuedAt:
+                                                                        job.ticketIssuedAt,
+                                                                },
+                                                            ]);
+                                                            return;
+                                                        }
+                                                        if (
+                                                            meatActionLock.current ||
+                                                            issuingTicket
+                                                        )
+                                                            return;
+                                                        meatActionLock.current = true;
+                                                        void issueMeatTicket(
+                                                            job.orderItemId,
+                                                        )
+                                                            .unwrap()
+                                                            .then(res => {
+                                                                openTicketPreview(
+                                                                    [
+                                                                        {
+                                                                            orderItemId:
+                                                                                job.orderItemId,
+                                                                            ticketNumber:
+                                                                                res
+                                                                                    .data
+                                                                                    .ticketNumber,
+                                                                            issuedAt:
+                                                                                res
+                                                                                    .data
+                                                                                    .issuedAt,
+                                                                        },
+                                                                    ],
+                                                                );
+                                                            })
+                                                            .catch(err =>
+                                                                toast.fromUnknown(
+                                                                    err,
+                                                                    t(
+                                                                        "couldNotOpenTicket",
+                                                                    ),
+                                                                ),
+                                                            )
+                                                            .finally(() => {
+                                                                meatActionLock.current = false;
+                                                            });
+                                                    }}
+                                                    className="h-8 text-xs gap-1"
+                                                >
+                                                    <Printer className="size-3.5" />
+                                                    {job.ticketNumber != null
+                                                        ? t("reprint")
+                                                        : t("ticket")}
+                                                </Button>
                                                 <Button
                                                     type="button"
                                                     size="sm"
@@ -585,13 +708,17 @@ export default function ButcheryPage() {
                                                             .unwrap()
                                                             .then(() =>
                                                                 toast.success(
-                                                                    "Meat ready — kitchen unlocked",
+                                                                    t(
+                                                                        "meatReadyToast",
+                                                                    ),
                                                                 ),
                                                             )
                                                             .catch(err =>
                                                                 toast.fromUnknown(
                                                                     err,
-                                                                    "Could not mark ready",
+                                                                    t(
+                                                                        "couldNotMarkReady",
+                                                                    ),
                                                                 ),
                                                             )
                                                             .finally(() => {
@@ -601,7 +728,7 @@ export default function ButcheryPage() {
                                                     className="h-8 text-xs gap-1"
                                                 >
                                                     <CheckCircle2 className="size-3.5" />
-                                                    Meat ready
+                                                    {t("meatReady")}
                                                 </Button>
                                                 <Button
                                                     type="button"
@@ -620,8 +747,12 @@ export default function ButcheryPage() {
                                                             return;
                                                         const reason =
                                                             window.prompt(
-                                                                "Reason (optional)",
-                                                                "Out of stock",
+                                                                t(
+                                                                    "cantReasonPrompt",
+                                                                ),
+                                                                t(
+                                                                    "cantReasonDefault",
+                                                                ),
                                                             );
                                                         if (reason === null)
                                                             return;
@@ -636,13 +767,17 @@ export default function ButcheryPage() {
                                                             .unwrap()
                                                             .then(() =>
                                                                 toast.success(
-                                                                    "Marked unavailable — kitchen/waiter notified",
+                                                                    t(
+                                                                        "markedUnavailable",
+                                                                    ),
                                                                 ),
                                                             )
                                                             .catch(err =>
                                                                 toast.fromUnknown(
                                                                     err,
-                                                                    "Could not update",
+                                                                    t(
+                                                                        "couldNotUpdate",
+                                                                    ),
                                                                 ),
                                                             )
                                                             .finally(() => {
@@ -652,7 +787,7 @@ export default function ButcheryPage() {
                                                     className="h-8 text-xs gap-1 text-rose-600 border-rose-500/30"
                                                 >
                                                     <XCircle className="size-3.5" />
-                                                    Can&apos;t fulfill
+                                                    {t("cantFulfill")}
                                                 </Button>
                                             </div>
                                         </div>
@@ -677,7 +812,7 @@ export default function ButcheryPage() {
                                                 : "border-border bg-card text-muted-foreground hover:text-foreground",
                                         )}
                                     >
-                                        All
+                                        {t("allCategories")}
                                     </button>
                                     {categories.map(cat => (
                                         <button
@@ -708,8 +843,8 @@ export default function ButcheryPage() {
                             >
                                 {/* 1. Visual Menu Cards — sellers only */}
                                 {canSell ? (
-                                    <div className="lg:col-span-7 order-1 space-y-4">
-                                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-3">
+                                    <div className="lg:col-span-7 order-1 space-y-3">
+                                        <div className="grid grid-cols-3 sm:grid-cols-4 gap-1.5 sm:gap-2">
                                             {filteredMenuItems.map(item => {
                                                 const img =
                                                     resolveItemImage(item);
@@ -726,41 +861,34 @@ export default function ButcheryPage() {
                                                             )
                                                         }
                                                         className={cn(
-                                                            "group text-left rounded-2xl border bg-card overflow-hidden transition-all shadow-subtle hover:shadow-md active:scale-[0.98]",
+                                                            "group text-left rounded-xl border bg-card overflow-hidden transition-all active:scale-[0.98]",
                                                             isSelected
                                                                 ? "border-primary ring-2 ring-primary/30"
                                                                 : "border-hairline hover:border-border",
                                                         )}
                                                     >
-                                                        <div className="relative h-24 sm:h-28 w-full bg-muted/40 overflow-hidden flex items-center justify-center">
+                                                        <div className="relative h-16 sm:h-20 w-full bg-muted/40 overflow-hidden flex items-center justify-center">
                                                             {img ? (
                                                                 <img
                                                                     src={img}
                                                                     alt={
                                                                         item.name
                                                                     }
-                                                                    className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                                                                    className="h-full w-full object-cover"
                                                                 />
                                                             ) : (
-                                                                <Beef className="size-8 text-muted-foreground/40" />
+                                                                <Beef className="size-6 text-muted-foreground/40" />
                                                             )}
-                                                            {item.categoryName ? (
-                                                                <span className="absolute top-2 left-2 rounded-full bg-background/90 backdrop-blur px-2 py-0.5 text-[10px] font-medium text-foreground">
-                                                                    {
-                                                                        item.categoryName
-                                                                    }
-                                                                </span>
-                                                            ) : null}
                                                         </div>
-                                                        <div className="p-2.5 space-y-0.5">
-                                                            <div className="text-xs font-semibold text-foreground line-clamp-1">
+                                                        <div className="p-1.5 space-y-0.5">
+                                                            <div className="text-[11px] font-semibold text-foreground line-clamp-1">
                                                                 {item.name}
                                                             </div>
-                                                            <div className="text-[11px] font-bold text-primary">
+                                                            <div className="text-[10px] font-bold text-primary">
                                                                 {formatEtb(
                                                                     item.price,
-                                                                )}{" "}
-                                                                / kg
+                                                                )}
+                                                                /kg
                                                             </div>
                                                         </div>
                                                     </button>
@@ -779,15 +907,15 @@ export default function ButcheryPage() {
                                                 ? handleCreateTakeaway
                                                 : handleCreateKitchenOrder
                                         }
-                                        className="lg:col-span-5 lg:row-span-2 order-2 lg:sticky lg:top-20 rounded-2xl border border-hairline bg-card p-4 sm:p-5 shadow-subtle space-y-4"
+                                        className="lg:col-span-5 lg:row-span-2 order-2 lg:sticky lg:top-20 rounded-2xl border border-hairline bg-card p-3 sm:p-4 shadow-subtle space-y-3"
                                     >
                                         <div className="flex items-center justify-between gap-2">
                                             <div className="flex items-center gap-2">
                                                 <Scale className="size-4 text-rose-500" />
                                                 <h2 className="text-sm font-bold text-foreground">
                                                     {activeTab === "takeaway"
-                                                        ? "Takeaway Meat Sale"
-                                                        : "Send Dine-In Meat to Kitchen"}
+                                                        ? t("takeawaySale")
+                                                        : t("guestToKitchen")}
                                                 </h2>
                                             </div>
                                             {selectedItem && (
@@ -800,7 +928,7 @@ export default function ButcheryPage() {
                                                     }
                                                     className="text-[11px] text-muted-foreground hover:text-foreground"
                                                 >
-                                                    Clear
+                                                    {t("clear")}
                                                 </button>
                                             )}
                                         </div>
@@ -820,7 +948,7 @@ export default function ButcheryPage() {
                                                 </div>
                                                 <div className="text-right">
                                                     <div className="text-[10px] uppercase tracking-wide text-muted-foreground">
-                                                        This Line
+                                                        {t("thisLine")}
                                                     </div>
                                                     <div className="text-xs font-bold text-foreground">
                                                         {formatEtb(lineTotal)}
@@ -828,9 +956,8 @@ export default function ButcheryPage() {
                                                 </div>
                                             </div>
                                         ) : (
-                                            <div className="rounded-xl border border-dashed border-border p-3 text-center text-xs text-muted-foreground">
-                                                Tap a meat item card to weigh
-                                                and select it.
+                                            <div className="rounded-xl border border-dashed border-border p-2.5 text-center text-xs text-muted-foreground">
+                                                {t("tapMeatItem")}
                                             </div>
                                         )}
 
@@ -839,8 +966,8 @@ export default function ButcheryPage() {
                                             <div className="flex items-center justify-between">
                                                 <label className="text-xs font-medium text-foreground">
                                                     {activeTab === "kitchen"
-                                                        ? "Total Order Weight (kg)"
-                                                        : "Weight (kg)"}
+                                                        ? t("totalOrderWeight")
+                                                        : t("weightKg")}
                                                 </label>
                                                 {activeTab === "kitchen" &&
                                                 selectedItem &&
@@ -1020,9 +1147,10 @@ export default function ButcheryPage() {
 
                                                 {splitExceedsTotal ? (
                                                     <p className="text-[11px] font-medium text-rose-600">
-                                                        Split sum ({splitSumKg}{" "}
-                                                        kg) cannot exceed total
-                                                        ({parsedWeight} kg).
+                                                        {t("splitExceeds", {
+                                                            sum: splitSumKg,
+                                                            total: parsedWeight,
+                                                        })}
                                                     </p>
                                                 ) : null}
 
@@ -1035,7 +1163,7 @@ export default function ButcheryPage() {
                                                     className="w-full h-8 text-xs font-semibold"
                                                 >
                                                     <Plus className="mr-1.5 size-3.5" />
-                                                    Add Style Split
+                                                    {t("addStyleSplit")}
                                                 </Button>
                                             </div>
                                         )}
@@ -1045,8 +1173,7 @@ export default function ButcheryPage() {
                                             <>
                                                 <div className="space-y-1.5">
                                                     <label className="text-xs font-medium text-foreground">
-                                                        Payment Method
-                                                        (Collected by Butcher)
+                                                        {t("paymentMethod")}
                                                     </label>
                                                     <div className="grid grid-cols-2 gap-2">
                                                         {(
@@ -1072,8 +1199,12 @@ export default function ButcheryPage() {
                                                                 )}
                                                             >
                                                                 {m === "CASH"
-                                                                    ? "Cash"
-                                                                    : "Bank / Telebirr"}
+                                                                    ? t(
+                                                                          "payCash",
+                                                                      )
+                                                                    : t(
+                                                                          "payTransfer",
+                                                                      )}
                                                             </button>
                                                         ))}
                                                     </div>
@@ -1094,7 +1225,7 @@ export default function ButcheryPage() {
 
                                         <div className="space-y-1.5">
                                             <label className="text-xs font-medium text-foreground">
-                                                Note (optional)
+                                                {t("noteOptional")}
                                             </label>
                                             <Input
                                                 value={note}
@@ -1103,8 +1234,8 @@ export default function ButcheryPage() {
                                                 }
                                                 placeholder={
                                                     activeTab === "takeaway"
-                                                        ? "e.g. Boneless, packed"
-                                                        : "e.g. Less spicy / guest note"
+                                                        ? t("noteTakeawayPh")
+                                                        : t("noteGuestPh")
                                                 }
                                                 className="h-9 text-xs"
                                             />
@@ -1114,8 +1245,10 @@ export default function ButcheryPage() {
                                         <div className="rounded-xl bg-muted/50 border border-border/60 px-3.5 py-2.5 flex items-center justify-between">
                                             <div className="text-xs font-medium text-muted-foreground">
                                                 {activeTab === "kitchen"
-                                                    ? `Order Total (${splitSumKg} kg)`
-                                                    : "Order Total"}
+                                                    ? t("orderTotalKg", {
+                                                          kg: splitSumKg,
+                                                      })
+                                                    : t("orderTotal")}
                                             </div>
                                             <span className="text-base font-bold text-foreground">
                                                 {formatEtb(
@@ -1131,6 +1264,14 @@ export default function ButcheryPage() {
                                             </span>
                                         </div>
 
+                                        {activeTab === "kitchen" ? (
+                                            <ButcherTicketPreview
+                                                embedded
+                                                tickets={lastWalkupTickets}
+                                                onPrinted={handleTicketsPrinted}
+                                            />
+                                        ) : null}
+
                                         <Button
                                             type="submit"
                                             disabled={
@@ -1144,10 +1285,10 @@ export default function ButcheryPage() {
                                             className="w-full h-10 text-xs font-semibold"
                                         >
                                             {creatingTakeaway || creatingKitchen
-                                                ? "Submitting..."
+                                                ? t("submitting")
                                                 : activeTab === "takeaway"
-                                                  ? "Record Takeaway Sale (2nd Approval)"
-                                                  : `Send Order to Kitchen (${splitRows.filter(r => Number(r.weightKg) > 0).length} ${splitRows.filter(r => Number(r.weightKg) > 0).length === 1 ? "line" : "lines"})`}
+                                                  ? t("recordSale")
+                                                  : t("sendOpenTicket")}
                                         </Button>
                                     </form>
                                 ) : null}
@@ -1155,24 +1296,38 @@ export default function ButcheryPage() {
                                 {/* 3. Live Queue / History (3rd on mobile, below menu on desktop) */}
                                 <div
                                     className={cn(
-                                        "order-3 rounded-2xl border border-hairline bg-card p-4 shadow-subtle space-y-3",
+                                        "order-3 rounded-2xl border border-hairline bg-card p-3 shadow-subtle space-y-2",
                                         canSell ? "lg:col-span-7" : "w-full",
                                     )}
                                 >
-                                    {activeTab === "takeaway" ? (
+                                    <button
+                                        type="button"
+                                        onClick={() => setRecentOpen(v => !v)}
+                                        className="flex w-full items-center justify-between gap-2 text-left"
+                                    >
+                                        <h3 className="text-sm font-bold text-foreground">
+                                            {activeTab === "takeaway"
+                                                ? t("recentTakeaway", {
+                                                      count: takeawaySales.length,
+                                                  })
+                                                : t("recentGuest", {
+                                                      count: kitchenOrders.length,
+                                                  })}
+                                        </h3>
+                                        <span className="text-[11px] text-muted-foreground">
+                                            {recentOpen ? t("hide") : t("show")}
+                                        </span>
+                                    </button>
+                                    {!recentOpen ? null : activeTab ===
+                                      "takeaway" ? (
                                         <>
-                                            <h3 className="text-sm font-bold text-foreground">
-                                                Today&apos;s Takeaway Sales
-                                                &amp; Approvals
-                                            </h3>
                                             {loadingTakeaway ? (
                                                 <div className="py-6 text-center text-xs text-muted-foreground">
-                                                    Loading sales...
+                                                    {t("loadingSales")}
                                                 </div>
                                             ) : takeawaySales.length === 0 ? (
                                                 <div className="py-6 text-center text-xs text-muted-foreground border border-dashed rounded-xl">
-                                                    No takeaway meat sales
-                                                    recorded today.
+                                                    {t("noTakeawayToday")}
                                                 </div>
                                             ) : (
                                                 <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
@@ -1306,19 +1461,13 @@ export default function ButcheryPage() {
                                         </>
                                     ) : (
                                         <>
-                                            <h3 className="text-sm font-bold text-foreground">
-                                                Today&apos;s Dine-In Meat Sent
-                                                to Kitchen
-                                            </h3>
                                             {loadingKitchen ? (
                                                 <div className="py-6 text-center text-xs text-muted-foreground">
-                                                    Loading kitchen
-                                                    dispatches...
+                                                    {t("loading")}
                                                 </div>
                                             ) : kitchenOrders.length === 0 ? (
                                                 <div className="py-6 text-center text-xs text-muted-foreground border border-dashed rounded-xl">
-                                                    No dine-in meat sent to
-                                                    kitchen today.
+                                                    {t("noGuestToday")}
                                                 </div>
                                             ) : (
                                                 <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
@@ -1329,13 +1478,32 @@ export default function ButcheryPage() {
                                                         >
                                                             <div className="flex items-center justify-between gap-2 text-xs">
                                                                 <span className="font-semibold text-foreground">
-                                                                    #
-                                                                    {ord.orderId
-                                                                        .slice(
-                                                                            0,
-                                                                            4,
-                                                                        )
-                                                                        .toUpperCase()}{" "}
+                                                                    {ord.items.some(
+                                                                        i =>
+                                                                            i.ticketNumber !=
+                                                                            null,
+                                                                    )
+                                                                        ? `${t("ticket")} ${ord.items
+                                                                              .map(
+                                                                                  i =>
+                                                                                      i.ticketNumber,
+                                                                              )
+                                                                              .filter(
+                                                                                  (
+                                                                                      n,
+                                                                                  ): n is number =>
+                                                                                      n !=
+                                                                                      null,
+                                                                              )
+                                                                              .join(
+                                                                                  ", ",
+                                                                              )}`
+                                                                        : `#${ord.orderId
+                                                                              .slice(
+                                                                                  0,
+                                                                                  4,
+                                                                              )
+                                                                              .toUpperCase()}`}{" "}
                                                                     ·{" "}
                                                                     {
                                                                         ord.createdByName
@@ -1350,8 +1518,15 @@ export default function ButcheryPage() {
                                                                     )}
                                                                 >
                                                                     {ord.tableDisplayName
-                                                                        ? `Table ${ord.tableDisplayName}`
-                                                                        : "Unclaimed (Waiting Waiter)"}
+                                                                        ? t(
+                                                                              "tableLabel",
+                                                                              {
+                                                                                  name: ord.tableDisplayName,
+                                                                              },
+                                                                          )
+                                                                        : t(
+                                                                              "unclaimed",
+                                                                          )}
                                                                 </span>
                                                             </div>
                                                             {ord.items.map(
@@ -1360,28 +1535,125 @@ export default function ButcheryPage() {
                                                                         key={
                                                                             item.orderItemId
                                                                         }
-                                                                        className="flex items-center justify-between text-xs bg-muted/30 rounded-lg px-2.5 py-1.5"
+                                                                        className="flex items-center gap-2 text-xs bg-muted/30 rounded-lg px-2.5 py-1.5"
                                                                     >
-                                                                        <span>
-                                                                            {
-                                                                                item.itemName
-                                                                            }{" "}
-                                                                            {item.specialInstruction
-                                                                                ? `(${item.specialInstruction})`
-                                                                                : ""}
-                                                                        </span>
-                                                                        <div className="flex items-center gap-2">
-                                                                            <span className="font-medium">
-                                                                                {formatEtb(
-                                                                                    item.unitPrice,
-                                                                                )}
-                                                                            </span>
-                                                                            <span className="rounded bg-background px-1.5 py-0.5 text-[10px] font-semibold border border-border/50">
-                                                                                {
-                                                                                    item.state
-                                                                                }
-                                                                            </span>
+                                                                        <div className="min-w-0 flex-1 space-y-0.5">
+                                                                            <div className="flex flex-wrap items-center gap-1.5">
+                                                                                {item.ticketNumber !=
+                                                                                null ? (
+                                                                                    <span className="inline-flex items-center gap-1 rounded-md bg-foreground px-1.5 py-0.5 text-[10px] font-bold text-background">
+                                                                                        <Ticket className="size-3" />
+                                                                                        {
+                                                                                            item.ticketNumber
+                                                                                        }
+                                                                                    </span>
+                                                                                ) : null}
+                                                                                <span className="font-medium text-foreground">
+                                                                                    {
+                                                                                        item.itemName
+                                                                                    }
+                                                                                    {item.specialInstruction
+                                                                                        ? ` (${item.specialInstruction})`
+                                                                                        : ""}
+                                                                                </span>
+                                                                            </div>
+                                                                            <div className="flex items-center gap-2 text-muted-foreground">
+                                                                                <span className="font-medium text-foreground">
+                                                                                    {formatEtb(
+                                                                                        item.unitPrice,
+                                                                                    )}
+                                                                                </span>
+                                                                                <span className="rounded bg-background px-1.5 py-0.5 text-[10px] font-semibold border border-border/50 text-foreground">
+                                                                                    {
+                                                                                        item.state
+                                                                                    }
+                                                                                </span>
+                                                                            </div>
                                                                         </div>
+                                                                        <Button
+                                                                            type="button"
+                                                                            size="sm"
+                                                                            variant="outline"
+                                                                            disabled={
+                                                                                issuingTicket
+                                                                            }
+                                                                            onClick={() => {
+                                                                                if (
+                                                                                    item.ticketNumber !=
+                                                                                        null &&
+                                                                                    item.ticketIssuedAt
+                                                                                ) {
+                                                                                    openTicketPreview(
+                                                                                        [
+                                                                                            {
+                                                                                                orderItemId:
+                                                                                                    item.orderItemId,
+                                                                                                ticketNumber:
+                                                                                                    item.ticketNumber,
+                                                                                                issuedAt:
+                                                                                                    item.ticketIssuedAt,
+                                                                                            },
+                                                                                        ],
+                                                                                    );
+                                                                                    return;
+                                                                                }
+                                                                                if (
+                                                                                    meatActionLock.current ||
+                                                                                    issuingTicket
+                                                                                )
+                                                                                    return;
+                                                                                meatActionLock.current = true;
+                                                                                void issueMeatTicket(
+                                                                                    item.orderItemId,
+                                                                                )
+                                                                                    .unwrap()
+                                                                                    .then(
+                                                                                        res => {
+                                                                                            openTicketPreview(
+                                                                                                [
+                                                                                                    {
+                                                                                                        orderItemId:
+                                                                                                            item.orderItemId,
+                                                                                                        ticketNumber:
+                                                                                                            res
+                                                                                                                .data
+                                                                                                                .ticketNumber,
+                                                                                                        issuedAt:
+                                                                                                            res
+                                                                                                                .data
+                                                                                                                .issuedAt,
+                                                                                                    },
+                                                                                                ],
+                                                                                            );
+                                                                                        },
+                                                                                    )
+                                                                                    .catch(
+                                                                                        err =>
+                                                                                            toast.fromUnknown(
+                                                                                                err,
+                                                                                                t(
+                                                                                                    "couldNotOpenTicket",
+                                                                                                ),
+                                                                                            ),
+                                                                                    )
+                                                                                    .finally(
+                                                                                        () => {
+                                                                                            meatActionLock.current = false;
+                                                                                        },
+                                                                                    );
+                                                                            }}
+                                                                            className="h-8 shrink-0 text-xs gap-1 ml-auto"
+                                                                        >
+                                                                            <Printer className="size-3.5" />
+                                                                            {item.ticketNumber !=
+                                                                            null
+                                                                                ? t(
+                                                                                      "reprint",
+                                                                                  )
+                                                                                : t(
+                                                                                      "ticket",
+                                                                                  )}
+                                                                        </Button>
                                                                     </div>
                                                                 ),
                                                             )}
@@ -1397,6 +1669,13 @@ export default function ButcheryPage() {
                     )}
                 </div>
             )}
+
+            <ButcherTicketPreview
+                open={ticketModalOpen}
+                tickets={ticketModalTickets}
+                onClose={() => setTicketModalOpen(false)}
+                onPrinted={handleTicketsPrinted}
+            />
         </DashboardFrame>
     );
 }

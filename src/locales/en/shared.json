@@ -65,6 +65,8 @@
         "ready": "Ready",
         "exceptions": "Exceptions",
         "tables": "Tables",
+        "butchery": "Butcher",
+        "butcheryMeatCounter": "Meat counter",
         "activeOrders": "Active orders",
         "billRequests": "Bill requests",
         "liveTables": "Live Tables",
@@ -175,6 +177,7 @@
         "cakes": "Cakes",
         "soft_drinks": "Soft Drinks",
         "station_operator": "Station Operator",
+        "butcher": "Butcher",
         "system": "System"
     },
     "topbar": {

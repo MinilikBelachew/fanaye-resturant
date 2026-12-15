@@ -75,7 +75,12 @@ export default async function RootLayout({
     return (
         <html
             lang={locale}
-            className={locale === "am" ? "font-ethiopic" : "font-sans"}
+            translate="no"
+            className={
+                locale === "am"
+                    ? "font-ethiopic notranslate"
+                    : "font-sans notranslate"
+            }
             suppressHydrationWarning
         >
             <head>
@@ -91,13 +96,20 @@ export default async function RootLayout({
                         __html: `(function(){try{var t=localStorage.getItem("fanaye.theme")||"system";var d=t==="dark"||(t==="system"&&window.matchMedia("(prefers-color-scheme: dark)").matches);if(d)document.documentElement.classList.add("dark");}catch(e){}})();`,
                     }}
                 />
+                {/* App already has EN/AM switcher — block Chrome/Edge auto-translate popups */}
+                <meta name="google" content="notranslate" />
+                <meta name="googlebot" content="notranslate" />
                 <meta name="mobile-web-app-capable" content="yes" />
                 <link
                     rel="apple-touch-icon"
                     href="/icons/apple-touch-icon.png"
                 />
             </head>
-            <body className="min-h-svh antialiased" suppressHydrationWarning>
+            <body
+                className="min-h-svh antialiased notranslate"
+                translate="no"
+                suppressHydrationWarning
+            >
                 <NextIntlClientProvider>
                     <Providers>
                         {children}

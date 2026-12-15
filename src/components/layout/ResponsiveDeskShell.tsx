@@ -61,6 +61,8 @@ const NAV_LABEL_KEYS: Record<string, string> = {
     Customers: "customers",
     Stations: "stations",
     Tables: "tables",
+    Butchery: "butchery",
+    "Butchery & Meat Counter": "butcheryMeatCounter",
     Rooms: "rooms",
     "Outside Orders": "outsideOrders",
     "Front desk": "frontDesk",

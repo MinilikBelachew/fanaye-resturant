@@ -13,6 +13,7 @@ export const MESSAGE_BUNDLES = [
     "stations",
     "ops",
     "extra",
+    "butchery",
 ] as const;
 
 export type MessageBundle = (typeof MESSAGE_BUNDLES)[number];
@@ -56,6 +57,10 @@ export function bundlesForPathname(pathname: string | null | undefined): {
 
     if (path.startsWith("/cashier")) {
         return { bundles: [...SHARED, "cashier"], mode: "picked" };
+    }
+
+    if (path.startsWith("/butchery")) {
+        return { bundles: [...SHARED, "butchery", "cashier"], mode: "picked" };
     }
 
     if (

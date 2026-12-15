@@ -51,12 +51,17 @@ export type ButcheryKitchenOrder = {
         state: string;
         stationName: string;
         specialInstruction?: string | null;
+        ticketNumber?: number | null;
+        ticketIssuedAt?: string | null;
+        ticketPrintedAt?: string | null;
+        ticketSource?: string | null;
     }>;
 };
 
 export type UnclaimedMeatOrder = {
     orderId: string;
     shortCode: string;
+    ticketNumbers?: number[];
     confirmedAt: string;
     createdByName: string;
     totalAmount: number;
@@ -67,6 +72,8 @@ export type UnclaimedMeatOrder = {
         state: string;
         stationName: string;
         specialInstruction?: string | null;
+        ticketNumber?: number | null;
+        ticketIssuedAt?: string | null;
     }>;
 };
 
@@ -81,6 +88,26 @@ export type TableMeatJob = {
     tableDisplayName: string;
     waiterName: string;
     stationName: string;
+    ticketNumber?: number | null;
+    ticketIssuedAt?: string | null;
+    ticketPrintedAt?: string | null;
+    ticketSource?: string | null;
+};
+
+export type WaiterMeatTicket = {
+    ticketNumber: number;
+    issuedAt: string;
+    printedAt?: string | null;
+    source: string;
+    orderItemId: string;
+    orderId: string;
+    itemName: string;
+    quantity: number;
+    state: string;
+    confirmedAt: string;
+    specialInstruction?: string | null;
+    tableDisplayName: string;
+    waiterName: string;
 };
 
 export type ButcheryCashHandover = {
@@ -127,6 +154,7 @@ export const butcheryApi = api.injectEndpoints({
             {
                 branchId: string;
                 butcheryEnabled: boolean;
+                butcherTicketsEnabled?: boolean;
                 butcheryCategoryId?: string | null;
                 prepStyles?: string[];
                 categories?: Array<{ id: string; name: string }>;
@@ -155,6 +183,7 @@ export const butcheryApi = api.injectEndpoints({
             {
                 branchId: string;
                 butcheryEnabled: boolean;
+                butcherTicketsEnabled?: boolean;
                 butcheryCategoryId?: string | null;
                 prepStyles?: string[];
                 approveOnlyMembershipIds?: string[];
@@ -163,6 +192,7 @@ export const butcheryApi = api.injectEndpoints({
             {
                 branchId?: string;
                 butcheryEnabled?: boolean;
+                butcherTicketsEnabled?: boolean;
                 butcheryCategoryId?: string | null;
                 prepStyles?: string[];
                 approveOnlyMembershipIds?: string[];
@@ -262,6 +292,11 @@ export const butcheryApi = api.injectEndpoints({
                     itemName: string;
                     totalAmount: number;
                     stationName: string;
+                    tickets: Array<{
+                        orderItemId: string;
+                        ticketNumber: number;
+                        issuedAt: string;
+                    }>;
                 };
             },
             {
@@ -284,12 +319,62 @@ export const butcheryApi = api.injectEndpoints({
             }),
             invalidatesTags: ["Butchery", "Order", "Station"],
         }),
-        listTableMeatJobs: builder.query<{ data: TableMeatJob[] }, void>({
+        listTableMeatJobs: builder.query<
+            { data: TableMeatJob[]; butcherTicketsEnabled?: boolean },
+            void
+        >({
             query: () => ({
                 url: "/butchery/table-meat-jobs",
                 method: "GET",
             }),
             providesTags: ["Butchery", "Order", "Station"],
+        }),
+        listWaiterMeatTickets: builder.query<
+            { data: WaiterMeatTicket[] },
+            void
+        >({
+            query: () => ({
+                url: "/butchery/meat-tickets",
+                method: "GET",
+            }),
+            providesTags: ["Butchery", "Order"],
+        }),
+        issueTableMeatTicket: builder.mutation<
+            {
+                data: {
+                    orderItemId: string;
+                    ticketNumber: number;
+                    issuedAt: string;
+                    printedAt?: string | null;
+                    source: string;
+                    itemName: string;
+                    tableDisplayName?: string | null;
+                };
+            },
+            string
+        >({
+            query: orderItemId => ({
+                url: `/butchery/table-meat-jobs/${orderItemId}/issue-ticket`,
+                method: "POST",
+            }),
+            invalidatesTags: ["Butchery", "Order"],
+        }),
+        markTableMeatTicketPrinted: builder.mutation<
+            {
+                data: {
+                    orderItemId: string;
+                    ticketNumber: number;
+                    issuedAt: string;
+                    printedAt?: string | null;
+                };
+            },
+            string
+        >({
+            query: orderItemId => ({
+                url: `/butchery/table-meat-jobs/${orderItemId}/mark-ticket-printed`,
+                method: "POST",
+            }),
+            invalidatesTags: ["Butchery", "Order"],
         }),
         markTableMeatReady: builder.mutation<
             { data: { orderItemId: string; state: string } },
@@ -404,6 +489,9 @@ export const {
     useListButcheryKitchenOrdersQuery,
     useCreateButcheryKitchenOrderMutation,
     useListTableMeatJobsQuery,
+    useListWaiterMeatTicketsQuery,
+    useIssueTableMeatTicketMutation,
+    useMarkTableMeatTicketPrintedMutation,
     useMarkTableMeatReadyMutation,
     useMarkTableMeatCantFulfillMutation,
     useListUnclaimedMeatOrdersQuery,

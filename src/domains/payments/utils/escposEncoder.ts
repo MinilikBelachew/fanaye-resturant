@@ -130,3 +130,49 @@ export function encodeReceiptToEscPos(data: ReceiptPrintData): Uint8Array {
 
     return new Uint8Array(bytes);
 }
+
+export interface MeatTicketPrintData {
+    ticketNumber: number;
+    issuedAt: string;
+    label?: string;
+    paperWidth?: "58mm" | "80mm";
+}
+
+/** Short walk-up / butcher slip: large ticket number + time. */
+export function encodeMeatTicketToEscPos(
+    data: MeatTicketPrintData,
+): Uint8Array {
+    const bytes: number[] = [];
+    const encoder = new TextEncoder();
+
+    function addAscii(text: string) {
+        const encoded = encoder.encode(text);
+        for (let i = 0; i < encoded.length; i++) {
+            bytes.push(encoded[i]);
+        }
+    }
+
+    // ESC @ init
+    bytes.push(0x1b, 0x40);
+    // Center
+    bytes.push(0x1b, 0x61, 0x01);
+
+    const label = (data.label || "MEAT TICKET").toUpperCase();
+    bytes.push(0x1d, 0x21, 0x00);
+    addAscii(`${label}\n`);
+    addAscii("-".repeat(data.paperWidth === "80mm" ? 42 : 32) + "\n");
+
+    // Triple-size-ish number (double width + height)
+    bytes.push(0x1d, 0x21, 0x11);
+    addAscii(`${data.ticketNumber}\n`);
+    bytes.push(0x1d, 0x21, 0x00);
+    addAscii("\n");
+    addAscii(`${data.issuedAt}\n`);
+    addAscii("\n");
+
+    // Feed + partial cut if supported (GS V 0)
+    bytes.push(0x1b, 0x64, 0x03);
+    bytes.push(0x1d, 0x56, 0x00);
+
+    return new Uint8Array(bytes);
+}

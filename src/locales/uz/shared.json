@@ -64,6 +64,8 @@
         "ready": "Tayyor",
         "exceptions": "Istisnolar",
         "tables": "Stollar",
+        "butchery": "Butchery",
+        "butcheryMeatCounter": "Meat Counter",
         "activeOrders": "Faol buyurtmalar",
         "billRequests": "Hisob so'rovlari",
         "newSale": "Yangi savdo",

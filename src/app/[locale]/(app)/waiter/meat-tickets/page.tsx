@@ -1,0 +1,112 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { Search, Ticket } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { useListWaiterMeatTicketsQuery } from "@/context/services/butcheryApi";
+import { formatMeatWaitLabel } from "@/domains/butchery/ui/printButcherTicket";
+import { cn } from "@/lib/utils";
+
+export default function WaiterMeatTicketsPage() {
+    const { data, isLoading, isError } = useListWaiterMeatTicketsQuery(
+        undefined,
+        {
+            pollingInterval: 10000,
+        },
+    );
+    const tickets = data?.data ?? [];
+    const [query, setQuery] = useState("");
+
+    const filtered = useMemo(() => {
+        const q = query.trim().toLowerCase();
+        if (!q) return tickets;
+        return tickets.filter(t => {
+            const num = String(t.ticketNumber);
+            return (
+                num.includes(q) ||
+                t.tableDisplayName.toLowerCase().includes(q) ||
+                t.itemName.toLowerCase().includes(q) ||
+                t.waiterName.toLowerCase().includes(q)
+            );
+        });
+    }, [tickets, query]);
+
+    return (
+        <div className="mx-auto flex w-full max-w-lg flex-col gap-3 p-3 sm:p-4">
+            <div>
+                <h1 className="text-[16px] font-semibold tracking-tight text-foreground">
+                    Meat tickets
+                </h1>
+                <p className="mt-0.5 text-[12px] text-muted-foreground">
+                    Look up a ticket number to see table and order detail.
+                </p>
+            </div>
+
+            <div className="relative">
+                <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                    value={query}
+                    onChange={e => setQuery(e.target.value)}
+                    placeholder="Search number, table, item…"
+                    className="h-10 pl-9"
+                    inputMode="numeric"
+                />
+            </div>
+
+            {isLoading ? (
+                <div className="py-12 text-center text-xs text-muted-foreground">
+                    Loading tickets…
+                </div>
+            ) : isError ? (
+                <div className="rounded-xl border border-dashed border-hairline py-10 text-center text-xs text-muted-foreground">
+                    Could not load meat tickets. Butchery may be off for this
+                    branch.
+                </div>
+            ) : filtered.length === 0 ? (
+                <div className="rounded-xl border border-dashed border-hairline py-10 text-center text-xs text-muted-foreground">
+                    {query.trim()
+                        ? "No ticket matches that search."
+                        : "No open meat tickets today."}
+                </div>
+            ) : (
+                <ul className="space-y-2">
+                    {filtered.map(t => (
+                        <li
+                            key={t.orderItemId}
+                            className="rounded-xl border border-hairline bg-card p-3"
+                        >
+                            <div className="flex items-start justify-between gap-3">
+                                <div className="min-w-0 space-y-1">
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        <span
+                                            className={cn(
+                                                "inline-flex items-center gap-1 rounded-md bg-foreground px-2 py-0.5 text-[13px] font-bold text-background",
+                                            )}
+                                        >
+                                            <Ticket className="size-3.5" />
+                                            {t.ticketNumber}
+                                        </span>
+                                        <span className="text-xs font-semibold text-foreground">
+                                            {t.tableDisplayName}
+                                        </span>
+                                    </div>
+                                    <p className="text-[12px] text-foreground">
+                                        {t.quantity}× {t.itemName}
+                                    </p>
+                                    <p className="text-[11px] text-muted-foreground">
+                                        Waiter: {t.waiterName}
+                                        {t.specialInstruction
+                                            ? ` · ${t.specialInstruction}`
+                                            : ""}
+                                        {` · ${formatMeatWaitLabel(t.confirmedAt)}`}
+                                        {` · ${t.state.replaceAll("_", " ")}`}
+                                    </p>
+                                </div>
+                            </div>
+                        </li>
+                    ))}
+                </ul>
+            )}
+        </div>
+    );
+}

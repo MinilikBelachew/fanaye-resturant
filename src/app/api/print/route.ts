@@ -9,6 +9,7 @@ export async function POST(req: NextRequest) {
         const body = await req.json();
         const {
             bill,
+            rawEscPosBase64,
             port = "COM9",
             paperWidth = "58mm",
             table,
@@ -18,19 +19,79 @@ export async function POST(req: NextRequest) {
             branchName,
         } = body;
 
-        if (!bill) {
-            return NextResponse.json({ error: "Missing bill payload" }, { status: 400 });
+        // Raw ESC/POS (butcher meat tickets, etc.)
+        if (typeof rawEscPosBase64 === "string" && rawEscPosBase64.length > 0) {
+            const tempFile = path.join(
+                os.tmpdir(),
+                `escpos_${Date.now()}_${Math.random().toString(36).substring(7)}.b64`,
+            );
+            fs.writeFileSync(tempFile, rawEscPosBase64, "utf8");
+            const scriptPath = path.join(
+                process.cwd(),
+                "scripts",
+                "print_raw_escpos.ps1",
+            );
+
+            const result = await new Promise<{
+                success: boolean;
+                output: string;
+            }>((resolve, reject) => {
+                execFile(
+                    "powershell.exe",
+                    [
+                        "-ExecutionPolicy",
+                        "Bypass",
+                        "-File",
+                        scriptPath,
+                        "-Port",
+                        port,
+                        "-Base64File",
+                        tempFile,
+                    ],
+                    { timeout: 8000 },
+                    (error, stdout, stderr) => {
+                        try {
+                            if (fs.existsSync(tempFile))
+                                fs.unlinkSync(tempFile);
+                        } catch {
+                            // ignore
+                        }
+                        if (error) {
+                            return reject(
+                                new Error(
+                                    stderr ||
+                                        error.message ||
+                                        "Failed to print raw ESC/POS",
+                                ),
+                            );
+                        }
+                        resolve({ success: true, output: stdout || "OK" });
+                    },
+                );
+            });
+
+            return NextResponse.json(result);
         }
 
-        const lines = (bill.lines || []).map((l: { quantity: number; itemName: string; lineTotal: string }) => ({
-            quantity: l.quantity,
-            itemName: l.itemName,
-            total: Number(l.lineTotal || 0).toLocaleString(),
-        }));
+        if (!bill) {
+            return NextResponse.json(
+                { error: "Missing bill payload" },
+                { status: 400 },
+            );
+        }
+
+        const lines = (bill.lines || []).map(
+            (l: { quantity: number; itemName: string; lineTotal: string }) => ({
+                quantity: l.quantity,
+                itemName: l.itemName,
+                total: Number(l.lineTotal || 0).toLocaleString(),
+            }),
+        );
 
         const printPayload = {
             paperWidth,
-            restaurantName: restaurantName || bill.restaurantName || "RESTAURANT",
+            restaurantName:
+                restaurantName || bill.restaurantName || "RESTAURANT",
             branchName: branchName || bill.branchName || "Main Branch",
             billNumber: bill.billNumber || "N/A",
             date: bill.generatedAt
@@ -56,33 +117,56 @@ export async function POST(req: NextRequest) {
             lines,
             total: Number(bill.total || bill.subtotal || 0).toLocaleString(),
             status: (bill.status || "PAID").toUpperCase(),
-            qrData: bill.billId ? `receipt/${bill.billId}` : bill.billNumber || "RECEIPT",
+            qrData: bill.billId
+                ? `receipt/${bill.billId}`
+                : bill.billNumber || "RECEIPT",
         };
 
-        const tempFile = path.join(os.tmpdir(), `receipt_${Date.now()}_${Math.random().toString(36).substring(7)}.json`);
+        const tempFile = path.join(
+            os.tmpdir(),
+            `receipt_${Date.now()}_${Math.random().toString(36).substring(7)}.json`,
+        );
         fs.writeFileSync(tempFile, JSON.stringify(printPayload), "utf8");
 
         const scriptPath = path.join(process.cwd(), "scripts", "print_pos.ps1");
 
-        const result = await new Promise<{ success: boolean; output: string }>((resolve, reject) => {
-            execFile(
-                "powershell.exe",
-                ["-ExecutionPolicy", "Bypass", "-File", scriptPath, "-Port", port, "-JsonFile", tempFile],
-                { timeout: 8000 },
-                (error, stdout, stderr) => {
-                    try {
-                        if (fs.existsSync(tempFile)) fs.unlinkSync(tempFile);
-                    } catch {
-                        // ignore cleanup error
-                    }
+        const result = await new Promise<{ success: boolean; output: string }>(
+            (resolve, reject) => {
+                execFile(
+                    "powershell.exe",
+                    [
+                        "-ExecutionPolicy",
+                        "Bypass",
+                        "-File",
+                        scriptPath,
+                        "-Port",
+                        port,
+                        "-JsonFile",
+                        tempFile,
+                    ],
+                    { timeout: 8000 },
+                    (error, stdout, stderr) => {
+                        try {
+                            if (fs.existsSync(tempFile))
+                                fs.unlinkSync(tempFile);
+                        } catch {
+                            // ignore cleanup error
+                        }
 
-                    if (error) {
-                        return reject(new Error(stderr || error.message || "Failed to print to serial port"));
-                    }
-                    resolve({ success: true, output: stdout });
-                },
-            );
-        });
+                        if (error) {
+                            return reject(
+                                new Error(
+                                    stderr ||
+                                        error.message ||
+                                        "Failed to print to serial port",
+                                ),
+                            );
+                        }
+                        resolve({ success: true, output: stdout });
+                    },
+                );
+            },
+        );
 
         return NextResponse.json(result);
     } catch (err: unknown) {

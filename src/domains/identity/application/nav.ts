@@ -38,6 +38,7 @@ import {
     QrCode,
     Radio,
     Receipt,
+    Ticket,
     ScrollText,
     Settings,
     Shield,
@@ -1246,6 +1247,11 @@ function navSectionsForRole(role: Role): NavSection[] {
                             href: "/waiter/ready",
                             label: "Ready",
                             icon: CheckCircle2,
+                        },
+                        {
+                            href: "/waiter/meat-tickets",
+                            label: "Meat tickets",
+                            icon: Ticket,
                         },
                         {
                             href: "/waiter/notifications",
