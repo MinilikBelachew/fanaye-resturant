@@ -39,7 +39,6 @@ import { Controller, useForm } from "react-hook-form";
 import {
     AlertTriangle,
     Ban,
-    Calendar,
     CalendarOff,
     Camera,
     Check,
@@ -52,7 +51,6 @@ import {
     Lock,
     MapPin,
     Moon,
-    Phone,
     Plus,
     RotateCcw,
     Sun,
@@ -65,7 +63,7 @@ import {
     UtensilsCrossed,
     X,
 } from "lucide-react";
-import { formatEthiopianLocalTime } from "@/lib/ethiopian-calendar";
+
 import { useTranslations, useLocale } from "next-intl";
 import {
     DAY_ETHIOPIAN,
@@ -117,7 +115,6 @@ import {
     dayShiftsFromForm,
     staffFormDefaults,
     staffFormSchema,
-    tableCoveragesFromForm,
     type StaffFormValues,
 } from "@/lib/validators/staff";
 import {
@@ -155,7 +152,7 @@ function localWeekdayCode(now = new Date()): (typeof WEEKDAYS)[number] {
     return map[now.getDay()];
 }
 
-const DAY_LABEL_KEYS: Record<
+const _DAY_LABEL_KEYS: Record<
     (typeof WEEKDAYS)[number],
     "dayMon" | "dayTue" | "dayWed" | "dayThu" | "dayFri" | "daySat" | "daySun"
 > = {
@@ -178,7 +175,7 @@ function format12HourTime(time24: string): string {
     return `${h12}:${mm} ${period}`;
 }
 
-function formatShiftOptionLabel(
+function _formatShiftOptionLabel(
     shift: {
         name: string;
         startLocalTime: string;
@@ -448,6 +445,8 @@ export default function AddEditStaffSheet() {
         ];
     }, [
         activeStations,
+        butcherySettings?.butcheryEnabled,
+        chefSettings?.chefAssignmentEnabled,
         editingStaff?.role,
         hasMainWarehouse,
         serviceMode,
@@ -773,8 +772,12 @@ export default function AddEditStaffSheet() {
                 dayShiftByDay: dayMap,
                 assignedTablesByShift: flatMap,
                 coverageShiftId: firstShift,
-                licencePlate: (editingStaff as any).licencePlate || "",
-                vehicleDesc: (editingStaff as any).vehicleDesc || "",
+                licencePlate:
+                    (editingStaff as { licencePlate?: string | null })
+                        .licencePlate || "",
+                vehicleDesc:
+                    (editingStaff as { vehicleDesc?: string | null })
+                        .vehicleDesc || "",
                 isEditMode: true,
             });
             setPhotoPreviewUrl(

@@ -1,4 +1,5 @@
 "use client";
+import { asApiError } from "@/lib/apiError";
 
 import { useEffect, useState } from "react";
 import { RestorchSpinner } from "@/components/common/RestorchSpinner";
@@ -103,7 +104,7 @@ export default function CloudSyncSection() {
             if (status.tenantId && !tenantId) setTenantId(status.tenantId);
             setAutoSync(status.offlineSyncEnabled);
         }
-    }, [status]);
+    }, [status, cloudUrl, tenantId]);
 
     const handleInitialPull = async () => {
         if (!cloudUrl.trim() || !tenantId.trim()) {
@@ -132,10 +133,10 @@ export default function CloudSyncSection() {
                 `Initial sync successful! Restored "${res.tenantName}" and cached ${res.imagesCachedCount} images locally.`,
             );
             refetch();
-        } catch (err: any) {
+        } catch (err: unknown) {
             toast.error(
-                err?.data?.message ||
-                    err.message ||
+                asApiError(err).data?.message ||
+                    asApiError(err).message ||
                     "Failed to fetch data from Cloud.",
             );
         }
@@ -152,8 +153,8 @@ export default function CloudSyncSection() {
                 toast.success(res.message || "Sync cycle completed.");
             }
             refetch();
-        } catch (err: any) {
-            toast.error(err?.data?.message || "Sync error.");
+        } catch (err: unknown) {
+            toast.error(asApiError(err).data?.message || "Sync error.");
         }
     };
 

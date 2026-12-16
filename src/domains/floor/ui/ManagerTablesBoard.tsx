@@ -20,7 +20,7 @@ export default function ManagerTablesBoard() {
     const pathname = usePathname();
     const basePath = pathname.startsWith("/owner/") ? "/owner" : "/manager";
     const { data, isLoading, isError } = useFloorTablesQuery();
-    const tables = data?.data ?? [];
+    const tables = useMemo(() => data?.data ?? [], [data?.data]);
     const locations = data?.locations ?? [];
 
     const [statusFilter, setStatusFilter] = useState<

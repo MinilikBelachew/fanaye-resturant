@@ -32,8 +32,8 @@ export default function FastCasualSite({
     const maroon = "#5F070D";
     const cream = "#FEF7E8";
     const gold = "#FFC226";
-    const brown = "#482820";
-    const mutedBrown = "#7F675C";
+    const _brown = "#482820";
+    const _mutedBrown = "#7F675C";
     const cc = config.customCopy ?? {};
     const heroRef = useRef<HTMLElement | null>(null);
     const { scrollYProgress: heroScroll } = useScroll({

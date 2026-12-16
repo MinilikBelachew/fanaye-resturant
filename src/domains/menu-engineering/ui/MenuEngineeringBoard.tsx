@@ -1261,19 +1261,19 @@ export default function MenuEngineeringBoard() {
     return (
         <div className="space-y-4">
             {/* Filter bar (Minimal & Clean, with Option 1 Targets Popover) */}
-            <div className="space-y-2.5 rounded-xl border border-border/60 bg-card/30 p-3">
+            <div className="space-y-2 rounded-xl border border-border/60 bg-card/30 p-2.5 sm:space-y-2.5 sm:p-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                     {/* Period segmented tabs */}
-                    <div className="flex flex-wrap items-center gap-1 rounded-lg bg-muted/40 p-1">
+                    <div className="-mx-0.5 flex items-center gap-1 overflow-x-auto rounded-lg bg-muted/40 p-1 [scrollbar-width:none] sm:flex-wrap sm:overflow-visible [&::-webkit-scrollbar]:hidden">
                         {PRESETS.map(option => (
                             <button
                                 key={option.id}
                                 type="button"
                                 onClick={() => setPreset(option.id)}
                                 className={cn(
-                                    "rounded-md px-2.5 py-1 text-xs font-medium transition-colors",
+                                    "shrink-0 rounded-md px-2 py-0.5 text-[11px] font-normal transition-colors sm:px-2.5 sm:py-1 sm:text-xs sm:font-medium",
                                     preset === option.id
-                                        ? "bg-background text-foreground border border-border/40"
+                                        ? "border border-border/40 bg-background text-foreground"
                                         : "text-muted-foreground hover:text-foreground",
                                 )}
                             >
@@ -1414,66 +1414,66 @@ export default function MenuEngineeringBoard() {
             </div>
 
             {/* KPI row (Clean & Minimal, 0 shadows) */}
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-                <div className="rounded-xl border border-border/60 bg-card/30 p-3.5">
-                    <p className="text-[11px] font-medium text-muted-foreground">
+            <div className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
+                <div className="rounded-xl border border-border/60 bg-card/30 p-2.5 sm:p-3.5">
+                    <p className="text-[10px] font-normal text-muted-foreground sm:text-[11px] sm:font-medium">
                         Revenue
                     </p>
-                    <p className="mt-1 text-xl font-medium tracking-tight tabular-nums text-foreground">
+                    <p className="mt-0.5 text-[15px] font-normal tracking-tight tabular-nums text-foreground sm:mt-1 sm:text-xl sm:font-medium">
                         {formatMoney(meta?.totalRevenue ?? 0, currency)}
                     </p>
-                    <p className="mt-1 text-[11px] text-muted-foreground">
+                    <p className="mt-0.5 text-[10px] text-muted-foreground sm:mt-1 sm:text-[11px]">
                         {meta
                             ? `${meta.totalQuantitySold} units · ${meta.itemCount} items`
                             : "—"}
                     </p>
                 </div>
 
-                <div className="rounded-xl border border-border/60 bg-card/30 p-3.5">
+                <div className="rounded-xl border border-border/60 bg-card/30 p-2.5 sm:p-3.5">
                     <div className="flex items-center justify-between">
-                        <p className="text-[11px] font-medium text-muted-foreground">
+                        <p className="text-[10px] font-normal text-muted-foreground sm:text-[11px] sm:font-medium">
                             Avg food cost
                         </p>
                         <Percent className="size-3 text-muted-foreground" />
                     </div>
-                    <p className="mt-1 text-xl font-medium tracking-tight tabular-nums text-foreground">
+                    <p className="mt-0.5 text-[15px] font-normal tracking-tight tabular-nums text-foreground sm:mt-1 sm:text-xl sm:font-medium">
                         {formatPercent(avgFoodCost)}
                     </p>
-                    <p className="mt-1 text-[11px] text-muted-foreground">
+                    <p className="mt-0.5 text-[10px] text-muted-foreground sm:mt-1 sm:text-[11px]">
                         {meta && meta.foodCostAlertCount > 0
                             ? `${meta.foodCostAlertCount} over target`
                             : "Plate cost ÷ revenue"}
                     </p>
                 </div>
 
-                <div className="rounded-xl border border-border/60 bg-card/30 p-3.5">
+                <div className="rounded-xl border border-border/60 bg-card/30 p-2.5 sm:p-3.5">
                     <div className="flex items-center justify-between">
-                        <p className="text-[11px] font-medium text-muted-foreground">
+                        <p className="text-[10px] font-normal text-muted-foreground sm:text-[11px] sm:font-medium">
                             Total contribution
                         </p>
                         <DollarSign className="size-3 text-muted-foreground" />
                     </div>
-                    <p className="mt-1 text-xl font-medium tracking-tight tabular-nums text-foreground">
+                    <p className="mt-0.5 text-[15px] font-normal tracking-tight tabular-nums text-foreground sm:mt-1 sm:text-xl sm:font-medium">
                         {formatMoney(meta?.totalContribution ?? 0, currency)}
                     </p>
-                    <p className="mt-1 text-[11px] text-muted-foreground">
+                    <p className="mt-0.5 text-[10px] text-muted-foreground sm:mt-1 sm:text-[11px]">
                         Margin × units sold
                     </p>
                 </div>
 
-                <div className="rounded-xl border border-border/60 bg-card/30 p-3.5">
+                <div className="rounded-xl border border-border/60 bg-card/30 p-2.5 sm:p-3.5">
                     <div className="flex items-center justify-between">
-                        <p className="text-[11px] font-medium text-muted-foreground">
+                        <p className="text-[10px] font-normal text-muted-foreground sm:text-[11px] sm:font-medium">
                             Recipe coverage
                         </p>
                         <Award className="size-3 text-muted-foreground" />
                     </div>
-                    <p className="mt-1 text-xl font-medium tracking-tight tabular-nums text-foreground">
+                    <p className="mt-0.5 text-[15px] font-normal tracking-tight tabular-nums text-foreground sm:mt-1 sm:text-xl sm:font-medium">
                         {meta
                             ? `${meta.costedItemCount}/${meta.itemCount}`
                             : "—"}
                     </p>
-                    <p className="mt-1 text-[11px] text-muted-foreground">
+                    <p className="mt-0.5 text-[10px] text-muted-foreground sm:mt-1 sm:text-[11px]">
                         {meta
                             ? `${meta.recipeCoveragePercent.toFixed(0)}% costed`
                             : "—"}
@@ -1523,19 +1523,19 @@ export default function MenuEngineeringBoard() {
                             return (
                                 <div
                                     key={quadrant}
-                                    className="rounded-xl border border-border/60 bg-card/30 p-3"
+                                    className="rounded-xl border border-border/60 bg-card/30 p-2.5 sm:p-3"
                                 >
-                                    <div className="flex items-center gap-1.5 text-xs font-medium text-foreground">
+                                    <div className="flex items-center gap-1.5 text-[11px] font-normal text-foreground sm:text-xs sm:font-medium">
                                         <span
-                                            className="size-2 rounded-full shrink-0"
+                                            className="size-2 shrink-0 rounded-full"
                                             style={{ backgroundColor: qm.hex }}
                                         />
                                         <span>{qm.short}</span>
                                     </div>
-                                    <p className="mt-1.5 text-lg font-medium tabular-nums text-foreground">
+                                    <p className="mt-1 text-[15px] font-normal tabular-nums text-foreground sm:mt-1.5 sm:text-lg sm:font-medium">
                                         {summary.quadrantCounts[quadrant]}
                                     </p>
-                                    <p className="text-[10px] text-muted-foreground tabular-nums">
+                                    <p className="text-[10px] tabular-nums text-muted-foreground">
                                         {formatMoney(share, currency)}
                                     </p>
                                 </div>

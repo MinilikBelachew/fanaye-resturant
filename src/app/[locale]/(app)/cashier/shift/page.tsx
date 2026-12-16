@@ -3,7 +3,6 @@
 import {
     ArrowRight,
     ArrowRightLeft,
-    Calendar,
     CheckCircle2,
     ClipboardCheck,
     CreditCard,
@@ -36,7 +35,6 @@ import { getStaffAvatarUrl } from "@/lib/avatars";
 import {
     type CalendarMode,
     ETHIOPIAN_DAYS,
-    formatEthiopianLocalTime,
     getEthiopianDateDetails,
     getSavedCalendarMode,
     setSavedCalendarMode,
@@ -132,7 +130,10 @@ export default function CashierShiftPage() {
 
     const session = shift?.shiftSession ?? null;
     const upcoming = shift?.upcomingAssignment ?? null;
-    const weeklyPlan = shift?.weeklyPlan ?? [];
+    const weeklyPlan = useMemo(
+        () => shift?.weeklyPlan ?? [],
+        [shift?.weeklyPlan],
+    );
     const busy = clockingIn || clockingOut || isFetching;
 
     // Weekly schedule helpers

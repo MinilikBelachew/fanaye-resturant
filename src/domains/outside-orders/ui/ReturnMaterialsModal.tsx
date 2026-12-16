@@ -1,9 +1,11 @@
 "use client";
+import { parseQty } from "@/lib/parseQty";
+import { asApiError } from "@/lib/apiError";
 
 import { useState } from "react";
 import { RestorchSpinner } from "@/components/common/RestorchSpinner";
 import Image from "next/image";
-import { CheckCircle2, AlertTriangle, X, Boxes } from "lucide-react";
+import { CheckCircle2, X, Boxes } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -13,28 +15,6 @@ import {
 } from "@/context/services/outsideOrdersApi";
 import { toast } from "@/lib/toast";
 import { useTranslations } from "next-intl";
-
-function parseQty(val: any): number {
-    if (val === null || val === undefined) return 0;
-    if (typeof val === "number") return isNaN(val) ? 0 : val;
-    if (typeof val === "string") return parseFloat(val) || 0;
-    if (typeof val === "object" && "s" in val && "e" in val && "d" in val) {
-        const sign = val.s < 0 ? -1 : 1;
-        const digits = (val.d || []).join("");
-        const exp = typeof val.e === "number" ? val.e : 0;
-        if (!digits) return 0;
-        if (exp >= digits.length - 1) {
-            return (
-                sign * parseFloat(digits + "0".repeat(exp - digits.length + 1))
-            );
-        }
-        return (
-            sign *
-            parseFloat(digits.slice(0, exp + 1) + "." + digits.slice(exp + 1))
-        );
-    }
-    return Number(val) || 0;
-}
 
 interface LineReturnState {
     lineId: string;
@@ -106,9 +86,10 @@ export default function ReturnMaterialsModal({
             );
             onSuccess();
             onClose();
-        } catch (err: any) {
+        } catch (err: unknown) {
             toast.error(
-                err?.data?.message || "Failed to record returned materials.",
+                asApiError(err).data?.message ||
+                    "Failed to record returned materials.",
             );
         }
     }

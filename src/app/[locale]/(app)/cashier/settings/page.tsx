@@ -8,12 +8,17 @@ import PageHeader from "@/components/custom/organisms/PageHeader";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
+import {
+    navSerialBle,
+    type BleDeviceLike,
+    type SerialPortLike,
+} from "@/lib/webSerialBluetooth";
 
 // Cached connections (same globals as DirectBluetoothPrintButton)
 declare global {
     interface Window {
-        _cashierBleDevice?: any;
-        _cashierSerialPort?: any;
+        _cashierBleDevice?: BleDeviceLike;
+        _cashierSerialPort?: SerialPortLike;
     }
 }
 
@@ -51,12 +56,8 @@ export default function CashierSettingsPage() {
 
         // Check granted serial ports
         if ("serial" in navigator) {
-            (
-                navigator as unknown as {
-                    serial: { getPorts(): Promise<any[]> };
-                }
-            ).serial
-                .getPorts()
+            navSerialBle()
+                .serial?.getPorts()
                 .then(ports => {
                     if (ports.length > 0) {
                         window._cashierSerialPort = ports[0];
@@ -89,12 +90,7 @@ export default function CashierSettingsPage() {
             return;
         }
         try {
-            const nav = navigator as unknown as {
-                bluetooth: {
-                    requestDevice(opts: object): Promise<any>;
-                };
-            };
-            const device = await nav.bluetooth.requestDevice({
+            const device = await navSerialBle().bluetooth!.requestDevice({
                 filters: [
                     { namePrefix: "MPT" },
                     { namePrefix: "POS" },
@@ -126,10 +122,7 @@ export default function CashierSettingsPage() {
             return;
         }
         try {
-            const nav = navigator as unknown as {
-                serial: { requestPort(): Promise<any> };
-            };
-            const selected = await nav.serial.requestPort();
+            const selected = await navSerialBle().serial!.requestPort();
             window._cashierSerialPort = selected;
             setSerialConnected(true);
             toast.success(t("printerConnected"), t("usbSerialPaired"));

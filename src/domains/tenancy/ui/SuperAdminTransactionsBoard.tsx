@@ -89,7 +89,7 @@ export default function SuperAdminTransactionsBoard() {
 
     const { data: tenantsRes, isLoading: tenantsLoading } =
         useGetSuperAdminTenantsQuery();
-    const tenants = tenantsRes?.data ?? [];
+    const tenants = useMemo(() => tenantsRes?.data ?? [], [tenantsRes?.data]);
 
     const branches = useMemo(() => {
         if (!tenantId) {

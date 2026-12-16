@@ -1,19 +1,7 @@
 "use client";
 
 import { createContext, useContext, useState, useMemo } from "react";
-import {
-    Search,
-    ShoppingBag,
-    User,
-    Heart,
-    Star,
-    Clock,
-    Plus,
-    Check,
-    ChevronDown,
-    SlidersHorizontal,
-    UtensilsCrossed,
-} from "lucide-react";
+import { Search, ShoppingBag, Heart, Star, Clock, Plus } from "lucide-react";
 import type { Config } from "@puckeditor/core";
 import type { PublicMenuItem, SiteTheme } from "@/context/services/siteApi";
 import { filePublicUrl } from "@/domains/catalog/application/mapAdminMenu";
@@ -600,8 +588,6 @@ export const FOODLY_SAMPLE_ITEMS: Array<
 function FoodlyMenuSection({
     title,
     subtitle,
-    categoryFilter,
-    size,
 }: {
     title?: string;
     subtitle?: string;
@@ -628,7 +614,7 @@ function FoodlyMenuSection({
     const [favorites, setFavorites] = useState<Set<string>>(
         new Set(["foodly-1"]),
     );
-    const [cartCount, setCartCount] = useState(2);
+    const [_cartCount, setCartCount] = useState(2);
 
     const categories = useMemo(() => {
         const set = new Set<string>();
@@ -871,9 +857,16 @@ function FoodlyMenuSection({
                                 <span>Sort by:</span>
                                 <select
                                     value={sortBy}
-                                    onChange={e =>
-                                        setSortBy(e.target.value as any)
-                                    }
+                                    onChange={e => {
+                                        const v = e.target.value;
+                                        if (
+                                            v === "popular" ||
+                                            v === "price-asc" ||
+                                            v === "price-desc"
+                                        ) {
+                                            setSortBy(v);
+                                        }
+                                    }}
                                     className="cursor-pointer bg-transparent font-semibold text-slate-900 outline-none"
                                 >
                                     <option value="popular">Popular</option>
@@ -899,7 +892,12 @@ function FoodlyMenuSection({
                         >
                             {filteredItems.map(item => {
                                 const isFav = favorites.has(item.id);
-                                const meta = item as any;
+                                const meta = item as PublicMenuItem & {
+                                    badge?: string;
+                                    rating?: string | number;
+                                    prepTime?: string;
+                                    reviews?: string | number;
+                                };
                                 return (
                                     <div
                                         key={item.id}

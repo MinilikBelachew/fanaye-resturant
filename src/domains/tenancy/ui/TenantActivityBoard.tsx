@@ -1074,7 +1074,11 @@ export default function TenantActivityBoard({
                                             : "border-hairline bg-card text-slate-gray hover:text-foreground",
                                     )}
                                 >
-                                    {t(`movementCategories.${cat.id}` as any)}
+                                    {t(
+                                        `movementCategories.${cat.id}` as Parameters<
+                                            typeof t
+                                        >[0],
+                                    )}
                                 </button>
                             ))}
                         </div>
@@ -1124,7 +1128,9 @@ export default function TenantActivityBoard({
                                                     )}
                                                 >
                                                     {t(
-                                                        `movementCategories.${m.category}` as any,
+                                                        `movementCategories.${m.category}` as Parameters<
+                                                            typeof t
+                                                        >[0],
                                                     )}
                                                 </span>
                                                 <div className="min-w-0">

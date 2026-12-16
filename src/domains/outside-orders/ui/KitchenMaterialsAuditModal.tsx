@@ -1,7 +1,9 @@
 "use client";
+import { parseQty } from "@/lib/parseQty";
+import { asApiError } from "@/lib/apiError";
 
 import { useMemo, useState } from "react";
-import { useLocale } from "next-intl";
+
 import { RestorchSpinner } from "@/components/common/RestorchSpinner";
 import Image from "next/image";
 import {
@@ -26,28 +28,6 @@ import {
 } from "@/context/services/outsideOrdersApi";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
-
-function parseQty(val: any): number {
-    if (val === null || val === undefined) return 0;
-    if (typeof val === "number") return isNaN(val) ? 0 : val;
-    if (typeof val === "string") return parseFloat(val) || 0;
-    if (typeof val === "object" && "s" in val && "e" in val && "d" in val) {
-        const sign = val.s < 0 ? -1 : 1;
-        const digits = (val.d || []).join("");
-        const exp = typeof val.e === "number" ? val.e : 0;
-        if (!digits) return 0;
-        if (exp >= digits.length - 1) {
-            return (
-                sign * parseFloat(digits + "0".repeat(exp - digits.length + 1))
-            );
-        }
-        return (
-            sign *
-            parseFloat(digits.slice(0, exp + 1) + "." + digits.slice(exp + 1))
-        );
-    }
-    return Number(val) || 0;
-}
 
 type TabKey = "pending" | "issued" | "disputed" | "all";
 
@@ -125,8 +105,10 @@ export default function KitchenMaterialsAuditModal({
                 "Materials audit approved! Inventory balances restored.",
             );
             void refetch();
-        } catch (err: any) {
-            toast.error(err?.data?.message || "Failed to approve audit.");
+        } catch (err: unknown) {
+            toast.error(
+                asApiError(err).data?.message || "Failed to approve audit.",
+            );
         }
     }
 
@@ -148,8 +130,8 @@ export default function KitchenMaterialsAuditModal({
             setDisputeIssueId(null);
             setDisputeReason("");
             void refetch();
-        } catch (err: any) {
-            toast.error(err?.data?.message || "Failed to dispute.");
+        } catch (err: unknown) {
+            toast.error(asApiError(err).data?.message || "Failed to dispute.");
         }
     }
 

@@ -3,21 +3,16 @@
 import React, { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import {
-    Activity,
     AlertTriangle,
     ArrowLeft,
     ArrowRightLeft,
     Banknote,
     Clock,
-    DollarSign,
-    Filter,
     LogOut,
     RefreshCw,
     Search,
     ShieldAlert,
     Table2,
-    UserCheck,
-    UserRound,
     Users,
 } from "lucide-react";
 import DashboardFrame from "@/components/custom/organisms/DashboardFrame";
@@ -43,7 +38,7 @@ export default function ActiveShiftsBoard({
     basePath = "/manager/staff",
 }: ActiveShiftsBoardProps) {
     const t = useTranslations("managerStaff.activeShifts");
-    const tCommon = useTranslations("common");
+    const _tCommon = useTranslations("common");
     const {
         data: sessions,
         isLoading,
@@ -257,15 +252,15 @@ export default function ActiveShiftsBoard({
                 ) : null}
 
                 {/* Top KPI Cards */}
-                <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-                    <div className="rounded-[18px] border border-hairline bg-card p-4 shadow-subtle">
+                <div className="grid grid-cols-2 gap-2 lg:grid-cols-4 lg:gap-3">
+                    <div className="rounded-[18px] border border-hairline bg-card p-3 shadow-subtle sm:p-4">
                         <div className="flex items-center justify-between text-slate-gray">
                             <p className="text-[11px] font-semibold uppercase tracking-wider">
                                 {t("totalClockedIn")}
                             </p>
                             <Users className="size-4 text-brand" />
                         </div>
-                        <p className="mt-2 text-2xl font-bold text-foreground">
+                        <p className="mt-2 text-xl font-bold text-foreground sm:text-2xl">
                             {activeList.length}
                         </p>
                         <p className="mt-0.5 text-[11px] text-slate-gray">
@@ -273,7 +268,7 @@ export default function ActiveShiftsBoard({
                         </p>
                     </div>
 
-                    <div className="rounded-[18px] border border-hairline bg-card p-4 shadow-subtle">
+                    <div className="rounded-[18px] border border-hairline bg-card p-3 shadow-subtle sm:p-4">
                         <div className="flex items-center justify-between text-slate-gray">
                             <p className="text-[11px] font-semibold uppercase tracking-wider">
                                 {t("expiredShifts")}
@@ -283,7 +278,7 @@ export default function ActiveShiftsBoard({
                             />
                         </div>
                         <p
-                            className={`mt-2 text-2xl font-bold ${
+                            className={`mt-2 text-xl font-bold sm:text-2xl ${
                                 expiredList.length > 0
                                     ? "text-amber-600 dark:text-amber-400"
                                     : "text-foreground"
@@ -298,14 +293,14 @@ export default function ActiveShiftsBoard({
                         </p>
                     </div>
 
-                    <div className="rounded-[18px] border border-hairline bg-card p-4 shadow-subtle">
+                    <div className="rounded-[18px] border border-hairline bg-card p-3 shadow-subtle sm:p-4">
                         <div className="flex items-center justify-between text-slate-gray">
                             <p className="text-[11px] font-semibold uppercase tracking-wider">
                                 {t("waitersTables")}
                             </p>
                             <Table2 className="size-4 text-emerald-600" />
                         </div>
-                        <p className="mt-2 text-2xl font-bold text-foreground">
+                        <p className="mt-2 text-xl font-bold text-foreground sm:text-2xl">
                             {waitersList.length} Waiters
                         </p>
                         <p className="mt-0.5 text-[11px] text-slate-gray">
@@ -315,14 +310,14 @@ export default function ActiveShiftsBoard({
                         </p>
                     </div>
 
-                    <div className="rounded-[18px] border border-hairline bg-card p-4 shadow-subtle">
+                    <div className="rounded-[18px] border border-hairline bg-card p-3 shadow-subtle sm:p-4">
                         <div className="flex items-center justify-between text-slate-gray">
                             <p className="text-[11px] font-semibold uppercase tracking-wider">
                                 {t("cashierDrawers")}
                             </p>
                             <Banknote className="size-4 text-emerald-600" />
                         </div>
-                        <p className="mt-2 text-2xl font-bold text-foreground">
+                        <p className="mt-2 text-xl font-bold text-foreground sm:text-2xl">
                             {formatEtb(totalCashierDrawerCash)}
                         </p>
                         <p className="mt-0.5 text-[11px] text-slate-gray">
@@ -334,12 +329,12 @@ export default function ActiveShiftsBoard({
                 </div>
 
                 {/* Filter Tabs & Search Bar */}
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2">
-                    <div className="flex flex-wrap items-center gap-1 rounded-[14px] border border-hairline bg-secondary/30 p-1">
+                <div className="flex flex-col gap-3 pt-2 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="no-scrollbar scrollbar-none -mx-1 flex min-w-0 flex-nowrap items-center gap-1 overflow-x-auto rounded-[14px] border border-hairline bg-secondary/30 p-1 px-1 pb-1 [-ms-overflow-style:none] [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible [&::-webkit-scrollbar]:hidden">
                         <button
                             type="button"
                             onClick={() => setActiveTab("ALL")}
-                            className={`rounded-[10px] px-3 py-1.5 text-xs font-semibold transition-all ${
+                            className={`shrink-0 whitespace-nowrap rounded-[10px] px-3 py-1.5 text-xs font-semibold transition-all ${
                                 activeTab === "ALL"
                                     ? "bg-white dark:bg-card text-foreground shadow-xs"
                                     : "text-slate-gray hover:text-foreground"
@@ -351,7 +346,7 @@ export default function ActiveShiftsBoard({
                         <button
                             type="button"
                             onClick={() => setActiveTab("EXPIRED")}
-                            className={`rounded-[10px] px-3 py-1.5 text-xs font-semibold transition-all ${
+                            className={`shrink-0 whitespace-nowrap rounded-[10px] px-3 py-1.5 text-xs font-semibold transition-all ${
                                 activeTab === "EXPIRED"
                                     ? "bg-white dark:bg-card text-amber-600 dark:text-amber-400 shadow-xs"
                                     : "text-slate-gray hover:text-foreground"
@@ -363,7 +358,7 @@ export default function ActiveShiftsBoard({
                         <button
                             type="button"
                             onClick={() => setActiveTab("WAITERS")}
-                            className={`rounded-[10px] px-3 py-1.5 text-xs font-semibold transition-all ${
+                            className={`shrink-0 whitespace-nowrap rounded-[10px] px-3 py-1.5 text-xs font-semibold transition-all ${
                                 activeTab === "WAITERS"
                                     ? "bg-white dark:bg-card text-foreground shadow-xs"
                                     : "text-slate-gray hover:text-foreground"
@@ -375,7 +370,7 @@ export default function ActiveShiftsBoard({
                         <button
                             type="button"
                             onClick={() => setActiveTab("CASHIER")}
-                            className={`rounded-[10px] px-3 py-1.5 text-xs font-semibold transition-all ${
+                            className={`shrink-0 whitespace-nowrap rounded-[10px] px-3 py-1.5 text-xs font-semibold transition-all ${
                                 activeTab === "CASHIER"
                                     ? "bg-white dark:bg-card text-foreground shadow-xs"
                                     : "text-slate-gray hover:text-foreground"
@@ -387,7 +382,7 @@ export default function ActiveShiftsBoard({
                         <button
                             type="button"
                             onClick={() => setActiveTab("KITCHEN")}
-                            className={`rounded-[10px] px-3 py-1.5 text-xs font-semibold transition-all ${
+                            className={`shrink-0 whitespace-nowrap rounded-[10px] px-3 py-1.5 text-xs font-semibold transition-all ${
                                 activeTab === "KITCHEN"
                                     ? "bg-white dark:bg-card text-foreground shadow-xs"
                                     : "text-slate-gray hover:text-foreground"
@@ -408,8 +403,167 @@ export default function ActiveShiftsBoard({
                     </div>
                 </div>
 
-                {/* Active Shifts Table */}
-                <div className="overflow-hidden rounded-[20px] border border-hairline bg-card shadow-subtle">
+                {/* Mobile: active shift cards */}
+                <div className="space-y-2 md:hidden">
+                    {isLoading ? (
+                        <div className="rounded-2xl border border-hairline bg-card px-4 py-10 text-center text-slate-gray">
+                            {t("loading")}
+                        </div>
+                    ) : filteredList.length === 0 ? (
+                        <div className="rounded-2xl border border-hairline bg-card px-4 py-10 text-center text-slate-gray">
+                            {t("empty")}
+                        </div>
+                    ) : (
+                        filteredList.map(session => {
+                            const isCashierRole =
+                                session.roleCode === "CASHIER" ||
+                                session.hasCashierDrawer;
+                            const isWaiterRole = session.roleCode === "WAITER";
+                            return (
+                                <article
+                                    key={session.shiftSessionId}
+                                    className="rounded-2xl border border-hairline bg-card p-3.5 shadow-xs"
+                                >
+                                    <div className="flex items-start gap-3">
+                                        <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-brand-soft text-xs font-bold text-brand">
+                                            {session.staffName
+                                                .charAt(0)
+                                                .toUpperCase()}
+                                        </span>
+                                        <div className="min-w-0 flex-1">
+                                            <p className="font-semibold text-foreground">
+                                                {session.staffName}
+                                            </p>
+                                            <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                                                <Badge
+                                                    variant="outline"
+                                                    className={`text-[11px] font-semibold ${
+                                                        isCashierRole
+                                                            ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
+                                                            : isWaiterRole
+                                                              ? "border-blue-500/30 bg-blue-500/10 text-blue-700 dark:text-blue-400"
+                                                              : "border-slate-300 bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                                                    }`}
+                                                >
+                                                    {session.roleName ||
+                                                        session.roleCode ||
+                                                        "Staff"}
+                                                </Badge>
+                                                {session.isExpired ? (
+                                                    <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-[11px] font-semibold text-amber-700 dark:text-amber-400">
+                                                        <AlertTriangle className="size-3" />
+                                                        Expired
+                                                    </span>
+                                                ) : (
+                                                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
+                                                        <Clock className="size-3" />
+                                                        On Duty
+                                                    </span>
+                                                )}
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <dl className="mt-3 space-y-2 border-t border-hairline pt-3 text-[12px]">
+                                        <div className="flex justify-between gap-3">
+                                            <dt className="text-slate-gray">
+                                                {t("colClockIn")}
+                                            </dt>
+                                            <dd className="font-medium text-foreground">
+                                                {new Date(
+                                                    session.clockInAt,
+                                                ).toLocaleTimeString([], {
+                                                    hour: "2-digit",
+                                                    minute: "2-digit",
+                                                })}
+                                                {session.scheduledEndAt
+                                                    ? ` · End ${new Date(session.scheduledEndAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`
+                                                    : ""}
+                                            </dd>
+                                        </div>
+                                        <div>
+                                            <dt className="text-slate-gray">
+                                                {t("colCustody")}
+                                            </dt>
+                                            <dd className="mt-1">
+                                                {isCashierRole ? (
+                                                    <div className="space-y-0.5">
+                                                        <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-400">
+                                                            <Banknote className="size-3.5" />
+                                                            Drawer:{" "}
+                                                            {formatEtb(
+                                                                parseFloat(
+                                                                    session.drawerExpectedCash ||
+                                                                        "0",
+                                                                ),
+                                                            )}
+                                                        </div>
+                                                        {session.drawerOpeningFloat ? (
+                                                            <p className="text-[11px] text-slate-gray">
+                                                                Float:{" "}
+                                                                {formatEtb(
+                                                                    parseFloat(
+                                                                        session.drawerOpeningFloat,
+                                                                    ),
+                                                                )}
+                                                            </p>
+                                                        ) : null}
+                                                    </div>
+                                                ) : isWaiterRole ? (
+                                                    <div className="space-y-0.5">
+                                                        <div className="flex items-center gap-1.5 text-xs font-medium">
+                                                            <Table2 className="size-3.5 text-slate-gray" />
+                                                            {
+                                                                session.openTablesCount
+                                                            }{" "}
+                                                            active tables
+                                                        </div>
+                                                        {parseFloat(
+                                                            session.undroppedCash ||
+                                                                "0",
+                                                        ) > 0 ? (
+                                                            <p className="text-[11px] font-semibold text-amber-600 dark:text-amber-400">
+                                                                Undropped:{" "}
+                                                                {formatEtb(
+                                                                    parseFloat(
+                                                                        session.undroppedCash,
+                                                                    ),
+                                                                )}
+                                                            </p>
+                                                        ) : null}
+                                                    </div>
+                                                ) : (
+                                                    <span className="text-xs text-slate-gray">
+                                                        General Station Duty
+                                                    </span>
+                                                )}
+                                            </dd>
+                                        </div>
+                                    </dl>
+                                    <Button
+                                        size="sm"
+                                        variant="outline"
+                                        className={`mt-3 w-full text-xs font-semibold ${
+                                            session.isExpired
+                                                ? "border-amber-500/40 bg-amber-500/10 text-amber-900 hover:bg-amber-500/20 dark:text-amber-300"
+                                                : "border-hairline text-slate-gray hover:text-foreground"
+                                        }`}
+                                        onClick={() =>
+                                            handleOpenForceClockOut(session)
+                                        }
+                                    >
+                                        <LogOut className="mr-1.5 size-3" />
+                                        {isCashierRole
+                                            ? "Reconcile Drawer"
+                                            : "Force Clock-Out"}
+                                    </Button>
+                                </article>
+                            );
+                        })
+                    )}
+                </div>
+
+                {/* Desktop: active shifts table */}
+                <div className="hidden overflow-hidden rounded-[20px] border border-hairline bg-card shadow-subtle md:block">
                     <div className="overflow-x-auto">
                         <table className="w-full min-w-[880px] text-left text-[13px]">
                             <thead className="border-b border-hairline bg-secondary/40 text-[11px] font-semibold tracking-wider text-slate-gray uppercase">

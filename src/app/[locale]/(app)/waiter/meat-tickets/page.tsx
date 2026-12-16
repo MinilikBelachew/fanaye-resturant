@@ -14,7 +14,7 @@ export default function WaiterMeatTicketsPage() {
             pollingInterval: 10000,
         },
     );
-    const tickets = data?.data ?? [];
+    const tickets = useMemo(() => data?.data ?? [], [data?.data]);
     const [query, setQuery] = useState("");
 
     const filtered = useMemo(() => {

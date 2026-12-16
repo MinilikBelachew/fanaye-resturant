@@ -140,10 +140,11 @@ export default function FeedbackBoard() {
     }
 
     return (
-        <div className="space-y-5">
+        <div className="space-y-3 sm:space-y-5">
             {/* KPI row */}
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <div className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
                 <KpiCard
+                    compact
                     label={isAm ? "አማካኝ ደረጃ" : "Average rating"}
                     value={
                         summary
@@ -161,18 +162,21 @@ export default function FeedbackBoard() {
                     accent
                 />
                 <KpiCard
+                    compact
                     label={isAm ? "አዲስ / ያልተነበበ" : "New / unread"}
                     value={String(summary?.newCount ?? 0)}
                     hint={isAm ? "ክትትል የሚጠብቅ" : "Waiting for follow-up"}
-                    icon={<Inbox className="size-4" />}
+                    icon={<Inbox className="size-3.5" />}
                 />
                 <KpiCard
+                    compact
                     label={isAm ? "ዝቅተኛ ደረጃዎች (1–2★)" : "Low ratings (1–2★)"}
                     value={String(summary?.lowRatingCount ?? 0)}
                     hint={isAm ? "ትኩረት የሚሻ" : "Needs attention"}
-                    icon={<ThumbsDown className="size-4" />}
+                    icon={<ThumbsDown className="size-3.5" />}
                 />
                 <KpiCard
+                    compact
                     label={isAm ? "ያለፉት 30 ቀናት" : "Last 30 days"}
                     value={String(summary?.last30DaysCount ?? 0)}
                     hint={
@@ -180,7 +184,7 @@ export default function FeedbackBoard() {
                             ? `${summary?.resolvedCount ?? 0} የተፈቱ`
                             : `${summary?.resolvedCount ?? 0} resolved`
                     }
-                    icon={<MessageSquareQuote className="size-4" />}
+                    icon={<MessageSquareQuote className="size-3.5" />}
                 />
             </div>
 
@@ -188,7 +192,7 @@ export default function FeedbackBoard() {
                 {/* Reviews list */}
                 <div className="space-y-3">
                     {/* Filters */}
-                    <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-border bg-background p-3">
+                    <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-border bg-background p-2 sm:gap-2 sm:rounded-2xl sm:p-3">
                         <select
                             value={statusFilter}
                             onChange={e => {
@@ -197,7 +201,7 @@ export default function FeedbackBoard() {
                                 );
                                 setPage(1);
                             }}
-                            className="rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs"
+                            className="rounded-lg border border-border bg-background px-2 py-1 text-[11px] font-normal sm:px-2.5 sm:py-1.5 sm:text-xs"
                         >
                             <option value="ALL">
                                 {isAm ? "ሁሉም ሁኔታዎች" : "All statuses"}
@@ -219,7 +223,7 @@ export default function FeedbackBoard() {
                                 );
                                 setPage(1);
                             }}
-                            className="rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs"
+                            className="rounded-lg border border-border bg-background px-2 py-1 text-[11px] font-normal sm:px-2.5 sm:py-1.5 sm:text-xs"
                         >
                             <option value="ALL">
                                 {isAm ? "ሁሉም ምንጮች" : "All sources"}
@@ -241,7 +245,7 @@ export default function FeedbackBoard() {
                                 );
                                 setPage(1);
                             }}
-                            className="rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs"
+                            className="rounded-lg border border-border bg-background px-2 py-1 text-[11px] font-normal sm:px-2.5 sm:py-1.5 sm:text-xs"
                         >
                             <option value="ALL">
                                 {isAm ? "ሁሉም ደረጃዎች" : "All ratings"}
@@ -259,11 +263,11 @@ export default function FeedbackBoard() {
                             variant="outline"
                             size="sm"
                             onClick={() => void refetch()}
-                            className="ml-auto gap-1.5 text-xs"
+                            className="ml-auto h-7 gap-1 px-2 text-[11px] font-normal sm:h-8 sm:gap-1.5 sm:text-xs sm:font-medium"
                         >
                             <RefreshCw
                                 className={cn(
-                                    "size-3.5",
+                                    "size-3",
                                     isFetching && "animate-spin",
                                 )}
                             />
@@ -283,14 +287,14 @@ export default function FeedbackBoard() {
                             />
                         </div>
                     ) : items.length === 0 ? (
-                        <div className="rounded-2xl border border-border bg-background py-16 text-center">
-                            <MessageSquareQuote className="mx-auto size-8 text-muted-foreground/50" />
-                            <p className="mt-2 text-sm font-medium">
+                        <div className="rounded-xl border border-border bg-background py-10 text-center sm:rounded-2xl sm:py-16">
+                            <MessageSquareQuote className="mx-auto size-6 text-muted-foreground/50 sm:size-8" />
+                            <p className="mt-2 text-[13px] font-normal sm:text-sm sm:font-medium">
                                 {isAm
                                     ? "እስካሁን ምንም አስተያየት የለም"
                                     : "No feedback yet"}
                             </p>
-                            <p className="mt-1 text-xs text-muted-foreground">
+                            <p className="mt-1 text-[11px] font-normal text-muted-foreground sm:text-xs">
                                 {isAm
                                     ? "ከQR ጠረጴዛ ሜኑ እና ከድር ጣቢያዎ የሚመጡ ግምገማዎች እዚህ ይታያሉ።"
                                     : "Reviews from the QR table menu and your website will appear here."}
@@ -490,9 +494,9 @@ export default function FeedbackBoard() {
                 </div>
 
                 {/* Side stats */}
-                <div className="space-y-5">
-                    <div className="rounded-2xl border border-border bg-background p-4">
-                        <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                <div className="space-y-3 pb-2 sm:space-y-5">
+                    <div className="rounded-xl border border-border bg-background p-3 sm:rounded-2xl sm:p-4">
+                        <h3 className="text-[10px] font-normal tracking-wide text-muted-foreground uppercase sm:text-xs sm:font-medium">
                             {isAm ? "የደረጃዎች ስርጭት" : "Rating distribution"}
                         </h3>
                         <div className="mt-3 space-y-2">

@@ -1,15 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import {
-    Camera,
-    Check,
-    ChevronDown,
-    ChevronUp,
-    ImagePlus,
-    RotateCcw,
-    X,
-} from "lucide-react";
+import { Camera, Check, ImagePlus, RotateCcw, X } from "lucide-react";
 import {
     useExtractReceiptMutation,
     usePayCashMutation,
@@ -177,7 +169,7 @@ export default function WaiterPaymentPanel({
     } | null>(null);
     const [preparingPhoto, setPreparingPhoto] = useState(false);
     const [photoModalError, setPhotoModalError] = useState("");
-    const [showManual, setShowManual] = useState(false);
+    const [_showManual, setShowManual] = useState(false);
     const [error, setError] = useState("");
     const photoCameraInputRef = useRef<HTMLInputElement>(null);
     const photoGalleryInputRef = useRef<HTMLInputElement>(null);
@@ -526,7 +518,7 @@ export default function WaiterPaymentPanel({
         }
     }
 
-    async function collectManualTransfer() {
+    async function _collectManualTransfer() {
         setError("");
         const portion = clampMoney(amount, due);
         if (!portion) {

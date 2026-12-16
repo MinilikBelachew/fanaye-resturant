@@ -34,8 +34,8 @@ export default function RolesPermissionsBoard() {
         refetch: refetchPerms,
     } = useGetSuperAdminPermissionsQuery();
 
-    const roles = rolesData?.data ?? [];
-    const permissions = permsData?.data ?? [];
+    const roles = useMemo(() => rolesData?.data ?? [], [rolesData?.data]);
+    const permissions = useMemo(() => permsData?.data ?? [], [permsData?.data]);
 
     const [selectedRoleId, setSelectedRoleId] = useState<number | null>(null);
     const [draftIds, setDraftIds] = useState<Set<number>>(new Set());

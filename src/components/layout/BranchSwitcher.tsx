@@ -43,9 +43,20 @@ export default function BranchSwitcher({
         // compact + single branch → hide unless showAlways is set
         if (compact && !showAlways) return null;
         return (
-            <div className="inline-flex items-center gap-1.5 rounded-full border border-hairline bg-secondary/40 px-2.5 py-1 text-[11px] text-slate-gray">
-                <Building2 className="size-3" />
-                <span className="max-w-[120px] truncate">
+            <div
+                className={cn(
+                    "inline-flex items-center gap-1 rounded-full border border-hairline bg-secondary/40 px-2 py-1 text-[11px] text-slate-gray sm:gap-1.5 sm:px-2.5",
+                    compact && "max-sm:px-1.5",
+                )}
+                title={session.branchName || t("currentBranch")}
+            >
+                <Building2 className="size-3 shrink-0" />
+                <span
+                    className={cn(
+                        "max-w-[5.5rem] truncate sm:max-w-[120px]",
+                        compact && "max-sm:hidden",
+                    )}
+                >
                     {session.branchName || t("currentBranch")}
                 </span>
             </div>
@@ -75,15 +86,21 @@ export default function BranchSwitcher({
                 disabled={isLoading}
                 onClick={() => setOpen(v => !v)}
                 className={cn(
-                    "inline-flex items-center gap-1.5 rounded-full border border-hairline bg-secondary/40 px-2.5 py-1 text-[11px] font-medium text-foreground hover:bg-secondary/70",
-                    compact && "px-2",
+                    "inline-flex items-center gap-1 rounded-full border border-hairline bg-secondary/40 px-2 py-1 text-[11px] font-medium text-foreground hover:bg-secondary/70 sm:gap-1.5 sm:px-2.5",
+                    compact && "max-sm:px-1.5",
                 )}
+                title={session.branchName || t("currentBranch")}
             >
-                <Building2 className="size-3 text-brand" />
-                <span className="max-w-[140px] truncate">
+                <Building2 className="size-3 shrink-0 text-brand" />
+                <span
+                    className={cn(
+                        "max-w-[5.5rem] truncate sm:max-w-[140px]",
+                        compact && "max-sm:hidden",
+                    )}
+                >
                     {session.branchName || t("currentBranch")}
                 </span>
-                <ChevronDown className="size-3 text-slate-gray" />
+                <ChevronDown className="hidden size-3 text-slate-gray sm:block" />
             </button>
             {open ? (
                 <>

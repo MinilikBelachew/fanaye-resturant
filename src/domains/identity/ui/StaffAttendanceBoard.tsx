@@ -23,7 +23,7 @@ export default function StaffAttendanceBoard({
     const [to, setTo] = useState(() => new Date().toISOString().slice(0, 10));
 
     const { data, isLoading, isError } = useListHrAttendanceQuery({ from, to });
-    const rows = data?.data ?? [];
+    const rows = useMemo(() => data?.data ?? [], [data?.data]);
 
     const totals = useMemo(() => {
         let hours = 0;

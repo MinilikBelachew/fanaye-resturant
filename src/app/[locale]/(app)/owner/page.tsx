@@ -22,7 +22,7 @@ import {
     TopDishesLeaderboard,
 } from "@/components/custom/organisms/Charts";
 import LiveFloorBoard from "@/domains/floor/ui/LiveFloorBoard";
-import InventoryMovementChart from "@/domains/inventory/ui/InventoryMovementChart";
+import InventoryMovementChart from "@/domains/inventory/ui/analytics/InventoryMovementChart";
 import {
     type ManagerDashboardPeriod,
     useGetManagerDashboardQuery,

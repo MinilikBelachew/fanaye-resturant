@@ -58,7 +58,7 @@ export default function SignUpPage() {
     const [concept, setConcept] = useState("casual_dining");
     const [agreed, setAgreed] = useState(true);
     const [loading, setLoading] = useState(false);
-    const [socialLoading, setSocialLoading] = useState(false);
+    const [socialLoading, _setSocialLoading] = useState(false);
     const [success, setSuccess] = useState(false);
     const [error, setError] = useState("");
 

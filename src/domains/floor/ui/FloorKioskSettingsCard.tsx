@@ -1,4 +1,5 @@
 "use client";
+import { asApiError } from "@/lib/apiError";
 
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
@@ -83,8 +84,8 @@ export default function FloorKioskSettingsCard({
             }).unwrap();
             toast.success(t("settingsSaved"));
             setSheetOpen(false);
-        } catch (err: any) {
-            toast.error(err?.data?.message || t("saveFailed"));
+        } catch (err: unknown) {
+            toast.error(asApiError(err).data?.message || t("saveFailed"));
         }
     };
 
@@ -100,8 +101,8 @@ export default function FloorKioskSettingsCard({
             setIsPairedHere(true);
             toast.success(t("pairedSuccess", { branchName: res.branchName }));
             router.push("/floor-kiosk");
-        } catch (err: any) {
-            toast.error(err?.data?.message || t("pairFailed"));
+        } catch (err: unknown) {
+            toast.error(asApiError(err).data?.message || t("pairFailed"));
         }
     };
 
@@ -128,7 +129,7 @@ export default function FloorKioskSettingsCard({
                             <TabletSmartphone className="size-4" />
                         </div>
                         <div className="min-w-0">
-                            <h3 className="truncate text-[13px] font-bold text-foreground sm:text-sm">
+                            <h3 className="truncate text-[12px] font-normal text-foreground sm:text-sm sm:font-medium">
                                 {t("titleShort")}
                             </h3>
                             {isLoading ? (

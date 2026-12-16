@@ -132,53 +132,309 @@ const NAV_LABEL_KEYS: Record<string, string> = {
     "Shipments & Transfers": "shipmentsTransfers",
 };
 
+/** Short labels for the phone bottom nav so long titles don’t clip. */
+const MOBILE_NAV_SHORT_LABEL: Record<string, string> = {
+    "Reports & Audits": "Reports",
+    "Live Operations": "Live Ops",
+    "Menu catalog": "Menu",
+    "QR Menu Builder": "QR menu",
+    "Print Menu Builder": "Print menu",
+    "Menu Engineering": "Engineering",
+    "Butchery & Meat Counter": "Butchery",
+    "Outside Orders": "Outside",
+    "Front Desk": "Front desk",
+    Notifications: "Alerts",
+    Settings: "Settings",
+};
+
+type NavSections = ReturnType<typeof navForRole>;
+type NavItem = NavSections[number]["items"][number];
+
+function flattenNavItems(sections: NavSections): NavItem[] {
+    return sections.flatMap(section => section.items);
+}
+
+function findActiveNavParent(
+    items: NavItem[],
+    pathname: string,
+    home: string,
+): NavItem | null {
+    for (const item of items) {
+        const pathOnly = item.href.split("?")[0];
+        if (pathname === pathOnly) return item;
+        if (
+            item.children?.some(c => {
+                const cPath = c.href.split("?")[0];
+                return (
+                    pathname === cPath ||
+                    (cPath !== home && pathname.startsWith(`${cPath}/`))
+                );
+            })
+        ) {
+            return item;
+        }
+        if (pathOnly !== home && pathname.startsWith(`${pathOnly}/`)) {
+            return item;
+        }
+    }
+    if (pathname === home) {
+        return items.find(item => item.href === home) ?? null;
+    }
+    return null;
+}
+
+function useNavLabel() {
+    const tNav = useTranslations("appNav");
+    return (label: string) => {
+        const key = NAV_LABEL_KEYS[label];
+        if (key && tNav.has(key)) return tNav(key);
+        return label;
+    };
+}
+
+function isNavChildActive(
+    pathname: string,
+    childHref: string,
+    siblings: Array<{ href: string }>,
+): boolean {
+    const cPath = childHref.split("?")[0];
+    if (pathname === cPath) return true;
+    if (!pathname.startsWith(`${cPath}/`)) return false;
+    // Prefer the longest matching sibling (e.g. /finance/cash over /finance)
+    return !siblings.some(other => {
+        if (other.href === childHref) return false;
+        const oPath = other.href.split("?")[0];
+        return (
+            oPath.length > cPath.length &&
+            (pathname === oPath || pathname.startsWith(`${oPath}/`))
+        );
+    });
+}
+
+/** Phone bottom nav: main sections + circular sub-nav when the active section has children. */
+function MobileMainBottomNav({
+    items,
+    activeParent,
+    home,
+}: {
+    items: NavItem[];
+    activeParent: NavItem | null;
+    home: string;
+}) {
+    const pathname = usePathname();
+    const translateLabel = useNavLabel();
+    const primaryScrollRef = useRef<HTMLDivElement | null>(null);
+    const activePrimaryRef = useRef<HTMLAnchorElement | null>(null);
+    const activeChildRef = useRef<HTMLAnchorElement | null>(null);
+    const [scrollHint, setScrollHint] = useState({
+        left: false,
+        right: false,
+        ratio: 0,
+        thumb: 1,
+    });
+
+    const children = activeParent?.children ?? [];
+    const hasSubNav = children.length > 0;
+
+    const updateScrollHint = () => {
+        const el = primaryScrollRef.current;
+        if (!el) return;
+        const max = Math.max(1, el.scrollWidth - el.clientWidth);
+        const left = el.scrollLeft > 4;
+        const right = el.scrollLeft < max - 4;
+        const ratio = el.scrollLeft / max;
+        const thumb = Math.min(1, el.clientWidth / Math.max(1, el.scrollWidth));
+        setScrollHint({ left, right, ratio, thumb });
+    };
+
+    useEffect(() => {
+        updateScrollHint();
+        activePrimaryRef.current?.scrollIntoView({
+            behavior: "smooth",
+            inline: "center",
+            block: "nearest",
+        });
+        activeChildRef.current?.scrollIntoView({
+            behavior: "smooth",
+            inline: "center",
+            block: "nearest",
+        });
+        const onResize = () => updateScrollHint();
+        window.addEventListener("resize", onResize);
+        return () => window.removeEventListener("resize", onResize);
+    }, [pathname, activeParent?.href, items.length]);
+
+    if (items.length === 0) return null;
+
+    const thumbWidthPct = Math.max(18, scrollHint.thumb * 100);
+    const thumbLeftPct =
+        scrollHint.thumb >= 0.999
+            ? 0
+            : scrollHint.ratio * (100 - thumbWidthPct);
+
+    const canScrollMain = scrollHint.thumb < 0.98;
+
+    return (
+        <div className="fixed inset-x-0 bottom-0 z-40 md:hidden">
+            {/* Sub-nav — icon circles + short label */}
+            {hasSubNav ? (
+                <div className="border-t border-hairline/60 bg-background/90 px-3 pb-1.5 pt-2 backdrop-blur-md">
+                    <div className="mx-auto flex max-w-lg items-center gap-2.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                        {children.map(child => {
+                            const isChildActive = isNavChildActive(
+                                pathname,
+                                child.href,
+                                children,
+                            );
+                            const Icon = child.icon;
+                            const fullLabel = translateLabel(child.label);
+                            const label =
+                                MOBILE_NAV_SHORT_LABEL[child.label] ??
+                                fullLabel;
+                            return (
+                                <Link
+                                    key={child.href}
+                                    href={child.href}
+                                    ref={isChildActive ? activeChildRef : null}
+                                    title={fullLabel}
+                                    className="flex w-[3.75rem] shrink-0 flex-col items-center gap-1 active:scale-95"
+                                >
+                                    <span
+                                        className={cn(
+                                            "relative flex size-8 items-center justify-center rounded-full border transition-colors",
+                                            isChildActive
+                                                ? "border-accent bg-accent text-accent-foreground shadow-xs"
+                                                : "border-hairline bg-card text-muted-foreground",
+                                        )}
+                                    >
+                                        <Icon className="size-3.5" />
+                                    </span>
+                                    <span
+                                        className={cn(
+                                            "line-clamp-2 w-full text-center text-[8.5px] font-normal leading-[1.15]",
+                                            isChildActive
+                                                ? "text-foreground"
+                                                : "text-slate-gray",
+                                        )}
+                                    >
+                                        {label}
+                                    </span>
+                                </Link>
+                            );
+                        })}
+                    </div>
+                </div>
+            ) : null}
+
+            {/* Main — circular icon tabs */}
+            <nav
+                aria-label="Main"
+                className="border-t border-hairline bg-card/95 pb-[max(0.35rem,env(safe-area-inset-bottom))] shadow-[0_-4px_18px_rgba(0,0,0,0.06)] backdrop-blur-md dark:bg-card/95"
+            >
+                <div
+                    ref={primaryScrollRef}
+                    onScroll={updateScrollHint}
+                    className="mx-auto flex max-w-lg items-start gap-2.5 overflow-x-auto px-3 pt-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                >
+                    {items.map(item => {
+                        const pathOnly = item.href.split("?")[0];
+                        const isActive =
+                            activeParent?.href === item.href ||
+                            pathname === pathOnly ||
+                            (pathOnly !== home &&
+                                pathname.startsWith(`${pathOnly}/`));
+                        const fullLabel = translateLabel(item.label);
+                        const label =
+                            MOBILE_NAV_SHORT_LABEL[item.label] ?? fullLabel;
+                        const Icon = item.icon;
+                        const hasKids = Boolean(
+                            item.children && item.children.length > 0,
+                        );
+
+                        return (
+                            <Link
+                                key={item.href}
+                                href={item.href}
+                                ref={isActive ? activePrimaryRef : null}
+                                title={fullLabel}
+                                className="flex w-[3.85rem] shrink-0 flex-col items-center gap-1 active:scale-95"
+                            >
+                                <span
+                                    className={cn(
+                                        "relative flex size-9 items-center justify-center rounded-full border transition-colors",
+                                        isActive
+                                            ? "border-accent bg-accent text-accent-foreground shadow-xs"
+                                            : "border-hairline bg-secondary/50 text-muted-foreground",
+                                    )}
+                                >
+                                    <Icon className="size-3.5" />
+                                    {hasKids ? (
+                                        <span
+                                            className={cn(
+                                                "absolute right-0.5 top-0.5 size-1.5 rounded-full ring-2 ring-card",
+                                                isActive
+                                                    ? "bg-accent-foreground/80"
+                                                    : "bg-muted-foreground/50",
+                                            )}
+                                        />
+                                    ) : null}
+                                </span>
+                                <span
+                                    className={cn(
+                                        "line-clamp-2 w-full text-center text-[8.5px] font-normal leading-[1.15]",
+                                        isActive
+                                            ? "text-foreground"
+                                            : "text-slate-gray",
+                                    )}
+                                >
+                                    {label}
+                                </span>
+                            </Link>
+                        );
+                    })}
+                </div>
+
+                {/* Custom slim scroll indicator (only when overflow) */}
+                {canScrollMain ? (
+                    <div
+                        className="mx-auto flex max-w-[5.5rem] justify-center px-3 pb-1 pt-1"
+                        aria-hidden
+                    >
+                        <div className="relative h-[2px] w-full overflow-hidden rounded-full bg-muted-foreground/15">
+                            <div
+                                className="absolute top-0 h-full rounded-full bg-muted-foreground/45 transition-[left,width] duration-150 ease-out"
+                                style={{
+                                    width: `${Math.max(22, thumbWidthPct)}%`,
+                                    left: `${thumbLeftPct}%`,
+                                }}
+                            />
+                        </div>
+                    </div>
+                ) : (
+                    <div className="h-1" aria-hidden />
+                )}
+            </nav>
+        </div>
+    );
+}
+
 function ResponsiveNavRails({
     role,
     sections,
 }: {
     role: Role;
-    sections: ReturnType<typeof navForRole>;
+    sections: NavSections;
 }) {
     const pathname = usePathname();
-    const tNav = useTranslations("appNav");
+    const translateLabel = useNavLabel();
     const home = homePathForRole(role);
 
-    const translateLabel = (label: string) => {
-        const key = NAV_LABEL_KEYS[label];
-        if (key && tNav.has(key)) return tNav(key);
-        return label;
-    };
+    const items = useMemo(() => flattenNavItems(sections), [sections]);
 
-    const items = useMemo(
-        () => sections.flatMap(section => section.items),
-        [sections],
+    const activeParent = useMemo(
+        () => findActiveNavParent(items, pathname, home),
+        [items, pathname, home],
     );
-
-    // Determine the active top-level item (matches directly or contains an active child)
-    const activeParent = useMemo(() => {
-        for (const item of items) {
-            const pathOnly = item.href.split("?")[0];
-            if (pathname === pathOnly) return item;
-            if (
-                item.children?.some(c => {
-                    const cPath = c.href.split("?")[0];
-                    return (
-                        pathname === cPath ||
-                        (cPath !== home && pathname.startsWith(`${cPath}/`))
-                    );
-                })
-            ) {
-                return item;
-            }
-            if (pathOnly !== home && pathname.startsWith(`${pathOnly}/`)) {
-                return item;
-            }
-        }
-        if (pathname === home) {
-            return items.find(item => item.href === home);
-        }
-        return null;
-    }, [items, pathname, home]);
 
     // Primary Rail scrolling
     const activePrimaryRef = useRef<HTMLAnchorElement | null>(null);
@@ -298,31 +554,31 @@ function ResponsiveNavRails({
                 />
             </div>
 
-            {/* Secondary Sub-Nav Rail */}
+            {/* Secondary Sub-Nav Rail (tablet+ when mobile uses bottom nav) */}
             {hasChildren && activeParent?.children && (
-                <div className="relative border-t border-border/40 bg-muted/20 px-1 py-1 rounded-xl">
+                <div className="relative rounded-xl border-t border-border/40 bg-muted/20 px-1 py-1">
                     <div
                         className={cn(
-                            "pointer-events-none absolute left-0 top-0 bottom-0 z-10 w-6 bg-gradient-to-r from-muted/80 to-transparent transition-opacity duration-200",
+                            "pointer-events-none absolute bottom-0 left-0 top-0 z-10 w-6 bg-gradient-to-r from-muted/80 to-transparent transition-opacity duration-200",
                             canScrollLeftChild ? "opacity-100" : "opacity-0",
                         )}
                     />
                     <div
                         ref={childScrollRef}
                         onScroll={updateChildScroll}
-                        className="no-scrollbar scrollbar-none flex items-center gap-1 sm:gap-1.5 overflow-x-auto scroll-smooth px-1 py-0.5 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                        className="no-scrollbar scrollbar-none flex items-center gap-1 overflow-x-auto scroll-smooth px-1 py-0.5 [-ms-overflow-style:none] [scrollbar-width:none] sm:gap-1.5 [&::-webkit-scrollbar]:hidden"
                     >
-                        <span className="shrink-0 pl-1 pr-1.5 text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1">
+                        <span className="flex shrink-0 items-center gap-1 pl-1 pr-1.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground sm:text-[11px]">
                             <span>{translateLabel(activeParent.label)}</span>
                             <ChevronRight className="size-3 opacity-60" />
                         </span>
 
                         {activeParent.children.map(child => {
-                            const cPath = child.href.split("?")[0];
-                            const isChildActive =
-                                pathname === cPath ||
-                                (cPath !== home &&
-                                    pathname.startsWith(`${cPath}/`));
+                            const isChildActive = isNavChildActive(
+                                pathname,
+                                child.href,
+                                activeParent.children!,
+                            );
                             const Icon = child.icon;
                             const label = translateLabel(child.label);
 
@@ -332,13 +588,13 @@ function ResponsiveNavRails({
                                     href={child.href}
                                     ref={isChildActive ? activeChildRef : null}
                                     className={cn(
-                                        "flex shrink-0 items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] sm:text-[12px] font-medium transition-all active:scale-95",
+                                        "flex shrink-0 items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-medium transition-all active:scale-95 sm:text-[12px]",
                                         isChildActive
-                                            ? "border-primary/40 bg-primary/15 text-primary font-semibold shadow-2xs dark:bg-primary/25 dark:text-primary-foreground"
+                                            ? "border-primary/40 bg-primary/15 font-semibold text-primary shadow-2xs dark:bg-primary/25 dark:text-primary-foreground"
                                             : "border-transparent bg-transparent text-slate-gray hover:bg-muted/80 hover:text-foreground",
                                     )}
                                 >
-                                    <Icon className="size-3 sm:size-3.5 shrink-0" />
+                                    <Icon className="size-3 shrink-0 sm:size-3.5" />
                                     <span>{label}</span>
                                 </Link>
                             );
@@ -346,7 +602,7 @@ function ResponsiveNavRails({
                     </div>
                     <div
                         className={cn(
-                            "pointer-events-none absolute right-0 top-0 bottom-0 z-10 w-6 bg-gradient-to-l from-muted/80 to-transparent transition-opacity duration-200",
+                            "pointer-events-none absolute bottom-0 right-0 top-0 z-10 w-6 bg-gradient-to-l from-muted/80 to-transparent transition-opacity duration-200",
                             canScrollRightChild ? "opacity-100" : "opacity-0",
                         )}
                     />
@@ -457,6 +713,13 @@ export default function ResponsiveDeskShell({
         ],
     );
 
+    const navItems = useMemo(() => flattenNavItems(sections), [sections]);
+    const activeNavParent = useMemo(
+        () => findActiveNavParent(navItems, pathname, home),
+        [navItems, pathname, home],
+    );
+    const showMobileMainBottomNav = Boolean(!station && navItems.length > 0);
+
     // Close mobile drawer on route change
     useEffect(() => {
         setDrawerOpen(false);
@@ -473,14 +736,6 @@ export default function ResponsiveDeskShell({
         }
     }, [drawerOpen]);
 
-    const staffInitials =
-        staff?.name
-            ?.split(" ")
-            .map(n => n[0])
-            .join("")
-            .slice(0, 2)
-            .toUpperCase() || "FA";
-
     return (
         <div className="flex h-svh overflow-hidden bg-white dark:bg-background">
             <DesktopSidebar className="hidden xl:flex" />
@@ -491,29 +746,29 @@ export default function ResponsiveDeskShell({
                     <div
                         className={`mx-auto flex w-full ${APP_CONTENT_MAX_CLASS} flex-col gap-2 px-3 py-2 sm:gap-2.5 sm:px-4 md:px-6`}
                     >
-                        {/* Top Bar Row */}
-                        <div className="flex h-10 items-center justify-between gap-2">
+                        {/* Top Bar Row — keep tools from colliding on narrow phones */}
+                        <div className="flex h-10 min-w-0 items-center gap-2">
                             {/* Left: Drawer Toggle Button & Logo */}
-                            <div className="min-w-0 flex items-center gap-2">
+                            <div className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">
                                 <button
                                     type="button"
                                     onClick={() => setDrawerOpen(true)}
                                     aria-label="Open navigation menu"
                                     title="Open navigation menu"
-                                    className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground active:scale-95 transition-all"
+                                    className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground transition-all hover:bg-muted hover:text-foreground active:scale-95"
                                 >
                                     <PanelLeft className="size-4" />
                                 </button>
-                                <div className="flex items-center gap-1.5 min-w-0">
+                                <div className="flex min-w-0 items-center gap-1.5">
                                     <RestorchLogo variant="mark" height={22} />
-                                    <h1 className="truncate text-[14px] sm:text-[15px] font-semibold tracking-tight text-foreground">
+                                    <h1 className="truncate text-[14px] font-semibold tracking-tight text-foreground sm:text-[15px]">
                                         {roleLabel}
                                     </h1>
                                 </div>
                             </div>
 
-                            {/* Right: Actions & Tools */}
-                            <div className="ml-auto flex shrink-0 items-center gap-0.5 sm:gap-1">
+                            {/* Right: essential tools only (locale/theme/logout live in drawer) */}
+                            <div className="flex max-w-[58%] shrink-0 items-center justify-end gap-1 overflow-x-auto [-ms-overflow-style:none] [scrollbar-width:none] sm:max-w-none sm:gap-1.5 [&::-webkit-scrollbar]:hidden">
                                 <ShiftTopBarPill />
                                 {stationQueueHome ? (
                                     <StationTopBarTools search={false} />
@@ -521,23 +776,9 @@ export default function ResponsiveDeskShell({
                                     <OpsNotificationsBell />
                                 )}
                                 <BranchSwitcher compact showAlways />
-                                <LocaleSwitcher className="scale-90 origin-right sm:scale-100" />
-                                <ThemeToggleButton />
+                                <LocaleSwitcher className="hidden origin-right sm:inline-flex" />
+                                <ThemeToggleButton className="hidden sm:inline-flex" />
                                 <AccountMenu compact />
-                                <button
-                                    type="button"
-                                    onClick={async () => {
-                                        const r = staff?.role;
-                                        await performSignOut(dispatch);
-                                        router.push(getPostSignOutPath(r));
-                                    }}
-                                    className="inline-flex h-7 shrink-0 items-center gap-1 rounded-full border border-hairline bg-card px-2.5 text-[11px] font-semibold text-foreground transition-colors hover:bg-secondary"
-                                    title={tTopBar("logOut")}
-                                    aria-label={tTopBar("logOut")}
-                                >
-                                    <LogOut className="size-3 shrink-0 text-muted-foreground" />
-                                    <span>{tTopBar("logOut")}</span>
-                                </button>
                             </div>
                         </div>
 
@@ -545,34 +786,21 @@ export default function ResponsiveDeskShell({
                             <StationTopBarTools notify={false} />
                         ) : null}
 
-                        {/* User Identity Banner: Clean on mobile, full on tablet */}
-                        <div className="hidden sm:block pb-0.5">
+                        {/* Role switcher from tablet up; phone identity lives in AccountMenu / drawer */}
+                        <div className="hidden pb-0.5 sm:block">
                             <RoleSwitcher />
                         </div>
-                        {staff && (
-                            <div className="sm:hidden flex items-center justify-between rounded-xl border border-border/50 bg-muted/20 px-2.5 py-1 text-xs">
-                                <div className="flex items-center gap-2 min-w-0">
-                                    <div className="flex size-5 shrink-0 items-center justify-center rounded bg-primary/10 text-[9px] font-bold text-primary">
-                                        {staffInitials}
-                                    </div>
-                                    <span className="truncate font-medium text-foreground text-[12px]">
-                                        {staff.name}
-                                    </span>
-                                </div>
-                                <span className="shrink-0 text-[11px] font-medium text-muted-foreground">
-                                    {roleLabel}
-                                </span>
-                            </div>
-                        )}
 
-                        {/* Navigation Rails */}
+                        {/* Top nav rails: tablet+ only — phones use bottom nav */}
                         {station ? (
                             <StationKdsNav role={role} />
                         ) : (
-                            <ResponsiveNavRails
-                                role={role}
-                                sections={sections}
-                            />
+                            <div className="hidden md:block">
+                                <ResponsiveNavRails
+                                    role={role}
+                                    sections={sections}
+                                />
+                            </div>
                         )}
                     </div>
                 </header>
@@ -626,8 +854,14 @@ export default function ResponsiveDeskShell({
                             </div>
 
                             {/* Drawer Footer with Branch Info and Sign Out */}
-                            <div className="shrink-0 border-t border-border/60 pt-3 flex items-center justify-between gap-2">
-                                <BranchSwitcher compact showAlways />
+                            <div className="flex shrink-0 flex-col gap-2 border-t border-border/60 pt-3">
+                                <div className="flex items-center justify-between gap-2">
+                                    <BranchSwitcher compact showAlways />
+                                    <div className="flex items-center gap-1">
+                                        <LocaleSwitcher />
+                                        <ThemeToggleButton />
+                                    </div>
+                                </div>
                                 <button
                                     type="button"
                                     onClick={async () => {
@@ -636,7 +870,7 @@ export default function ResponsiveDeskShell({
                                         await performSignOut(dispatch);
                                         router.push(getPostSignOutPath(r));
                                     }}
-                                    className="flex items-center gap-1.5 rounded-xl border border-hairline bg-card px-2.5 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-secondary"
+                                    className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-hairline bg-card px-2.5 py-2 text-xs font-medium text-foreground transition-colors hover:bg-secondary"
                                 >
                                     <LogOut className="size-3.5 text-muted-foreground" />
                                     <span>{tTopBar("logOut")}</span>
@@ -649,11 +883,25 @@ export default function ResponsiveDeskShell({
                 <AppTopBar className="hidden bg-white dark:bg-background xl:flex" />
 
                 <main
-                    className={`app-scroll mx-auto w-full ${APP_CONTENT_MAX_CLASS} flex-1 bg-white p-3 sm:p-4 md:p-6 dark:bg-background xl:px-6 xl:pb-8 xl:pt-5`}
+                    className={cn(
+                        `app-scroll mx-auto w-full ${APP_CONTENT_MAX_CLASS} flex-1 bg-white p-3 sm:p-4 md:p-6 dark:bg-background xl:px-6 xl:pb-8 xl:pt-5`,
+                        showMobileMainBottomNav &&
+                            (activeNavParent?.children?.length
+                                ? "pb-36 md:pb-6 xl:pb-8"
+                                : "pb-24 md:pb-6 xl:pb-8"),
+                    )}
                 >
                     {children}
                 </main>
             </div>
+
+            {showMobileMainBottomNav ? (
+                <MobileMainBottomNav
+                    items={navItems}
+                    activeParent={activeNavParent}
+                    home={home}
+                />
+            ) : null}
         </div>
     );
 }

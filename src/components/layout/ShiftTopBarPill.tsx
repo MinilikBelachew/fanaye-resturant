@@ -1,16 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import {
-    AlertTriangle,
-    ArrowRightLeft,
-    CheckCircle2,
-    Clock3,
-    LogIn,
-    LogOut,
-    UserCheck,
-    X,
-} from "lucide-react";
+import { AlertTriangle, ArrowRightLeft, LogIn, LogOut, X } from "lucide-react";
 import { useAppSelector } from "@/context/hooks";
 import { useWaiterCashSummaryQuery } from "@/context/services/cashApi";
 import { useReconciliationPreviewQuery } from "@/context/services/reconciliationApi";
@@ -111,7 +102,7 @@ export default function ShiftTopBarPill() {
     const elapsed = useMemo(() => {
         if (!session?.clockInAt) return "";
         return formatElapsed(session.clockInAt);
-    }, [session?.clockInAt, now]);
+    }, [session?.clockInAt]);
 
     if (!staff || !hasSession) return null;
 
@@ -224,13 +215,16 @@ export default function ShiftTopBarPill() {
                         type="button"
                         onClick={() => setOpenMenu(prev => !prev)}
                         className={cn(
-                            "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition-all cursor-pointer",
-                            "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400 hover:bg-amber-500/20",
+                            "inline-flex items-center gap-1 rounded-full border px-2 py-1 text-xs font-medium transition-all cursor-pointer sm:gap-1.5 sm:px-2.5",
+                            "border-amber-500/30 bg-amber-500/10 text-amber-700 hover:bg-amber-500/20 dark:text-amber-400",
                         )}
                         aria-label="Shift off the clock"
                     >
-                        <span className="size-2 rounded-full bg-amber-500" />
-                        <span className="font-semibold whitespace-nowrap">
+                        <span className="size-2 shrink-0 rounded-full bg-amber-500" />
+                        <span className="font-semibold whitespace-nowrap sm:hidden">
+                            In
+                        </span>
+                        <span className="hidden font-semibold whitespace-nowrap sm:inline">
                             Clock in
                         </span>
                     </button>

@@ -63,7 +63,7 @@ export default function StaffLeaveBoard({
     const [deleteType, deletingType] = useDeleteLeaveTypeMutation();
     const [decideLeave, deciding] = useDecideHrLeaveMutation();
 
-    const allLeaveTypes = typesRes?.data ?? [];
+    const allLeaveTypes = useMemo(() => typesRes?.data ?? [], [typesRes?.data]);
     const leaveTypes = useMemo(
         () => allLeaveTypes.filter(x => x.isActive),
         [allLeaveTypes],

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Building2, ChefHat, Plus, Store, Users } from "lucide-react";
+import { ChefHat, Plus, Store, Users } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
 import DashboardFrame from "@/components/custom/organisms/DashboardFrame";

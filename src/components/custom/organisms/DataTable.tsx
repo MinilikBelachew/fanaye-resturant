@@ -290,7 +290,7 @@ export default function DataTable<T>({
 
             {/* Mobile cards — phones only */}
             {mobileCards ? (
-                <div className="space-y-2 md:hidden">
+                <div className="space-y-1.5 md:hidden">
                     {loading ? (
                         <div className="flex justify-center rounded-xl border border-hairline bg-card py-10">
                             <RestorchLoader
@@ -311,7 +311,7 @@ export default function DataTable<T>({
                                     key={rowKey(row)}
                                     type={clickable ? "button" : undefined}
                                     className={cn(
-                                        "w-full rounded-xl border border-hairline bg-card p-3.5 text-left shadow-2xs",
+                                        "w-full rounded-xl border border-hairline bg-card p-2.5 text-left shadow-2xs",
                                         clickable &&
                                             "transition-colors active:bg-secondary/50",
                                         rowClassName?.(row),
@@ -323,23 +323,29 @@ export default function DataTable<T>({
                                     }
                                 >
                                     {cardPrimaryColumn ? (
-                                        <div className="text-[13px] font-semibold text-foreground">
+                                        <div className="text-[12px] font-normal text-foreground">
                                             {cardPrimaryColumn.cell(row)}
                                         </div>
                                     ) : null}
                                     {cardDetailColumns.length > 0 ? (
-                                        <dl className="mt-2.5 space-y-2 border-t border-hairline pt-2.5">
+                                        <dl
+                                            className={cn(
+                                                "space-y-1.5",
+                                                cardPrimaryColumn &&
+                                                    "mt-2 border-t border-hairline pt-2",
+                                            )}
+                                        >
                                             {cardDetailColumns.map(column => (
                                                 <div
                                                     key={column.id}
-                                                    className="flex items-start justify-between gap-3"
+                                                    className="grid grid-cols-[minmax(0,38%)_minmax(0,62%)] items-start gap-2"
                                                 >
-                                                    <dt className="shrink-0 text-[11px] font-medium text-slate-gray">
+                                                    <dt className="text-[10px] font-normal leading-snug text-slate-gray">
                                                         {column.header}
                                                     </dt>
                                                     <dd
                                                         className={cn(
-                                                            "min-w-0 text-right text-[12px] text-foreground",
+                                                            "min-w-0 break-words text-right text-[11px] font-normal leading-snug text-foreground [overflow-wrap:anywhere]",
                                                             column.className,
                                                         )}
                                                     >

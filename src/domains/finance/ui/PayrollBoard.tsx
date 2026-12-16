@@ -71,7 +71,7 @@ function statusClass(status: string) {
 export default function PayrollBoard() {
     const isAm = useLocale() === "am";
     const { data, isLoading, isError } = useListPayrollRunsQuery();
-    const runs = data?.data ?? [];
+    const runs = useMemo(() => data?.data ?? [], [data?.data]);
     const [monthKey, setMonthKey] = useState(monthKeyNow);
     const [selectedRunId, setSelectedRunId] = useState<string | null>(null);
     const [createRun, creating] = useCreatePayrollRunMutation();

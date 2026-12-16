@@ -3,7 +3,6 @@
 import {
     ArrowRightLeft,
     Calendar,
-    CalendarDays,
     Globe,
     LogIn,
     LogOut,
@@ -148,7 +147,7 @@ export default function WaiterShiftPage() {
         skip: !staff || !hasSession || rosterMode,
         pollingInterval: 5000,
     });
-    const myTables = floor?.data ?? [];
+    const myTables = useMemo(() => floor?.data ?? [], [floor?.data]);
     const cashOnHand = Number(cashSummary?.undroppedCash ?? 0);
     const summary = {
         openTables: myTables.filter(table => Boolean(table.tableSessionId))
@@ -167,7 +166,10 @@ export default function WaiterShiftPage() {
     const clockedIn = Boolean(shift?.clockedIn && shift.shiftSession);
     const session = shift?.shiftSession ?? null;
     const upcoming = shift?.upcomingAssignment ?? null;
-    const weeklyPlan = shift?.weeklyPlan ?? [];
+    const weeklyPlan = useMemo(
+        () => shift?.weeklyPlan ?? [],
+        [shift?.weeklyPlan],
+    );
     const upcomingAssignments = shift?.upcomingAssignments ?? [];
     const busy = clockingIn || clockingOut || isFetching;
     const staffName = staff?.name ?? t("server");

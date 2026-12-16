@@ -5,19 +5,14 @@ import {
     AlertTriangle,
     Ban,
     ChartNoAxesCombined,
-    CheckCircle,
     ChevronRight,
     CircleDollarSign,
     Clock3,
     CookingPot,
-    FileText,
-    Layers,
-    Package,
     Radio,
     Receipt,
     RefreshCw,
     ShoppingBag,
-    UserX,
     X,
 } from "lucide-react";
 import DashboardFrame from "@/components/custom/organisms/DashboardFrame";
@@ -41,13 +36,6 @@ import {
 import { useListAuditEventsQuery } from "@/context/services/auditApi";
 import { useFloorTablesQuery } from "@/context/services/floorApi";
 import {
-    type LatePrepItemDetail,
-    type ReadyTooLongItemDetail,
-    type PendingActionItemDetail,
-    type StaffOfflineItemDetail,
-    type LowStockItemDetail,
-    type UnpaidBillItemDetail,
-    type StationBacklogItemDetail,
     type ManagerDashboardPeriod,
     useGetManagerDashboardQuery,
 } from "@/context/services/managerDashboardApi";
@@ -298,8 +286,8 @@ export default function ManagerPage() {
                 </div>
             </div>
 
-            <div className="relative z-[55] flex flex-col gap-2">
-                <div className="no-scrollbar scrollbar-none flex items-center gap-1.5 overflow-x-auto pb-1 sm:flex-wrap [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <div className="relative z-[55] flex min-w-0 flex-col gap-2">
+                <div className="no-scrollbar scrollbar-none -mx-1 flex flex-nowrap items-center gap-1.5 overflow-x-auto px-1 pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:mx-0 md:flex-wrap md:overflow-visible md:px-0">
                     {PERIODS.map(id => {
                         const active = period === id;
                         return (
@@ -320,7 +308,7 @@ export default function ManagerPage() {
                                     }
                                 }}
                                 className={cn(
-                                    "rounded-full border px-3 py-1 text-[12px] font-medium transition-colors",
+                                    "shrink-0 whitespace-nowrap rounded-full border px-2.5 py-1.5 text-[11px] font-medium leading-none transition-colors sm:px-3 sm:text-[12px]",
                                     active
                                         ? "border-primary bg-primary text-primary-foreground"
                                         : "border-hairline bg-card text-slate-gray hover:text-foreground",

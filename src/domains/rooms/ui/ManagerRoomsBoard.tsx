@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { RestorchSpinner } from "@/components/common/RestorchSpinner";
 import {
     BarChart3,
@@ -614,24 +614,31 @@ export default function ManagerRoomsBoard() {
         }
     }
 
-    async function handleMarkClean(room: HotelRoom) {
-        try {
-            await markClean(room.id).unwrap();
-            toast.success(`Room ${room.roomNumber} is now available`);
-        } catch (err) {
-            toast.fromUnknown(err, "Could not update room status");
-        }
-    }
+    const handleMarkClean = useCallback(
+        async (room: HotelRoom) => {
+            try {
+                await markClean(room.id).unwrap();
+                toast.success(`Room ${room.roomNumber} is now available`);
+            } catch (err) {
+                toast.fromUnknown(err, "Could not update room status");
+            }
+        },
+        [markClean],
+    );
 
-    async function onArchive(id: string, label: string) {
-        if (!confirm(`Archive Room ${label}? This cannot be undone.`)) return;
-        try {
-            await archiveRoom(id).unwrap();
-            toast.success(`Room ${label} archived`);
-        } catch (err) {
-            toast.fromUnknown(err, "Could not archive room");
-        }
-    }
+    const onArchive = useCallback(
+        async (id: string, label: string) => {
+            if (!confirm(`Archive Room ${label}? This cannot be undone.`))
+                return;
+            try {
+                await archiveRoom(id).unwrap();
+                toast.success(`Room ${label} archived`);
+            } catch (err) {
+                toast.fromUnknown(err, "Could not archive room");
+            }
+        },
+        [archiveRoom],
+    );
 
     async function handleAddCoverage(e: React.FormEvent) {
         e.preventDefault();
@@ -838,7 +845,7 @@ export default function ManagerRoomsBoard() {
                 ),
             },
         ],
-        [basePath, router, markingClean],
+        [basePath, handleMarkClean, markingClean, onArchive, router],
     );
 
     return (

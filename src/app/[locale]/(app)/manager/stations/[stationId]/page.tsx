@@ -1,6 +1,6 @@
 "use client";
 
-import { use, useMemo, useState } from "react";
+import { use, useCallback, useMemo, useState } from "react";
 import { RestorchSpinner } from "@/components/common/RestorchSpinner";
 import {
     AlertCircle,
@@ -20,7 +20,7 @@ import DataTable, {
     type DataTablePagination,
 } from "@/components/custom/organisms/DataTable";
 import PageHeader from "@/components/custom/organisms/PageHeader";
-import { RestorchLoader } from "@/components/common/RestorchLoader";
+
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -171,20 +171,23 @@ export default function ManagerStationDetailPage({
         return tManager("periodCustom");
     };
 
-    const stateLabel = (state: string) => {
-        const map: Record<string, string> = {
-            MISSED: "Missed (Closed table)",
-            UNFINISHED: "Unfinished",
-            QUEUED: t("state_QUEUED"),
-            ACKNOWLEDGED: t("state_ACKNOWLEDGED"),
-            IN_PREPARATION: t("state_IN_PREPARATION"),
-            READY: t("state_READY"),
-            SERVED: t("state_SERVED"),
-            CANCELLED: t("state_CANCELLED"),
-            CANNOT_PREPARE: t("state_CANNOT_PREPARE"),
-        };
-        return map[state] ?? state.replace(/_/g, " ");
-    };
+    const stateLabel = useCallback(
+        (state: string) => {
+            const map: Record<string, string> = {
+                MISSED: "Missed (Closed table)",
+                UNFINISHED: "Unfinished",
+                QUEUED: t("state_QUEUED"),
+                ACKNOWLEDGED: t("state_ACKNOWLEDGED"),
+                IN_PREPARATION: t("state_IN_PREPARATION"),
+                READY: t("state_READY"),
+                SERVED: t("state_SERVED"),
+                CANCELLED: t("state_CANCELLED"),
+                CANNOT_PREPARE: t("state_CANNOT_PREPARE"),
+            };
+            return map[state] ?? state.replace(/_/g, " ");
+        },
+        [t],
+    );
 
     const columns: DataTableColumn<StationHistoryItem>[] = useMemo(
         () => [
@@ -359,6 +362,7 @@ export default function ManagerStationDetailPage({
         ],
         [
             t,
+            stateLabel,
             workflowMode,
             startingPrep,
             markingReady,

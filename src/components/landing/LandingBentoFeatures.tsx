@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { useParams } from "next/navigation";
 import {
@@ -153,12 +153,12 @@ export default function LandingBentoFeatures() {
     const tabRefs = useRef<(HTMLDivElement | null)[]>([]);
 
     // Calculate mouse indicator Y position aligned with active tab
-    const updateIndicator = () => {
+    const updateIndicator = useCallback(() => {
         const el = tabRefs.current[activeIndex];
         if (el) {
             setIndicatorY(el.offsetTop + 18);
         }
-    };
+    }, [activeIndex]);
 
     useEffect(() => {
         updateIndicator();
@@ -168,7 +168,7 @@ export default function LandingBentoFeatures() {
             clearTimeout(timer);
             window.removeEventListener("resize", updateIndicator);
         };
-    }, [activeIndex]);
+    }, [activeIndex, updateIndicator]);
 
     // Track scroll progression through the pinned section
     const { scrollYProgress } = useScroll({

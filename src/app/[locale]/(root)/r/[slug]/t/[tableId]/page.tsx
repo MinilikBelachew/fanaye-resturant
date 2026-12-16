@@ -1,4 +1,5 @@
 "use client";
+import { asApiError } from "@/lib/apiError";
 
 import React, { use, useMemo, useState } from "react";
 import { useLocale } from "next-intl";
@@ -7,22 +8,16 @@ import {
     BellRing,
     Check,
     CheckCircle2,
-    ChevronLeft,
     Clock,
-    ExternalLink,
-    Flame,
     Info,
-    Leaf,
     MessageSquarePlus,
     Minus,
     Plus,
-    QrCode,
     Search,
     Send,
     ShoppingBag,
     Sparkles,
     Star,
-    Utensils,
     Wifi,
     X,
 } from "lucide-react";
@@ -35,7 +30,7 @@ import {
     PublicModifierOption,
 } from "@/context/services/qrMenuApi";
 import { useSubmitTableFeedbackMutation } from "@/context/services/feedbackApi";
-import { Badge } from "@/components/ui/badge";
+
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { formatDietaryTagLabel } from "@/domains/catalog/application/dietaryTags";
@@ -113,8 +108,11 @@ export default function GuestTableOrderingPage({
     const tenant = data?.tenant;
     const table = data?.table;
     const config = data?.config;
-    const categories = data?.categories || [];
-    const items = data?.items || [];
+    const categories = useMemo(
+        () => data?.categories || [],
+        [data?.categories],
+    );
+    const items = useMemo(() => data?.items || [], [data?.items]);
     const featured = data?.featuredItems || [];
     const activeSession = data?.activeSession;
 
@@ -301,9 +299,9 @@ export default function GuestTableOrderingPage({
                     : `Estimated preparation time: ~${res.estimatedWaitMinutes} minutes`,
             );
             void refetch();
-        } catch (err: any) {
+        } catch (err: unknown) {
             toast.error(
-                err?.data?.message ||
+                asApiError(err).data?.message ||
                     (isAm
                         ? "ትዕዛዝ መላክ አልተቻለም። እባክዎ አስተናጋጅዎን ያነጋግሩ።"
                         : "Failed to submit order. Please alert your waiter."),
@@ -373,9 +371,9 @@ export default function GuestTableOrderingPage({
                     ? "አስተያየትዎ የተሻለ አገልግሎት እንድንሰጥ ይረዳናል።"
                     : "Your comments help us serve you better.",
             );
-        } catch (err: any) {
+        } catch (err: unknown) {
             toast.error(
-                err?.data?.message ||
+                asApiError(err).data?.message ||
                     (isAm
                         ? "አስተያየትን መላክ አልተቻለም። እባክዎ እንደገና ይሞክሩ።"
                         : "Could not send your feedback right now. Please try again."),

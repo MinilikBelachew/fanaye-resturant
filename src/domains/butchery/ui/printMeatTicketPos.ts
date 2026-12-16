@@ -3,13 +3,19 @@ import {
     formatMeatTicketTime,
     type ButcherPaperWidth,
 } from "@/domains/butchery/ui/printButcherTicket";
+import {
+    navSerialBle,
+    type BleCharacteristicLike,
+    type BleDeviceLike,
+    type SerialPortLike,
+} from "@/lib/webSerialBluetooth";
 
 // Session-scoped printer caches (same idea as cashier DirectBluetoothPrintButton)
-let cachedBleDevice: any = null;
-let cachedCharacteristic: any = null;
-let cachedSerialPort: any = null;
+let cachedBleDevice: BleDeviceLike | null = null;
+let cachedCharacteristic: BleCharacteristicLike | null = null;
+let cachedSerialPort: SerialPortLike | null = null;
 
-async function writeChunks(char: any, bytes: Uint8Array) {
+async function writeChunks(char: BleCharacteristicLike, bytes: Uint8Array) {
     const CHUNK_SIZE = 64;
     for (let i = 0; i < bytes.length; i += CHUNK_SIZE) {
         const chunk = bytes.slice(i, i + CHUNK_SIZE);
@@ -31,7 +37,7 @@ async function printViaBluetooth(bytes: Uint8Array): Promise<void> {
     let char = cachedCharacteristic;
 
     if (!device || !char) {
-        device = await (navigator as any).bluetooth.requestDevice({
+        device = await navSerialBle().bluetooth!.requestDevice({
             acceptAllDevices: true,
             optionalServices: [
                 "000018f0-0000-1000-8000-00805f9b34fb",
@@ -39,9 +45,9 @@ async function printViaBluetooth(bytes: Uint8Array): Promise<void> {
                 "0000ffe0-0000-1000-8000-00805f9b34fb",
             ],
         });
-        const server = await device.gatt.connect();
-        const services = await server.getPrimaryServices();
-        let found: any = null;
+        const server = await device.gatt!.connect();
+        const services = (await server.getPrimaryServices?.()) ?? [];
+        let found: BleCharacteristicLike | null = null;
         for (const svc of services) {
             const chars = await svc.getCharacteristics();
             for (const c of chars) {
@@ -72,15 +78,15 @@ async function printViaWebSerial(bytes: Uint8Array): Promise<void> {
         );
     }
 
-    const nav = navigator as any;
+    const nav = navSerialBle();
     let portObj = cachedSerialPort;
 
     if (!portObj) {
-        const granted = await nav.serial.getPorts();
+        const granted = await nav.serial!.getPorts();
         portObj =
             granted && granted.length > 0
                 ? granted[0]
-                : await nav.serial.requestPort();
+                : await nav.serial!.requestPort();
         cachedSerialPort = portObj;
     }
 
@@ -93,7 +99,7 @@ async function printViaWebSerial(bytes: Uint8Array): Promise<void> {
         });
     }
 
-    const writer = portObj.writable.getWriter();
+    const writer = portObj.writable!.getWriter();
     try {
         await writer.write(bytes);
     } finally {

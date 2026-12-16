@@ -43,7 +43,7 @@ const TTS_VOICES = [
 ];
 
 export default function OwnerAiPage() {
-    const isAm = useLocale() === "am";
+    const _isAm = useLocale() === "am";
     const [messages, setMessages] = useState<ExtendedMessage[]>([
         {
             id: "welcome",

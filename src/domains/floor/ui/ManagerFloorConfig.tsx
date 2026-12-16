@@ -63,7 +63,7 @@ export default function ManagerFloorConfig() {
     const tCommon = useTranslations("common");
     const pathname = usePathname();
     const basePath = pathname.startsWith("/owner/") ? "/owner" : "/manager";
-    const [selectedShiftId, setSelectedShiftId] = useState<string>("");
+    const [selectedShiftId, _setSelectedShiftId] = useState<string>("");
     const { data, isLoading, isError } = useAdminFloorLayoutQuery(
         selectedShiftId ? { shiftId: selectedShiftId } : undefined,
     );
@@ -83,10 +83,10 @@ export default function ManagerFloorConfig() {
     const [deletePlace, { isLoading: deletingPlace }] =
         useDeleteTableLocationMutation();
 
-    const locations = data?.data ?? [];
-    const waiters = data?.waiters ?? [];
-    const shifts = data?.shifts ?? [];
-    const activeShiftId = data?.activeShiftId;
+    const locations = useMemo(() => data?.data ?? [], [data?.data]);
+    const _waiters = data?.waiters ?? [];
+    const _shifts = data?.shifts ?? [];
+    const _activeShiftId = data?.activeShiftId;
 
     const [editingTable, setEditingTable] = useState<AdminDiningTable | null>(
         null,

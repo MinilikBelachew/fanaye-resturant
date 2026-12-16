@@ -1,4 +1,5 @@
 "use client";
+import { asApiError } from "@/lib/apiError";
 
 import { useState } from "react";
 import {
@@ -235,9 +236,10 @@ function InlineWebsiteReviewForm({
             setSubmitted(true);
             setCustomerName("");
             setComment("");
-        } catch (err: any) {
+        } catch (err: unknown) {
             setError(
-                err?.data?.message || "Could not submit review. Try again.",
+                asApiError(err).data?.message ||
+                    "Could not submit review. Try again.",
             );
         }
     };

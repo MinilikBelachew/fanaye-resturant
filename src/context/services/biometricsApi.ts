@@ -70,6 +70,16 @@ export interface CreateCustomerPayload {
     vipTier?: CustomerVipTier;
 }
 
+export interface ScanCustomerResult {
+    error?: boolean;
+    message?: string;
+    status?: string;
+    matched?: boolean;
+    customer?: CustomerBiometricProfile;
+    isNewDiningSession?: boolean;
+    matchScore?: number;
+}
+
 export const biometricsApi = api.injectEndpoints({
     endpoints: builder => ({
         listCustomers: builder.query<
@@ -135,7 +145,7 @@ export const biometricsApi = api.injectEndpoints({
             invalidatesTags: ["Biometrics"],
         }),
 
-        scanCustomer: builder.mutation<any, FormData>({
+        scanCustomer: builder.mutation<ScanCustomerResult, FormData>({
             query: formData => ({
                 url: `/biometrics/scan-customer`,
                 method: "POST",

@@ -32,7 +32,7 @@ import {
     useUpdateAdminQrMenuConfigMutation,
 } from "@/context/services/qrMenuApi";
 import { useListInventoryIngredientsQuery } from "@/context/services/inventoryApi";
-import { UnitPicker } from "@/domains/inventory/ui/UnitPicker";
+import { UnitPicker } from "@/domains/inventory/ui/materials/UnitPicker";
 import { useGetStationsQuery } from "@/context/services/stationsApi";
 import {
     formatDietaryTagLabel,
@@ -174,7 +174,10 @@ export default function AddMenuItemSheet({
     );
 
     const libraryGroups = libraryData?.data ?? [];
-    const ingredientOptions = inventoryIngredients?.data ?? [];
+    const ingredientOptions = useMemo(
+        () => inventoryIngredients?.data ?? [],
+        [inventoryIngredients?.data],
+    );
 
     const stations = useMemo(() => {
         if (dbStations && dbStations.length > 0) {

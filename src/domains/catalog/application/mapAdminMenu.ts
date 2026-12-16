@@ -1,5 +1,3 @@
-import { DISH_IMAGES } from "@/lib/media";
-import { API_BASE_URL } from "@/context/env";
 import type { MenuItem } from "@/domains/catalog/domain/menu";
 import type { ModifierGroup } from "@/domains/catalog/domain/modifiers";
 import type { AdminMenuItem } from "@/domains/catalog/domain/menuApi";

@@ -1,4 +1,5 @@
 "use client";
+import { asApiError } from "@/lib/apiError";
 
 import React, {
     useState,
@@ -49,6 +50,16 @@ import {
     CustomerVipTier,
 } from "@/context/services/biometricsApi";
 import { useLocale } from "next-intl";
+
+type BiometricScanResult = {
+    error?: boolean;
+    message?: string;
+    status?: string;
+    matched?: boolean;
+    customer?: CustomerBiometricProfile;
+    isNewDiningSession?: boolean;
+    matchScore?: number;
+};
 import { useListBranchesQuery } from "@/context/services/branchesApi";
 import { useAppSelector } from "@/context/hooks";
 import { Button } from "@/components/ui/button";
@@ -178,7 +189,8 @@ export default function CustomerBiometricsManagement({
     const [isLiveCameraActive, setIsLiveCameraActive] = useState(false);
     const [autoScanEnabled, setAutoScanEnabled] = useState(true);
     const [cameraError, setCameraError] = useState<string | null>(null);
-    const [liveScanResult, setLiveScanResult] = useState<any>(null);
+    const [liveScanResult, setLiveScanResult] =
+        useState<BiometricScanResult | null>(null);
     const [scanPulse, setScanPulse] = useState(false);
     const [soundEnabled, setSoundEnabled] = useState(true);
     const [isTheaterMode, setIsTheaterMode] = useState(false);
@@ -221,7 +233,8 @@ export default function CustomerBiometricsManagement({
     const [testPhotoPreview, setTestPhotoPreview] = useState<string | null>(
         null,
     );
-    const [testScanResult, setTestScanResult] = useState<any>(null);
+    const [testScanResult, setTestScanResult] =
+        useState<BiometricScanResult | null>(null);
 
     useEffect(() => {
         return () => {
@@ -270,7 +283,7 @@ export default function CustomerBiometricsManagement({
         useUpdateCustomerMutation();
     const [createCustomer, { isLoading: isCreating }] =
         useCreateCustomerMutation();
-    const [deleteCustomer, { isLoading: isDeleting }] =
+    const [deleteCustomer, { isLoading: _isDeleting }] =
         useDeleteCustomerMutation();
     const [scanCustomer, { isLoading: isScanning }] = useScanCustomerMutation();
 
@@ -343,16 +356,16 @@ export default function CustomerBiometricsManagement({
             setLiveStream(stream);
             setIsLiveCameraActive(true);
             await enumerateCameras();
-        } catch (err: any) {
+        } catch (err: unknown) {
             setCameraError(
-                err.name === "NotAllowedError"
+                asApiError(err).name === "NotAllowedError"
                     ? "Camera permission denied. Please allow camera access in browser settings."
-                    : `Could not access camera: ${err.message}`,
+                    : `Could not access camera: ${asApiError(err).message}`,
             );
         }
     };
 
-    const stopLiveCamera = () => {
+    const stopLiveCamera = useCallback(() => {
         if (liveStream) {
             liveStream.getTracks().forEach(track => track.stop());
         }
@@ -366,7 +379,7 @@ export default function CustomerBiometricsManagement({
         setLiveStream(null);
         setIsLiveCameraActive(false);
         setLiveScanResult(null);
-    };
+    }, [liveStream]);
 
     const handleDeviceChange = (newDeviceId: string) => {
         setSelectedDeviceId(newDeviceId);
@@ -430,11 +443,13 @@ export default function CustomerBiometricsManagement({
                         }
                         refetch();
                     }
-                } catch (err: any) {
+                } catch (err: unknown) {
                     setLiveScanResult({
                         error: true,
                         message:
-                            err?.data?.message || err?.message || "Scan failed",
+                            asApiError(err).data?.message ||
+                            asApiError(err).message ||
+                            "Scan failed",
                     });
                 }
             },
@@ -472,7 +487,7 @@ export default function CustomerBiometricsManagement({
                     .forEach(track => track.stop());
             }
         };
-    }, []);
+    }, [stopLiveCamera]);
 
     const startCreateCamera = async () => {
         try {
@@ -483,8 +498,8 @@ export default function CustomerBiometricsManagement({
             createStreamRef.current = stream;
             setCreateStream(stream);
             setIsCreateCameraActive(true);
-        } catch (err: any) {
-            alert(`Could not open camera: ${err.message}`);
+        } catch (err: unknown) {
+            alert(`Could not open camera: ${asApiError(err).message}`);
         }
     };
 
@@ -529,7 +544,7 @@ export default function CustomerBiometricsManagement({
         );
     };
 
-    const handleOpenEdit = (c: CustomerBiometricProfile) => {
+    const handleOpenEdit = useCallback((c: CustomerBiometricProfile) => {
         setSelectedCustomer(c);
         setEditName(c.displayName || "");
         setEditPhone(c.phone || "");
@@ -537,7 +552,7 @@ export default function CustomerBiometricsManagement({
         setEditNotes(c.notes || "");
         setEditTier(c.vipTier || "REGULAR");
         setIsEditOpen(true);
-    };
+    }, []);
 
     const handleSaveEdit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -556,9 +571,9 @@ export default function CustomerBiometricsManagement({
             setIsEditOpen(false);
             setSelectedCustomer(null);
             refetch();
-        } catch (err: any) {
+        } catch (err: unknown) {
             alert(
-                `Failed to update customer: ${err?.data?.message || err.message}`,
+                `Failed to update customer: ${asApiError(err).data?.message || asApiError(err).message}`,
             );
         }
     };
@@ -601,9 +616,9 @@ export default function CustomerBiometricsManagement({
             setIsCreateOpen(false);
             resetCreateForm();
             refetch();
-        } catch (err: any) {
+        } catch (err: unknown) {
             alert(
-                `Failed to enroll customer: ${err?.data?.message || err.message}`,
+                `Failed to enroll customer: ${asApiError(err).data?.message || asApiError(err).message}`,
             );
         }
     };
@@ -623,31 +638,36 @@ export default function CustomerBiometricsManagement({
             const res = await scanCustomer(formData).unwrap();
             setTestScanResult(res);
             refetch();
-        } catch (err: any) {
+        } catch (err: unknown) {
             setTestScanResult({
                 error: true,
                 message:
-                    err?.data?.message ||
-                    err.message ||
+                    asApiError(err).data?.message ||
+                    asApiError(err).message ||
                     "Failed to process photo",
             });
         }
     };
 
-    const handleDelete = async (id: string, name: string) => {
-        if (
-            confirm(
-                `Are you sure you want to remove customer biometric profile "${name}"?`,
-            )
-        ) {
-            try {
-                await deleteCustomer(id).unwrap();
-                refetch();
-            } catch (err: any) {
-                alert(`Failed to delete: ${err?.data?.message || err.message}`);
+    const handleDelete = useCallback(
+        async (id: string, name: string) => {
+            if (
+                confirm(
+                    `Are you sure you want to remove customer biometric profile "${name}"?`,
+                )
+            ) {
+                try {
+                    await deleteCustomer(id).unwrap();
+                    refetch();
+                } catch (err: unknown) {
+                    alert(
+                        `Failed to delete: ${asApiError(err).data?.message || asApiError(err).message}`,
+                    );
+                }
             }
-        }
-    };
+        },
+        [deleteCustomer, refetch],
+    );
 
     const stats = data?.stats || {
         totalEnrolledCustomers: 0,
@@ -1331,11 +1351,15 @@ export default function CustomerBiometricsManagement({
                                                     <Button
                                                         size="sm"
                                                         variant="outline"
-                                                        onClick={() =>
-                                                            handleOpenEdit(
-                                                                liveScanResult.customer,
-                                                            )
-                                                        }
+                                                        onClick={() => {
+                                                            if (
+                                                                liveScanResult.customer
+                                                            ) {
+                                                                handleOpenEdit(
+                                                                    liveScanResult.customer,
+                                                                );
+                                                            }
+                                                        }}
                                                         className="w-full mt-1 border-emerald-600/60 text-emerald-300 hover:bg-emerald-950/40 text-xs h-7 gap-1.5"
                                                     >
                                                         <Edit2 className="size-3" />
@@ -1401,11 +1425,15 @@ export default function CustomerBiometricsManagement({
                                                     {liveScanResult.customer && (
                                                         <Button
                                                             size="sm"
-                                                            onClick={() =>
-                                                                handleOpenEdit(
-                                                                    liveScanResult.customer,
-                                                                )
-                                                            }
+                                                            onClick={() => {
+                                                                if (
+                                                                    liveScanResult.customer
+                                                                ) {
+                                                                    handleOpenEdit(
+                                                                        liveScanResult.customer,
+                                                                    );
+                                                                }
+                                                            }}
                                                             className="w-full bg-blue-600 hover:bg-blue-700 text-white text-xs h-8 gap-1.5"
                                                         >
                                                             <Plus className="size-3.5" />
@@ -2364,9 +2392,9 @@ export default function CustomerBiometricsManagement({
                                         </p>
                                         <p className="text-slate-200 font-semibold">
                                             {testScanResult.customer
-                                                .displayName ||
+                                                ?.displayName ||
                                                 testScanResult.customer
-                                                    .customerCode}
+                                                    ?.customerCode}
                                         </p>
                                         <div className="flex gap-4 text-[11px] text-slate-300 pt-1">
                                             <span>
@@ -2374,7 +2402,7 @@ export default function CustomerBiometricsManagement({
                                                 <strong>
                                                     {
                                                         testScanResult.customer
-                                                            .totalVisits
+                                                            ?.totalVisits
                                                     }
                                                 </strong>
                                             </span>
@@ -2382,8 +2410,8 @@ export default function CustomerBiometricsManagement({
                                                 Match:{" "}
                                                 <strong>
                                                     {(
-                                                        testScanResult.matchScore *
-                                                        100
+                                                        (testScanResult.matchScore ??
+                                                            0) * 100
                                                     ).toFixed(1)}
                                                     %
                                                 </strong>
@@ -2393,7 +2421,7 @@ export default function CustomerBiometricsManagement({
                                                 <strong>
                                                     {
                                                         testScanResult.customer
-                                                            .vipTier
+                                                            ?.vipTier
                                                     }
                                                 </strong>
                                             </span>
@@ -2411,7 +2439,7 @@ export default function CustomerBiometricsManagement({
                                                 #
                                                 {
                                                     testScanResult.customer
-                                                        .customerCode
+                                                        ?.customerCode
                                                 }
                                             </strong>
                                         </p>

@@ -697,7 +697,11 @@ export default function WaiterTableDetail({ tableId }: { tableId: string }) {
                                                 const stateInfo = itemStateInfo(
                                                     item.state,
                                                     tWaiter,
-                                                    (item as any).delayed,
+                                                    (
+                                                        item as {
+                                                            delayed?: boolean;
+                                                        }
+                                                    ).delayed,
                                                 );
                                                 const {
                                                     trayLabel,

@@ -14,7 +14,6 @@ import {
     Receipt,
     Wine,
     Cake,
-    Info,
 } from "lucide-react";
 import {
     Card,
@@ -142,7 +141,7 @@ export default function TerminalConnectSection() {
         }
     };
 
-    const isLocalhost =
+    const _isLocalhost =
         origin.includes("localhost") || origin.includes("127.0.0.1");
 
     return (

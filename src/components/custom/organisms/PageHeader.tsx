@@ -58,17 +58,17 @@ export default function PageHeader({
         <div
             className={
                 compact
-                    ? "mb-4 flex flex-wrap items-end justify-between gap-3"
-                    : "mb-6 flex flex-wrap items-end justify-between gap-4"
+                    ? "mb-3 flex flex-wrap items-end justify-between gap-2 sm:mb-4 sm:gap-3"
+                    : "mb-4 flex flex-wrap items-end justify-between gap-3 sm:mb-6 sm:gap-4"
             }
         >
-            <div>
+            <div className="min-w-0">
                 {localizedEyebrow ? (
                     <p
                         className={
                             compact
-                                ? "mb-0.5 text-[11px] font-medium tracking-[0.08em] text-steel-gray uppercase"
-                                : "mb-1 text-[12px] font-medium tracking-[0.08em] text-steel-gray uppercase"
+                                ? "mb-0.5 text-[10px] font-normal tracking-[0.08em] text-steel-gray uppercase sm:text-[11px] sm:font-medium"
+                                : "mb-1 text-[10px] font-normal tracking-[0.08em] text-steel-gray uppercase sm:text-[12px] sm:font-medium"
                         }
                     >
                         {localizedEyebrow}
@@ -77,8 +77,8 @@ export default function PageHeader({
                 <h1
                     className={
                         compact
-                            ? "text-[18px] leading-tight font-medium tracking-tight"
-                            : "text-[28px] leading-[1.2] font-medium tracking-tight"
+                            ? "text-[15px] leading-tight font-normal tracking-tight sm:text-[18px] sm:font-medium"
+                            : "text-[20px] leading-tight font-normal tracking-tight sm:text-[28px] sm:leading-[1.2] sm:font-medium"
                     }
                 >
                     {localizedTitle}
@@ -87,8 +87,8 @@ export default function PageHeader({
                     <p
                         className={
                             compact
-                                ? "mt-0.5 max-w-2xl text-[12px] text-slate-gray"
-                                : "mt-1 max-w-2xl text-[14px] text-slate-gray"
+                                ? "mt-0.5 hidden max-w-2xl text-[11px] font-normal text-pretty text-slate-gray sm:block sm:text-[12px]"
+                                : "mt-1 max-w-2xl text-[12px] font-normal text-pretty text-slate-gray sm:text-[14px]"
                         }
                     >
                         {localizedDesc}

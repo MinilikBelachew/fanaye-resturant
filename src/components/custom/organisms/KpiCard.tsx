@@ -64,7 +64,7 @@ export default function KpiCard({
     compact = false,
     className,
 }: KpiCardProps) {
-    const isUp =
+    const _isUp =
         trend?.direction === "up" ||
         (trend?.direction !== "down" && !trend?.value.startsWith("-"));
     const isDown =
@@ -90,15 +90,19 @@ export default function KpiCard({
             <div
                 className={cn(
                     "relative overflow-hidden rounded-xl border border-primary bg-primary text-primary-foreground",
-                    compact ? "p-3" : "rounded-2xl p-5",
+                    compact
+                        ? "p-2.5 sm:p-3"
+                        : "rounded-xl p-3 sm:rounded-2xl sm:p-5",
                     className,
                 )}
             >
                 <div className="flex items-start justify-between gap-2">
                     <p
                         className={cn(
-                            "font-medium text-primary-foreground/75",
-                            compact ? "text-[11px]" : "text-[12px]",
+                            "font-normal text-primary-foreground/75 sm:font-medium",
+                            compact
+                                ? "text-[10px] sm:text-[11px]"
+                                : "text-[10px] sm:text-[12px]",
                         )}
                     >
                         {label}
@@ -107,7 +111,7 @@ export default function KpiCard({
                         <span
                             className={cn(
                                 "flex items-center justify-center rounded-full bg-primary-foreground/15",
-                                compact ? "size-6" : "size-8",
+                                compact ? "size-6" : "size-6 sm:size-8",
                             )}
                         >
                             {icon}
@@ -116,8 +120,10 @@ export default function KpiCard({
                 </div>
                 <p
                     className={cn(
-                        "leading-none font-semibold tracking-tight tabular-nums",
-                        compact ? "mt-2 text-[20px]" : "mt-4 text-[28px]",
+                        "leading-none tracking-tight tabular-nums font-normal sm:font-semibold",
+                        compact
+                            ? "mt-1.5 text-[16px] sm:mt-2 sm:text-[20px]"
+                            : "mt-2 text-[16px] sm:mt-4 sm:text-[28px]",
                     )}
                 >
                     {value}
@@ -125,14 +131,16 @@ export default function KpiCard({
                 <div
                     className={cn(
                         "flex flex-wrap items-center gap-2",
-                        compact ? "mt-1.5" : "mt-3",
+                        compact ? "mt-1" : "mt-1.5 sm:mt-3",
                     )}
                 >
                     {hint ? (
                         <p
                             className={cn(
-                                "text-primary-foreground/70",
-                                compact ? "text-[10px]" : "text-[12px]",
+                                "font-normal text-primary-foreground/70",
+                                compact
+                                    ? "text-[10px]"
+                                    : "text-[10px] sm:text-[12px]",
                             )}
                         >
                             {hint}
@@ -160,15 +168,15 @@ export default function KpiCard({
                 "relative flex flex-col justify-between overflow-hidden border border-border bg-background",
                 compact
                     ? "rounded-[12px] px-2.5 py-2"
-                    : "rounded-2xl px-4 py-4 sm:p-5",
+                    : "rounded-xl px-3 py-2.5 sm:rounded-2xl sm:px-4 sm:py-4 sm:p-5",
                 className,
             )}
         >
             <div className="flex items-center justify-between gap-2">
                 <p
                     className={cn(
-                        "font-medium text-muted-foreground",
-                        compact ? "text-[10px]" : "text-[12px]",
+                        "font-normal text-muted-foreground sm:font-medium",
+                        compact ? "text-[10px]" : "text-[10px] sm:text-[12px]",
                     )}
                 >
                     {label}
@@ -177,7 +185,7 @@ export default function KpiCard({
                     <div
                         className={cn(
                             "flex items-center justify-center rounded-full bg-primary-soft text-primary",
-                            compact ? "size-6" : "size-8",
+                            compact ? "size-6" : "size-6 sm:size-8",
                         )}
                     >
                         {icon}
@@ -188,16 +196,16 @@ export default function KpiCard({
             <div
                 className={cn(
                     "flex items-end justify-between gap-1.5",
-                    compact ? "mt-1.5" : "mt-4",
+                    compact ? "mt-1.5" : "mt-2 sm:mt-4",
                 )}
             >
                 <div className="min-w-0 flex-1">
                     <p
                         className={cn(
-                            "truncate font-semibold leading-none tracking-tight tabular-nums",
+                            "truncate leading-none tracking-tight tabular-nums font-normal sm:font-semibold",
                             compact
                                 ? "text-[14px] sm:text-[15px]"
-                                : "text-[28px]",
+                                : "text-[16px] sm:text-[28px]",
                             tone === "brand" ? "text-brand" : "text-foreground",
                         )}
                         title={value}
@@ -207,14 +215,16 @@ export default function KpiCard({
                     <div
                         className={cn(
                             "flex flex-wrap items-center gap-2",
-                            compact ? "mt-1" : "mt-3",
+                            compact ? "mt-1" : "mt-1.5 sm:mt-3",
                         )}
                     >
                         {hint ? (
                             <p
                                 className={cn(
-                                    "truncate text-muted-foreground",
-                                    compact ? "text-[10px]" : "text-[12px]",
+                                    "truncate font-normal text-muted-foreground",
+                                    compact
+                                        ? "text-[10px]"
+                                        : "text-[10px] sm:text-[12px]",
                                 )}
                             >
                                 {hint}

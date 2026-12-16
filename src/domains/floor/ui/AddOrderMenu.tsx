@@ -9,6 +9,8 @@ import {
     ChevronRight,
     ChevronUp,
     Coffee,
+    Image as ImageIcon,
+    ImageOff,
     Minus,
     Plus,
     Receipt,
@@ -110,6 +112,31 @@ export default function AddOrderMenu({
     const [searchQuery, setSearchQuery] = useState("");
     const [selectedCategory, setSelectedCategory] = useState<string>("ALL");
     const [mobileTicketOpen, setMobileTicketOpen] = useState(false);
+    const [hideImages, setHideImages] = useState(() => {
+        if (typeof window === "undefined") return false;
+        try {
+            return (
+                window.localStorage.getItem("waiter-menu-hide-images") === "1"
+            );
+        } catch {
+            return false;
+        }
+    });
+
+    function toggleHideImages() {
+        setHideImages(prev => {
+            const next = !prev;
+            try {
+                window.localStorage.setItem(
+                    "waiter-menu-hide-images",
+                    next ? "1" : "0",
+                );
+            } catch {
+                /* ignore */
+            }
+            return next;
+        });
+    }
 
     const categoryNavRef = useRef<HTMLDivElement>(null);
     const [canScrollLeft, setCanScrollLeft] = useState(false);
@@ -524,8 +551,32 @@ export default function AddOrderMenu({
                     ) : null}
                 </div>
 
-                {/* Right: Ticket pill on mobile/tablet + Close button */}
+                {/* Right: Hide images + ticket + Close */}
                 <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                    <button
+                        type="button"
+                        onClick={toggleHideImages}
+                        aria-pressed={hideImages}
+                        title={
+                            hideImages ? "Show dish images" : "Hide dish images"
+                        }
+                        className={cn(
+                            "flex size-8 sm:h-9 sm:w-auto sm:px-2.5 items-center justify-center gap-1.5 rounded-full border text-slate-gray transition-colors shrink-0",
+                            hideImages
+                                ? "border-primary/40 bg-primary/10 text-primary"
+                                : "border-hairline bg-card hover:bg-accent hover:text-foreground",
+                        )}
+                    >
+                        {hideImages ? (
+                            <ImageOff className="size-3.5 sm:size-4" />
+                        ) : (
+                            <ImageIcon className="size-3.5 sm:size-4" />
+                        )}
+                        <span className="hidden sm:inline text-[11px] font-semibold">
+                            {hideImages ? "Images off" : "Images"}
+                        </span>
+                    </button>
+
                     {pieceCount > 0 ? (
                         <button
                             type="button"
@@ -673,7 +724,7 @@ export default function AddOrderMenu({
             {/* 3. SPLIT WORKSPACE: CATALOG (LEFT) & LIVE ORDER TICKET (RIGHT) */}
             <div className="flex min-h-0 flex-1 overflow-hidden">
                 {/* LEFT: PRODUCT CATALOG GRID */}
-                <main className="min-w-0 flex-1 overflow-y-auto p-4 pb-28 sm:p-6 md:pb-6 sidebar-scroll">
+                <main className="sidebar-scroll min-w-0 flex-1 overflow-y-auto p-2.5 pb-28 sm:p-4 md:p-5 md:pb-5">
                     {isLoading ? (
                         <div className="flex h-72 flex-col items-center justify-center gap-3">
                             <RestorchLoader
@@ -708,18 +759,147 @@ export default function AddOrderMenu({
                             </p>
                         </div>
                     ) : (
-                        <div className="grid grid-cols-1 gap-3 min-[500px]:grid-cols-2 md:grid-cols-3 xl:grid-cols-4">
+                        <div
+                            className={cn(
+                                hideImages
+                                    ? "flex flex-col gap-1.5"
+                                    : "grid grid-cols-2 gap-2 sm:gap-2.5 md:grid-cols-3 md:gap-3 xl:grid-cols-4",
+                            )}
+                        >
                             {filteredItems.map(item => {
                                 const count = counts.get(item.id) ?? 0;
                                 const hasCustom =
                                     item.modifierGroups.length > 0;
                                 const inTicket = count > 0;
 
+                                const priceBlock = (
+                                    <div className="min-w-0">
+                                        <span className="text-[12px] sm:text-[13px] font-semibold text-foreground whitespace-nowrap">
+                                            {formatEtb(item.price)}
+                                        </span>
+                                        {data?.isVip ? (
+                                            <span className="ml-1 text-[10px] font-semibold text-amber-700 dark:text-amber-400">
+                                                VIP
+                                            </span>
+                                        ) : item.priceRuleName ? (
+                                            <span className="ml-1 text-[10px] font-semibold text-sky-700 dark:text-sky-400">
+                                                {item.priceRuleName}
+                                            </span>
+                                        ) : null}
+                                        {!data?.isVip &&
+                                        item.basePrice != null &&
+                                        item.basePrice !== item.price ? (
+                                            <span className="ml-1 text-[10px] text-slate-gray line-through">
+                                                {formatEtb(item.basePrice)}
+                                            </span>
+                                        ) : null}
+                                    </div>
+                                );
+
+                                const actionBlock = (
+                                    <div className="flex items-center gap-1 shrink-0">
+                                        {hasCustom && item.available ? (
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    openCustomize(item)
+                                                }
+                                                className="flex size-7 items-center justify-center rounded-full border border-hairline bg-secondary/50 text-slate-gray transition-colors hover:bg-accent hover:text-foreground"
+                                                title="Dish Options & Customizations"
+                                            >
+                                                <SlidersHorizontal className="size-3.5" />
+                                            </button>
+                                        ) : null}
+
+                                        {inTicket && item.available ? (
+                                            <div className="flex items-center gap-0.5 rounded-full border border-brand-border bg-card p-0.5 shadow-xs">
+                                                <button
+                                                    type="button"
+                                                    className="flex size-6 items-center justify-center rounded-full text-foreground transition-colors hover:bg-secondary"
+                                                    onClick={() =>
+                                                        changeQty(item.id, -1)
+                                                    }
+                                                    aria-label="Decrease"
+                                                >
+                                                    <Minus className="size-3.5" />
+                                                </button>
+                                                <span className="w-4 text-center text-[12px] font-bold text-foreground">
+                                                    {count}
+                                                </span>
+                                                <button
+                                                    type="button"
+                                                    className="flex size-6 items-center justify-center rounded-full text-foreground transition-colors hover:bg-secondary"
+                                                    onClick={() =>
+                                                        changeQty(item.id, 1)
+                                                    }
+                                                    aria-label="Increase"
+                                                >
+                                                    <Plus className="size-3.5" />
+                                                </button>
+                                            </div>
+                                        ) : item.available ? (
+                                            <button
+                                                type="button"
+                                                onClick={() => selectItem(item)}
+                                                className="flex h-7 items-center gap-0.5 rounded-full bg-primary/10 px-2.5 text-[12px] font-semibold text-primary transition-all hover:bg-primary hover:text-white"
+                                            >
+                                                <Plus className="size-3.5" />
+                                                <span>{tCommon("add")}</span>
+                                            </button>
+                                        ) : null}
+                                    </div>
+                                );
+
+                                if (hideImages) {
+                                    return (
+                                        <article
+                                            key={item.id}
+                                            className={cn(
+                                                "flex items-center gap-2.5 rounded-xl border bg-card px-2.5 py-2 transition-all",
+                                                !item.available
+                                                    ? "border-hairline opacity-60 grayscale select-none"
+                                                    : inTicket
+                                                      ? "border-brand/60 bg-card shadow-xs ring-1 ring-brand/20"
+                                                      : "border-hairline hover:border-brand-border",
+                                            )}
+                                        >
+                                            <button
+                                                type="button"
+                                                className="min-w-0 flex-1 text-left"
+                                                onClick={() => selectItem(item)}
+                                                disabled={!item.available}
+                                            >
+                                                <div className="flex items-center gap-1.5">
+                                                    <h3 className="truncate text-[13px] font-semibold text-foreground">
+                                                        {item.name}
+                                                    </h3>
+                                                    <span className="hidden shrink-0 rounded-full bg-secondary px-1.5 py-0.5 text-[9px] font-medium text-slate-gray sm:inline">
+                                                        {item.category}
+                                                    </span>
+                                                    {!item.available ? (
+                                                        <span className="shrink-0 text-[10px] font-bold uppercase text-destructive">
+                                                            Sold out
+                                                        </span>
+                                                    ) : null}
+                                                </div>
+                                                {item.available &&
+                                                item.remainingQty != null ? (
+                                                    <p className="mt-0.5 text-[10px] font-semibold text-amber-700">
+                                                        {item.remainingQty} left
+                                                    </p>
+                                                ) : null}
+                                            </button>
+                                            {priceBlock}
+                                            {actionBlock}
+                                        </article>
+                                    );
+                                }
+
                                 return (
                                     <article
                                         key={item.id}
                                         className={cn(
-                                            "group relative flex flex-col justify-between overflow-hidden rounded-[20px] border bg-card transition-all duration-200",
+                                            "group relative flex flex-col justify-between overflow-hidden rounded-2xl border bg-card transition-all duration-200",
                                             !item.available
                                                 ? "border-hairline opacity-60 grayscale select-none"
                                                 : inTicket
@@ -727,9 +907,9 @@ export default function AddOrderMenu({
                                                   : "border-hairline hover:border-brand-border hover:shadow-subtle",
                                         )}
                                     >
-                                        {/* DISH IMAGE HEADER (16:10 Aspect Ratio) */}
+                                        {/* Compact image on phone/tablet */}
                                         <div
-                                            className="relative aspect-[16/10] w-full cursor-pointer overflow-hidden bg-muted/40"
+                                            className="relative h-[88px] w-full cursor-pointer overflow-hidden bg-muted/40 sm:h-[100px] md:h-[112px] lg:aspect-[16/10] lg:h-auto"
                                             onClick={() => selectItem(item)}
                                         >
                                             {item.image ? (
@@ -740,7 +920,6 @@ export default function AddOrderMenu({
                                                     decoding="async"
                                                     className="size-full object-cover transition-transform duration-300 group-hover:scale-105"
                                                     onError={e => {
-                                                        // Hide broken image link and let fallback show
                                                         (
                                                             e.currentTarget as HTMLElement
                                                         ).style.display =
@@ -755,161 +934,65 @@ export default function AddOrderMenu({
                                                     item.category
                                                         .toLowerCase()
                                                         .includes("drink") ? (
-                                                        <Coffee className="size-8 opacity-60" />
+                                                        <Coffee className="size-6 opacity-60 sm:size-7" />
                                                     ) : (
-                                                        <UtensilsCrossed className="size-8 opacity-60" />
+                                                        <UtensilsCrossed className="size-6 opacity-60 sm:size-7" />
                                                     )}
-                                                    <span className="mt-1 text-[11px] font-medium tracking-wide uppercase opacity-70">
+                                                    <span className="mt-0.5 text-[9px] font-medium tracking-wide uppercase opacity-70 sm:text-[10px]">
                                                         {item.category}
                                                     </span>
                                                 </div>
                                             )}
 
-                                            {/* Station badge pill */}
-                                            <div className="absolute top-2 left-2 flex items-center gap-1 rounded-full bg-black/60 px-2 py-0.5 text-[10px] sm:text-[10.5px] font-semibold text-white/95 backdrop-blur-md max-w-[50%]">
-                                                <span>{item.category}</span>
+                                            <div className="absolute top-1.5 left-1.5 flex max-w-[55%] items-center gap-1 rounded-full bg-black/60 px-1.5 py-0.5 text-[9px] font-semibold text-white/95 backdrop-blur-md sm:text-[10px]">
+                                                <span className="truncate">
+                                                    {item.category}
+                                                </span>
                                             </div>
 
-                                            {/* In-order count badge on image */}
                                             {inTicket ? (
-                                                <div className="absolute top-2 right-2 flex items-center gap-1 rounded-full bg-primary px-2 py-0.5 text-[10px] sm:text-[10.5px] font-bold text-primary-foreground shadow-sm animate-in zoom-in-95 duration-150">
+                                                <div className="absolute top-1.5 right-1.5 flex items-center gap-1 rounded-full bg-primary px-1.5 py-0.5 text-[9px] font-bold text-primary-foreground shadow-sm sm:text-[10px]">
                                                     <span>
                                                         {count} in order
                                                     </span>
                                                 </div>
                                             ) : null}
 
-                                            {/* 86'd Overlay */}
                                             {!item.available ? (
                                                 <div className="absolute inset-0 flex items-center justify-center bg-black/60 font-bold text-destructive backdrop-blur-[2px]">
-                                                    <span className="rounded-full bg-destructive/20 px-3 py-1 text-xs tracking-wider uppercase text-white">
+                                                    <span className="rounded-full bg-destructive/20 px-2.5 py-0.5 text-[10px] tracking-wider uppercase text-white">
                                                         Sold Out
                                                     </span>
                                                 </div>
                                             ) : null}
                                         </div>
 
-                                        {/* DISH BODY */}
-                                        <div className="flex flex-1 flex-col justify-between p-3 sm:p-3.5">
+                                        <div className="flex flex-1 flex-col justify-between p-2 sm:p-2.5">
                                             <div
                                                 className="cursor-pointer"
                                                 onClick={() => selectItem(item)}
                                             >
-                                                <div className="flex items-start justify-between gap-2">
-                                                    <h3 className="text-[13.5px] sm:text-[14px] font-semibold text-foreground transition-colors group-hover:text-primary truncate">
-                                                        {item.name}
-                                                    </h3>
-                                                </div>
-                                                <p className="mt-0.5 line-clamp-1 sm:line-clamp-2 min-h-[20px] sm:min-h-[32px] text-[11px] sm:text-[11.5px] leading-relaxed text-slate-gray">
+                                                <h3 className="truncate text-[12.5px] font-semibold text-foreground transition-colors group-hover:text-primary sm:text-[13px]">
+                                                    {item.name}
+                                                </h3>
+                                                <p className="mt-0.5 line-clamp-1 text-[10.5px] leading-snug text-slate-gray sm:text-[11px]">
                                                     {item.description || (
                                                         <span className="italic opacity-50">
-                                                            Freshly prepared to
-                                                            order
+                                                            Freshly prepared
                                                         </span>
                                                     )}
                                                 </p>
                                                 {item.available &&
                                                 item.remainingQty != null ? (
-                                                    <p className="mt-1 text-[11px] font-semibold text-amber-700">
+                                                    <p className="mt-0.5 text-[10px] font-semibold text-amber-700">
                                                         {item.remainingQty} left
                                                     </p>
                                                 ) : null}
                                             </div>
 
-                                            {/* PRICE & ACTIONS ROW */}
-                                            <div className="mt-2 flex items-center justify-between gap-1.5 border-t border-hairline/60 pt-2">
-                                                <div>
-                                                    <span className="text-[13px] sm:text-[13.5px] font-semibold text-foreground whitespace-nowrap">
-                                                        {formatEtb(item.price)}
-                                                    </span>
-                                                    {data?.isVip ? (
-                                                        <span className="ml-1.5 text-[10px] font-semibold text-amber-700 dark:text-amber-400">
-                                                            VIP
-                                                        </span>
-                                                    ) : item.priceRuleName ? (
-                                                        <span className="ml-1.5 text-[10px] font-semibold text-sky-700 dark:text-sky-400">
-                                                            {item.priceRuleName}
-                                                        </span>
-                                                    ) : null}
-                                                    {!data?.isVip &&
-                                                    item.basePrice != null &&
-                                                    item.basePrice !==
-                                                        item.price ? (
-                                                        <span className="ml-1.5 text-[11px] text-slate-gray line-through">
-                                                            {formatEtb(
-                                                                item.basePrice,
-                                                            )}
-                                                        </span>
-                                                    ) : null}
-                                                </div>
-
-                                                <div className="flex items-center gap-1.5">
-                                                    {/* Options / Modifiers trigger */}
-                                                    {hasCustom &&
-                                                    item.available ? (
-                                                        <button
-                                                            type="button"
-                                                            onClick={() =>
-                                                                openCustomize(
-                                                                    item,
-                                                                )
-                                                            }
-                                                            className="flex size-7 items-center justify-center rounded-full border border-hairline bg-secondary/50 text-slate-gray transition-colors hover:bg-accent hover:text-foreground"
-                                                            title="Dish Options & Customizations"
-                                                        >
-                                                            <SlidersHorizontal className="size-3.5" />
-                                                        </button>
-                                                    ) : null}
-
-                                                    {/* Stepper if in basket, otherwise Add button */}
-                                                    {inTicket &&
-                                                    item.available ? (
-                                                        <div className="flex items-center gap-1 rounded-full border border-brand-border bg-card p-0.5 shadow-xs">
-                                                            <button
-                                                                type="button"
-                                                                className="flex size-6 sm:size-6.5 items-center justify-center rounded-full text-foreground transition-colors hover:bg-secondary"
-                                                                onClick={() =>
-                                                                    changeQty(
-                                                                        item.id,
-                                                                        -1,
-                                                                    )
-                                                                }
-                                                                aria-label="Decrease"
-                                                            >
-                                                                <Minus className="size-3.5" />
-                                                            </button>
-                                                            <span className="w-5 text-center text-[13px] font-bold text-foreground">
-                                                                {count}
-                                                            </span>
-                                                            <button
-                                                                type="button"
-                                                                className="flex size-7 items-center justify-center rounded-full text-foreground transition-colors hover:bg-secondary"
-                                                                onClick={() =>
-                                                                    changeQty(
-                                                                        item.id,
-                                                                        1,
-                                                                    )
-                                                                }
-                                                                aria-label="Increase"
-                                                            >
-                                                                <Plus className="size-3.5" />
-                                                            </button>
-                                                        </div>
-                                                    ) : item.available ? (
-                                                        <button
-                                                            type="button"
-                                                            onClick={() =>
-                                                                selectItem(item)
-                                                            }
-                                                            className="flex h-8 items-center gap-1 rounded-full bg-primary/10 px-3 text-[13px] font-semibold text-primary transition-all hover:bg-primary hover:text-white"
-                                                        >
-                                                            <Plus className="size-3.5" />
-                                                            <span>
-                                                                {tCommon("add")}
-                                                            </span>
-                                                        </button>
-                                                    ) : null}
-                                                </div>
+                                            <div className="mt-1.5 flex items-center justify-between gap-1 border-t border-hairline/60 pt-1.5">
+                                                {priceBlock}
+                                                {actionBlock}
                                             </div>
                                         </div>
                                     </article>

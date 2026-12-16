@@ -141,7 +141,7 @@ export default function DispatcherBoard() {
     const [name, setName] = useState("");
     const [phone, setPhone] = useState("");
 
-    const calls = data?.data ?? [];
+    const calls = useMemo(() => data?.data ?? [], [data?.data]);
     const counts = useMemo(() => {
         const next: Record<string, number> = { ALL: calls.length };
         for (const call of calls) {

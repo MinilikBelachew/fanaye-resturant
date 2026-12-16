@@ -3,7 +3,6 @@
 import React from "react";
 import {
     ArrowLeft,
-    ArrowRight,
     Banknote,
     CheckCircle2,
     Clock,
@@ -15,7 +14,7 @@ import {
 import DashboardFrame from "@/components/custom/organisms/DashboardFrame";
 import PageHeader from "@/components/custom/organisms/PageHeader";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+
 import { Link } from "@/i18n/navigation";
 import { useLocale } from "next-intl";
 import { useManagerHandoverDetailQuery } from "@/context/services/shiftsApi";
@@ -83,7 +82,7 @@ export default function ShiftHandoverDetailBoard({
                                         : `Completed on ${new Date(data.handedOverAt).toLocaleString()}`
                                 }
                             />
-                            <div className="flex items-center gap-2 self-start sm:self-auto">
+                            <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
                                 <Badge
                                     variant={
                                         data.kind === "CASHIER"
@@ -523,7 +522,80 @@ export default function ShiftHandoverDetailBoard({
                                                     </div>
                                                 </div>
 
-                                                <div className="overflow-x-auto">
+                                                <div className="divide-y divide-hairline/50 md:hidden">
+                                                    {tbl.items.map(item => (
+                                                        <article
+                                                            key={item.id}
+                                                            className="px-4 py-3"
+                                                        >
+                                                            <div className="flex items-start justify-between gap-2">
+                                                                <p className="text-[13px] font-medium text-foreground">
+                                                                    {
+                                                                        item.itemName
+                                                                    }
+                                                                </p>
+                                                                <span className="shrink-0 rounded-full bg-secondary px-2 py-0.5 text-[10px] font-semibold text-slate-gray">
+                                                                    {item.state}
+                                                                </span>
+                                                            </div>
+                                                            <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-[11px]">
+                                                                <div>
+                                                                    <dt className="text-slate-gray">
+                                                                        {isAm
+                                                                            ? "ማብሰያ"
+                                                                            : "Station"}
+                                                                    </dt>
+                                                                    <dd className="font-medium text-foreground">
+                                                                        {
+                                                                            item.stationName
+                                                                        }
+                                                                    </dd>
+                                                                </div>
+                                                                <div>
+                                                                    <dt className="text-slate-gray">
+                                                                        {isAm
+                                                                            ? "ብዛት"
+                                                                            : "Qty"}
+                                                                    </dt>
+                                                                    <dd className="font-mono font-medium">
+                                                                        {
+                                                                            item.quantity
+                                                                        }
+                                                                    </dd>
+                                                                </div>
+                                                                <div>
+                                                                    <dt className="text-slate-gray">
+                                                                        {isAm
+                                                                            ? "ነጠላ"
+                                                                            : "Unit"}
+                                                                    </dt>
+                                                                    <dd className="font-mono text-foreground">
+                                                                        {formatEtb(
+                                                                            Number(
+                                                                                item.unitPrice,
+                                                                            ),
+                                                                        )}
+                                                                    </dd>
+                                                                </div>
+                                                                <div>
+                                                                    <dt className="text-slate-gray">
+                                                                        {isAm
+                                                                            ? "ጠቅላላ"
+                                                                            : "Total"}
+                                                                    </dt>
+                                                                    <dd className="font-mono font-semibold text-foreground">
+                                                                        {formatEtb(
+                                                                            Number(
+                                                                                item.totalPrice,
+                                                                            ),
+                                                                        )}
+                                                                    </dd>
+                                                                </div>
+                                                            </dl>
+                                                        </article>
+                                                    ))}
+                                                </div>
+                                                <div className="hidden overflow-x-auto md:block">
                                                     <table className="w-full text-left text-xs">
                                                         <thead className="border-b border-hairline/60 bg-secondary/15 text-[10.5px] font-semibold uppercase tracking-wider text-slate-gray">
                                                             <tr>

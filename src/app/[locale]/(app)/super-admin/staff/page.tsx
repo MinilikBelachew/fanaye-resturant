@@ -1,25 +1,20 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import {
     Building2,
-    Check,
     Eye,
     EyeOff,
     KeyRound,
     Lock,
-    Plus,
     RefreshCw,
-    Shield,
-    ShieldAlert,
     ShieldCheck,
     ShieldOff,
     UserPlus,
-    Users,
     X,
 } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import DashboardFrame from "@/components/custom/organisms/DashboardFrame";
@@ -62,7 +57,7 @@ export function getAvatarSolidColor(name: string): string {
     return AVATAR_SOLID_PALETTES[index];
 }
 
-function getRoleBadgeStyle(role: string) {
+function getRoleBadgeStyle(_role: string) {
     return "bg-secondary text-foreground border-border/80 font-medium";
 }
 
@@ -136,7 +131,7 @@ export default function StaffDirectoryPage() {
         useResetSuperAdminStaffPinMutation();
     const [resetPassword, { isLoading: resettingPassword }] =
         useResetSuperAdminStaffPasswordMutation();
-    const [suspendStaff, { isLoading: suspending }] =
+    const [suspendStaff, { isLoading: _suspending }] =
         useSuspendSuperAdminStaffMutation();
     const { impersonate, isStarting: isImpersonating } = useImpersonation();
 
@@ -264,30 +259,33 @@ export default function StaffDirectoryPage() {
     }
 
     // Handle Suspend / Reactivate
-    async function handleToggleSuspend(row: PlatformStaffMember) {
-        const suspended =
-            row.accountStatus !== "SUSPENDED" &&
-            row.membershipStatus !== "INACTIVE";
-        try {
-            await suspendStaff({
-                membershipId: row.membershipId,
-                suspended,
-            }).unwrap();
+    const handleToggleSuspend = useCallback(
+        async (row: PlatformStaffMember) => {
+            const suspended =
+                row.accountStatus !== "SUSPENDED" &&
+                row.membershipStatus !== "INACTIVE";
+            try {
+                await suspendStaff({
+                    membershipId: row.membershipId,
+                    suspended,
+                }).unwrap();
 
-            toast.success(
-                suspended
-                    ? t("staff.toastUserSuspended")
-                    : t("staff.toastUserReactivated"),
-                row.displayName,
-            );
-            void refetch();
-        } catch (err: unknown) {
-            const message =
-                (err as { data?: { message?: string } })?.data?.message ||
-                t("staff.toastStatusUpdateFailed");
-            toast.error(message);
-        }
-    }
+                toast.success(
+                    suspended
+                        ? t("staff.toastUserSuspended")
+                        : t("staff.toastUserReactivated"),
+                    row.displayName,
+                );
+                void refetch();
+            } catch (err: unknown) {
+                const message =
+                    (err as { data?: { message?: string } })?.data?.message ||
+                    t("staff.toastStatusUpdateFailed");
+                toast.error(message);
+            }
+        },
+        [suspendStaff, refetch, t],
+    );
 
     // DataTable Columns Definition
     const columns: DataTableColumn<PlatformStaffMember>[] = useMemo(
@@ -355,7 +353,7 @@ export default function StaffDirectoryPage() {
             {
                 id: "pinStatus",
                 header: t("staff.colPinStatus"),
-                cell: row => (
+                cell: _row => (
                     <div className="flex items-center gap-1.5 text-[12px] font-mono text-muted-foreground">
                         <span className="text-foreground font-bold text-[14px] tracking-widest">
                             ••••
@@ -498,7 +496,7 @@ export default function StaffDirectoryPage() {
                 },
             },
         ],
-        [t, tTenancy],
+        [t, tTenancy, impersonate, isImpersonating, handleToggleSuspend],
     );
 
     return (

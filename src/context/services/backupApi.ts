@@ -133,7 +133,7 @@ export const backupApi = api.injectEndpoints({
                 totalTenants: number;
                 sentCount: number;
                 failedCount: number;
-                results: any[];
+                results: unknown[];
             },
             void
         >({

@@ -5,10 +5,7 @@ import { CheckCircle2, Clock, Sparkles, AlertCircle } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { stationOrderPath } from "@/domains/identity/application/homePath";
 import type { StationRole } from "@/domains/identity/domain/role";
-import {
-    stationStateLabel,
-    type StationTicket,
-} from "@/domains/fulfillment/domain/stationTicket";
+import { type StationTicket } from "@/domains/fulfillment/domain/stationTicket";
 import { parseServingGroup } from "@/domains/fulfillment/application/servingGroup";
 import { imageForDish } from "@/domains/catalog/application/menuImages";
 import StationTicketActions from "@/domains/fulfillment/ui/StationTicketActions";
@@ -39,7 +36,7 @@ function DishRow({
     role: StationRole;
     workflowMode?: string | null;
 }) {
-    const tStations = useTranslations("stations");
+    const _tStations = useTranslations("stations");
     const { cleanInstruction } = parseServingGroup(ticket.specialInstruction);
     const modifiersText = ticket.modifiers.map(m => m.name).join(" · ");
     const isReady = ticket.state === "READY";
@@ -140,7 +137,7 @@ export default function TableOrderCard({
     role: StationRole;
     workflowMode?: string | null;
 }) {
-    const tStations = useTranslations("stations");
+    const _tStations = useTranslations("stations");
 
     const readyCount = group.allTickets.filter(t => t.state === "READY").length;
     const totalCount = group.allTickets.length;

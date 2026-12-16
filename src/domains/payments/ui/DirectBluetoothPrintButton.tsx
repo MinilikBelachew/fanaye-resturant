@@ -7,6 +7,13 @@ import { Button } from "@/components/ui/button";
 import { Bill } from "@/domains/billing/domain/billingApi";
 import { toast } from "@/lib/toast";
 import { encodeReceiptToEscPos } from "@/domains/payments/utils/escposEncoder";
+import {
+    navSerialBle,
+    type BleCharacteristicLike,
+    type BleDeviceLike,
+    type BleServiceLike,
+    type SerialPortLike,
+} from "@/lib/webSerialBluetooth";
 
 interface DirectBluetoothPrintButtonProps {
     bill: Bill;
@@ -19,10 +26,10 @@ interface DirectBluetoothPrintButtonProps {
 }
 
 // Cache connected Bluetooth device across prints in this browser session
-let cachedBleDevice: any = null;
-let cachedCharacteristic: any = null;
+let cachedBleDevice: BleDeviceLike | null = null;
+let cachedCharacteristic: BleCharacteristicLike | null = null;
 // Cache connected Serial port across prints on PC
-let cachedSerialPort: any = null;
+let cachedSerialPort: SerialPortLike | null = null;
 
 export const DirectBluetoothPrintButton: React.FC<
     DirectBluetoothPrintButtonProps
@@ -41,7 +48,7 @@ export const DirectBluetoothPrintButton: React.FC<
         "station",
     );
     const [port, setPort] = useState("COM9");
-    const [settingsOpen, setSettingsOpen] = useState(false);
+    const [_settingsOpen, setSettingsOpen] = useState(false);
     const [tempPort, setTempPort] = useState("COM9");
     const [tempMode, setTempMode] = useState<"bluetooth" | "station">(
         "station",
@@ -83,9 +90,9 @@ export const DirectBluetoothPrintButton: React.FC<
 
             // Check if a USB/Serial port was previously granted
             if (typeof navigator !== "undefined" && "serial" in navigator) {
-                (navigator as any).serial
-                    .getPorts()
-                    .then((ports: any[]) => {
+                navSerialBle()
+                    .serial?.getPorts()
+                    .then((ports: SerialPortLike[]) => {
                         if (ports && ports.length > 0) {
                             cachedSerialPort = ports[0];
                             setSerialConnected(true);
@@ -96,7 +103,7 @@ export const DirectBluetoothPrintButton: React.FC<
         }
     }, []);
 
-    function handleSaveSettings() {
+    function _handleSaveSettings() {
         const cleanPort = tempPort.trim().toUpperCase() || "COM9";
         setPort(cleanPort);
         setPrintMode(tempMode);
@@ -134,8 +141,8 @@ export const DirectBluetoothPrintButton: React.FC<
                 "Pairing Printer",
                 "Select your printer (e.g. MPT-II) from the list...",
             );
-            const nav = navigator as any;
-            device = await nav.bluetooth.requestDevice({
+            const nav = navSerialBle();
+            device = await nav.bluetooth!.requestDevice({
                 filters: [
                     { namePrefix: "MPT" },
                     { namePrefix: "POS" },
@@ -149,10 +156,10 @@ export const DirectBluetoothPrintButton: React.FC<
             cachedBleDevice = device;
             setBleDeviceName(device.name || "Bluetooth Printer");
 
-            const server = await device.gatt.connect();
+            const server = await device.gatt!.connect();
 
             // Find matching service
-            let targetService: any = null;
+            let targetService: BleServiceLike | null = null;
             for (const uuid of SERVICE_UUIDS) {
                 try {
                     targetService = await server.getPrimaryService(uuid);
@@ -164,7 +171,7 @@ export const DirectBluetoothPrintButton: React.FC<
 
             if (!targetService) {
                 // Fallback: query all services
-                const services = await server.getPrimaryServices();
+                const services = (await server.getPrimaryServices?.()) ?? [];
                 if (services.length > 0) targetService = services[0];
             }
 
@@ -178,7 +185,7 @@ export const DirectBluetoothPrintButton: React.FC<
             const chars = await targetService.getCharacteristics();
             char =
                 chars.find(
-                    (c: any) =>
+                    (c: BleCharacteristicLike) =>
                         c.properties.write || c.properties.writeWithoutResponse,
                 ) || chars[0];
 
@@ -255,11 +262,11 @@ export const DirectBluetoothPrintButton: React.FC<
             );
         }
 
-        const nav = navigator as any;
+        const nav = navSerialBle();
         let portObj = cachedSerialPort;
 
         if (!portObj) {
-            const grantedPorts = await nav.serial.getPorts();
+            const grantedPorts = await nav.serial!.getPorts();
             if (grantedPorts && grantedPorts.length > 0) {
                 portObj = grantedPorts[0];
             } else {
@@ -267,7 +274,7 @@ export const DirectBluetoothPrintButton: React.FC<
                     "Select Printer",
                     "Choose your USB/Serial POS printer from the list...",
                 );
-                portObj = await nav.serial.requestPort();
+                portObj = await nav.serial!.requestPort();
             }
             cachedSerialPort = portObj;
             setSerialConnected(true);
@@ -322,20 +329,20 @@ export const DirectBluetoothPrintButton: React.FC<
         });
 
         try {
-            const writer = portObj.writable.getWriter();
+            const writer = portObj.writable!.getWriter();
             try {
                 await writer.write(bytes);
             } finally {
                 writer.releaseLock();
             }
-        } catch (writeErr: any) {
+        } catch (writeErr: unknown) {
             // If writer failed due to broken pipe/stale port, retry once with fresh port connection
             cachedSerialPort = null;
             setSerialConnected(false);
             try {
                 await portObj.close();
             } catch {}
-            const granted = await nav.serial.getPorts();
+            const granted = await nav.serial!.getPorts();
             if (granted && granted.length > 0) {
                 portObj = granted[0];
                 await portObj.open({
@@ -346,7 +353,7 @@ export const DirectBluetoothPrintButton: React.FC<
                 });
                 cachedSerialPort = portObj;
                 setSerialConnected(true);
-                const retryWriter = portObj.writable.getWriter();
+                const retryWriter = portObj.writable!.getWriter();
                 try {
                     await retryWriter.write(bytes);
                 } finally {
@@ -442,7 +449,7 @@ export const DirectBluetoothPrintButton: React.FC<
         }
     }
 
-    async function handlePairBleOnly() {
+    async function _handlePairBleOnly() {
         try {
             await printViaWebBluetooth();
             toast.success(
@@ -457,7 +464,7 @@ export const DirectBluetoothPrintButton: React.FC<
         }
     }
 
-    async function handlePairSerialOnly() {
+    async function _handlePairSerialOnly() {
         try {
             if (typeof navigator === "undefined" || !("serial" in navigator)) {
                 toast.error(
@@ -466,8 +473,8 @@ export const DirectBluetoothPrintButton: React.FC<
                 );
                 return;
             }
-            const nav = navigator as any;
-            const selected = await nav.serial.requestPort();
+            const nav = navSerialBle();
+            const selected = await nav.serial!.requestPort();
             cachedSerialPort = selected;
             setSerialConnected(true);
             toast.success(

@@ -8,8 +8,6 @@ import {
     UserRound,
     Wallet,
     LayoutGrid,
-    AlertTriangle,
-    LogOut,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import DashboardFrame from "@/components/custom/organisms/DashboardFrame";
@@ -86,9 +84,9 @@ export default function ManagerWaitersPage() {
         { id: "custom", label: tManager("periodCustom") },
     ];
 
-    const rows = data?.data ?? [];
+    const rows = useMemo(() => data?.data ?? [], [data?.data]);
     const summary = data?.summary;
-    const candidateWaiters = useMemo(() => {
+    const _candidateWaiters = useMemo(() => {
         return rows.map(r => ({
             staffMembershipId: r.waiterMembershipId,
             name: r.waiterName,
@@ -228,7 +226,144 @@ export default function ManagerWaitersPage() {
                         />
                     </div>
 
-                    <div className="overflow-hidden rounded-[20px] border border-hairline bg-card shadow-subtle">
+                    {/* Mobile waiter cards */}
+                    <div className="space-y-2 md:hidden">
+                        {sorted.length === 0 ? (
+                            <div className="rounded-xl border border-hairline bg-card px-4 py-10 text-center text-[12px] text-slate-gray">
+                                {t("empty")}
+                            </div>
+                        ) : (
+                            sorted.map(row => (
+                                <article
+                                    key={row.waiterMembershipId}
+                                    className="rounded-xl border border-hairline bg-card p-3"
+                                >
+                                    <div className="flex items-start gap-2.5">
+                                        <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-brand-soft text-[12px] font-medium text-brand">
+                                            {row.waiterName
+                                                .charAt(0)
+                                                .toUpperCase()}
+                                        </span>
+                                        <div className="min-w-0 flex-1">
+                                            <div className="flex items-start justify-between gap-2">
+                                                <div className="min-w-0">
+                                                    <Link
+                                                        href={`${basePath}/waiters/${row.waiterMembershipId}`}
+                                                        className="text-[13px] font-medium text-foreground hover:underline"
+                                                    >
+                                                        {row.waiterName}
+                                                    </Link>
+                                                    <p className="truncate text-[11px] text-slate-gray">
+                                                        {row.phone ||
+                                                            t("ordersTables", {
+                                                                orders: row.ordersCreatedCount,
+                                                                tables: row.tablesServedCount,
+                                                            })}
+                                                    </p>
+                                                </div>
+                                                <Badge
+                                                    variant={
+                                                        row.clockedIn
+                                                            ? "success"
+                                                            : "secondary"
+                                                    }
+                                                    className="shrink-0 text-[10px]"
+                                                >
+                                                    {row.clockedIn
+                                                        ? t("clockedIn")
+                                                        : t("offClock")}
+                                                </Badge>
+                                            </div>
+
+                                            {row.assignedShifts.length > 0 ? (
+                                                <div className="mt-2 space-y-1">
+                                                    {row.assignedShifts.map(
+                                                        shift => (
+                                                            <p
+                                                                key={
+                                                                    shift.shiftDefinitionId
+                                                                }
+                                                                className="text-[11px] text-slate-gray"
+                                                            >
+                                                                <span className="font-medium text-foreground">
+                                                                    {
+                                                                        shift.shiftName
+                                                                    }
+                                                                </span>{" "}
+                                                                ·{" "}
+                                                                {
+                                                                    shift.startLocalTime
+                                                                }
+                                                                –
+                                                                {
+                                                                    shift.endLocalTime
+                                                                }
+                                                                {shift.tableCount
+                                                                    ? ` · ${shift.tableCount} tbl`
+                                                                    : ""}
+                                                            </p>
+                                                        ),
+                                                    )}
+                                                </div>
+                                            ) : (
+                                                <p className="mt-2 text-[11px] text-slate-gray">
+                                                    {t("noCoverage")}
+                                                </p>
+                                            )}
+
+                                            <dl className="mt-2.5 grid grid-cols-3 gap-2 text-[11px]">
+                                                <div>
+                                                    <dt className="text-slate-gray">
+                                                        {t("colHours")}
+                                                    </dt>
+                                                    <dd className="font-medium tabular-nums text-foreground">
+                                                        {formatHours(
+                                                            row.hoursWorked,
+                                                        )}
+                                                    </dd>
+                                                </div>
+                                                <div>
+                                                    <dt className="text-slate-gray">
+                                                        {t("colSales")}
+                                                    </dt>
+                                                    <dd className="font-medium tabular-nums text-brand">
+                                                        {formatEtb(
+                                                            Number(
+                                                                row.netAttributedSales,
+                                                            ),
+                                                        )}
+                                                    </dd>
+                                                </div>
+                                                <div>
+                                                    <dt className="text-slate-gray">
+                                                        {t("colUndropped")}
+                                                    </dt>
+                                                    <dd
+                                                        className={cn(
+                                                            "font-medium tabular-nums",
+                                                            Number(
+                                                                row.undroppedCash,
+                                                            ) > 0
+                                                                ? "text-amber-700 dark:text-amber-400"
+                                                                : "text-foreground",
+                                                        )}
+                                                    >
+                                                        {formatEtb(
+                                                            Number(
+                                                                row.undroppedCash,
+                                                            ),
+                                                        )}
+                                                    </dd>
+                                                </div>
+                                            </dl>
+                                        </div>
+                                    </div>
+                                </article>
+                            ))
+                        )}
+                    </div>
+
+                    <div className="hidden overflow-hidden rounded-[20px] border border-hairline bg-card shadow-subtle md:block">
                         <div className="overflow-x-auto">
                             <table className="w-full min-w-[920px] text-left text-[13px]">
                                 <thead className="border-b border-hairline bg-secondary/40 text-[11px] font-semibold tracking-[0.06em] text-slate-gray uppercase">
@@ -475,24 +610,26 @@ function SummaryCard({
     accent?: boolean;
 }) {
     return (
-        <div className="rounded-[18px] border border-hairline bg-card p-4 shadow-subtle">
-            <div className="flex items-center justify-between gap-3">
-                <p className="text-[12px] font-medium text-slate-gray">
+        <div className="rounded-xl border border-hairline bg-card p-2.5 shadow-subtle sm:rounded-[18px] sm:p-4">
+            <div className="flex items-center justify-between gap-2 sm:gap-3">
+                <p className="text-[11px] font-normal text-slate-gray sm:text-[12px] sm:font-medium">
                     {label}
                 </p>
-                <span className="flex size-8 items-center justify-center rounded-full bg-secondary text-slate-gray">
-                    <Icon className="size-4" />
+                <span className="flex size-7 items-center justify-center rounded-full bg-secondary text-slate-gray sm:size-8">
+                    <Icon className="size-3.5 sm:size-4" />
                 </span>
             </div>
             <p
                 className={cn(
-                    "mt-3 text-[24px] leading-none font-semibold tracking-tight",
+                    "mt-1.5 text-[16px] font-normal leading-none tracking-tight sm:mt-3 sm:text-[24px] sm:font-semibold",
                     accent ? "text-brand" : "text-foreground",
                 )}
             >
                 {value}
             </p>
-            <p className="mt-2 text-[12px] text-slate-gray">{hint}</p>
+            <p className="mt-1 text-[10px] text-slate-gray sm:mt-2 sm:text-[12px]">
+                {hint}
+            </p>
         </div>
     );
 }

@@ -1,4 +1,5 @@
 "use client";
+import { asApiError } from "@/lib/apiError";
 
 import { useRef, useState } from "react";
 import { RestorchSpinner } from "@/components/common/RestorchSpinner";
@@ -6,23 +7,17 @@ import {
     AlertTriangle,
     ArrowUpRight,
     CheckCircle2,
-    Clock,
     Database,
     Download,
-    Eye,
-    FileArchive,
     FileCheck2,
     HardDriveDownload,
-    HelpCircle,
     Info,
     RefreshCw,
     Send,
-    ShieldAlert,
     ShieldCheck,
     TableProperties,
     Trash2,
     Upload,
-    X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -114,9 +109,9 @@ export default function OwnerBackupSection({
         try {
             const preview = await previewBackup(formData).unwrap();
             setPreviewData(preview);
-        } catch (err: any) {
+        } catch (err: unknown) {
             setPreviewError(
-                err?.data?.message ||
+                asApiError(err).data?.message ||
                     "Failed to inspect the file. Please ensure it is a valid Restorch (.sql.gz or .sql) archive.",
             );
         }
@@ -130,13 +125,14 @@ export default function OwnerBackupSection({
                 `Backup file (${res.sizeKb} KB) was successfully sent to your Telegram! Check your Telegram app.`,
             );
             refetch();
-        } catch (err: any) {
+        } catch (err: unknown) {
             setMessageModal({
                 open: true,
                 type: "error",
                 title: "Telegram Send Failed",
                 message:
-                    err?.data?.message || "Failed to send backup to Telegram.",
+                    asApiError(err).data?.message ||
+                    "Failed to send backup to Telegram.",
             });
         }
     }
@@ -153,12 +149,14 @@ export default function OwnerBackupSection({
                 title: "Telegram Disconnected",
                 message: "Automated Telegram backups have been disabled.",
             });
-        } catch (err: any) {
+        } catch (err: unknown) {
             setMessageModal({
                 open: true,
                 type: "error",
                 title: "Disconnect Failed",
-                message: err?.data?.message || "Failed to disconnect Telegram.",
+                message:
+                    asApiError(err).data?.message ||
+                    "Failed to disconnect Telegram.",
             });
         }
     }
@@ -183,14 +181,14 @@ export default function OwnerBackupSection({
                 title: "Restaurant Restored Successfully!",
                 message: `Successfully synchronized and restored ${res.tenantName}! Executed ${res.statementsCount} SQL statements safely in an isolated PostgreSQL transaction.`,
             });
-        } catch (err: any) {
+        } catch (err: unknown) {
             setIsRestoreModalOpen(false);
             setMessageModal({
                 open: true,
                 type: "error",
                 title: "Restoration Failed",
                 message:
-                    err?.data?.message ||
+                    asApiError(err).data?.message ||
                     "Restoration failed. Please check the archive file.",
             });
         }
@@ -240,12 +238,14 @@ export default function OwnerBackupSection({
             a.click();
             a.remove();
             window.URL.revokeObjectURL(url);
-        } catch (err: any) {
+        } catch (err: unknown) {
             setMessageModal({
                 open: true,
                 type: "error",
                 title: "Download Failed",
-                message: err?.message || "Failed to download backup archive.",
+                message:
+                    asApiError(err).message ||
+                    "Failed to download backup archive.",
             });
         } finally {
             setIsDownloading(false);

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { RestorchSpinner } from "@/components/common/RestorchSpinner";
-import { useForm } from "react-hook-form";
+import { useForm, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useTranslations, useLocale } from "next-intl";
 import {
@@ -82,7 +82,9 @@ export default function AddBranchSheet({
         reset,
     } = useForm<CreateBranchFormValues>({
         defaultValues: defaults,
-        resolver: zodResolver(createBranchFormSchema) as any,
+        resolver: zodResolver(
+            createBranchFormSchema,
+        ) as Resolver<CreateBranchFormValues>,
         mode: "onTouched",
     });
 

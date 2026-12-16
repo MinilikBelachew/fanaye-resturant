@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { Pause, Pencil, Play, Plus, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useConfirmModal } from "@/components/custom/molecules/ConfirmModal";
@@ -76,22 +76,25 @@ export default function TimedPricingBoard() {
     const rows = data?.data ?? [];
     const base = listBase(pathname);
 
-    async function onDelete(row: MenuPriceRule) {
-        const ok = await askConfirm({
-            title: t("deleteTitle"),
-            body: t("deleteBody"),
-            confirmLabel: t("delete"),
-            cancelLabel: t("cancel"),
-            danger: true,
-        });
-        if (!ok) return;
-        try {
-            await endRule({ id: row.id }).unwrap();
-            toast.success(t("toastEnded"));
-        } catch (err) {
-            toast.fromUnknown(err, t("toastError"));
-        }
-    }
+    const onDelete = useCallback(
+        async (row: MenuPriceRule) => {
+            const ok = await askConfirm({
+                title: t("deleteTitle"),
+                body: t("deleteBody"),
+                confirmLabel: t("delete"),
+                cancelLabel: t("cancel"),
+                danger: true,
+            });
+            if (!ok) return;
+            try {
+                await endRule({ id: row.id }).unwrap();
+                toast.success(t("toastEnded"));
+            } catch (err) {
+                toast.fromUnknown(err, t("toastError"));
+            }
+        },
+        [askConfirm, endRule, t],
+    );
 
     const columns: DataTableColumn<MenuPriceRule>[] = useMemo(
         () => [
@@ -259,7 +262,7 @@ export default function TimedPricingBoard() {
                 ),
             },
         ],
-        [ending, t, updateRule, updating],
+        [ending, onDelete, t, updateRule, updating],
     );
 
     if (isError) {

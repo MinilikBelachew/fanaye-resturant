@@ -200,7 +200,7 @@ export default function ManagerWaiterDetailPage({
                 ),
             },
         ],
-        [t],
+        [t, basePath],
     );
 
     const pagination: DataTablePagination = useMemo(
@@ -584,24 +584,26 @@ function SummaryCard({
     accent?: boolean;
 }) {
     return (
-        <div className="rounded-[18px] border border-hairline bg-card p-4 shadow-subtle">
-            <div className="flex items-center justify-between gap-3">
-                <p className="text-[12px] font-medium text-slate-gray">
+        <div className="rounded-xl border border-hairline bg-card p-2.5 shadow-subtle sm:rounded-[18px] sm:p-4">
+            <div className="flex items-center justify-between gap-2 sm:gap-3">
+                <p className="text-[11px] font-normal text-slate-gray sm:text-[12px] sm:font-medium">
                     {label}
                 </p>
-                <span className="flex size-8 items-center justify-center rounded-full bg-secondary text-slate-gray">
-                    <Icon className="size-4" />
+                <span className="flex size-7 items-center justify-center rounded-full bg-secondary text-slate-gray sm:size-8">
+                    <Icon className="size-3.5 sm:size-4" />
                 </span>
             </div>
             <p
                 className={cn(
-                    "mt-3 text-[24px] leading-none font-semibold tracking-tight",
+                    "mt-1.5 text-[16px] font-normal leading-none tracking-tight sm:mt-3 sm:text-[24px] sm:font-semibold",
                     accent ? "text-brand" : "text-foreground",
                 )}
             >
                 {value}
             </p>
-            <p className="mt-2 text-[12px] text-slate-gray">{hint}</p>
+            <p className="mt-1 text-[10px] text-slate-gray sm:mt-2 sm:text-[12px]">
+                {hint}
+            </p>
         </div>
     );
 }

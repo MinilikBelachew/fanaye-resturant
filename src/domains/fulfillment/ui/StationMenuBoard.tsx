@@ -32,7 +32,7 @@ export default function StationMenuBoard({ role }: { role: StationRole }) {
     const [setLimit, limiting] = useSetStationItemLimitMutation();
     const [limitDrafts, setLimitDrafts] = useState<Record<string, string>>({});
 
-    const items = data?.data ?? [];
+    const items = useMemo(() => data?.data ?? [], [data?.data]);
     const busy = marking.isLoading || clearing.isLoading || limiting.isLoading;
 
     const counts = useMemo(() => {

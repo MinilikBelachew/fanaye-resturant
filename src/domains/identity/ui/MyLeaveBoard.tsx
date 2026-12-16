@@ -54,8 +54,14 @@ export default function MyLeaveBoard() {
     const [requestLeave, requesting] = useRequestMyLeaveMutation();
     const [cancelLeave, cancelling] = useCancelMyLeaveMutation();
 
-    const leaveTypes = data?.data.leaveTypes ?? [];
-    const balances = data?.data.balances ?? [];
+    const leaveTypes = useMemo(
+        () => data?.data.leaveTypes ?? [],
+        [data?.data.leaveTypes],
+    );
+    const balances = useMemo(
+        () => data?.data.balances ?? [],
+        [data?.data.balances],
+    );
     const rows = data?.data.requests ?? [];
     const defaultId = data?.data.defaultLeaveTypeId ?? "";
 

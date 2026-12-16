@@ -93,7 +93,7 @@ export default function EditTenantSheet({
     const { data: plansRes } = useListPlatformPlansQuery(undefined, {
         skip: !open,
     });
-    const catalog = plansRes?.data ?? [];
+    const catalog = useMemo(() => plansRes?.data ?? [], [plansRes?.data]);
 
     const CONCEPT_OPTIONS = useMemo(
         () =>

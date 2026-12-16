@@ -5,8 +5,8 @@ import DashboardFrame from "@/components/custom/organisms/DashboardFrame";
 import PageHeader from "@/components/custom/organisms/PageHeader";
 import { RestorchSpinner } from "@/components/common/RestorchSpinner";
 import { useGetInventoryNetworkStatusQuery } from "@/context/services/inventoryApi";
-import InventoryAnalyticsBoard from "@/domains/inventory/ui/InventoryAnalyticsBoard";
-import InventoryCentralAnalyticsBoard from "@/domains/inventory/ui/InventoryCentralAnalyticsBoard";
+import InventoryAnalyticsBoard from "@/domains/inventory/ui/analytics/InventoryAnalyticsBoard";
+import InventoryCentralAnalyticsBoard from "@/domains/inventory/ui/analytics/InventoryCentralAnalyticsBoard";
 
 export default function StoreInventoryAnalyticsPage() {
     const t = useTranslations("inventory");

@@ -1,6 +1,7 @@
 "use client";
+import { asApiError } from "@/lib/apiError";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useAppSelector } from "@/context/hooks";
 import {
@@ -26,9 +27,7 @@ import {
     ArrowRight,
     ArrowRightLeft,
     BedDouble,
-    CheckCircle2,
     Clock,
-    // CreditCard,
     LayoutGrid,
     Lock,
     LogIn,
@@ -101,24 +100,27 @@ export default function CashierBillRequests() {
     const [pendingApprovalsLink, setPendingApprovalsLink] = useState(false);
     const [busyId, setBusyId] = useState("");
 
-    async function handlePostToRoom(bill: CashierActiveBill) {
-        if (!bill.roomSessionId) return;
-        const ok = window.confirm(
-            `Post Bill #${bill.billNumber} (${formatEtb(Number(bill.total) - Number(bill.amountPaid || 0))}) to ${bill.tableDisplayName}'s hotel stay folio? Reception will collect payment at check-out.`,
-        );
-        if (!ok) return;
-        setBusyId(bill.billId);
-        try {
-            const res = await postBillToRoom(bill.billId).unwrap();
-            toast.success(
-                `Posted ${formatEtb(Number(res.data.amountPosted))} to Room ${res.data.roomNumber} folio`,
+    const handlePostToRoom = useCallback(
+        async (bill: CashierActiveBill) => {
+            if (!bill.roomSessionId) return;
+            const ok = window.confirm(
+                `Post Bill #${bill.billNumber} (${formatEtb(Number(bill.total) - Number(bill.amountPaid || 0))}) to ${bill.tableDisplayName}'s hotel stay folio? Reception will collect payment at check-out.`,
             );
-        } catch (err) {
-            toast.fromUnknown(err, "Could not post bill to room folio");
-        } finally {
-            setBusyId("");
-        }
-    }
+            if (!ok) return;
+            setBusyId(bill.billId);
+            try {
+                const res = await postBillToRoom(bill.billId).unwrap();
+                toast.success(
+                    `Posted ${formatEtb(Number(res.data.amountPosted))} to Room ${res.data.roomNumber} folio`,
+                );
+            } catch (err) {
+                toast.fromUnknown(err, "Could not post bill to room folio");
+            } finally {
+                setBusyId("");
+            }
+        },
+        [postBillToRoom],
+    );
 
     const [activeReceipt, setActiveReceipt] = useState<{
         bill: Bill;
@@ -131,8 +133,14 @@ export default function CashierBillRequests() {
     //     null,
     // );
 
-    const requests = requestsData?.data ?? [];
-    const activeBills = activeBillsData?.data ?? [];
+    const requests = useMemo(
+        () => requestsData?.data ?? [],
+        [requestsData?.data],
+    );
+    const activeBills = useMemo(
+        () => activeBillsData?.data ?? [],
+        [activeBillsData?.data],
+    );
 
     const totalPages = Math.max(1, Math.ceil(requests.length / PAGE_SIZE));
     const pageRequests = useMemo(() => {
@@ -169,75 +177,88 @@ export default function CashierBillRequests() {
         }
     }, [requests.length, activeBills.length, searchParams]);
 
-    async function generate(request: (typeof requests)[number]) {
-        if (currentShift && !currentShift.clockedIn) {
-            toast.error(
-                "Clock In Required",
-                "You must clock in to your shift before generating customer bills.",
-            );
-            return;
-        }
-        setError("");
-        setPendingApprovalsLink(false);
-        setBusyId(request.billRequestId);
-        try {
-            const bill = await generateBill({
-                billRequestId: request.billRequestId,
-                expectedTableSessionVersion:
-                    request.expectedTableSessionVersion,
-                expectedRoomSessionVersion: request.expectedRoomSessionVersion,
-                expectedOutsideOrderVersion:
-                    request.expectedOutsideOrderVersion,
-                tableSessionId: request.tableSessionId,
-                roomSessionId: request.roomSessionId,
-                outsideOrderId: request.outsideOrderId,
-            }).unwrap();
-
-            setActiveReceipt({
-                bill,
-                tableDisplayName: request.tableDisplayName || tCommon("table"),
-                waiterName: request.waiter?.displayName || tCommon("waiter"),
-                cashierName:
-                    currentUserDisplayName || bill.cashierName || undefined,
-            });
-
-            toast.success(
-                tCashier("billGenerated"),
-                tCashier("billGeneratedBody", {
-                    table:
-                        request.tableDisplayName ||
-                        request.tableSessionId ||
-                        tCommon("table"),
-                }),
-            );
-            setActiveTab("awaiting");
-        } catch (err: any) {
-            const errData = err?.data;
-            if (
-                errData?.code === "PENDING_ORDER_APPROVALS" ||
-                errData?.code === "PENDING_CANCELLATION_REQUESTS"
-            ) {
-                const itemsLabel = String(errData?.itemNames || "");
-                const canDecide = Boolean(errData?.canDecide);
-                const msg = canDecide
-                    ? tApprovals("pendingOrderApprovalsCanDecide", {
-                          items: itemsLabel,
-                      })
-                    : tApprovals("pendingOrderApprovalsManagerOnly", {
-                          items: itemsLabel,
-                      });
-                setError(msg);
-                setPendingApprovalsLink(canDecide);
-                toast.error(tApprovals("cashierTitle"), msg);
+    const generate = useCallback(
+        async (request: (typeof requests)[number]) => {
+            if (currentShift && !currentShift.clockedIn) {
+                toast.error(
+                    "Clock In Required",
+                    "You must clock in to your shift before generating customer bills.",
+                );
                 return;
             }
-            const message = tCashier("billGenerateError");
-            setError(message);
-            toast.fromUnknown(err, message);
-        } finally {
-            setBusyId("");
-        }
-    }
+            setError("");
+            setPendingApprovalsLink(false);
+            setBusyId(request.billRequestId);
+            try {
+                const bill = await generateBill({
+                    billRequestId: request.billRequestId,
+                    expectedTableSessionVersion:
+                        request.expectedTableSessionVersion,
+                    expectedRoomSessionVersion:
+                        request.expectedRoomSessionVersion,
+                    expectedOutsideOrderVersion:
+                        request.expectedOutsideOrderVersion,
+                    tableSessionId: request.tableSessionId,
+                    roomSessionId: request.roomSessionId,
+                    outsideOrderId: request.outsideOrderId,
+                }).unwrap();
+
+                setActiveReceipt({
+                    bill,
+                    tableDisplayName:
+                        request.tableDisplayName || tCommon("table"),
+                    waiterName:
+                        request.waiter?.displayName || tCommon("waiter"),
+                    cashierName:
+                        currentUserDisplayName || bill.cashierName || undefined,
+                });
+
+                toast.success(
+                    tCashier("billGenerated"),
+                    tCashier("billGeneratedBody", {
+                        table:
+                            request.tableDisplayName ||
+                            request.tableSessionId ||
+                            tCommon("table"),
+                    }),
+                );
+                setActiveTab("awaiting");
+            } catch (err: unknown) {
+                const errData = asApiError(err).data;
+                if (
+                    errData?.code === "PENDING_ORDER_APPROVALS" ||
+                    errData?.code === "PENDING_CANCELLATION_REQUESTS"
+                ) {
+                    const itemsLabel = String(errData?.itemNames || "");
+                    const canDecide = Boolean(errData?.canDecide);
+                    const msg = canDecide
+                        ? tApprovals("pendingOrderApprovalsCanDecide", {
+                              items: itemsLabel,
+                          })
+                        : tApprovals("pendingOrderApprovalsManagerOnly", {
+                              items: itemsLabel,
+                          });
+                    setError(msg);
+                    setPendingApprovalsLink(canDecide);
+                    toast.error(tApprovals("cashierTitle"), msg);
+                    return;
+                }
+                const message = tCashier("billGenerateError");
+                setError(message);
+                toast.fromUnknown(err, message);
+            } finally {
+                setBusyId("");
+            }
+        },
+        [
+            currentShift,
+            generateBill,
+            currentUserDisplayName,
+            tCommon,
+            tCashier,
+            tApprovals,
+        ],
+    );
 
     const requestColumns = useMemo<
         DataTableColumn<(typeof requests)[number]>[]
@@ -319,7 +340,7 @@ export default function CashierBillRequests() {
                 },
             },
         ],
-        [busyId, currentShift, generating, tCashier, tCommon],
+        [busyId, currentShift, generating, generate, tCashier, tCommon],
     );
 
     const activeBillColumns = useMemo<DataTableColumn<CashierActiveBill>[]>(
@@ -426,7 +447,14 @@ export default function CashierBillRequests() {
                 ),
             },
         ],
-        [tCashier, tCommon],
+        [
+            busyId,
+            currentUserDisplayName,
+            handlePostToRoom,
+            postingToRoom,
+            tCashier,
+            tCommon,
+        ],
     );
 
     if (requestsLoading && activeBillsLoading) {

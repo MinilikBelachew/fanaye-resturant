@@ -164,15 +164,15 @@ export default function ShiftHandoversBoard({
                 </div>
 
                 {/* Summary KPI Cards */}
-                <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
-                    <div className="rounded-[18px] border border-hairline bg-card p-4 shadow-subtle">
-                        <div className="flex items-center justify-between text-xs font-medium text-slate-gray">
+                <div className="grid grid-cols-2 gap-2 sm:gap-3.5 lg:grid-cols-4">
+                    <div className="rounded-[18px] border border-hairline bg-card p-3 shadow-subtle sm:p-4">
+                        <div className="flex items-center justify-between text-[11px] font-medium text-slate-gray sm:text-xs">
                             <span>
                                 {isAm ? "ጠቅላላ ርክክቦች" : "Total Handovers"}
                             </span>
                             <ArrowRightLeft className="size-4 text-brand" />
                         </div>
-                        <div className="mt-2 text-2xl font-bold text-foreground">
+                        <div className="mt-2 text-xl font-bold text-foreground sm:text-2xl">
                             {summary.totalCount}
                         </div>
                         <p className="mt-1 text-[11px] text-slate-gray">
@@ -242,8 +242,8 @@ export default function ShiftHandoversBoard({
                 <div className="rounded-[18px] border border-hairline bg-card p-3.5 shadow-subtle space-y-3">
                     <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                         {/* Date Filter Pills */}
-                        <div className="flex flex-wrap items-center gap-1.5">
-                            <span className="inline-flex items-center gap-1.5 mr-1 text-xs font-medium text-slate-gray">
+                        <div className="no-scrollbar scrollbar-none -mx-0.5 flex flex-nowrap items-center gap-1.5 overflow-x-auto px-0.5 pb-1 [-ms-overflow-style:none] [scrollbar-width:none] lg:flex-wrap lg:overflow-visible [&::-webkit-scrollbar]:hidden">
+                            <span className="inline-flex shrink-0 items-center gap-1.5 mr-1 whitespace-nowrap text-xs font-medium text-slate-gray">
                                 <Calendar className="size-3.5" />
                                 {isAm ? "ቀን፡ " : "Date:"}
                             </span>
@@ -271,7 +271,7 @@ export default function ShiftHandoversBoard({
                                     key={opt.key}
                                     type="button"
                                     onClick={() => handlePresetChange(opt.key)}
-                                    className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition-all cursor-pointer ${
+                                    className={`shrink-0 whitespace-nowrap rounded-xl px-3 py-1.5 text-xs font-semibold transition-all cursor-pointer ${
                                         datePreset === opt.key
                                             ? "bg-brand text-white shadow-xs"
                                             : "bg-secondary/50 text-slate-gray hover:text-foreground hover:bg-secondary"
@@ -310,7 +310,7 @@ export default function ShiftHandoversBoard({
 
                         {/* Kind Filter + Search */}
                         <div className="flex flex-col sm:flex-row sm:items-center gap-2.5">
-                            <div className="flex items-center gap-1 rounded-xl border border-hairline bg-secondary/30 p-1">
+                            <div className="no-scrollbar scrollbar-none flex max-w-full flex-nowrap items-center gap-1 overflow-x-auto rounded-xl border border-hairline bg-secondary/30 p-1 [-ms-overflow-style:none] [scrollbar-width:none] sm:max-w-none [&::-webkit-scrollbar]:hidden">
                                 {(
                                     [
                                         {
@@ -335,7 +335,7 @@ export default function ShiftHandoversBoard({
                                         onClick={() =>
                                             handleKindChange(opt.key)
                                         }
-                                        className={`rounded-lg px-3 py-1 text-xs font-semibold transition-all cursor-pointer ${
+                                        className={`shrink-0 whitespace-nowrap rounded-lg px-3 py-1 text-xs font-semibold transition-all cursor-pointer ${
                                             kind === opt.key
                                                 ? "bg-white dark:bg-card text-foreground shadow-xs"
                                                 : "text-slate-gray hover:text-foreground"
@@ -366,9 +366,169 @@ export default function ShiftHandoversBoard({
                     </div>
                 </div>
 
-                {/* Handovers Table */}
+                {/* Handovers list */}
                 <div className="overflow-hidden rounded-[20px] border border-hairline bg-card shadow-subtle">
-                    <div className="overflow-x-auto">
+                    <div className="space-y-2 p-3 md:hidden">
+                        {isLoading ? (
+                            <div className="py-10 text-center text-xs text-slate-gray">
+                                {isAm
+                                    ? "የፈረቃ ርክክቦች በመጫን ላይ..."
+                                    : "Loading shift handovers..."}
+                            </div>
+                        ) : items.length === 0 ? (
+                            <div className="py-10 text-center text-xs text-slate-gray">
+                                {isAm
+                                    ? "ለተመረጡት ማጣሪያዎች ምንም ርክክብ አልተገኘም።"
+                                    : "No shift handovers found for the selected filters."}
+                            </div>
+                        ) : (
+                            items.map(h => {
+                                const varianceNum = Number(
+                                    h.varianceAmount ?? 0,
+                                );
+                                const hasVariance =
+                                    h.kind === "CASHIER" &&
+                                    Math.abs(varianceNum) > 0.01;
+                                return (
+                                    <article
+                                        key={h.id}
+                                        className="rounded-2xl border border-hairline bg-card p-3.5 shadow-xs"
+                                    >
+                                        <div className="flex items-start justify-between gap-2">
+                                            <Badge
+                                                variant={
+                                                    h.kind === "CASHIER"
+                                                        ? "default"
+                                                        : "secondary"
+                                                }
+                                            >
+                                                {h.kind === "CASHIER"
+                                                    ? isAm
+                                                        ? "ገንዘብ ተቀባይ"
+                                                        : "Cashier"
+                                                    : isAm
+                                                      ? "አስተናጋጅ"
+                                                      : "Waiter"}
+                                            </Badge>
+                                            <span className="text-[11px] font-mono text-slate-gray">
+                                                {new Date(
+                                                    h.handedOverAt,
+                                                ).toLocaleString()}
+                                            </span>
+                                        </div>
+                                        <p className="mt-2 flex flex-wrap items-center gap-1 text-[13px] font-medium text-foreground">
+                                            <span>{h.outgoingName}</span>
+                                            <ArrowRight className="size-3.5 shrink-0 text-slate-gray" />
+                                            <span className="text-brand">
+                                                {h.incomingName}
+                                            </span>
+                                        </p>
+                                        <div className="mt-2 space-y-1 text-[12px]">
+                                            {h.kind === "CASHIER" ? (
+                                                <>
+                                                    <p>
+                                                        {isAm
+                                                            ? "የተቆጠረ፡ "
+                                                            : "Counted: "}
+                                                        <strong className="font-mono">
+                                                            {formatEtb(
+                                                                Number(
+                                                                    h.countedAmount ??
+                                                                        0,
+                                                                ),
+                                                            )}
+                                                        </strong>
+                                                    </p>
+                                                    <p className="text-slate-gray">
+                                                        {isAm
+                                                            ? "መነሻ / ካዝና፡ "
+                                                            : "Float / Safe: "}
+                                                        <strong className="font-mono text-foreground">
+                                                            {formatEtb(
+                                                                Number(
+                                                                    h.floatForNextCashier ??
+                                                                        0,
+                                                                ),
+                                                            )}
+                                                        </strong>
+                                                        {" · "}
+                                                        {formatEtb(
+                                                            Number(
+                                                                h.safeDropAmount ??
+                                                                    0,
+                                                            ),
+                                                        )}
+                                                    </p>
+                                                    {hasVariance ? (
+                                                        <span className="inline-flex rounded-full bg-destructive-soft px-2 py-0.5 font-mono text-[11px] font-semibold text-destructive">
+                                                            {isAm
+                                                                ? "ልዩነት፡ "
+                                                                : "Var: "}
+                                                            {varianceNum > 0
+                                                                ? "+"
+                                                                : ""}
+                                                            {formatEtb(
+                                                                varianceNum,
+                                                            )}
+                                                        </span>
+                                                    ) : (
+                                                        <span className="inline-flex rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
+                                                            {isAm
+                                                                ? "ትክክል"
+                                                                : "Balanced"}
+                                                        </span>
+                                                    )}
+                                                </>
+                                            ) : (
+                                                <p>
+                                                    {isAm
+                                                        ? "ጥሬ ገንዘብ፡ "
+                                                        : "Cash: "}
+                                                    <strong className="font-mono">
+                                                        {formatEtb(
+                                                            Number(
+                                                                h.transferredCashAmount ??
+                                                                    0,
+                                                            ),
+                                                        )}
+                                                    </strong>
+                                                    <span className="text-slate-gray">
+                                                        {" "}
+                                                        ·{" "}
+                                                        {h.tablesTransferredCount ??
+                                                            0}{" "}
+                                                        tables
+                                                    </span>
+                                                </p>
+                                            )}
+                                            {h.notes ? (
+                                                <p className="line-clamp-2 text-slate-gray">
+                                                    {h.notes}
+                                                </p>
+                                            ) : null}
+                                        </div>
+                                        <Link
+                                            href={`${basePath}/handovers/${h.id}`}
+                                            className="mt-3 block"
+                                        >
+                                            <Button
+                                                variant="outline"
+                                                size="sm"
+                                                className="h-8 w-full rounded-lg text-xs font-semibold"
+                                            >
+                                                {isAm
+                                                    ? "ዝርዝር እይ"
+                                                    : "View Details"}
+                                                <ArrowRight className="ml-1 size-3" />
+                                            </Button>
+                                        </Link>
+                                    </article>
+                                );
+                            })
+                        )}
+                    </div>
+
+                    <div className="hidden overflow-x-auto md:block">
                         <table className="w-full min-w-[840px] text-left text-[13px]">
                             <thead className="border-b border-hairline bg-secondary/40 text-[11px] font-semibold tracking-wider text-slate-gray uppercase">
                                 <tr>

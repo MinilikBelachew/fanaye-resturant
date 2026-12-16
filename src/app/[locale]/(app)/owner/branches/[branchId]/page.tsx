@@ -87,7 +87,7 @@ export default function BranchDetailPage({
     params: Promise<{ branchId: string }>;
 }) {
     const { branchId } = use(params);
-    const t = useTranslations("owner");
+    const _t = useTranslations("owner");
     const tCommon = useTranslations("common");
     const router = useRouter();
     const session = useAppSelector(state => state.identity.session);

@@ -4,9 +4,7 @@ import { useMemo, useState } from "react";
 import {
     AlertCircle,
     ArrowLeft,
-    Award,
     Calendar,
-    CheckCircle2,
     ChefHat,
     CircleDollarSign,
     Clock,
@@ -21,7 +19,6 @@ import {
     PieChart,
     Receipt,
     Scale,
-    Trash2,
     TrendingUp,
     UserRound,
     Utensils,
@@ -107,8 +104,11 @@ export default function FbReportView({
 
     const PAGE_SIZE = 10;
 
-    const soldItems = data?.soldItems ?? [];
-    const orderInstances = data?.orderInstances ?? [];
+    const soldItems = useMemo(() => data?.soldItems ?? [], [data?.soldItems]);
+    const orderInstances = useMemo(
+        () => data?.orderInstances ?? [],
+        [data?.orderInstances],
+    );
 
     // Distinct list of categories for filter pills
     const allCategoriesList = useMemo(() => {
@@ -207,11 +207,8 @@ export default function FbReportView({
         overallMarginPct,
         food,
         beverage,
-        totalWasteCost,
-        topWasteItems = [],
         topCostDrivers = [],
         topSellingItems = [],
-        topProfitableItems = [],
         dailyVolumes = [],
         stockVariance = [],
         hourlyBreakdown = [],
@@ -834,7 +831,7 @@ export default function FbReportView({
                             Units Sold
                         </span>
                         <div className="mt-1 flex items-baseline gap-1.5">
-                            <span className="font-mono text-2xl font-bold text-foreground">
+                            <span className="font-mono text-[16px] font-normal text-foreground sm:text-2xl sm:font-bold">
                                 {selectedDish.quantitySold}
                             </span>
                             <span className="text-xs text-muted-foreground">
@@ -852,7 +849,7 @@ export default function FbReportView({
                             Gross Revenue
                         </span>
                         <div className="mt-1 flex items-baseline gap-1.5">
-                            <span className="font-mono text-2xl font-bold text-foreground">
+                            <span className="font-mono text-[16px] font-normal text-foreground sm:text-2xl sm:font-bold">
                                 {formatEtb(Number(selectedDish.revenue))}
                             </span>
                         </div>
@@ -866,7 +863,7 @@ export default function FbReportView({
                             Total Recipe Cost
                         </span>
                         <div className="mt-1 flex items-baseline gap-1.5">
-                            <span className="font-mono text-2xl font-bold text-foreground">
+                            <span className="font-mono text-[16px] font-normal text-foreground sm:text-2xl sm:font-bold">
                                 {formatEtb(Number(selectedDish.cost))}
                             </span>
                         </div>
@@ -884,7 +881,7 @@ export default function FbReportView({
                             Net Gross Margin
                         </span>
                         <div className="mt-1 flex items-baseline gap-1.5">
-                            <span className="font-mono text-2xl font-bold text-emerald-600 dark:text-emerald-400">
+                            <span className="font-mono text-[16px] font-normal text-emerald-600 dark:text-emerald-400 sm:text-2xl sm:font-bold">
                                 +{formatEtb(Number(selectedDish.profit))}
                             </span>
                         </div>
@@ -1035,41 +1032,39 @@ export default function FbReportView({
     // =========================================================================
     // MAIN F&B REPORT VIEW (CLEAN, MINIMAL & MODERN TABS)
     // =========================================================================
+    const fbTabBtn = (active: boolean) =>
+        cn(
+            "inline-flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-normal transition-all cursor-pointer whitespace-nowrap sm:gap-2 sm:px-3.5 sm:text-[13px] sm:font-medium",
+            active
+                ? "bg-card text-foreground font-medium shadow-2xs border border-hairline/80 sm:font-semibold"
+                : "text-muted-foreground hover:text-foreground border border-transparent",
+        );
+
     return (
-        <div className="space-y-6">
+        <div className="space-y-4 sm:space-y-6">
             {/* CLEAN, MINIMAL & MODERN SEGMENTED TABS BAR */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-hairline/80 pb-3">
+            <div className="flex flex-col gap-2 border-b border-hairline/80 pb-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:pb-3">
                 <nav
-                    className="flex flex-wrap items-center gap-1 rounded-xl bg-secondary/50 p-1 border border-hairline/60"
+                    className="no-scrollbar flex items-center gap-1 overflow-x-auto rounded-xl border border-hairline/60 bg-secondary/50 p-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
                     aria-label="F&B sections"
                 >
                     <button
                         type="button"
                         onClick={() => setSubTab("overview")}
-                        className={cn(
-                            "inline-flex items-center gap-2 rounded-lg px-3.5 py-1.5 text-[13px] transition-all cursor-pointer",
-                            subTab === "overview"
-                                ? "bg-card text-foreground font-semibold shadow-2xs border border-hairline/80"
-                                : "text-muted-foreground hover:text-foreground font-medium",
-                        )}
+                        className={fbTabBtn(subTab === "overview")}
                     >
-                        <PieChart className="size-3.5" />
+                        <PieChart className="size-3 sm:size-3.5" />
                         <span>Overview</span>
                     </button>
 
                     <button
                         type="button"
                         onClick={() => setSubTab("sold-items")}
-                        className={cn(
-                            "inline-flex items-center gap-2 rounded-lg px-3.5 py-1.5 text-[13px] transition-all cursor-pointer",
-                            subTab === "sold-items"
-                                ? "bg-card text-foreground font-semibold shadow-2xs border border-hairline/80"
-                                : "text-muted-foreground hover:text-foreground font-medium",
-                        )}
+                        className={fbTabBtn(subTab === "sold-items")}
                     >
-                        <Layers className="size-3.5" />
+                        <Layers className="size-3 sm:size-3.5" />
                         <span>Category Sales</span>
-                        <span className="rounded-full bg-secondary px-1.5 py-0.2 text-[10.5px] font-mono text-muted-foreground">
+                        <span className="rounded-full bg-secondary px-1.5 py-0.2 text-[10px] font-mono text-muted-foreground sm:text-[10.5px]">
                             {soldItems.length}
                         </span>
                     </button>
@@ -1077,16 +1072,11 @@ export default function FbReportView({
                     <button
                         type="button"
                         onClick={() => setSubTab("daily-volume")}
-                        className={cn(
-                            "inline-flex items-center gap-2 rounded-lg px-3.5 py-1.5 text-[13px] transition-all cursor-pointer",
-                            subTab === "daily-volume"
-                                ? "bg-card text-foreground font-semibold shadow-2xs border border-hairline/80"
-                                : "text-muted-foreground hover:text-foreground font-medium",
-                        )}
+                        className={fbTabBtn(subTab === "daily-volume")}
                     >
-                        <Calendar className="size-3.5" />
+                        <Calendar className="size-3 sm:size-3.5" />
                         <span>Daily Volume</span>
-                        <span className="rounded-full bg-secondary px-1.5 py-0.2 text-[10.5px] font-mono text-muted-foreground">
+                        <span className="rounded-full bg-secondary px-1.5 py-0.2 text-[10px] font-mono text-muted-foreground sm:text-[10.5px]">
                             {dailyVolumes.length}d
                         </span>
                     </button>
@@ -1094,54 +1084,39 @@ export default function FbReportView({
                     <button
                         type="button"
                         onClick={() => setSubTab("order-audit")}
-                        className={cn(
-                            "inline-flex items-center gap-2 rounded-lg px-3.5 py-1.5 text-[13px] transition-all cursor-pointer",
-                            subTab === "order-audit"
-                                ? "bg-card text-foreground font-semibold shadow-2xs border border-hairline/80"
-                                : "text-muted-foreground hover:text-foreground font-medium",
-                        )}
+                        className={fbTabBtn(subTab === "order-audit")}
                     >
-                        <FileSpreadsheet className="size-3.5" />
-                        <span>Order Audit Log</span>
+                        <FileSpreadsheet className="size-3 sm:size-3.5" />
+                        <span>Order Audit</span>
                     </button>
 
                     <button
                         type="button"
                         onClick={() => setSubTab("hourly")}
-                        className={cn(
-                            "inline-flex items-center gap-2 rounded-lg px-3.5 py-1.5 text-[13px] transition-all cursor-pointer",
-                            subTab === "hourly"
-                                ? "bg-card text-foreground font-semibold shadow-2xs border border-hairline/80"
-                                : "text-muted-foreground hover:text-foreground font-medium",
-                        )}
+                        className={fbTabBtn(subTab === "hourly")}
                     >
-                        <Clock className="size-3.5" />
+                        <Clock className="size-3 sm:size-3.5" />
                         <span>Peak Hours</span>
                     </button>
 
                     <button
                         type="button"
                         onClick={() => setSubTab("variance")}
-                        className={cn(
-                            "inline-flex items-center gap-2 rounded-lg px-3.5 py-1.5 text-[13px] transition-all cursor-pointer",
-                            subTab === "variance"
-                                ? "bg-card text-foreground font-semibold shadow-2xs border border-hairline/80"
-                                : "text-muted-foreground hover:text-foreground font-medium",
-                        )}
+                        className={fbTabBtn(subTab === "variance")}
                     >
-                        <Scale className="size-3.5" />
+                        <Scale className="size-3 sm:size-3.5" />
                         <span>Stock Variance</span>
                         {stockVariance.length > 0 ? (
-                            <span className="rounded-full bg-secondary px-1.5 py-0.2 text-[10.5px] font-mono text-muted-foreground">
+                            <span className="rounded-full bg-secondary px-1.5 py-0.2 text-[10px] font-mono text-muted-foreground sm:text-[10.5px]">
                                 {stockVariance.length}
                             </span>
                         ) : null}
                     </button>
                 </nav>
 
-                <div className="flex items-center gap-2 text-xs text-muted-foreground font-mono">
+                <div className="flex items-center gap-1.5 text-[10px] font-normal text-muted-foreground font-mono sm:gap-2 sm:text-xs">
                     <span>Range:</span>
-                    <span className="rounded-md bg-secondary/60 border border-hairline px-2 py-0.5 text-foreground font-medium">
+                    <span className="rounded-md border border-hairline bg-secondary/60 px-2 py-0.5 font-normal text-foreground sm:font-medium">
                         {data.from} → {data.to}
                     </span>
                 </div>
@@ -1149,77 +1124,77 @@ export default function FbReportView({
 
             {/* TAB 1: EXECUTIVE OVERVIEW */}
             {subTab === "overview" && (
-                <div className="space-y-6">
+                <div className="space-y-4 sm:space-y-6">
                     {/* Top Executive F&B Summary Cards */}
-                    <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+                    <div className="grid grid-cols-2 gap-2 sm:gap-3.5 lg:grid-cols-4">
                         {/* Total F&B Sales */}
-                        <div className="relative overflow-hidden rounded-xl border border-hairline bg-card p-4 shadow-2xs">
-                            <div className="flex items-center justify-between">
-                                <span className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+                        <div className="relative overflow-hidden rounded-xl border border-hairline bg-card p-2.5 shadow-2xs sm:p-4">
+                            <div className="flex items-center justify-between gap-1">
+                                <span className="text-[9px] font-normal uppercase tracking-wider text-muted-foreground sm:text-[11px] sm:font-medium">
                                     Total F&B Revenue
                                 </span>
-                                <div className="rounded-lg bg-brand-soft p-1.5 text-brand">
-                                    <CircleDollarSign className="size-3.5" />
+                                <div className="rounded-md bg-brand-soft p-1 text-brand sm:rounded-lg sm:p-1.5">
+                                    <CircleDollarSign className="size-3 sm:size-3.5" />
                                 </div>
                             </div>
                             <div className="mt-2 flex items-baseline gap-2">
-                                <span className="font-mono text-2xl font-bold tracking-tight text-foreground">
+                                <span className="font-mono text-[16px] font-normal tracking-tight text-foreground sm:text-2xl sm:font-bold">
                                     {formatEtb(Number(totalRevenue))}
                                 </span>
                             </div>
-                            <div className="mt-1.5 flex items-center justify-between text-xs text-muted-foreground">
+                            <div className="mt-1 flex items-center justify-between text-[10px] text-muted-foreground sm:mt-1.5 sm:text-xs">
                                 <span>Gross Profit</span>
-                                <span className="font-mono font-medium text-emerald-600 dark:text-emerald-400">
+                                <span className="font-mono font-normal text-emerald-600 dark:text-emerald-400 sm:font-medium">
                                     {formatEtb(Number(grossProfit))}
                                 </span>
                             </div>
                         </div>
 
                         {/* Overall Cost % */}
-                        <div className="relative overflow-hidden rounded-xl border border-hairline bg-card p-4 shadow-2xs">
-                            <div className="flex items-center justify-between">
-                                <span className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+                        <div className="relative overflow-hidden rounded-xl border border-hairline bg-card p-2.5 shadow-2xs sm:p-4">
+                            <div className="flex items-center justify-between gap-1">
+                                <span className="text-[9px] font-normal uppercase tracking-wider text-muted-foreground sm:text-[11px] sm:font-medium">
                                     Cost of Goods
                                 </span>
-                                <div className="rounded-lg bg-amber-500/10 p-1.5 text-amber-600 dark:text-amber-400">
-                                    <PieChart className="size-3.5" />
+                                <div className="rounded-md bg-amber-500/10 p-1 text-amber-600 dark:text-amber-400 sm:rounded-lg sm:p-1.5">
+                                    <PieChart className="size-3 sm:size-3.5" />
                                 </div>
                             </div>
                             <div className="mt-2 flex items-baseline gap-2">
-                                <span className="font-mono text-2xl font-bold tracking-tight text-foreground">
+                                <span className="font-mono text-[16px] font-normal tracking-tight text-foreground sm:text-2xl sm:font-bold">
                                     {overallCostPct}%
                                 </span>
                                 <span className="text-xs text-muted-foreground font-mono">
                                     ({formatEtb(Number(totalCost))})
                                 </span>
                             </div>
-                            <div className="mt-1.5 flex items-center justify-between text-xs text-muted-foreground">
+                            <div className="mt-1 flex items-center justify-between text-[10px] text-muted-foreground sm:mt-1.5 sm:text-xs">
                                 <span>Overall Margin</span>
-                                <span className="font-mono font-medium text-foreground">
+                                <span className="font-mono font-normal text-foreground sm:font-medium">
                                     {overallMarginPct}%
                                 </span>
                             </div>
                         </div>
 
                         {/* Food Cost Health */}
-                        <div className="relative overflow-hidden rounded-xl border border-hairline bg-card p-4 shadow-2xs">
-                            <div className="flex items-center justify-between">
-                                <span className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+                        <div className="relative overflow-hidden rounded-xl border border-hairline bg-card p-2.5 shadow-2xs sm:p-4">
+                            <div className="flex items-center justify-between gap-1">
+                                <span className="text-[9px] font-normal uppercase tracking-wider text-muted-foreground sm:text-[11px] sm:font-medium">
                                     Food Cost Rate
                                 </span>
                                 <div
                                     className={cn(
-                                        "rounded-lg p-1.5",
+                                        "rounded-md p-1 sm:rounded-lg sm:p-1.5",
                                         isFoodCostHealthy
                                             ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
                                             : "bg-destructive-soft text-destructive",
                                     )}
                                 >
-                                    <ChefHat className="size-3.5" />
+                                    <ChefHat className="size-3 sm:size-3.5" />
                                 </div>
                             </div>
                             <div className="mt-2 flex items-baseline gap-2">
-                                <span className="font-mono text-2xl font-bold tracking-tight text-foreground">
+                                <span className="font-mono text-[16px] font-normal tracking-tight text-foreground sm:text-2xl sm:font-bold">
                                     {food.costPct}%
                                 </span>
                                 <Badge
@@ -1233,36 +1208,36 @@ export default function FbReportView({
                                         : "High Cost"}
                                 </Badge>
                             </div>
-                            <div className="mt-1.5 flex items-center justify-between text-xs text-muted-foreground">
-                                <span>
+                            <div className="mt-1 flex items-center justify-between gap-1 text-[10px] text-muted-foreground sm:mt-1.5 sm:text-xs">
+                                <span className="truncate">
                                     Food Sales:{" "}
                                     {formatEtb(Number(food.revenue))}
                                 </span>
-                                <span className="font-mono">
+                                <span className="shrink-0 font-mono">
                                     {food.sharePct}%
                                 </span>
                             </div>
                         </div>
 
                         {/* Beverage Cost Health */}
-                        <div className="relative overflow-hidden rounded-xl border border-hairline bg-card p-4 shadow-2xs">
-                            <div className="flex items-center justify-between">
-                                <span className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+                        <div className="relative overflow-hidden rounded-xl border border-hairline bg-card p-2.5 shadow-2xs sm:p-4">
+                            <div className="flex items-center justify-between gap-1">
+                                <span className="text-[9px] font-normal uppercase tracking-wider text-muted-foreground sm:text-[11px] sm:font-medium">
                                     Beverage Cost Rate
                                 </span>
                                 <div
                                     className={cn(
-                                        "rounded-lg p-1.5",
+                                        "rounded-md p-1 sm:rounded-lg sm:p-1.5",
                                         isBevCostHealthy
                                             ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
                                             : "bg-destructive-soft text-destructive",
                                     )}
                                 >
-                                    <Wine className="size-3.5" />
+                                    <Wine className="size-3 sm:size-3.5" />
                                 </div>
                             </div>
                             <div className="mt-2 flex items-baseline gap-2">
-                                <span className="font-mono text-2xl font-bold tracking-tight text-foreground">
+                                <span className="font-mono text-[16px] font-normal tracking-tight text-foreground sm:text-2xl sm:font-bold">
                                     {beverage.costPct}%
                                 </span>
                                 <Badge
@@ -1276,8 +1251,8 @@ export default function FbReportView({
                                         : "Check Spoilage"}
                                 </Badge>
                             </div>
-                            <div className="mt-1.5 flex items-center justify-between text-xs text-muted-foreground">
-                                <span>
+                            <div className="mt-1 flex items-center justify-between gap-1 text-[10px] text-muted-foreground sm:mt-1.5 sm:text-xs">
+                                <span className="truncate">
                                     Drink Sales:{" "}
                                     {formatEtb(Number(beverage.revenue))}
                                 </span>

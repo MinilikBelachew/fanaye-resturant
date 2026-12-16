@@ -28,7 +28,7 @@ import { useGetSuperAdminDashboardQuery } from "@/context/services/superAdminApi
 
 const POLL_MS = 15_000;
 
-const SHORTCUTS = [
+const _SHORTCUTS = [
     {
         href: "/super-admin/tenants",
         label: "Tenants",

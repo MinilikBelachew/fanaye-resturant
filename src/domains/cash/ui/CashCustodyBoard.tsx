@@ -2,15 +2,12 @@
 
 import React, { useState } from "react";
 import { RestorchSpinner } from "@/components/common/RestorchSpinner";
-import { useLocale, useTranslations } from "next-intl";
+import { useLocale } from "next-intl";
 import {
     AlertTriangle,
     ArrowDownRight,
     CheckCircle2,
     Clock,
-    DollarSign,
-    Filter,
-    HelpCircle,
     Landmark,
     RefreshCw,
     Search,
@@ -27,11 +24,7 @@ import {
     useGetCashCustodyOverviewQuery,
     useResolveCashDropDisputeMutation,
 } from "@/context/services/cashApi";
-import type {
-    CashDropOverviewItem,
-    WaiterCustodyItem,
-    CashierDrawerItem,
-} from "@/domains/cash/domain/cashApi";
+import type { CashDropOverviewItem } from "@/domains/cash/domain/cashApi";
 import { formatEtb } from "@/lib/money";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -438,27 +431,25 @@ export default function CashCustodyBoard({
             </div>
 
             {/* Navigation Tabs */}
-            <div className="flex items-center justify-between border-b border-hairline/80">
-                <div className="flex gap-2">
+            <div className="-mx-1 overflow-x-auto border-b border-hairline/80 px-1 [scrollbar-width:thin]">
+                <div className="flex min-w-max gap-1">
                     <button
                         type="button"
                         onClick={() => setActiveTab("waiters")}
                         className={cn(
-                            "flex items-center gap-2 border-b-2 px-4 py-3 text-sm font-semibold transition-all cursor-pointer",
+                            "flex shrink-0 cursor-pointer items-center gap-1.5 border-b-2 px-3 py-2.5 text-[12px] font-semibold transition-all sm:gap-2 sm:px-4 sm:py-3 sm:text-sm",
                             activeTab === "waiters"
                                 ? "border-primary text-primary"
                                 : "border-transparent text-muted-foreground hover:text-foreground",
                         )}
                     >
-                        <User className="size-4" />
-                        <span>
-                            {isAmharic
-                                ? "አስተናጋጆች (የኪስ ገንዘብ)"
-                                : "Waiters (Cash in Hand)"}
+                        <User className="size-3.5 sm:size-4" />
+                        <span className="whitespace-nowrap">
+                            {isAmharic ? "አስተናጋጆች" : "Waiters"}
                         </span>
                         <Badge
                             variant="secondary"
-                            className="text-[10px] px-1.5 py-0"
+                            className="px-1.5 py-0 text-[10px]"
                         >
                             {waiters.length}
                         </Badge>
@@ -468,21 +459,19 @@ export default function CashCustodyBoard({
                         type="button"
                         onClick={() => setActiveTab("cashiers")}
                         className={cn(
-                            "flex items-center gap-2 border-b-2 px-4 py-3 text-sm font-semibold transition-all cursor-pointer",
+                            "flex shrink-0 cursor-pointer items-center gap-1.5 border-b-2 px-3 py-2.5 text-[12px] font-semibold transition-all sm:gap-2 sm:px-4 sm:py-3 sm:text-sm",
                             activeTab === "cashiers"
                                 ? "border-primary text-primary"
                                 : "border-transparent text-muted-foreground hover:text-foreground",
                         )}
                     >
-                        <Landmark className="size-4" />
-                        <span>
-                            {isAmharic
-                                ? "የገንዘብ ተቀባይ መሳቢያዎች"
-                                : "Cashier Drawers / Tills"}
+                        <Landmark className="size-3.5 sm:size-4" />
+                        <span className="whitespace-nowrap">
+                            {isAmharic ? "መሳቢያዎች" : "Drawers"}
                         </span>
                         <Badge
                             variant="secondary"
-                            className="text-[10px] px-1.5 py-0"
+                            className="px-1.5 py-0 text-[10px]"
                         >
                             {cashiers.length}
                         </Badge>
@@ -492,17 +481,15 @@ export default function CashCustodyBoard({
                         type="button"
                         onClick={() => setActiveTab("drops")}
                         className={cn(
-                            "flex items-center gap-2 border-b-2 px-4 py-3 text-sm font-semibold transition-all cursor-pointer",
+                            "flex shrink-0 cursor-pointer items-center gap-1.5 border-b-2 px-3 py-2.5 text-[12px] font-semibold transition-all sm:gap-2 sm:px-4 sm:py-3 sm:text-sm",
                             activeTab === "drops"
                                 ? "border-primary text-primary"
                                 : "border-transparent text-muted-foreground hover:text-foreground",
                         )}
                     >
-                        <ArrowDownRight className="size-4" />
-                        <span>
-                            {isAmharic
-                                ? "የጥሬ ገንዘብ ዝውውሮች እና ልዩነቶች"
-                                : "Cash Drops & Disputes"}
+                        <ArrowDownRight className="size-3.5 sm:size-4" />
+                        <span className="whitespace-nowrap">
+                            {isAmharic ? "ዝውውሮች" : "Drops"}
                         </span>
                         {summary.activeDisputesCount > 0 ? (
                             <span className="flex size-2 rounded-full bg-rose-500 animate-pulse" />
@@ -553,108 +540,122 @@ export default function CashCustodyBoard({
                             </p>
                         </div>
                     ) : (
-                        <div className="overflow-x-auto">
-                            <table className="w-full text-left text-xs">
-                                <thead>
-                                    <tr className="border-b border-hairline bg-muted/40 font-semibold text-muted-foreground uppercase tracking-wider text-[11px]">
-                                        <th className="py-3 px-4">
-                                            {isAmharic ? "አስተናጋጅ" : "Waiter"}
-                                        </th>
-                                        <th className="py-3 px-4">
-                                            {isAmharic ? "ቅርንጫፍ" : "Branch"}
-                                        </th>
-                                        <th className="py-3 px-4">
-                                            {isAmharic
-                                                ? "የገባበት ሰዓት"
-                                                : "Clocked In"}
-                                        </th>
-                                        <th className="py-3 px-4 text-right">
-                                            {isAmharic
-                                                ? "የተሰበሰበ"
-                                                : "Cash Collected"}
-                                        </th>
-                                        <th className="py-3 px-4 text-right">
-                                            {isAmharic
-                                                ? "የተረከበ"
-                                                : "Dropped to Cashier"}
-                                        </th>
-                                        <th className="py-3 px-4 text-right">
-                                            {isAmharic
-                                                ? "በሂደት ላይ ያለ"
-                                                : "Pending Drop"}
-                                        </th>
-                                        <th className="py-3 px-4 text-right">
-                                            {isAmharic
-                                                ? "በእጅ ያለ ገንዘብ"
-                                                : "Cash in Pocket"}
-                                        </th>
-                                        <th className="py-3 px-4 text-center">
-                                            {isAmharic ? "ሁኔታ" : "Risk Level"}
-                                        </th>
-                                    </tr>
-                                </thead>
-                                <tbody className="divide-y divide-hairline">
-                                    {waiters.map(waiter => {
-                                        const undropped = Number(
-                                            waiter.undroppedCash,
-                                        );
-                                        return (
-                                            <tr
-                                                key={waiter.shiftSessionId}
-                                                className="hover:bg-muted/30 transition-colors"
-                                            >
-                                                <td className="py-3 px-4">
-                                                    <div className="flex items-center gap-2.5">
-                                                        <div className="size-8 rounded-full border border-hairline bg-secondary/50 flex items-center justify-center font-bold text-xs text-foreground">
-                                                            {waiter.waiterName
-                                                                .slice(0, 2)
-                                                                .toUpperCase()}
-                                                        </div>
-                                                        <div>
-                                                            <div className="font-semibold text-foreground text-sm">
-                                                                {
-                                                                    waiter.waiterName
-                                                                }
-                                                            </div>
-                                                        </div>
+                        <>
+                            {/* Mobile cards */}
+                            <div className="space-y-2 p-3 md:hidden">
+                                {waiters.map(waiter => {
+                                    const undropped = Number(
+                                        waiter.undroppedCash,
+                                    );
+                                    return (
+                                        <article
+                                            key={waiter.shiftSessionId}
+                                            className="rounded-xl border border-hairline bg-background p-3"
+                                        >
+                                            <div className="flex items-start justify-between gap-2">
+                                                <div className="flex min-w-0 items-center gap-2.5">
+                                                    <div className="flex size-9 shrink-0 items-center justify-center rounded-full border border-hairline bg-secondary/50 text-xs font-bold text-foreground">
+                                                        {waiter.waiterName
+                                                            .slice(0, 2)
+                                                            .toUpperCase()}
                                                     </div>
-                                                </td>
-                                                <td className="py-3 px-4 font-medium text-muted-foreground">
-                                                    {waiter.branchName}
-                                                </td>
-                                                <td className="py-3 px-4 text-muted-foreground">
-                                                    {formatTime(
-                                                        waiter.clockInAt,
-                                                    )}
-                                                </td>
-                                                <td className="py-3 px-4 text-right font-medium text-foreground">
-                                                    {formatEtb(
-                                                        Number(
-                                                            waiter.cashCollected,
-                                                        ),
-                                                    )}
-                                                </td>
-                                                <td className="py-3 px-4 text-right text-emerald-600 dark:text-emerald-400 font-medium">
-                                                    {formatEtb(
-                                                        Number(
-                                                            waiter.cashDropped,
-                                                        ),
-                                                    )}
-                                                </td>
-                                                <td className="py-3 px-4 text-right text-amber-600 dark:text-amber-400 font-medium">
-                                                    {Number(
-                                                        waiter.pendingDropAmount,
-                                                    ) > 0
-                                                        ? formatEtb(
-                                                              Number(
-                                                                  waiter.pendingDropAmount,
-                                                              ),
-                                                          )
-                                                        : "—"}
-                                                </td>
-                                                <td className="py-3 px-4 text-right font-bold text-sm">
-                                                    <span
+                                                    <div className="min-w-0">
+                                                        <p className="truncate text-sm font-semibold text-foreground">
+                                                            {waiter.waiterName}
+                                                        </p>
+                                                        <p className="text-[11px] text-muted-foreground">
+                                                            {waiter.branchName}{" "}
+                                                            ·{" "}
+                                                            {formatTime(
+                                                                waiter.clockInAt,
+                                                            )}
+                                                        </p>
+                                                    </div>
+                                                </div>
+                                                {waiter.riskLevel ===
+                                                "CRITICAL" ? (
+                                                    <Badge
+                                                        variant="danger"
+                                                        className="shrink-0 gap-1 px-2 py-0.5 text-[10px] font-semibold"
+                                                    >
+                                                        <ShieldAlert className="size-3" />
+                                                        {isAmharic
+                                                            ? "ከፍተኛ"
+                                                            : "High"}
+                                                    </Badge>
+                                                ) : waiter.riskLevel ===
+                                                  "ELEVATED" ? (
+                                                    <Badge className="shrink-0 gap-1 border border-amber-300 bg-amber-500/15 px-2 py-0.5 text-[10px] font-semibold text-amber-700 dark:border-amber-800 dark:text-amber-400">
+                                                        <AlertTriangle className="size-3" />
+                                                        {isAmharic
+                                                            ? "ማስጠንቀቂያ"
+                                                            : "Advise"}
+                                                    </Badge>
+                                                ) : (
+                                                    <Badge className="shrink-0 gap-1 border border-emerald-300 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 dark:border-emerald-800 dark:text-emerald-400">
+                                                        <ShieldCheck className="size-3" />
+                                                        {isAmharic
+                                                            ? "ደህንነት"
+                                                            : "Safe"}
+                                                    </Badge>
+                                                )}
+                                            </div>
+                                            <dl className="mt-2.5 grid grid-cols-2 gap-x-3 gap-y-1.5 text-[11px]">
+                                                <div>
+                                                    <dt className="text-muted-foreground">
+                                                        {isAmharic
+                                                            ? "የተሰበሰበ"
+                                                            : "Collected"}
+                                                    </dt>
+                                                    <dd className="font-medium tabular-nums text-foreground">
+                                                        {formatEtb(
+                                                            Number(
+                                                                waiter.cashCollected,
+                                                            ),
+                                                        )}
+                                                    </dd>
+                                                </div>
+                                                <div>
+                                                    <dt className="text-muted-foreground">
+                                                        {isAmharic
+                                                            ? "የተረከበ"
+                                                            : "Dropped"}
+                                                    </dt>
+                                                    <dd className="font-medium tabular-nums text-emerald-600 dark:text-emerald-400">
+                                                        {formatEtb(
+                                                            Number(
+                                                                waiter.cashDropped,
+                                                            ),
+                                                        )}
+                                                    </dd>
+                                                </div>
+                                                <div>
+                                                    <dt className="text-muted-foreground">
+                                                        {isAmharic
+                                                            ? "በሂደት"
+                                                            : "Pending"}
+                                                    </dt>
+                                                    <dd className="font-medium tabular-nums text-amber-600 dark:text-amber-400">
+                                                        {Number(
+                                                            waiter.pendingDropAmount,
+                                                        ) > 0
+                                                            ? formatEtb(
+                                                                  Number(
+                                                                      waiter.pendingDropAmount,
+                                                                  ),
+                                                              )
+                                                            : "—"}
+                                                    </dd>
+                                                </div>
+                                                <div>
+                                                    <dt className="text-muted-foreground">
+                                                        {isAmharic
+                                                            ? "በእጅ"
+                                                            : "In pocket"}
+                                                    </dt>
+                                                    <dd
                                                         className={cn(
+                                                            "text-sm font-bold tabular-nums",
                                                             undropped >= 5000
                                                                 ? "text-rose-600 dark:text-rose-400"
                                                                 : undropped >=
@@ -664,43 +665,169 @@ export default function CashCustodyBoard({
                                                         )}
                                                     >
                                                         {formatEtb(undropped)}
-                                                    </span>
-                                                </td>
-                                                <td className="py-3 px-4 text-center">
-                                                    {waiter.riskLevel ===
-                                                    "CRITICAL" ? (
-                                                        <Badge
-                                                            variant="danger"
-                                                            className="px-2 py-0.5 text-[10px] gap-1 font-semibold"
+                                                    </dd>
+                                                </div>
+                                            </dl>
+                                        </article>
+                                    );
+                                })}
+                            </div>
+
+                            {/* Desktop table */}
+                            <div className="hidden overflow-x-auto md:block">
+                                <table className="w-full min-w-[720px] text-left text-xs">
+                                    <thead>
+                                        <tr className="border-b border-hairline bg-muted/40 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                                            <th className="px-4 py-3">
+                                                {isAmharic
+                                                    ? "አስተናጋጅ"
+                                                    : "Waiter"}
+                                            </th>
+                                            <th className="px-4 py-3">
+                                                {isAmharic ? "ቅርንጫፍ" : "Branch"}
+                                            </th>
+                                            <th className="px-4 py-3">
+                                                {isAmharic
+                                                    ? "የገባበት ሰዓት"
+                                                    : "Clocked In"}
+                                            </th>
+                                            <th className="px-4 py-3 text-right">
+                                                {isAmharic
+                                                    ? "የተሰበሰበ"
+                                                    : "Cash Collected"}
+                                            </th>
+                                            <th className="px-4 py-3 text-right">
+                                                {isAmharic
+                                                    ? "የተረከበ"
+                                                    : "Dropped to Cashier"}
+                                            </th>
+                                            <th className="px-4 py-3 text-right">
+                                                {isAmharic
+                                                    ? "በሂደት ላይ ያለ"
+                                                    : "Pending Drop"}
+                                            </th>
+                                            <th className="px-4 py-3 text-right">
+                                                {isAmharic
+                                                    ? "በእጅ ያለ ገንዘብ"
+                                                    : "Cash in Pocket"}
+                                            </th>
+                                            <th className="px-4 py-3 text-center">
+                                                {isAmharic
+                                                    ? "ሁኔታ"
+                                                    : "Risk Level"}
+                                            </th>
+                                        </tr>
+                                    </thead>
+                                    <tbody className="divide-y divide-hairline">
+                                        {waiters.map(waiter => {
+                                            const undropped = Number(
+                                                waiter.undroppedCash,
+                                            );
+                                            return (
+                                                <tr
+                                                    key={waiter.shiftSessionId}
+                                                    className="transition-colors hover:bg-muted/30"
+                                                >
+                                                    <td className="px-4 py-3">
+                                                        <div className="flex items-center gap-2.5">
+                                                            <div className="flex size-8 items-center justify-center rounded-full border border-hairline bg-secondary/50 text-xs font-bold text-foreground">
+                                                                {waiter.waiterName
+                                                                    .slice(0, 2)
+                                                                    .toUpperCase()}
+                                                            </div>
+                                                            <div className="text-sm font-semibold text-foreground">
+                                                                {
+                                                                    waiter.waiterName
+                                                                }
+                                                            </div>
+                                                        </div>
+                                                    </td>
+                                                    <td className="px-4 py-3 font-medium text-muted-foreground">
+                                                        {waiter.branchName}
+                                                    </td>
+                                                    <td className="px-4 py-3 text-muted-foreground">
+                                                        {formatTime(
+                                                            waiter.clockInAt,
+                                                        )}
+                                                    </td>
+                                                    <td className="px-4 py-3 text-right font-medium text-foreground">
+                                                        {formatEtb(
+                                                            Number(
+                                                                waiter.cashCollected,
+                                                            ),
+                                                        )}
+                                                    </td>
+                                                    <td className="px-4 py-3 text-right font-medium text-emerald-600 dark:text-emerald-400">
+                                                        {formatEtb(
+                                                            Number(
+                                                                waiter.cashDropped,
+                                                            ),
+                                                        )}
+                                                    </td>
+                                                    <td className="px-4 py-3 text-right font-medium text-amber-600 dark:text-amber-400">
+                                                        {Number(
+                                                            waiter.pendingDropAmount,
+                                                        ) > 0
+                                                            ? formatEtb(
+                                                                  Number(
+                                                                      waiter.pendingDropAmount,
+                                                                  ),
+                                                              )
+                                                            : "—"}
+                                                    </td>
+                                                    <td className="px-4 py-3 text-right text-sm font-bold">
+                                                        <span
+                                                            className={cn(
+                                                                undropped >=
+                                                                    5000
+                                                                    ? "text-rose-600 dark:text-rose-400"
+                                                                    : undropped >=
+                                                                        2000
+                                                                      ? "text-amber-600 dark:text-amber-400"
+                                                                      : "text-foreground",
+                                                            )}
                                                         >
-                                                            <ShieldAlert className="size-3" />
-                                                            {isAmharic
-                                                                ? "ከፍተኛ ጥሬ ገንዘብ"
-                                                                : "High Cash (>5k)"}
-                                                        </Badge>
-                                                    ) : waiter.riskLevel ===
-                                                      "ELEVATED" ? (
-                                                        <Badge className="bg-amber-500/15 text-amber-700 dark:text-amber-400 border border-amber-300 dark:border-amber-800 px-2 py-0.5 text-[10px] gap-1 font-semibold">
-                                                            <AlertTriangle className="size-3" />
-                                                            {isAmharic
-                                                                ? "ማስጠንቀቂያ (>2k)"
-                                                                : "Drop Advised"}
-                                                        </Badge>
-                                                    ) : (
-                                                        <Badge className="bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-300 dark:border-emerald-800 px-2 py-0.5 text-[10px] gap-1 font-semibold">
-                                                            <ShieldCheck className="size-3" />
-                                                            {isAmharic
-                                                                ? "ደህንነቱ የተጠበቀ"
-                                                                : "Safe"}
-                                                        </Badge>
-                                                    )}
-                                                </td>
-                                            </tr>
-                                        );
-                                    })}
-                                </tbody>
-                            </table>
-                        </div>
+                                                            {formatEtb(
+                                                                undropped,
+                                                            )}
+                                                        </span>
+                                                    </td>
+                                                    <td className="px-4 py-3 text-center">
+                                                        {waiter.riskLevel ===
+                                                        "CRITICAL" ? (
+                                                            <Badge
+                                                                variant="danger"
+                                                                className="gap-1 px-2 py-0.5 text-[10px] font-semibold"
+                                                            >
+                                                                <ShieldAlert className="size-3" />
+                                                                {isAmharic
+                                                                    ? "ከፍተኛ ጥሬ ገንዘብ"
+                                                                    : "High Cash (>5k)"}
+                                                            </Badge>
+                                                        ) : waiter.riskLevel ===
+                                                          "ELEVATED" ? (
+                                                            <Badge className="gap-1 border border-amber-300 bg-amber-500/15 px-2 py-0.5 text-[10px] font-semibold text-amber-700 dark:border-amber-800 dark:text-amber-400">
+                                                                <AlertTriangle className="size-3" />
+                                                                {isAmharic
+                                                                    ? "ማስጠንቀቂያ (>2k)"
+                                                                    : "Drop Advised"}
+                                                            </Badge>
+                                                        ) : (
+                                                            <Badge className="gap-1 border border-emerald-300 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 dark:border-emerald-800 dark:text-emerald-400">
+                                                                <ShieldCheck className="size-3" />
+                                                                {isAmharic
+                                                                    ? "ደህንነቱ የተጠበቀ"
+                                                                    : "Safe"}
+                                                            </Badge>
+                                                        )}
+                                                    </td>
+                                                </tr>
+                                            );
+                                        })}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </>
                     )}
                 </div>
             )}

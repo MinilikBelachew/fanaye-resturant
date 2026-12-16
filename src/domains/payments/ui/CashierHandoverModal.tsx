@@ -2,14 +2,10 @@
 
 import { useMemo, useState } from "react";
 import {
-    AlertTriangle,
     ArrowRight,
     CheckCircle2,
-    Clock3,
     DollarSign,
-    Lock,
     ShieldCheck,
-    UserCheck,
     Vault,
     X,
 } from "lucide-react";

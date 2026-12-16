@@ -12,9 +12,7 @@ import {
     Volume2,
     VolumeX,
 } from "lucide-react";
-import DataTable, {
-    type DataTableColumn,
-} from "@/components/custom/organisms/DataTable";
+import { type DataTableColumn } from "@/components/custom/organisms/DataTable";
 import { useAppSelector } from "@/context/hooks";
 import { useCurrentStationQueue } from "@/domains/fulfillment/application/useCurrentStationQueue";
 import {
@@ -26,7 +24,6 @@ import {
     type QueueFilter,
 } from "@/domains/fulfillment/application/queueFilter";
 import StationStatusSelect from "@/domains/fulfillment/ui/StationStatusSelect";
-import StationTicketActions from "@/domains/fulfillment/ui/StationTicketActions";
 import ChefLoadStrip from "@/domains/fulfillment/ui/ChefLoadStrip";
 import TableOrderCard, {
     TableGroupData,
@@ -46,10 +43,7 @@ import {
     stationTicketExtras,
     type StationTicket,
 } from "@/domains/fulfillment/domain/stationTicket";
-import {
-    imageForDish,
-    lineTotal,
-} from "@/domains/ordering/application/mapWaiterMenu";
+import { lineTotal } from "@/domains/ordering/application/mapWaiterMenu";
 import { formatEtb } from "@/lib/money";
 import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import { useSearchParams } from "next/navigation";
@@ -154,165 +148,6 @@ function isFreshTicket(ticket: StationTicket) {
     return ticket.state === "QUEUED";
 }
 
-function TicketCard({
-    role,
-    ticket,
-    workflowMode,
-}: {
-    role: StationRole;
-    ticket: StationTicket;
-    workflowMode?: string | null;
-}) {
-    const tStations = useTranslations("stations");
-    const tCommon = useTranslations("common");
-    const image = imageForDish(ticket.itemName);
-    const fresh = isFreshTicket(ticket);
-
-    return (
-        <article
-            className={cn(
-                "group relative min-h-[200px] overflow-hidden rounded-[14px] border",
-                fresh
-                    ? "border-brand shadow-[0_0_0_1px_color-mix(in_oklab,var(--brand)_40%,transparent)]"
-                    : ticket.delayed
-                      ? "border-destructive-border"
-                      : "border-hairline",
-            )}
-        >
-            {image ? (
-                <img
-                    src={image}
-                    alt={ticket.itemName}
-                    className="absolute inset-0 size-full object-cover transition-transform duration-400 group-hover:scale-[1.03]"
-                />
-            ) : (
-                <div className="absolute inset-0 bg-secondary" />
-            )}
-            <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/45 to-black/10" />
-            {fresh ? (
-                <div className="pointer-events-none absolute inset-0 bg-[rgba(232,93,4,0.12)]" />
-            ) : null}
-
-            <div className="relative flex min-h-[200px] flex-col justify-between gap-2 p-3">
-                <div className="flex items-start justify-between gap-1.5">
-                    <p className="rounded-full bg-black/35 px-2 py-0.5 text-[11px] font-medium text-white/90 backdrop-blur-sm">
-                        {ticket.tableDisplayName
-                            .toLowerCase()
-                            .startsWith("call")
-                            ? ticket.tableDisplayName
-                            : `${tCommon("table")} ${ticket.tableDisplayName}`}
-                    </p>
-                    <StatusPill ticket={ticket} overlay compact />
-                </div>
-
-                <div className="text-white">
-                    <h2 className="line-clamp-2 text-[15px] leading-snug font-semibold">
-                        <span className="text-white/70">
-                            {ticket.quantity}×
-                        </span>{" "}
-                        {ticket.itemName}
-                    </h2>
-                    {ticket.modifiers.length > 0 ? (
-                        <p className="mt-1 line-clamp-2 text-[11px] text-white/70">
-                            {ticket.modifiers
-                                .map(entry => entry.name)
-                                .join(" · ")}
-                        </p>
-                    ) : (
-                        <p className="mt-1 text-[11px] text-white/45">
-                            {tStations("asListed")}
-                        </p>
-                    )}
-                    {ticket.specialInstruction?.trim() ? (
-                        <p className="mt-1.5 line-clamp-3 rounded-md bg-amber-400/25 px-2 py-1 text-[12px] font-semibold leading-snug text-amber-100 ring-1 ring-amber-200/40">
-                            {tStations("notePrefix")}:{" "}
-                            {ticket.specialInstruction.trim()}
-                        </p>
-                    ) : null}
-                    {ticket.exceptionReason ? (
-                        <p className="mt-1 line-clamp-1 text-[11px] text-red-200">
-                            {ticket.exceptionReason}
-                        </p>
-                    ) : null}
-                    <p
-                        className={cn(
-                            "mt-1.5 text-[10px] tracking-wide",
-                            fresh
-                                ? "font-semibold text-orange-200"
-                                : "text-white/50",
-                        )}
-                    >
-                        {ticket.delayed
-                            ? `${tStations("delayed")} · ${stationStateLabel(ticket.state)}`
-                            : stationStateLabel(ticket.state)}{" "}
-                        · ~{ticket.expectedPrepMinutes} min
-                    </p>
-                    <div className="mt-2.5 flex flex-wrap items-center gap-1.5 [&_button]:h-7 [&_button]:px-2.5 [&_button]:text-[11px]">
-                        <StationTicketActions
-                            ticket={ticket}
-                            compact
-                            overlay
-                            workflowMode={workflowMode}
-                        />
-                        {ticket.outsideOrderId && (
-                            <MaterialsButton ticket={ticket} compact />
-                        )}
-                        <Link
-                            href={stationOrderPath(role, ticket.orderItemId)}
-                            className="inline-flex h-7 items-center rounded-md border border-white/25 bg-white/10 px-2.5 text-[11px] font-medium text-white backdrop-blur-md transition-colors hover:bg-white/20"
-                        >
-                            {tStations("orderDetail")}
-                        </Link>
-                    </div>
-                </div>
-            </div>
-        </article>
-    );
-}
-
-function StatusPill({
-    ticket,
-    overlay = false,
-    compact = false,
-}: {
-    ticket: StationTicket;
-    overlay?: boolean;
-    compact?: boolean;
-}) {
-    const tStations = useTranslations("stations");
-    const fresh = isFreshTicket(ticket);
-    return (
-        <span
-            className={cn(
-                "rounded-full font-semibold tracking-wide uppercase",
-                compact ? "px-2 py-0.5 text-[10px]" : "px-3 py-1 text-[12px]",
-                overlay && "backdrop-blur-md",
-                fresh
-                    ? overlay
-                        ? "animate-pulse bg-brand text-white shadow-md shadow-brand/30"
-                        : "animate-pulse bg-brand text-white"
-                    : ticket.state === "READY"
-                      ? overlay
-                          ? "bg-white/90 text-accent-foreground"
-                          : "bg-accent text-accent-foreground"
-                      : ticket.delayed || ticket.state === "CANNOT_PREPARE"
-                        ? overlay
-                            ? "bg-red-500/90 text-white"
-                            : "bg-destructive-soft text-destructive"
-                        : overlay
-                          ? "bg-white/20 text-white"
-                          : "bg-secondary text-slate-gray",
-            )}
-        >
-            {fresh
-                ? tStations("newOrder")
-                : ticket.delayed && ticket.state !== "READY"
-                  ? tStations("delayed")
-                  : stationStateLabel(ticket.state)}
-        </span>
-    );
-}
-
 function StationQueueBoardInner({ role }: { role: StationRole }) {
     const tStations = useTranslations("stations");
     const tCommon = useTranslations("common");
@@ -372,7 +207,7 @@ function StationQueueBoardInner({ role }: { role: StationRole }) {
                           .join(", "),
             );
         }
-    }, [tickets, isLoading, soundEnabled, soundMuted]);
+    }, [tickets, isLoading, soundEnabled, soundMuted, soundPreset]);
     const workflowMode = data?.workflowMode ?? "FULL_PREP";
     const [showMaterialsAuditModal, setShowMaterialsAuditModal] = useState(
         () => searchParams.get("view_materials") === "true",
@@ -455,7 +290,7 @@ function StationQueueBoardInner({ role }: { role: StationRole }) {
         );
     }
 
-    const columns: DataTableColumn<TicketRow>[] = useMemo(
+    const _columns: DataTableColumn<TicketRow>[] = useMemo(
         () => [
             {
                 id: "item",

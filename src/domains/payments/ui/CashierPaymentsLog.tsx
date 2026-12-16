@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { RestorchSpinner } from "@/components/common/RestorchSpinner";
 import {
     useCashierPaymentsQuery,
@@ -110,41 +110,47 @@ export default function CashierPaymentsLog() {
         if (page > totalPages) setPage(totalPages);
     }, [page, totalPages]);
 
-    function methodLabel(
-        method: string,
-        channel: string | null,
-        bankProvider?: string | null,
-    ) {
-        if (method === "CASH") return tCashier("cash");
-        const key = (bankProvider || "").toLowerCase();
-        if (key) return paymentBankLabel(key);
-        if (channel === "TELEBIRR") return paymentBankLabel("telebirr");
-        return tCashier("transfer");
-    }
+    const methodLabel = useCallback(
+        (
+            method: string,
+            channel: string | null,
+            bankProvider?: string | null,
+        ) => {
+            if (method === "CASH") return tCashier("cash");
+            const key = (bankProvider || "").toLowerCase();
+            if (key) return paymentBankLabel(key);
+            if (channel === "TELEBIRR") return paymentBankLabel("telebirr");
+            return tCashier("transfer");
+        },
+        [tCashier],
+    );
 
     function openDetail(paymentId: string) {
         router.push(`/cashier/payments/${paymentId}`);
     }
 
-    async function openBillReceipt(
-        payment: (typeof payments)[number],
-        event?: { stopPropagation: () => void },
-    ) {
-        event?.stopPropagation();
-        setLoadingBillId(payment.billId);
-        try {
-            const bill = await triggerGetBill(payment.billId).unwrap();
-            setActiveReceipt({
-                bill,
-                tableDisplayName: payment.tableDisplayName,
-                waiterName: payment.waiterName,
-            });
-        } catch {
-            toast.error(tCashier("receiptLoadError"));
-        } finally {
-            setLoadingBillId(null);
-        }
-    }
+    const openBillReceipt = useCallback(
+        async (
+            payment: (typeof payments)[number],
+            event?: { stopPropagation: () => void },
+        ) => {
+            event?.stopPropagation();
+            setLoadingBillId(payment.billId);
+            try {
+                const bill = await triggerGetBill(payment.billId).unwrap();
+                setActiveReceipt({
+                    bill,
+                    tableDisplayName: payment.tableDisplayName,
+                    waiterName: payment.waiterName,
+                });
+            } catch {
+                toast.error(tCashier("receiptLoadError"));
+            } finally {
+                setLoadingBillId(null);
+            }
+        },
+        [triggerGetBill, tCashier],
+    );
 
     async function handleExportPdf() {
         if (!logRef.current) return;
@@ -319,7 +325,14 @@ export default function CashierPaymentsLog() {
             },
         );
         return cols;
-    }, [isBakery, loadingBillId, tCashier, tCommon]);
+    }, [
+        isBakery,
+        loadingBillId,
+        methodLabel,
+        openBillReceipt,
+        tCashier,
+        tCommon,
+    ]);
 
     const filterBar = (
         <div className="flex flex-wrap items-center gap-2">

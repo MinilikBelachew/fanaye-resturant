@@ -1,4 +1,6 @@
 "use client";
+import { parseQty as parseMaterialQuantity } from "@/lib/parseQty";
+import { asApiError } from "@/lib/apiError";
 
 import { useMemo, useState } from "react";
 import { RestorchSpinner } from "@/components/common/RestorchSpinner";
@@ -25,33 +27,6 @@ import { toast } from "@/lib/toast";
 import { useTranslations } from "next-intl";
 
 const ITEMS_PER_PAGE = 20;
-
-function parseMaterialQuantity(val: any): number {
-    if (val === null || val === undefined) return 0;
-    if (typeof val === "number") return isNaN(val) ? 0 : val;
-    if (typeof val === "string") return parseFloat(val) || 0;
-    if (typeof val === "object") {
-        if ("s" in val && "e" in val && "d" in val) {
-            const sign = val.s < 0 ? -1 : 1;
-            const digits = (val.d || []).join("");
-            const exp = typeof val.e === "number" ? val.e : 0;
-            if (!digits) return 0;
-            if (exp >= digits.length - 1) {
-                return (
-                    sign *
-                    parseFloat(digits + "0".repeat(exp - digits.length + 1))
-                );
-            }
-            return (
-                sign *
-                parseFloat(
-                    digits.slice(0, exp + 1) + "." + digits.slice(exp + 1),
-                )
-            );
-        }
-    }
-    return Number(val) || 0;
-}
 
 export default function IssueMaterialsModal({
     outsideOrderId,
@@ -207,8 +182,10 @@ export default function IssueMaterialsModal({
             toast.success("Materials assigned successfully.");
             onSuccess();
             onClose();
-        } catch (err: any) {
-            toast.error(err?.data?.message || "Failed to assign materials.");
+        } catch (err: unknown) {
+            toast.error(
+                asApiError(err).data?.message || "Failed to assign materials.",
+            );
         }
     }
 
@@ -219,10 +196,16 @@ export default function IssueMaterialsModal({
     const totalAssignedPcs = alreadyAssigned.reduce((s, i) => s + i.qty, 0);
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
-            <div className="w-full max-w-4xl rounded-xl border border-border bg-background shadow-2xl animate-in fade-in-50 zoom-in-95 max-h-[92vh] flex flex-col text-foreground">
+        <div className="fixed inset-0 z-[60] flex justify-end">
+            <button
+                type="button"
+                aria-label="Close"
+                className="absolute inset-0 bg-black/50 backdrop-blur-[2px]"
+                onClick={onClose}
+            />
+            <div className="relative z-10 flex h-full w-full max-w-full flex-col border-l border-border bg-background text-foreground shadow-2xl animate-in slide-in-from-right duration-200 sm:max-w-xl">
                 {/* Header */}
-                <div className="flex items-center justify-between border-b border-border/70 px-5 py-3">
+                <div className="flex shrink-0 items-center justify-between border-b border-border/70 px-4 py-3 sm:px-5">
                     <div className="flex items-center gap-2.5">
                         <Boxes className="size-5 text-amber-600 dark:text-amber-500" />
                         <div>
@@ -345,7 +328,7 @@ export default function IssueMaterialsModal({
                             </p>
                         </div>
                     ) : (
-                        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
+                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                             {paginatedMaterials.map(mat => {
                                 const qty = selected.get(mat.id) || 0;
                                 const isSelected = qty > 0;
@@ -511,8 +494,8 @@ export default function IssueMaterialsModal({
                 )}
 
                 {/* Footer */}
-                <div className="flex items-center justify-between border-t border-border/70 px-5 py-3 bg-card">
-                    <div className="text-xs font-medium text-foreground/80">
+                <div className="flex shrink-0 flex-col gap-2 border-t border-border/70 bg-card px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:px-5">
+                    <div className="text-[11px] font-medium text-foreground/80 sm:text-xs">
                         {selected.size > 0 ? (
                             <span>
                                 <span className="font-bold text-foreground">
@@ -534,7 +517,7 @@ export default function IssueMaterialsModal({
                             variant="outline"
                             size="sm"
                             onClick={onClose}
-                            className="h-8 text-xs text-foreground"
+                            className="h-8 flex-1 text-xs text-foreground sm:flex-none"
                         >
                             {t("cancel")}
                         </Button>
@@ -543,7 +526,7 @@ export default function IssueMaterialsModal({
                             size="sm"
                             disabled={isLoading || selected.size === 0}
                             onClick={handleSubmit}
-                            className="h-8 text-xs bg-amber-600 hover:bg-amber-700 text-white font-semibold"
+                            className="h-8 flex-[1.6] text-xs font-semibold bg-amber-600 text-white hover:bg-amber-700 sm:flex-none"
                         >
                             {isLoading ? (
                                 <>

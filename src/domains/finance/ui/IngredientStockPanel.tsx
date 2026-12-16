@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { RestorchSpinner } from "@/components/common/RestorchSpinner";
 import { ChevronRight } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -57,7 +57,7 @@ export default function IngredientStockPanel({
 
     const rows = data?.data ?? [];
 
-    const buildQueryString = () => {
+    const buildQueryString = useCallback(() => {
         const queryParams = new URLSearchParams();
         if (period) queryParams.set("period", period);
         if (from) queryParams.set("from", from);
@@ -65,7 +65,7 @@ export default function IngredientStockPanel({
         if (date) queryParams.set("date", date);
         if (branchId) queryParams.set("branchId", branchId);
         return queryParams.toString();
-    };
+    }, [period, from, to, date, branchId]);
 
     const columns: DataTableColumn<FinanceIngredientMovementRow>[] =
         useMemo(() => {
@@ -161,7 +161,7 @@ export default function IngredientStockPanel({
             }
 
             return cols;
-        }, [detailBasePath, period, from, to, date, branchId, t]);
+        }, [buildQueryString, detailBasePath, t]);
 
     const pagination: DataTablePagination = useMemo(
         () => ({

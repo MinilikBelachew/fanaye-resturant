@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { CalendarDays, RefreshCw, Wallet } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import CalendarDateFilter from "@/components/custom/molecules/CalendarDateFilter";
@@ -132,17 +132,20 @@ export default function WaiterPaymentsPanel({
         if (page > totalPages) setPage(totalPages);
     }, [page, totalPages]);
 
-    function methodLabel(
-        method: string,
-        channel: string | null,
-        bankProvider?: string | null,
-    ) {
-        if (method === "CASH") return t("paymentsMethodCash");
-        const key = (bankProvider || "").toLowerCase();
-        if (key) return paymentBankLabel(key);
-        if (channel === "TELEBIRR") return paymentBankLabel("telebirr");
-        return t("paymentsMethodTransfer");
-    }
+    const methodLabel = useCallback(
+        (
+            method: string,
+            channel: string | null,
+            bankProvider?: string | null,
+        ) => {
+            if (method === "CASH") return t("paymentsMethodCash");
+            const key = (bankProvider || "").toLowerCase();
+            if (key) return paymentBankLabel(key);
+            if (channel === "TELEBIRR") return paymentBankLabel("telebirr");
+            return t("paymentsMethodTransfer");
+        },
+        [t],
+    );
 
     const columns = useMemo<DataTableColumn<CashierPaymentLogItem>[]>(
         () => [
@@ -214,7 +217,7 @@ export default function WaiterPaymentsPanel({
                 sortValue: row => (row.tableClosed ? 1 : 0),
             },
         ],
-        [isAm, t, tCommon],
+        [isAm, methodLabel, t, tCommon],
     );
 
     if (!paymentsEnabled) {

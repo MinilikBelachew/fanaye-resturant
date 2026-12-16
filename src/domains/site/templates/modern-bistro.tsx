@@ -74,44 +74,50 @@ export default function ModernBistroSite({
         { slug: slug ?? "" },
         { skip: !slug || config.sections.reviews === false },
     );
-    const liveReviews = approvedFeedback?.reviews ?? [];
-    const displayReviews =
-        liveReviews.length > 0
-            ? liveReviews.map(r => ({
-                  id: r.id,
-                  comment:
-                      r.comment ||
-                      "Wonderful dining experience and warm service.",
-                  name: r.customerName || "Verified Guest",
-                  role: "Dining Guest",
-                  rating: r.rating || 5,
-              }))
-            : [
-                  {
-                      id: "fallback-1",
+    const liveReviews = useMemo(
+        () => approvedFeedback?.reviews ?? [],
+        [approvedFeedback?.reviews],
+    );
+    const displayReviews = useMemo(
+        () =>
+            liveReviews.length > 0
+                ? liveReviews.map(r => ({
+                      id: r.id,
                       comment:
-                          "Every dish arrived vibrant, balanced, and full of authentic flavor. Easily our favorite table in town.",
-                      name: "Selamawit T.",
-                      role: "Regular Guest",
-                      rating: 5,
-                  },
-                  {
-                      id: "fallback-2",
-                      comment:
-                          "Warm hospitality from the moment we walked in, and the chef's specials were unforgettable.",
-                      name: "Dawit M.",
-                      role: "Food Lover",
-                      rating: 5,
-                  },
-                  {
-                      id: "fallback-3",
-                      comment:
-                          "Beautiful atmosphere, fresh ingredients, and consistent quality every single visit.",
-                      name: "Hanna G.",
-                      role: "Weekend Diner",
-                      rating: 5,
-                  },
-              ];
+                          r.comment ||
+                          "Wonderful dining experience and warm service.",
+                      name: r.customerName || "Verified Guest",
+                      role: "Dining Guest",
+                      rating: r.rating || 5,
+                  }))
+                : [
+                      {
+                          id: "fallback-1",
+                          comment:
+                              "Every dish arrived vibrant, balanced, and full of authentic flavor. Easily our favorite table in town.",
+                          name: "Selamawit T.",
+                          role: "Regular Guest",
+                          rating: 5,
+                      },
+                      {
+                          id: "fallback-2",
+                          comment:
+                              "Warm hospitality from the moment we walked in, and the chef's specials were unforgettable.",
+                          name: "Dawit M.",
+                          role: "Food Lover",
+                          rating: 5,
+                      },
+                      {
+                          id: "fallback-3",
+                          comment:
+                              "Beautiful atmosphere, fresh ingredients, and consistent quality every single visit.",
+                          name: "Hanna G.",
+                          role: "Weekend Diner",
+                          rating: 5,
+                      },
+                  ],
+        [liveReviews],
+    );
 
     const [reviewOffset, setReviewOffset] = useState(0);
     const visibleReviews = useMemo(() => {

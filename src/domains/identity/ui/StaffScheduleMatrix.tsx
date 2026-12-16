@@ -9,20 +9,15 @@ import {
     Calendar,
     CheckCircle2,
     Clock,
-    Clock3,
     Coffee,
     Edit3,
-    Filter,
     Globe,
     Layers,
     Moon,
     Plus,
     Search,
-    ShieldAlert,
-    Sun,
     Sunrise,
     Sunset,
-    UserCheck,
     Users,
     UtensilsCrossed,
 } from "lucide-react";
@@ -51,7 +46,7 @@ import type { Staff } from "@/domains/identity/domain/staff";
 import type { Role } from "@/domains/identity/domain/role";
 import DashboardFrame from "@/components/custom/organisms/DashboardFrame";
 import PageHeader from "@/components/custom/organisms/PageHeader";
-import { Badge } from "@/components/ui/badge";
+
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import dynamic from "next/dynamic";
@@ -240,6 +235,40 @@ function getAvatarColor(name: string): string {
     return AVATAR_PALETTES[index];
 }
 
+function countWorkingDays(
+    member: AdminStaffMember,
+    weekDays: Array<{ key: string }>,
+): number {
+    return weekDays.filter(day => {
+        if (member.dayShifts && member.dayShifts.length > 0) {
+            return member.dayShifts.some(
+                row =>
+                    row.dayCode.toLowerCase().slice(0, 3) ===
+                    day.key.toLowerCase().slice(0, 3),
+            );
+        }
+        return isWorkingOnDay(member.workingDays, day.key);
+    }).length;
+}
+
+function shiftCoverageForDay(member: AdminStaffMember, dayKey: string) {
+    const dayPlan = dayShiftFor(member, dayKey);
+    if (!dayPlan) return null;
+    return (
+        member.shiftCoverages.find(
+            c =>
+                c.shiftDefinitionId === dayPlan.shiftDefinitionId &&
+                (c.dayCode === dayKey || !c.dayCode),
+        ) ?? {
+            shiftDefinitionId: dayPlan.shiftDefinitionId,
+            shiftName: dayPlan.shiftName,
+            startLocalTime: dayPlan.startLocalTime,
+            endLocalTime: dayPlan.endLocalTime,
+            tables: [] as Array<{ tableId: string }>,
+        }
+    );
+}
+
 export default function StaffScheduleMatrix({
     basePath = "/manager/staff",
     multiBranch = false,
@@ -414,9 +443,9 @@ export default function StaffScheduleMatrix({
 
     return (
         <DashboardFrame>
-            <div className="space-y-6 animate-in fade-in duration-200">
+            <div className="animate-in space-y-3 fade-in duration-200 sm:space-y-6">
                 {/* Header */}
-                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
                     <PageHeader
                         compact
                         eyebrow={eyebrow || t("eyebrow")}
@@ -427,9 +456,9 @@ export default function StaffScheduleMatrix({
                         <Button
                             type="button"
                             onClick={() => dispatch(openAddStaff(undefined))}
-                            className="gap-2 shadow-xs"
+                            className="h-8 gap-1.5 px-3 text-[11px] shadow-xs sm:h-9 sm:gap-2 sm:px-4 sm:text-sm"
                         >
-                            <Plus className="size-4" />
+                            <Plus className="size-3.5 sm:size-4" />
                             {t("registerStaff")}
                         </Button>
                     </div>
@@ -470,113 +499,113 @@ export default function StaffScheduleMatrix({
                 ) : null}
 
                 {/* KPI Summary Banner */}
-                <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
-                    <div className="rounded-2xl border border-hairline bg-card p-4 flex items-center justify-between">
-                        <div>
-                            <p className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider">
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 sm:gap-3 lg:grid-cols-4 lg:gap-3.5">
+                    <div className="flex items-center justify-between rounded-xl border border-hairline bg-card p-2.5 sm:rounded-2xl sm:p-4">
+                        <div className="min-w-0">
+                            <p className="text-[9px] font-medium uppercase tracking-wider text-muted-foreground sm:text-[11px]">
                                 {t("kpiTotalTeam")}
                             </p>
-                            <p className="text-xl font-semibold text-foreground mt-1 tabular-nums">
+                            <p className="mt-0.5 text-[15px] font-semibold tabular-nums text-foreground sm:mt-1 sm:text-xl">
                                 {t("kpiTotalMembers", {
                                     count: analytics.totalStaff,
                                 })}
                             </p>
-                            <p className="text-[11px] text-muted-foreground mt-0.5">
+                            <p className="mt-0.5 text-[10px] text-muted-foreground sm:text-[11px]">
                                 {t("kpiAcrossStations")}
                             </p>
                         </div>
-                        <div className="flex size-10 items-center justify-center rounded-lg bg-secondary text-muted-foreground">
-                            <Users className="size-4" />
+                        <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-secondary text-muted-foreground sm:size-10">
+                            <Users className="size-3.5 sm:size-4" />
                         </div>
                     </div>
 
-                    <div className="rounded-2xl border border-hairline bg-card p-4 flex items-center justify-between">
-                        <div>
-                            <p className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider">
+                    <div className="flex items-center justify-between rounded-xl border border-hairline bg-card p-2.5 sm:rounded-2xl sm:p-4">
+                        <div className="min-w-0">
+                            <p className="text-[9px] font-medium uppercase tracking-wider text-muted-foreground sm:text-[11px]">
                                 {t("kpiCashierCoverage")}
                             </p>
-                            <div className="flex items-center gap-2 mt-1">
-                                <p className="text-xl font-semibold text-foreground tabular-nums">
+                            <div className="mt-0.5 flex flex-wrap items-center gap-1.5 sm:mt-1 sm:gap-2">
+                                <p className="text-[15px] font-semibold tabular-nums text-foreground sm:text-xl">
                                     {t("kpiCashiersCount", {
                                         count: analytics.cashiersCount,
                                     })}
                                 </p>
-                                <span className="rounded-md bg-secondary px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
+                                <span className="rounded-md bg-secondary px-1.5 py-0.5 text-[9px] font-medium text-muted-foreground sm:px-2 sm:text-[10px]">
                                     {t("kpiRotationsCovered", {
                                         covered:
                                             analytics.coveredCashierRotations,
                                     })}
                                 </span>
                             </div>
-                            <p className="text-[11px] text-muted-foreground mt-0.5">
+                            <p className="mt-0.5 text-[10px] text-muted-foreground sm:text-[11px]">
                                 {t("kpiRotationsHint")}
                             </p>
                         </div>
-                        <div className="flex size-10 items-center justify-center rounded-lg bg-secondary text-muted-foreground">
-                            <Clock className="size-4" />
+                        <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-secondary text-muted-foreground sm:size-10">
+                            <Clock className="size-3.5 sm:size-4" />
                         </div>
                     </div>
 
-                    <div className="rounded-2xl border border-hairline bg-card p-4 flex items-center justify-between">
-                        <div>
-                            <p className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider">
+                    <div className="flex items-center justify-between rounded-xl border border-hairline bg-card p-2.5 sm:rounded-2xl sm:p-4">
+                        <div className="min-w-0">
+                            <p className="text-[9px] font-medium uppercase tracking-wider text-muted-foreground sm:text-[11px]">
                                 {t("kpiWaitstaff")}
                             </p>
-                            <p className="text-xl font-semibold text-foreground mt-1 tabular-nums">
+                            <p className="mt-0.5 text-[15px] font-semibold tabular-nums text-foreground sm:mt-1 sm:text-xl">
                                 {t("kpiWaitersCount", {
                                     count: analytics.waitersCount,
                                 })}
                             </p>
-                            <p className="text-[11px] text-muted-foreground mt-0.5">
+                            <p className="mt-0.5 text-[10px] text-muted-foreground sm:text-[11px]">
                                 {t("kpiWaitersHint")}
                             </p>
                         </div>
-                        <div className="flex size-10 items-center justify-center rounded-lg bg-secondary text-muted-foreground">
-                            <UtensilsCrossed className="size-4" />
+                        <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-secondary text-muted-foreground sm:size-10">
+                            <UtensilsCrossed className="size-3.5 sm:size-4" />
                         </div>
                     </div>
 
-                    <div className="rounded-2xl border border-hairline bg-card p-4 flex items-center justify-between">
-                        <div>
-                            <p className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider">
+                    <div className="flex items-center justify-between rounded-xl border border-hairline bg-card p-2.5 sm:rounded-2xl sm:p-4">
+                        <div className="min-w-0">
+                            <p className="text-[9px] font-medium uppercase tracking-wider text-muted-foreground sm:text-[11px]">
                                 {t("kpiKitchenStations")}
                             </p>
-                            <p className="text-xl font-semibold text-foreground mt-1 tabular-nums">
+                            <p className="mt-0.5 text-[15px] font-semibold tabular-nums text-foreground sm:mt-1 sm:text-xl">
                                 {t("kpiOperatorsCount", {
                                     count: analytics.kitchenCount,
                                 })}
                             </p>
-                            <p className="text-[11px] text-muted-foreground mt-0.5">
+                            <p className="mt-0.5 text-[10px] text-muted-foreground sm:text-[11px]">
                                 {t("kpiKitchenHint")}
                             </p>
                         </div>
-                        <div className="flex size-10 items-center justify-center rounded-lg bg-secondary text-muted-foreground">
-                            <Coffee className="size-4" />
+                        <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-secondary text-muted-foreground sm:size-10">
+                            <Coffee className="size-3.5 sm:size-4" />
                         </div>
                     </div>
                 </div>
 
                 {/* Week Selector & Filters Bar */}
-                <div className="flex flex-col gap-3 rounded-2xl border border-hairline bg-card p-4 shadow-subtle lg:flex-row lg:items-center lg:justify-between">
+                <div className="flex flex-col gap-2.5 rounded-xl border border-hairline bg-card p-2.5 shadow-subtle sm:gap-3 sm:rounded-2xl sm:p-4 lg:flex-row lg:items-center lg:justify-between">
                     {/* Week Navigation Controls */}
-                    <div className="flex items-center gap-2">
+                    <div className="-mx-0.5 flex items-center gap-1.5 overflow-x-auto px-0.5 [scrollbar-width:thin] sm:gap-2">
                         <Button
                             type="button"
                             variant="outline"
                             size="sm"
                             onClick={() => setWeekOffset(w => w - 1)}
-                            className="h-8 gap-1 px-2.5 text-xs font-semibold"
+                            className="h-7 shrink-0 gap-1 px-2 text-[10px] font-semibold sm:h-8 sm:px-2.5 sm:text-xs"
                         >
-                            <ArrowLeft className="size-3.5" />
+                            <ArrowLeft className="size-3 sm:size-3.5" />
                             {t("prevWeek")}
                         </Button>
-                        <div className="flex items-center gap-2 px-2">
-                            <Calendar className="size-4 text-brand" />
-                            <span className="text-xs font-bold text-foreground">
+                        <div className="flex shrink-0 items-center gap-1.5 px-1 sm:gap-2 sm:px-2">
+                            <Calendar className="size-3.5 text-brand sm:size-4" />
+                            <span className="whitespace-nowrap text-[10px] font-bold text-foreground sm:text-xs">
                                 {weekLabel}
                             </span>
                             {weekOffset === 0 && (
-                                <span className="rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 px-2 py-0.5 text-[10px] font-bold">
+                                <span className="rounded-full bg-emerald-100 px-1.5 py-0.5 text-[9px] font-bold text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 sm:px-2 sm:text-[10px]">
                                     {t("currentWeek")}
                                 </span>
                             )}
@@ -586,10 +615,10 @@ export default function StaffScheduleMatrix({
                             variant="outline"
                             size="sm"
                             onClick={() => setWeekOffset(w => w + 1)}
-                            className="h-8 gap-1 px-2.5 text-xs font-semibold"
+                            className="h-7 shrink-0 gap-1 px-2 text-[10px] font-semibold sm:h-8 sm:px-2.5 sm:text-xs"
                         >
                             {t("nextWeek")}
-                            <ArrowRight className="size-3.5" />
+                            <ArrowRight className="size-3 sm:size-3.5" />
                         </Button>
                         {weekOffset !== 0 && (
                             <Button
@@ -597,7 +626,7 @@ export default function StaffScheduleMatrix({
                                 variant="ghost"
                                 size="sm"
                                 onClick={() => setWeekOffset(0)}
-                                className="h-8 px-2 text-xs font-semibold text-brand hover:bg-brand-soft-hover"
+                                className="h-7 shrink-0 px-2 text-[10px] font-semibold text-brand hover:bg-brand-soft-hover sm:h-8 sm:text-xs"
                             >
                                 {t("jumpToToday")}
                             </Button>
@@ -605,9 +634,8 @@ export default function StaffScheduleMatrix({
                     </div>
 
                     {/* Search, Calendar Switcher & Shift Filter */}
-                    <div className="flex flex-wrap items-center gap-2">
-                        {/* Calendar Mode Switcher */}
-                        <div className="inline-flex items-center rounded-xl border border-hairline bg-secondary/40 p-0.5">
+                    <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                        <div className="inline-flex items-center rounded-lg border border-hairline bg-secondary/40 p-0.5 sm:rounded-xl">
                             <button
                                 type="button"
                                 onClick={() => {
@@ -615,14 +643,14 @@ export default function StaffScheduleMatrix({
                                     setSavedCalendarMode("ETHIOPIAN");
                                 }}
                                 className={cn(
-                                    "flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold transition-all cursor-pointer",
+                                    "flex cursor-pointer items-center gap-1 rounded-md px-2 py-0.5 text-[10px] font-semibold transition-all sm:gap-1.5 sm:rounded-lg sm:px-2.5 sm:py-1 sm:text-xs",
                                     calendarMode === "ETHIOPIAN"
                                         ? "bg-primary text-primary-foreground shadow-xs"
                                         : "text-muted-foreground hover:text-foreground",
                                 )}
                                 title={t("ethiopianCalTitle")}
                             >
-                                <Calendar className="size-3.5" />
+                                <Calendar className="size-3 sm:size-3.5" />
                                 <span>{t("ethiopianCal")}</span>
                             </button>
                             <button
@@ -632,34 +660,33 @@ export default function StaffScheduleMatrix({
                                     setSavedCalendarMode("GREGORIAN");
                                 }}
                                 className={cn(
-                                    "flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold transition-all cursor-pointer",
+                                    "flex cursor-pointer items-center gap-1 rounded-md px-2 py-0.5 text-[10px] font-semibold transition-all sm:gap-1.5 sm:rounded-lg sm:px-2.5 sm:py-1 sm:text-xs",
                                     calendarMode === "GREGORIAN"
                                         ? "bg-primary text-primary-foreground shadow-xs"
                                         : "text-muted-foreground hover:text-foreground",
                                 )}
                                 title={t("gregorianCalTitle")}
                             >
-                                <Globe className="size-3.5" />
+                                <Globe className="size-3 sm:size-3.5" />
                                 <span>{t("gregorianCal")}</span>
                             </button>
                         </div>
 
-                        <div className="relative min-w-[180px] flex-1 sm:w-52">
-                            <Search className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
+                        <div className="relative min-w-0 flex-1 sm:min-w-[180px] sm:w-52">
+                            <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3 -translate-y-1/2 text-muted-foreground sm:left-3 sm:size-3.5" />
                             <Input
                                 value={search}
                                 onChange={e => setSearch(e.target.value)}
                                 placeholder={t("searchPlaceholder")}
-                                className="h-8 pl-8 text-xs"
+                                className="h-7 pl-7 text-[11px] sm:h-8 sm:pl-8 sm:text-xs"
                             />
                         </div>
 
-                        {/* Shift Template Selector */}
                         <select
                             value={shiftFilter}
                             onChange={e => setShiftFilter(e.target.value)}
                             aria-label={t("allShiftWindows")}
-                            className="h-8 rounded-lg border border-hairline bg-card px-2.5 text-xs text-foreground outline-none focus:ring-1 focus:ring-ring"
+                            className="h-7 w-full rounded-lg border border-hairline bg-card px-2 text-[11px] text-foreground outline-none focus:ring-1 focus:ring-ring sm:h-8 sm:w-auto sm:px-2.5 sm:text-xs"
                         >
                             <option value="ALL">{t("allShiftWindows")}</option>
                             {shiftDefs.map(s => (
@@ -672,7 +699,7 @@ export default function StaffScheduleMatrix({
                 </div>
 
                 {/* Role Filter Chips */}
-                <div className="flex flex-wrap items-center gap-1.5">
+                <div className="-mx-0.5 flex items-center gap-2 overflow-x-auto px-0.5 [scrollbar-width:none] sm:flex-wrap sm:gap-2.5 sm:overflow-visible [&::-webkit-scrollbar]:hidden">
                     {[
                         {
                             id: "ALL",
@@ -712,9 +739,9 @@ export default function StaffScheduleMatrix({
                                 setRoleFilter(tab.id as typeof roleFilter)
                             }
                             className={cn(
-                                "rounded-full px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer",
+                                "shrink-0 cursor-pointer whitespace-nowrap rounded-full px-3 py-1.5 text-[11px] font-medium transition-colors sm:px-4 sm:py-2 sm:text-xs",
                                 roleFilter === tab.id
-                                    ? "bg-foreground text-background font-semibold"
+                                    ? "bg-foreground font-semibold text-background"
                                     : "bg-secondary/60 text-muted-foreground hover:bg-secondary hover:text-foreground",
                             )}
                         >
@@ -723,15 +750,15 @@ export default function StaffScheduleMatrix({
                     ))}
                 </div>
 
-                {/* Schedule Matrix Table */}
-                <div className="rounded-2xl border border-hairline bg-card shadow-subtle overflow-hidden">
+                {/* Schedule Matrix */}
+                <div className="overflow-hidden rounded-2xl border border-hairline bg-card shadow-subtle">
                     {staffLoading ? (
                         <div className="p-12 text-center text-xs text-muted-foreground">
                             {t("loading")}
                         </div>
                     ) : filteredStaff.length === 0 ? (
-                        <div className="p-12 text-center space-y-2">
-                            <Calendar className="size-8 text-muted-foreground/40 mx-auto" />
+                        <div className="space-y-2 p-12 text-center">
+                            <Calendar className="mx-auto size-8 text-muted-foreground/40" />
                             <p className="text-sm font-semibold text-foreground">
                                 {t("emptyTitle")}
                             </p>
@@ -740,351 +767,313 @@ export default function StaffScheduleMatrix({
                             </p>
                         </div>
                     ) : (
-                        <div className="overflow-x-auto">
-                            <table className="w-full min-w-[950px] border-collapse text-left">
-                                <thead>
-                                    <tr className="border-b border-hairline bg-secondary/40 text-[11px] font-semibold text-muted-foreground">
-                                        <th className="px-4 py-3 min-w-[200px]">
-                                            {t("colTeamMember")}
-                                        </th>
-                                        {weekDays.map(day => (
-                                            <th
-                                                key={day.key}
-                                                className={cn(
-                                                    "px-3 py-3 text-center min-w-[105px]",
-                                                    day.isToday &&
-                                                        "bg-brand-soft text-brand font-bold border-x border-brand-border",
-                                                )}
-                                            >
-                                                <div className="flex flex-col items-center">
-                                                    <span className="text-xs font-semibold">
-                                                        {day.dayTitle}
-                                                    </span>
-                                                    <span
-                                                        className={cn(
-                                                            "text-[10px] font-normal",
-                                                            day.isToday &&
-                                                                "font-bold text-brand",
-                                                        )}
-                                                    >
-                                                        {day.dateLabel}
-                                                    </span>
-                                                    {day.isToday && (
-                                                        <span className="mt-0.5 rounded-full bg-brand text-brand-foreground px-1.5 py-0.2 text-[8px] font-extrabold uppercase tracking-wide">
-                                                            {isAmharic
-                                                                ? t(
-                                                                      "todayBadgeAm",
-                                                                  )
-                                                                : t(
-                                                                      "todayBadge",
-                                                                  )}
-                                                        </span>
-                                                    )}
-                                                </div>
-                                            </th>
-                                        ))}
-                                        <th className="px-4 py-3 text-right min-w-[90px]">
-                                            {t("colDaysPerWeek")}
-                                        </th>
-                                    </tr>
-                                </thead>
-                                <tbody className="divide-y divide-hairline text-xs">
-                                    {filteredStaff.map(member => {
-                                        const initials = member.name
-                                            .split(" ")
-                                            .map(p => p[0])
-                                            .join("")
-                                            .toUpperCase()
-                                            .slice(0, 2);
-                                        const avatarBg = getAvatarColor(
-                                            member.name,
-                                        );
-                                        // Count active days
-                                        const workingDaysCount =
-                                            weekDays.filter(day => {
-                                                if (
-                                                    member.dayShifts &&
-                                                    member.dayShifts.length > 0
-                                                ) {
-                                                    return member.dayShifts.some(
-                                                        row =>
-                                                            row.dayCode
-                                                                .toLowerCase()
-                                                                .slice(0, 3) ===
-                                                            day.key
-                                                                .toLowerCase()
-                                                                .slice(0, 3),
-                                                    );
+                        <>
+                            {/* Mobile: readable staff + day rows */}
+                            <div className="space-y-3 p-3 md:hidden">
+                                {filteredStaff.map(member => {
+                                    const initials = member.name
+                                        .split(" ")
+                                        .map(p => p[0])
+                                        .join("")
+                                        .toUpperCase()
+                                        .slice(0, 2);
+                                    const avatarBg = getAvatarColor(
+                                        member.name,
+                                    );
+                                    const workingDaysCount = countWorkingDays(
+                                        member,
+                                        weekDays,
+                                    );
+                                    const roleLabel =
+                                        member.roleCode === "CASHIER"
+                                            ? t("roleCashier")
+                                            : member.roleCode === "WAITER"
+                                              ? t("roleWaiter")
+                                              : member.roleCode ===
+                                                  "STATION_OPERATOR"
+                                                ? t("roleKitchen")
+                                                : member.roleCode === "MANAGER"
+                                                  ? t("roleManager")
+                                                  : member.roleCode ===
+                                                      "STORE_MANAGER"
+                                                    ? t("roleStoreManager")
+                                                    : member.roleCode;
+
+                                    return (
+                                        <article
+                                            key={member.id}
+                                            className="overflow-hidden rounded-2xl border border-hairline bg-background"
+                                        >
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    dispatch(
+                                                        openEditStaff(
+                                                            toLegacyStaff(
+                                                                member,
+                                                            ),
+                                                        ),
+                                                    )
                                                 }
-                                                return isWorkingOnDay(
-                                                    member.workingDays,
-                                                    day.key,
-                                                );
-                                            }).length;
-
-                                        return (
-                                            <tr
-                                                key={member.id}
-                                                className="hover:bg-secondary/20 transition-colors group"
+                                                className="flex w-full items-center gap-3 border-b border-hairline px-3 py-2.5 text-left"
                                             >
-                                                {/* Member Details */}
-                                                <td className="px-4 py-3.5">
-                                                    <div className="flex items-center gap-3">
-                                                        <div
-                                                            className={cn(
-                                                                "flex size-9 shrink-0 items-center justify-center rounded-xl text-xs font-bold",
-                                                                avatarBg,
-                                                            )}
-                                                        >
-                                                            {initials}
-                                                        </div>
-                                                        <div className="min-w-0">
-                                                            <div className="flex items-center gap-1.5">
-                                                                <button
-                                                                    type="button"
-                                                                    onClick={() =>
-                                                                        dispatch(
-                                                                            openEditStaff(
-                                                                                toLegacyStaff(
-                                                                                    member,
-                                                                                ),
-                                                                            ),
-                                                                        )
-                                                                    }
-                                                                    className="font-bold text-foreground hover:text-brand transition-colors truncate text-left cursor-pointer"
-                                                                    title={t(
-                                                                        "clickToEdit",
-                                                                    )}
-                                                                >
-                                                                    {
-                                                                        member.name
-                                                                    }
-                                                                </button>
-                                                                <button
-                                                                    type="button"
-                                                                    onClick={() =>
-                                                                        dispatch(
-                                                                            openEditStaff(
-                                                                                toLegacyStaff(
-                                                                                    member,
-                                                                                ),
-                                                                            ),
-                                                                        )
-                                                                    }
-                                                                    className="opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-foreground transition-opacity"
-                                                                >
-                                                                    <Edit3 className="size-3" />
-                                                                </button>
-                                                            </div>
-                                                            <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
-                                                                <span
-                                                                    className={cn(
-                                                                        "rounded-md px-1.5 py-0.2 text-[10px] font-semibold tracking-wide uppercase",
-                                                                        member.roleCode ===
-                                                                            "CASHIER"
-                                                                            ? "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300"
-                                                                            : member.roleCode ===
-                                                                                "WAITER"
-                                                                              ? "bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300"
-                                                                              : member.roleCode ===
-                                                                                  "STATION_OPERATOR"
-                                                                                ? "bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300"
-                                                                                : member.roleCode ===
-                                                                                    "STORE_MANAGER"
-                                                                                  ? "bg-teal-100 text-teal-800 dark:bg-teal-950 dark:text-teal-300"
-                                                                                  : "bg-secondary text-foreground",
-                                                                    )}
-                                                                >
-                                                                    {member.roleCode ===
-                                                                    "CASHIER"
-                                                                        ? t(
-                                                                              "roleCashier",
-                                                                          )
-                                                                        : member.roleCode ===
-                                                                            "WAITER"
-                                                                          ? t(
-                                                                                "roleWaiter",
-                                                                            )
-                                                                          : member.roleCode ===
-                                                                              "STATION_OPERATOR"
-                                                                            ? t(
-                                                                                  "roleKitchen",
-                                                                              )
-                                                                            : member.roleCode ===
-                                                                                "MANAGER"
-                                                                              ? t(
-                                                                                    "roleManager",
-                                                                                )
-                                                                              : member.roleCode ===
-                                                                                  "STORE_MANAGER"
-                                                                                ? t(
-                                                                                      "roleStoreManager",
-                                                                                  )
-                                                                                : member.roleCode}
-                                                                </span>
-                                                                {member.branchName && (
-                                                                    <span className="text-[10px] text-muted-foreground">
-                                                                        ·{" "}
-                                                                        {
-                                                                            member.branchName
-                                                                        }
-                                                                    </span>
-                                                                )}
-                                                            </div>
-                                                        </div>
-                                                    </div>
-                                                </td>
+                                                <div
+                                                    className={cn(
+                                                        "flex size-9 shrink-0 items-center justify-center rounded-full text-[11px] font-bold",
+                                                        avatarBg,
+                                                    )}
+                                                >
+                                                    {initials}
+                                                </div>
+                                                <div className="min-w-0 flex-1">
+                                                    <p className="truncate text-[13px] font-semibold text-foreground">
+                                                        {member.name}
+                                                    </p>
+                                                    <p className="truncate text-[11px] text-muted-foreground">
+                                                        {roleLabel}
+                                                        {member.branchName
+                                                            ? ` · ${member.branchName}`
+                                                            : ""}
+                                                    </p>
+                                                </div>
+                                                <div className="shrink-0 text-right">
+                                                    <p className="text-[12px] font-bold tabular-nums text-foreground">
+                                                        {t("daysCount", {
+                                                            count: workingDaysCount,
+                                                        })}
+                                                    </p>
+                                                    <p className="text-[10px] text-muted-foreground">
+                                                        {t("hoursEstimated", {
+                                                            hours:
+                                                                workingDaysCount *
+                                                                8,
+                                                        })}
+                                                    </p>
+                                                </div>
+                                            </button>
 
-                                                {/* 7 Days of the Week */}
+                                            <ul className="divide-y divide-hairline">
                                                 {weekDays.map(day => {
-                                                    const dayPlan = dayShiftFor(
-                                                        member,
-                                                        day.key,
-                                                    );
-                                                    const isWorking =
-                                                        Boolean(dayPlan);
                                                     const shiftCoverage =
-                                                        dayPlan
-                                                            ? (member.shiftCoverages.find(
-                                                                  c =>
-                                                                      c.shiftDefinitionId ===
-                                                                          dayPlan.shiftDefinitionId &&
-                                                                      (c.dayCode ===
-                                                                          day.key ||
-                                                                          !c.dayCode),
-                                                              ) ?? {
-                                                                  shiftDefinitionId:
-                                                                      dayPlan.shiftDefinitionId,
-                                                                  shiftName:
-                                                                      dayPlan.shiftName,
-                                                                  startLocalTime:
-                                                                      dayPlan.startLocalTime,
-                                                                  endLocalTime:
-                                                                      dayPlan.endLocalTime,
-                                                                  tables: [],
-                                                              })
-                                                            : null;
+                                                        shiftCoverageForDay(
+                                                            member,
+                                                            day.key,
+                                                        );
                                                     const shiftTheme =
                                                         shiftCoverage
                                                             ? getShiftTheme(
                                                                   shiftCoverage.shiftName,
                                                               )
                                                             : null;
+                                                    const ShiftIcon =
+                                                        shiftTheme?.icon;
+                                                    const timeLabel =
+                                                        shiftCoverage
+                                                            ? calendarMode ===
+                                                              "ETHIOPIAN"
+                                                                ? `${formatEthiopianLocalTime(shiftCoverage.startLocalTime)[isAmharic ? "formattedAm" : "formattedEn"]} – ${formatEthiopianLocalTime(shiftCoverage.endLocalTime)[isAmharic ? "formattedAm" : "formattedEn"]}`
+                                                                : `${shiftCoverage.startLocalTime} – ${shiftCoverage.endLocalTime}`
+                                                            : null;
 
                                                     return (
-                                                        <td
-                                                            key={day.key}
-                                                            className={cn(
-                                                                "px-2 py-3 text-center align-middle",
-                                                                day.isToday &&
-                                                                    "bg-brand/[0.04] border-x border-brand-border",
-                                                            )}
-                                                        >
-                                                            {isWorking ? (
-                                                                shiftCoverage &&
-                                                                shiftTheme ? (
-                                                                    <button
-                                                                        type="button"
-                                                                        onClick={() =>
-                                                                            dispatch(
-                                                                                openEditStaff(
-                                                                                    toLegacyStaff(
-                                                                                        member,
-                                                                                    ),
-                                                                                ),
-                                                                            )
-                                                                        }
+                                                        <li key={day.key}>
+                                                            <button
+                                                                type="button"
+                                                                onClick={() =>
+                                                                    dispatch(
+                                                                        openEditStaff(
+                                                                            toLegacyStaff(
+                                                                                member,
+                                                                            ),
+                                                                        ),
+                                                                    )
+                                                                }
+                                                                className={cn(
+                                                                    "flex w-full items-center gap-2.5 px-3 py-2 text-left",
+                                                                    day.isToday &&
+                                                                        "bg-brand/[0.06]",
+                                                                )}
+                                                            >
+                                                                <div className="w-11 shrink-0">
+                                                                    <p
                                                                         className={cn(
-                                                                            "w-full rounded-xl border p-1.5 text-center transition-all duration-150 hover:shadow-xs hover:scale-[1.02] cursor-pointer",
+                                                                            "text-[11px] font-bold uppercase",
+                                                                            day.isToday
+                                                                                ? "text-brand"
+                                                                                : "text-foreground",
+                                                                        )}
+                                                                    >
+                                                                        {
+                                                                            day.short
+                                                                        }
+                                                                    </p>
+                                                                    <p className="text-[10px] text-muted-foreground">
+                                                                        {
+                                                                            day.dateLabel
+                                                                        }
+                                                                    </p>
+                                                                </div>
+
+                                                                {shiftCoverage &&
+                                                                shiftTheme &&
+                                                                ShiftIcon ? (
+                                                                    <div
+                                                                        className={cn(
+                                                                            "flex min-w-0 flex-1 items-center gap-2 rounded-xl border px-2.5 py-1.5",
                                                                             shiftTheme.border,
                                                                             shiftTheme.bg,
                                                                         )}
-                                                                        title={
-                                                                            calendarMode ===
-                                                                            "ETHIOPIAN"
-                                                                                ? `${member.name} - ${shiftCoverage.shiftName} (${formatEthiopianLocalTime(shiftCoverage.startLocalTime)[isAmharic ? "formattedAm" : "formattedEn"]} – ${formatEthiopianLocalTime(shiftCoverage.endLocalTime)[isAmharic ? "formattedAm" : "formattedEn"]} / ${shiftCoverage.startLocalTime}–${shiftCoverage.endLocalTime})`
-                                                                                : `${member.name} - ${shiftCoverage.shiftName} (${shiftCoverage.startLocalTime}–${shiftCoverage.endLocalTime})`
-                                                                        }
                                                                     >
-                                                                        <div className="flex items-center justify-center gap-1">
-                                                                            <shiftTheme.icon
-                                                                                className={cn(
-                                                                                    "size-3 shrink-0",
-                                                                                    shiftTheme.iconColor,
-                                                                                )}
-                                                                            />
-                                                                            <span className="text-[10px] font-bold leading-tight truncate">
+                                                                        <ShiftIcon
+                                                                            className={cn(
+                                                                                "size-3.5 shrink-0",
+                                                                                shiftTheme.iconColor,
+                                                                            )}
+                                                                        />
+                                                                        <div className="min-w-0 flex-1">
+                                                                            <p className="truncate text-[12px] font-semibold">
                                                                                 {shiftCoverage.shiftName
                                                                                     .replace(
-                                                                                        "Shift",
+                                                                                        /Shift/i,
                                                                                         "",
                                                                                     )
-                                                                                    .trim()}
-                                                                            </span>
-                                                                        </div>
-                                                                        <div className="text-[9px] font-mono opacity-80 mt-0.5">
-                                                                            {calendarMode ===
-                                                                            "ETHIOPIAN" ? (
-                                                                                <span>
-                                                                                    {
-                                                                                        formatEthiopianLocalTime(
-                                                                                            shiftCoverage.startLocalTime,
-                                                                                        )[
-                                                                                            isAmharic
-                                                                                                ? "formattedAm"
-                                                                                                : "formattedEn"
-                                                                                        ]
-                                                                                    }{" "}
-                                                                                    –{" "}
-                                                                                    {
-                                                                                        formatEthiopianLocalTime(
-                                                                                            shiftCoverage.endLocalTime,
-                                                                                        )[
-                                                                                            isAmharic
-                                                                                                ? "formattedAm"
-                                                                                                : "formattedEn"
-                                                                                        ]
-                                                                                    }
-                                                                                </span>
-                                                                            ) : (
-                                                                                <span>
-                                                                                    {
-                                                                                        shiftCoverage.startLocalTime
-                                                                                    }{" "}
-                                                                                    –{" "}
-                                                                                    {
-                                                                                        shiftCoverage.endLocalTime
-                                                                                    }
-                                                                                </span>
-                                                                            )}
+                                                                                    .trim() ||
+                                                                                    shiftCoverage.shiftName}
+                                                                            </p>
+                                                                            <p className="truncate text-[10px] opacity-80">
+                                                                                {
+                                                                                    timeLabel
+                                                                                }
+                                                                            </p>
                                                                         </div>
                                                                         {member.roleCode ===
-                                                                            "CASHIER" && (
-                                                                            <span className="mt-1 inline-block rounded-md bg-muted text-muted-foreground px-1 py-0.2 text-[8px] font-bold">
+                                                                            "WAITER" &&
+                                                                        shiftCoverage
+                                                                            .tables
+                                                                            ?.length >
+                                                                            0 ? (
+                                                                            <span className="shrink-0 rounded-md bg-blue-500/15 px-1.5 py-0.5 text-[10px] font-bold text-blue-900 dark:text-blue-200">
+                                                                                {t(
+                                                                                    "tablesBadge",
+                                                                                    {
+                                                                                        count: shiftCoverage
+                                                                                            .tables
+                                                                                            .length,
+                                                                                    },
+                                                                                )}
+                                                                            </span>
+                                                                        ) : member.roleCode ===
+                                                                          "CASHIER" ? (
+                                                                            <span className="shrink-0 rounded-md bg-muted px-1.5 py-0.5 text-[10px] font-bold text-muted-foreground">
                                                                                 {t(
                                                                                     "deskBadge",
                                                                                 )}
                                                                             </span>
-                                                                        )}
-                                                                        {member.roleCode ===
-                                                                            "WAITER" &&
-                                                                            shiftCoverage
-                                                                                .tables
-                                                                                ?.length >
-                                                                                0 && (
-                                                                                <span className="mt-1 inline-block rounded-md bg-blue-500/20 text-blue-900 dark:text-blue-200 px-1 py-0.2 text-[8px] font-bold">
-                                                                                    {t(
-                                                                                        "tablesBadge",
-                                                                                        {
-                                                                                            count: shiftCoverage
-                                                                                                .tables
-                                                                                                .length,
-                                                                                        },
-                                                                                    )}
-                                                                                </span>
-                                                                            )}
-                                                                    </button>
+                                                                        ) : null}
+                                                                    </div>
                                                                 ) : (
+                                                                    <div className="flex flex-1 items-center justify-center rounded-xl border border-dashed border-hairline bg-secondary/25 px-2.5 py-2">
+                                                                        <span className="text-[11px] font-medium text-muted-foreground">
+                                                                            {t(
+                                                                                "offDuty",
+                                                                            )}
+                                                                        </span>
+                                                                    </div>
+                                                                )}
+                                                            </button>
+                                                        </li>
+                                                    );
+                                                })}
+                                            </ul>
+                                        </article>
+                                    );
+                                })}
+                            </div>
+
+                            {/* Desktop / tablet table */}
+                            <div className="hidden overflow-x-auto md:block">
+                                <table className="w-full min-w-[950px] border-collapse text-left">
+                                    <thead>
+                                        <tr className="border-b border-hairline bg-secondary/40 text-[11px] font-semibold text-muted-foreground">
+                                            <th className="px-4 py-3 min-w-[200px]">
+                                                {t("colTeamMember")}
+                                            </th>
+                                            {weekDays.map(day => (
+                                                <th
+                                                    key={day.key}
+                                                    className={cn(
+                                                        "px-3 py-3 text-center min-w-[105px]",
+                                                        day.isToday &&
+                                                            "bg-brand-soft text-brand font-bold border-x border-brand-border",
+                                                    )}
+                                                >
+                                                    <div className="flex flex-col items-center">
+                                                        <span className="text-xs font-semibold">
+                                                            {day.dayTitle}
+                                                        </span>
+                                                        <span
+                                                            className={cn(
+                                                                "text-[10px] font-normal",
+                                                                day.isToday &&
+                                                                    "font-bold text-brand",
+                                                            )}
+                                                        >
+                                                            {day.dateLabel}
+                                                        </span>
+                                                        {day.isToday && (
+                                                            <span className="mt-0.5 rounded-full bg-brand px-1.5 py-0.5 text-[8px] font-extrabold uppercase tracking-wide text-brand-foreground">
+                                                                {isAmharic
+                                                                    ? t(
+                                                                          "todayBadgeAm",
+                                                                      )
+                                                                    : t(
+                                                                          "todayBadge",
+                                                                      )}
+                                                            </span>
+                                                        )}
+                                                    </div>
+                                                </th>
+                                            ))}
+                                            <th className="min-w-[90px] px-4 py-3 text-right">
+                                                {t("colDaysPerWeek")}
+                                            </th>
+                                        </tr>
+                                    </thead>
+                                    <tbody className="divide-y divide-hairline text-xs">
+                                        {filteredStaff.map(member => {
+                                            const initials = member.name
+                                                .split(" ")
+                                                .map(p => p[0])
+                                                .join("")
+                                                .toUpperCase()
+                                                .slice(0, 2);
+                                            const avatarBg = getAvatarColor(
+                                                member.name,
+                                            );
+                                            const workingDaysCount =
+                                                countWorkingDays(
+                                                    member,
+                                                    weekDays,
+                                                );
+
+                                            return (
+                                                <tr
+                                                    key={member.id}
+                                                    className="group transition-colors hover:bg-secondary/20"
+                                                >
+                                                    {/* Member Details */}
+                                                    <td className="px-4 py-3.5">
+                                                        <div className="flex items-center gap-3">
+                                                            <div
+                                                                className={cn(
+                                                                    "flex size-9 shrink-0 items-center justify-center rounded-xl text-xs font-bold",
+                                                                    avatarBg,
+                                                                )}
+                                                            >
+                                                                {initials}
+                                                            </div>
+                                                            <div className="min-w-0">
+                                                                <div className="flex items-center gap-1.5">
                                                                     <button
                                                                         type="button"
                                                                         onClick={() =>
@@ -1096,59 +1085,309 @@ export default function StaffScheduleMatrix({
                                                                                 ),
                                                                             )
                                                                         }
-                                                                        className="w-full rounded-xl border border-dashed border-hairline bg-secondary/30 p-1.5 text-center hover:bg-secondary cursor-pointer"
-                                                                    >
-                                                                        <span className="text-[10px] font-semibold text-foreground">
-                                                                            {t(
-                                                                                "onDuty",
-                                                                            )}
-                                                                        </span>
-                                                                        <span className="block text-[8px] text-muted-foreground mt-0.5">
-                                                                            {t(
-                                                                                "setShift",
-                                                                            )}
-                                                                        </span>
-                                                                    </button>
-                                                                )
-                                                            ) : (
-                                                                <div className="py-2 text-center">
-                                                                    <span className="rounded-full bg-secondary/50 px-2 py-0.5 text-[10px] font-medium text-muted-foreground/60">
-                                                                        {t(
-                                                                            "offDuty",
+                                                                        className="font-bold text-foreground hover:text-brand transition-colors truncate text-left cursor-pointer"
+                                                                        title={t(
+                                                                            "clickToEdit",
                                                                         )}
-                                                                    </span>
+                                                                    >
+                                                                        {
+                                                                            member.name
+                                                                        }
+                                                                    </button>
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={() =>
+                                                                            dispatch(
+                                                                                openEditStaff(
+                                                                                    toLegacyStaff(
+                                                                                        member,
+                                                                                    ),
+                                                                                ),
+                                                                            )
+                                                                        }
+                                                                        className="opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-foreground transition-opacity"
+                                                                    >
+                                                                        <Edit3 className="size-3" />
+                                                                    </button>
                                                                 </div>
-                                                            )}
-                                                        </td>
-                                                    );
-                                                })}
+                                                                <div className="flex flex-wrap items-center gap-1.5 mt-0.5">
+                                                                    <span
+                                                                        className={cn(
+                                                                            "rounded-md px-1.5 py-0.2 text-[10px] font-semibold tracking-wide uppercase",
+                                                                            member.roleCode ===
+                                                                                "CASHIER"
+                                                                                ? "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300"
+                                                                                : member.roleCode ===
+                                                                                    "WAITER"
+                                                                                  ? "bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300"
+                                                                                  : member.roleCode ===
+                                                                                      "STATION_OPERATOR"
+                                                                                    ? "bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300"
+                                                                                    : member.roleCode ===
+                                                                                        "STORE_MANAGER"
+                                                                                      ? "bg-teal-100 text-teal-800 dark:bg-teal-950 dark:text-teal-300"
+                                                                                      : "bg-secondary text-foreground",
+                                                                        )}
+                                                                    >
+                                                                        {member.roleCode ===
+                                                                        "CASHIER"
+                                                                            ? t(
+                                                                                  "roleCashier",
+                                                                              )
+                                                                            : member.roleCode ===
+                                                                                "WAITER"
+                                                                              ? t(
+                                                                                    "roleWaiter",
+                                                                                )
+                                                                              : member.roleCode ===
+                                                                                  "STATION_OPERATOR"
+                                                                                ? t(
+                                                                                      "roleKitchen",
+                                                                                  )
+                                                                                : member.roleCode ===
+                                                                                    "MANAGER"
+                                                                                  ? t(
+                                                                                        "roleManager",
+                                                                                    )
+                                                                                  : member.roleCode ===
+                                                                                      "STORE_MANAGER"
+                                                                                    ? t(
+                                                                                          "roleStoreManager",
+                                                                                      )
+                                                                                    : member.roleCode}
+                                                                    </span>
+                                                                    {member.branchName && (
+                                                                        <span className="text-[10px] text-muted-foreground">
+                                                                            ·{" "}
+                                                                            {
+                                                                                member.branchName
+                                                                            }
+                                                                        </span>
+                                                                    )}
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </td>
 
-                                                {/* Total Working Days Column */}
-                                                <td className="px-4 py-3 text-right">
-                                                    <span className="font-mono font-bold text-foreground">
-                                                        {t("daysCount", {
-                                                            count: workingDaysCount,
-                                                        })}
-                                                    </span>
-                                                    <span className="text-[10px] text-muted-foreground block">
-                                                        {t("hoursEstimated", {
-                                                            hours:
-                                                                workingDaysCount *
-                                                                8,
-                                                        })}
-                                                    </span>
-                                                </td>
-                                            </tr>
-                                        );
-                                    })}
-                                </tbody>
-                            </table>
-                        </div>
+                                                    {/* 7 Days of the Week */}
+                                                    {weekDays.map(day => {
+                                                        const dayPlan =
+                                                            dayShiftFor(
+                                                                member,
+                                                                day.key,
+                                                            );
+                                                        const isWorking =
+                                                            Boolean(dayPlan);
+                                                        const shiftCoverage =
+                                                            dayPlan
+                                                                ? (member.shiftCoverages.find(
+                                                                      c =>
+                                                                          c.shiftDefinitionId ===
+                                                                              dayPlan.shiftDefinitionId &&
+                                                                          (c.dayCode ===
+                                                                              day.key ||
+                                                                              !c.dayCode),
+                                                                  ) ?? {
+                                                                      shiftDefinitionId:
+                                                                          dayPlan.shiftDefinitionId,
+                                                                      shiftName:
+                                                                          dayPlan.shiftName,
+                                                                      startLocalTime:
+                                                                          dayPlan.startLocalTime,
+                                                                      endLocalTime:
+                                                                          dayPlan.endLocalTime,
+                                                                      tables: [],
+                                                                  })
+                                                                : null;
+                                                        const shiftTheme =
+                                                            shiftCoverage
+                                                                ? getShiftTheme(
+                                                                      shiftCoverage.shiftName,
+                                                                  )
+                                                                : null;
+
+                                                        return (
+                                                            <td
+                                                                key={day.key}
+                                                                className={cn(
+                                                                    "px-2 py-3 text-center align-middle",
+                                                                    day.isToday &&
+                                                                        "bg-brand/[0.04] border-x border-brand-border",
+                                                                )}
+                                                            >
+                                                                {isWorking ? (
+                                                                    shiftCoverage &&
+                                                                    shiftTheme ? (
+                                                                        <button
+                                                                            type="button"
+                                                                            onClick={() =>
+                                                                                dispatch(
+                                                                                    openEditStaff(
+                                                                                        toLegacyStaff(
+                                                                                            member,
+                                                                                        ),
+                                                                                    ),
+                                                                                )
+                                                                            }
+                                                                            className={cn(
+                                                                                "w-full rounded-xl border p-1.5 text-center transition-all duration-150 hover:shadow-xs hover:scale-[1.02] cursor-pointer",
+                                                                                shiftTheme.border,
+                                                                                shiftTheme.bg,
+                                                                            )}
+                                                                            title={
+                                                                                calendarMode ===
+                                                                                "ETHIOPIAN"
+                                                                                    ? `${member.name} - ${shiftCoverage.shiftName} (${formatEthiopianLocalTime(shiftCoverage.startLocalTime)[isAmharic ? "formattedAm" : "formattedEn"]} – ${formatEthiopianLocalTime(shiftCoverage.endLocalTime)[isAmharic ? "formattedAm" : "formattedEn"]} / ${shiftCoverage.startLocalTime}–${shiftCoverage.endLocalTime})`
+                                                                                    : `${member.name} - ${shiftCoverage.shiftName} (${shiftCoverage.startLocalTime}–${shiftCoverage.endLocalTime})`
+                                                                            }
+                                                                        >
+                                                                            <div className="flex items-center justify-center gap-1">
+                                                                                <shiftTheme.icon
+                                                                                    className={cn(
+                                                                                        "size-3 shrink-0",
+                                                                                        shiftTheme.iconColor,
+                                                                                    )}
+                                                                                />
+                                                                                <span className="text-[10px] font-bold leading-tight truncate">
+                                                                                    {shiftCoverage.shiftName
+                                                                                        .replace(
+                                                                                            "Shift",
+                                                                                            "",
+                                                                                        )
+                                                                                        .trim()}
+                                                                                </span>
+                                                                            </div>
+                                                                            <div className="text-[9px] font-mono opacity-80 mt-0.5">
+                                                                                {calendarMode ===
+                                                                                "ETHIOPIAN" ? (
+                                                                                    <span>
+                                                                                        {
+                                                                                            formatEthiopianLocalTime(
+                                                                                                shiftCoverage.startLocalTime,
+                                                                                            )[
+                                                                                                isAmharic
+                                                                                                    ? "formattedAm"
+                                                                                                    : "formattedEn"
+                                                                                            ]
+                                                                                        }{" "}
+                                                                                        –{" "}
+                                                                                        {
+                                                                                            formatEthiopianLocalTime(
+                                                                                                shiftCoverage.endLocalTime,
+                                                                                            )[
+                                                                                                isAmharic
+                                                                                                    ? "formattedAm"
+                                                                                                    : "formattedEn"
+                                                                                            ]
+                                                                                        }
+                                                                                    </span>
+                                                                                ) : (
+                                                                                    <span>
+                                                                                        {
+                                                                                            shiftCoverage.startLocalTime
+                                                                                        }{" "}
+                                                                                        –{" "}
+                                                                                        {
+                                                                                            shiftCoverage.endLocalTime
+                                                                                        }
+                                                                                    </span>
+                                                                                )}
+                                                                            </div>
+                                                                            {member.roleCode ===
+                                                                                "CASHIER" && (
+                                                                                <span className="mt-1 inline-block rounded-md bg-muted text-muted-foreground px-1 py-0.2 text-[8px] font-bold">
+                                                                                    {t(
+                                                                                        "deskBadge",
+                                                                                    )}
+                                                                                </span>
+                                                                            )}
+                                                                            {member.roleCode ===
+                                                                                "WAITER" &&
+                                                                                shiftCoverage
+                                                                                    .tables
+                                                                                    ?.length >
+                                                                                    0 && (
+                                                                                    <span className="mt-1 inline-block rounded-md bg-blue-500/20 text-blue-900 dark:text-blue-200 px-1 py-0.2 text-[8px] font-bold">
+                                                                                        {t(
+                                                                                            "tablesBadge",
+                                                                                            {
+                                                                                                count: shiftCoverage
+                                                                                                    .tables
+                                                                                                    .length,
+                                                                                            },
+                                                                                        )}
+                                                                                    </span>
+                                                                                )}
+                                                                        </button>
+                                                                    ) : (
+                                                                        <button
+                                                                            type="button"
+                                                                            onClick={() =>
+                                                                                dispatch(
+                                                                                    openEditStaff(
+                                                                                        toLegacyStaff(
+                                                                                            member,
+                                                                                        ),
+                                                                                    ),
+                                                                                )
+                                                                            }
+                                                                            className="w-full rounded-xl border border-dashed border-hairline bg-secondary/30 p-1.5 text-center hover:bg-secondary cursor-pointer"
+                                                                        >
+                                                                            <span className="text-[10px] font-semibold text-foreground">
+                                                                                {t(
+                                                                                    "onDuty",
+                                                                                )}
+                                                                            </span>
+                                                                            <span className="block text-[8px] text-muted-foreground mt-0.5">
+                                                                                {t(
+                                                                                    "setShift",
+                                                                                )}
+                                                                            </span>
+                                                                        </button>
+                                                                    )
+                                                                ) : (
+                                                                    <div className="py-2 text-center">
+                                                                        <span className="rounded-full bg-secondary/50 px-2 py-0.5 text-[10px] font-medium text-muted-foreground/60">
+                                                                            {t(
+                                                                                "offDuty",
+                                                                            )}
+                                                                        </span>
+                                                                    </div>
+                                                                )}
+                                                            </td>
+                                                        );
+                                                    })}
+
+                                                    {/* Total Working Days Column */}
+                                                    <td className="px-4 py-3 text-right">
+                                                        <span className="font-mono font-bold text-foreground">
+                                                            {t("daysCount", {
+                                                                count: workingDaysCount,
+                                                            })}
+                                                        </span>
+                                                        <span className="text-[10px] text-muted-foreground block">
+                                                            {t(
+                                                                "hoursEstimated",
+                                                                {
+                                                                    hours:
+                                                                        workingDaysCount *
+                                                                        8,
+                                                                },
+                                                            )}
+                                                        </span>
+                                                    </td>
+                                                </tr>
+                                            );
+                                        })}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </>
                     )}
                 </div>
 
                 {/* Shift Coverage Health Breakdown (Bottom Row) */}
-                <div className="rounded-2xl border border-hairline bg-card p-5 shadow-subtle space-y-4">
+                <div className="space-y-3 rounded-xl border border-hairline bg-card p-3 shadow-subtle sm:space-y-4 sm:rounded-2xl sm:p-5">
                     <div className="flex items-center justify-between">
                         <div>
                             <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
@@ -1167,13 +1406,13 @@ export default function StaffScheduleMatrix({
                         </Link>
                     </div>
 
-                    <div className="grid gap-4 sm:grid-cols-3">
+                    <div className="grid gap-2.5 sm:grid-cols-3 sm:gap-4">
                         {/* Morning Shift */}
-                        <div className="rounded-xl border border-sky-200 dark:border-sky-900/40 bg-sky-50/40 dark:bg-sky-950/20 p-4">
-                            <div className="flex items-center justify-between">
-                                <div className="flex items-center gap-2">
-                                    <Sunrise className="size-4 text-sky-600 dark:text-sky-400" />
-                                    <span className="text-xs font-bold text-foreground">
+                        <div className="rounded-xl border border-sky-200 bg-sky-50/40 p-3 dark:border-sky-900/40 dark:bg-sky-950/20 sm:p-4">
+                            <div className="flex items-center justify-between gap-2">
+                                <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
+                                    <Sunrise className="size-3.5 shrink-0 text-sky-600 dark:text-sky-400 sm:size-4" />
+                                    <span className="truncate text-[10px] font-bold text-foreground sm:text-xs">
                                         {t("morningShift")} · 7:00 AM–3:00 PM{" "}
                                         {isAmharic
                                             ? "(1:00 ጠዋት – 9:00 ከሰዓት)"

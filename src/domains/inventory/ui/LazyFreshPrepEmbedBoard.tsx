@@ -8,7 +8,7 @@ import { RestorchLoader } from "@/components/common/RestorchLoader";
  */
 const FreshPrepEmbedBoard = dynamic(
     () =>
-        import("./FreshPrepEmbedBoard").then(m => ({
+        import("./portals/FreshPrepEmbedBoard").then(m => ({
             default: m.FreshPrepEmbedBoard,
         })),
     {

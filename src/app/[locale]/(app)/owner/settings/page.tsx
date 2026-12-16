@@ -252,7 +252,7 @@ export default function OwnerSettingsPage() {
 
     return (
         <DashboardFrame>
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
                 <PageHeader
                     compact
                     eyebrow="Business"
@@ -266,12 +266,12 @@ export default function OwnerSettingsPage() {
                         size="sm"
                         onClick={() => void onSave()}
                         disabled={!dirty || saving || siteLoading}
-                        className="self-start gap-2 rounded-full"
+                        className="self-start h-7 gap-1.5 rounded-full px-3 text-[11px] font-normal sm:h-8 sm:gap-2 sm:text-xs sm:font-medium"
                     >
                         {saving ? (
-                            <RestorchSpinner className="size-3.5 " />
+                            <RestorchSpinner className="size-3" />
                         ) : (
-                            <Save className="size-3.5" />
+                            <Save className="size-3" />
                         )}
                         {saving ? t("saving") : t("saveChanges")}
                     </Button>
@@ -279,7 +279,7 @@ export default function OwnerSettingsPage() {
             </div>
 
             {/* Tab Bar */}
-            <div className="mt-4 flex overflow-x-auto border-b border-hairline">
+            <div className="no-scrollbar mt-3 flex overflow-x-auto border-b border-hairline [-ms-overflow-style:none] [scrollbar-width:none] sm:mt-4 [&::-webkit-scrollbar]:hidden">
                 {TABS.map(tab => {
                     const Icon = tab.icon;
                     const isActive = activeTab === tab.id;
@@ -289,13 +289,13 @@ export default function OwnerSettingsPage() {
                             type="button"
                             onClick={() => handleTabChange(tab.id)}
                             className={cn(
-                                "flex shrink-0 items-center gap-2 px-4 py-2.5 text-[13px] font-medium border-b-2 transition-colors -mb-px cursor-pointer",
+                                "flex shrink-0 items-center gap-1.5 border-b-2 px-2.5 py-2 text-[11px] font-normal transition-colors -mb-px cursor-pointer sm:gap-2 sm:px-4 sm:py-2.5 sm:text-[13px] sm:font-medium",
                                 isActive
                                     ? "border-primary text-primary"
-                                    : "border-transparent text-muted-foreground hover:text-foreground hover:border-muted-foreground/40",
+                                    : "border-transparent text-muted-foreground hover:border-muted-foreground/40 hover:text-foreground",
                             )}
                         >
-                            <Icon className="size-3.5" />
+                            <Icon className="size-3 sm:size-3.5" />
                             {tab.label}
                         </button>
                     );
@@ -304,12 +304,15 @@ export default function OwnerSettingsPage() {
 
             {/* ===================== GENERAL TAB ===================== */}
             {activeTab === "general" && (
-                <div className="mt-4 w-full max-w-7xl space-y-3 lg:space-y-0 lg:grid lg:grid-cols-[minmax(0,1.4fr)_minmax(16rem,0.8fr)] lg:gap-4">
-                    <div className="space-y-3 min-w-0">
-                        <section className="space-y-3 rounded-xl border border-hairline bg-card p-4 sm:p-5">
-                            <div className="grid gap-3 sm:grid-cols-2">
-                                <div className="space-y-1.5 sm:col-span-2">
-                                    <Label htmlFor="restaurant-name">
+                <div className="mt-3 w-full max-w-7xl space-y-2.5 sm:mt-4 sm:space-y-3 lg:space-y-0 lg:grid lg:grid-cols-[minmax(0,1.4fr)_minmax(16rem,0.8fr)] lg:gap-4">
+                    <div className="min-w-0 space-y-2.5 sm:space-y-3">
+                        <section className="space-y-2.5 rounded-xl border border-hairline bg-card p-3 sm:space-y-3 sm:p-5">
+                            <div className="grid gap-2.5 sm:grid-cols-2 sm:gap-3">
+                                <div className="space-y-1 sm:col-span-2 sm:space-y-1.5">
+                                    <Label
+                                        htmlFor="restaurant-name"
+                                        className="text-[11px] font-normal text-muted-foreground"
+                                    >
                                         {t("restaurantName")}
                                     </Label>
                                     <Input
@@ -325,13 +328,16 @@ export default function OwnerSettingsPage() {
                                         placeholder={t(
                                             "restaurantNamePlaceholder",
                                         )}
-                                        className="h-9"
+                                        className="h-8 text-[12px] font-normal sm:h-9 sm:text-sm"
                                         disabled={siteLoading}
                                     />
                                 </div>
 
-                                <div className="space-y-1.5 sm:col-span-2">
-                                    <Label htmlFor="site-slug">
+                                <div className="space-y-1 sm:col-span-2 sm:space-y-1.5">
+                                    <Label
+                                        htmlFor="site-slug"
+                                        className="text-[11px] font-normal text-muted-foreground"
+                                    >
                                         {t("publicSiteSlug")}
                                     </Label>
                                     <Input
@@ -342,12 +348,12 @@ export default function OwnerSettingsPage() {
                                             setSlug(slugify(e.target.value));
                                         }}
                                         placeholder="mamaskitchen"
-                                        className="h-9 font-mono text-[13px]"
+                                        className="h-8 font-mono text-[11px] font-normal sm:h-9 sm:text-[13px]"
                                         disabled={siteLoading}
                                     />
-                                    <p className="text-[11px] text-muted-foreground break-all">
+                                    <p className="break-all text-[10px] font-normal text-muted-foreground sm:text-[11px]">
                                         {t("guestsOpenPrefix")}{" "}
-                                        <span className="font-medium text-foreground">
+                                        <span className="font-normal text-foreground sm:font-medium">
                                             {site?.publicUrl ||
                                                 buildPublicSiteUrl(slug || "…")}
                                         </span>
@@ -362,15 +368,15 @@ export default function OwnerSettingsPage() {
                             />
                         </section>
 
-                        <section className="space-y-3 rounded-xl border border-hairline bg-card p-4 sm:p-5">
+                        <section className="space-y-2.5 rounded-xl border border-hairline bg-card p-3 sm:space-y-3 sm:p-5">
                             <div className="flex flex-wrap items-center justify-between gap-2">
-                                <div className="flex items-center gap-2 min-w-0">
-                                    <Calendar className="size-3.5 shrink-0 text-muted-foreground" />
-                                    <h2 className="text-[13px] font-semibold text-foreground">
+                                <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
+                                    <Calendar className="size-3 shrink-0 text-muted-foreground sm:size-3.5" />
+                                    <h2 className="text-[12px] font-normal text-foreground sm:text-[13px] sm:font-medium">
                                         Calendar
                                     </h2>
                                 </div>
-                                <p className="text-[11px] text-muted-foreground flex items-center gap-1.5">
+                                <p className="flex items-center gap-1.5 text-[10px] font-normal text-muted-foreground sm:text-[11px]">
                                     <Clock3 className="size-3 shrink-0" />
                                     <span className="truncate">
                                         Africa/Addis_Ababa (UTC+3)
@@ -386,16 +392,16 @@ export default function OwnerSettingsPage() {
                                         setSavedCalendarMode("ETHIOPIAN");
                                     }}
                                     className={cn(
-                                        "min-w-0 rounded-md px-3 py-2.5 text-left transition-colors",
+                                        "min-w-0 rounded-md px-2.5 py-2 text-left transition-colors sm:px-3 sm:py-2.5",
                                         calendarMode === "ETHIOPIAN"
                                             ? "bg-card text-foreground shadow-xs"
-                                            : "text-muted-foreground hover:text-foreground hover:bg-card/50",
+                                            : "text-muted-foreground hover:bg-card/50 hover:text-foreground",
                                     )}
                                 >
-                                    <p className="text-[12px] font-semibold">
+                                    <p className="text-[11px] font-normal sm:text-[12px] sm:font-medium">
                                         E.C. · Ethiopian
                                     </p>
-                                    <p className="mt-0.5 truncate text-[11px] opacity-80">
+                                    <p className="mt-0.5 truncate text-[10px] font-normal opacity-80 sm:text-[11px]">
                                         {getEthiopianDateDetails().formattedAm}
                                     </p>
                                 </button>
@@ -406,16 +412,16 @@ export default function OwnerSettingsPage() {
                                         setSavedCalendarMode("GREGORIAN");
                                     }}
                                     className={cn(
-                                        "min-w-0 rounded-md px-3 py-2.5 text-left transition-colors",
+                                        "min-w-0 rounded-md px-2.5 py-2 text-left transition-colors sm:px-3 sm:py-2.5",
                                         calendarMode === "GREGORIAN"
                                             ? "bg-card text-foreground shadow-xs"
-                                            : "text-muted-foreground hover:text-foreground hover:bg-card/50",
+                                            : "text-muted-foreground hover:bg-card/50 hover:text-foreground",
                                     )}
                                 >
-                                    <p className="text-[12px] font-semibold">
+                                    <p className="text-[11px] font-normal sm:text-[12px] sm:font-medium">
                                         G.C. · Gregorian
                                     </p>
-                                    <p className="mt-0.5 truncate text-[11px] opacity-80">
+                                    <p className="mt-0.5 truncate text-[10px] font-normal opacity-80 sm:text-[11px]">
                                         {new Date().toLocaleDateString(
                                             "en-US",
                                             {
@@ -430,11 +436,11 @@ export default function OwnerSettingsPage() {
                         </section>
                     </div>
 
-                    <section className="h-fit rounded-xl border border-hairline bg-card p-4 sm:p-5 lg:sticky lg:top-4">
-                        <h2 className="text-[13px] font-semibold text-foreground">
+                    <section className="h-fit rounded-xl border border-hairline bg-card p-3 sm:p-5 lg:sticky lg:top-4">
+                        <h2 className="text-[12px] font-normal text-foreground sm:text-[13px] sm:font-medium">
                             {t("workspace")}
                         </h2>
-                        <ul className="mt-2.5 divide-y divide-hairline">
+                        <ul className="mt-2 divide-y divide-hairline sm:mt-2.5">
                             {[
                                 {
                                     name: t("siteStatus"),
@@ -467,12 +473,12 @@ export default function OwnerSettingsPage() {
                             ].map(row => (
                                 <li
                                     key={row.name}
-                                    className="flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0"
+                                    className="flex items-center justify-between gap-3 py-2 first:pt-0 last:pb-0 sm:py-2.5"
                                 >
-                                    <span className="shrink-0 text-[12px] text-muted-foreground">
+                                    <span className="shrink-0 text-[11px] font-normal text-muted-foreground sm:text-[12px]">
                                         {row.name}
                                     </span>
-                                    <span className="min-w-0 truncate text-right text-[12px] font-medium text-foreground">
+                                    <span className="min-w-0 truncate text-right text-[11px] font-normal text-foreground sm:text-[12px] sm:font-medium">
                                         {row.value}
                                     </span>
                                 </li>
@@ -516,14 +522,14 @@ export default function OwnerSettingsPage() {
                     <section className="space-y-4 rounded-[16px] border border-hairline bg-card p-4 shadow-subtle sm:p-5">
                         <div className="flex items-center justify-between">
                             <div className="space-y-1">
-                                <h2 className="text-[14px] font-semibold tracking-tight text-foreground flex items-center gap-2">
+                                <h2 className="text-[12px] font-normal sm:text-[14px] sm:font-medium tracking-tight text-foreground flex items-center gap-2">
                                     <Truck className="size-4 text-primary" />
                                     <span>
                                         Branch Supply Requests &amp; Fleet
                                         Transit
                                     </span>
                                 </h2>
-                                <p className="text-[12px] text-slate-gray">
+                                <p className="text-[11px] font-normal text-slate-gray sm:text-[12px]">
                                     Configure auto-approval rules and driver
                                     assignment requirements for inter-branch
                                     inventory transfers.
@@ -531,7 +537,7 @@ export default function OwnerSettingsPage() {
                             </div>
                             <Badge
                                 variant="outline"
-                                className="text-[10px] uppercase font-bold text-primary border-primary-border bg-primary-soft"
+                                className="text-[9px] font-normal uppercase sm:text-[10px] sm:font-medium text-primary border-primary-border bg-primary-soft"
                             >
                                 Transit Rules
                             </Badge>
@@ -539,16 +545,16 @@ export default function OwnerSettingsPage() {
 
                         <div className="space-y-3 pt-1">
                             {/* Toggle 1: Owner Approval Governance */}
-                            <div className="flex items-start justify-between gap-4 rounded-xl border border-hairline bg-surface-ivory/40 p-3.5 dark:bg-card/40">
+                            <div className="flex items-start justify-between gap-4 rounded-xl border border-hairline bg-surface-ivory/40 p-3 dark:bg-card/40 sm:p-3.5">
                                 <div className="space-y-0.5">
                                     <div className="flex items-center gap-2">
-                                        <p className="text-[13px] font-semibold text-foreground">
+                                        <p className="text-[12px] font-normal sm:text-[13px] sm:font-medium text-foreground">
                                             Require Owner Approval for Supply
                                             Requests
                                         </p>
                                         <span
                                             className={cn(
-                                                "inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider",
+                                                "inline-flex items-center rounded-full px-1.5 py-0.5 text-[9px] font-normal uppercase tracking-wider sm:px-2 sm:text-[10px] sm:font-medium",
                                                 !autoApproveSupplyRequests
                                                     ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20"
                                                     : "bg-zinc-500/10 text-zinc-500 border border-zinc-500/20",
@@ -559,7 +565,7 @@ export default function OwnerSettingsPage() {
                                                 : "Bypassed (OFF)"}
                                         </span>
                                     </div>
-                                    <p className="text-[12px] text-slate-gray leading-relaxed">
+                                    <p className="text-[11px] font-normal text-slate-gray sm:text-[12px] leading-relaxed">
                                         {!autoApproveSupplyRequests
                                             ? "ON — Only the restaurant owner can approve or reject branch supply requests. Once approved, the central storekeeper can start preparing (PREPARING status). If rejected, the request cannot move forward."
                                             : "OFF — Owner review is bypassed. Central storekeepers can immediately start preparing (PREPARING status) and dispatch stock to branches."}
@@ -590,12 +596,12 @@ export default function OwnerSettingsPage() {
                             </div>
 
                             {/* Toggle 2: Require Driver */}
-                            <div className="flex items-start justify-between gap-4 rounded-xl border border-hairline bg-surface-ivory/40 p-3.5 dark:bg-card/40">
+                            <div className="flex items-start justify-between gap-4 rounded-xl border border-hairline bg-surface-ivory/40 p-3 dark:bg-card/40 sm:p-3.5">
                                 <div className="space-y-0.5">
-                                    <p className="text-[13px] font-semibold text-foreground">
+                                    <p className="text-[12px] font-normal sm:text-[13px] sm:font-medium text-foreground">
                                         Require Driver Assignment for Dispatch
                                     </p>
-                                    <p className="text-[12px] text-slate-gray leading-relaxed">
+                                    <p className="text-[11px] font-normal text-slate-gray sm:text-[12px] leading-relaxed">
                                         When enabled, shipments leaving the
                                         central warehouse must have a registered
                                         driver and vehicle licence plate
@@ -634,11 +640,11 @@ export default function OwnerSettingsPage() {
                 <div className="mt-4 space-y-4">
                     <section className="space-y-4 rounded-[16px] border border-hairline bg-card p-4 shadow-subtle sm:p-5">
                         <div className="space-y-1">
-                            <h3 className="text-[14px] font-semibold text-foreground flex items-center gap-2">
+                            <h3 className="text-[12px] font-normal sm:text-[14px] sm:font-medium text-foreground flex items-center gap-2">
                                 <SlidersHorizontal className="size-4 text-primary" />
                                 <span>Operational Feature Controls</span>
                             </h3>
-                            <p className="text-[12px] text-slate-gray">
+                            <p className="text-[11px] font-normal text-slate-gray sm:text-[12px]">
                                 Enable or disable operational add-on modules for
                                 your restaurant. Disabling keeps your staff
                                 dashboard focused and streamlined.
@@ -647,14 +653,14 @@ export default function OwnerSettingsPage() {
 
                         <div className="grid gap-3 pt-2 sm:grid-cols-2">
                             {/* Toggle 1: Basic Inventory */}
-                            <div className="flex items-start justify-between rounded-xl border border-hairline p-4 bg-background/50 hover:bg-background transition-colors">
+                            <div className="flex items-start justify-between rounded-xl border border-hairline bg-background/50 p-3 transition-colors hover:bg-background sm:p-4">
                                 <div className="flex items-start gap-3">
                                     <div className="p-2 rounded-lg bg-emerald-500/10 text-emerald-600 shrink-0 mt-0.5">
                                         <Package className="size-4" />
                                     </div>
                                     <div className="space-y-1">
                                         <div className="flex items-center gap-2">
-                                            <span className="text-[13px] font-semibold text-foreground">
+                                            <span className="text-[12px] font-normal sm:text-[13px] sm:font-medium text-foreground">
                                                 Basic Inventory Tracking
                                             </span>
                                             <Badge
@@ -703,14 +709,14 @@ export default function OwnerSettingsPage() {
                             </div>
 
                             {/* Toggle 2: Central Warehouse & Transfers */}
-                            <div className="flex items-start justify-between rounded-xl border border-hairline p-4 bg-background/50 hover:bg-background transition-colors">
+                            <div className="flex items-start justify-between rounded-xl border border-hairline bg-background/50 p-3 transition-colors hover:bg-background sm:p-4">
                                 <div className="flex items-start gap-3">
                                     <div className="p-2 rounded-lg bg-blue-500/10 text-blue-600 shrink-0 mt-0.5">
                                         <Warehouse className="size-4" />
                                     </div>
                                     <div className="space-y-1">
                                         <div className="flex items-center gap-2">
-                                            <span className="text-[13px] font-semibold text-foreground">
+                                            <span className="text-[12px] font-normal sm:text-[13px] sm:font-medium text-foreground">
                                                 Central Warehouse & Transfers
                                             </span>
                                             <Badge
@@ -761,14 +767,14 @@ export default function OwnerSettingsPage() {
                             </div>
 
                             {/* Toggle 3: Telegram Cloud Backups */}
-                            <div className="flex items-start justify-between rounded-xl border border-hairline p-4 bg-background/50 hover:bg-background transition-colors">
+                            <div className="flex items-start justify-between rounded-xl border border-hairline bg-background/50 p-3 transition-colors hover:bg-background sm:p-4">
                                 <div className="flex items-start gap-3">
                                     <div className="p-2 rounded-lg bg-sky-500/10 text-sky-600 shrink-0 mt-0.5">
                                         <Send className="size-4" />
                                     </div>
                                     <div className="space-y-1">
                                         <div className="flex items-center gap-2">
-                                            <span className="text-[13px] font-semibold text-foreground">
+                                            <span className="text-[12px] font-normal sm:text-[13px] sm:font-medium text-foreground">
                                                 Telegram Cloud Backups
                                             </span>
                                             <Badge
@@ -818,14 +824,14 @@ export default function OwnerSettingsPage() {
                             </div>
 
                             {/* Toggle 5: Outside Orders & Returnable Materials */}
-                            <div className="flex items-start justify-between rounded-xl border border-hairline p-4 bg-background/50 hover:bg-background transition-colors sm:col-span-2">
+                            <div className="flex items-start justify-between rounded-xl border border-hairline bg-background/50 p-3 transition-colors hover:bg-background sm:p-4 sm:col-span-2">
                                 <div className="flex items-start gap-3">
                                     <div className="p-2 rounded-lg bg-amber-500/10 text-amber-600 shrink-0 mt-0.5">
                                         <Building2 className="size-4" />
                                     </div>
                                     <div className="space-y-1">
                                         <div className="flex items-center gap-2">
-                                            <span className="text-[13px] font-semibold text-foreground">
+                                            <span className="text-[12px] font-normal sm:text-[13px] sm:font-medium text-foreground">
                                                 Outside Orders & Returnable
                                                 Tableware Tracking
                                             </span>
@@ -878,14 +884,14 @@ export default function OwnerSettingsPage() {
                             </div>
 
                             {/* Toggle 4: AI Voice Business Advisor */}
-                            <div className="flex items-start justify-between rounded-xl border border-hairline p-4 bg-background/50 hover:bg-background transition-colors">
+                            <div className="flex items-start justify-between rounded-xl border border-hairline bg-background/50 p-3 transition-colors hover:bg-background sm:p-4">
                                 <div className="flex items-start gap-3">
                                     <div className="p-2 rounded-lg bg-purple-500/10 text-purple-600 shrink-0 mt-0.5">
                                         <Bot className="size-4" />
                                     </div>
                                     <div className="space-y-1">
                                         <div className="flex items-center gap-2">
-                                            <span className="text-[13px] font-semibold text-foreground">
+                                            <span className="text-[12px] font-normal sm:text-[13px] sm:font-medium text-foreground">
                                                 AI Voice Business Advisor
                                             </span>
                                             <Badge

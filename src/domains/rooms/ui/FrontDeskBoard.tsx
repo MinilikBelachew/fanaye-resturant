@@ -1984,46 +1984,50 @@ export default function FrontDeskBoard() {
                     compact
                     eyebrow="Hotel · Front Desk"
                     title="Front Desk"
-                    description="Tap a room card to check in, open a folio, or mark clean — no room dropdown."
+                    description="Tap a room card to check in, open a folio, or mark clean."
                 />
-                <div className="flex flex-wrap items-center gap-2 self-start">
-                    <Link
-                        href={roomsHref as never}
-                        className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-hairline bg-card px-3 text-[12px] font-medium hover:bg-secondary"
-                    >
-                        <BedDouble className="size-3.5" />
-                        Rooms & Rates
-                    </Link>
-                    <Link
-                        href={reportsHref as never}
-                        className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-hairline bg-card px-3 text-[12px] font-medium hover:bg-secondary"
-                    >
-                        <BarChart3 className="size-3.5" />
-                        Revenue & Cash
-                    </Link>
-                    <button
-                        type="button"
-                        disabled={rooms.length === 0}
-                        onClick={() => openBooking("reserve")}
-                        className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-brand/40 bg-brand-soft px-3.5 text-[12px] font-semibold text-brand hover:bg-brand/15 disabled:opacity-50"
-                    >
-                        <CalendarPlus className="size-3.5" />
-                        Reserve
-                    </button>
-                    <button
-                        type="button"
-                        disabled={availableRooms.length === 0}
-                        onClick={() => openBooking("checkin")}
-                        className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-foreground px-4 text-[13px] font-semibold text-background hover:bg-foreground/90 disabled:opacity-50"
-                    >
-                        <Plus className="size-3.5" />
-                        Check in
-                    </button>
+                <div className="flex w-full flex-col gap-2 self-start sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
+                    <div className="hidden items-center gap-2 sm:flex">
+                        <Link
+                            href={roomsHref as never}
+                            className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-hairline bg-card px-3 text-[12px] font-medium hover:bg-secondary"
+                        >
+                            <BedDouble className="size-3.5" />
+                            Rooms & Rates
+                        </Link>
+                        <Link
+                            href={reportsHref as never}
+                            className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-hairline bg-card px-3 text-[12px] font-medium hover:bg-secondary"
+                        >
+                            <BarChart3 className="size-3.5" />
+                            Revenue & Cash
+                        </Link>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center">
+                        <button
+                            type="button"
+                            disabled={rooms.length === 0}
+                            onClick={() => openBooking("reserve")}
+                            className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-brand/40 bg-brand-soft px-3.5 text-[12px] font-semibold text-brand hover:bg-brand/15 disabled:opacity-50 sm:h-9"
+                        >
+                            <CalendarPlus className="size-3.5" />
+                            Reserve
+                        </button>
+                        <button
+                            type="button"
+                            disabled={availableRooms.length === 0}
+                            onClick={() => openBooking("checkin")}
+                            className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-foreground px-4 text-[13px] font-semibold text-background hover:bg-foreground/90 disabled:opacity-50 sm:h-9"
+                        >
+                            <Plus className="size-3.5" />
+                            Check in
+                        </button>
+                    </div>
                 </div>
             </div>
 
-            {/* KPI Strip */}
-            <div className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-hairline bg-hairline lg:grid-cols-5">
+            {/* KPI Strip — compact on phones, full grid from sm */}
+            <div className="hidden overflow-hidden rounded-2xl border border-hairline bg-hairline sm:grid sm:grid-cols-2 sm:gap-px lg:grid-cols-5">
                 <div className="bg-card px-4 py-3">
                     <p className="text-[11px] text-slate-gray">In house</p>
                     <p className="mt-1 text-[22px] font-semibold tabular-nums">
@@ -2080,6 +2084,51 @@ export default function FrontDeskBoard() {
                 </div>
             </div>
 
+            {/* Mobile KPI strip — single scroll row */}
+            <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-0.5 [scrollbar-width:thin] sm:hidden">
+                <div className="min-w-[7.5rem] shrink-0 rounded-xl border border-hairline bg-card px-3 py-2">
+                    <p className="text-[10px] text-slate-gray">In house</p>
+                    <p className="mt-0.5 text-[16px] font-semibold tabular-nums">
+                        {inHouse.length}
+                        <span className="ml-0.5 text-[11px] font-normal text-slate-gray">
+                            / {rooms.length}
+                        </span>
+                    </p>
+                </div>
+                <div className="min-w-[7.5rem] shrink-0 rounded-xl border border-hairline bg-card px-3 py-2">
+                    <p className="text-[10px] text-slate-gray">Available</p>
+                    <p className="mt-0.5 text-[16px] font-semibold tabular-nums text-emerald-700 dark:text-emerald-400">
+                        {availableRooms.length}
+                        <span className="mx-0.5 text-[11px] font-normal text-slate-gray">
+                            /
+                        </span>
+                        <span className="text-amber-600 dark:text-amber-400">
+                            {cleaningRooms.length}
+                        </span>
+                    </p>
+                </div>
+                <div className="min-w-[7.5rem] shrink-0 rounded-xl border border-hairline bg-card px-3 py-2">
+                    <p className="text-[10px] text-slate-gray">Reservations</p>
+                    <p className="mt-0.5 text-[16px] font-semibold tabular-nums text-sky-700 dark:text-sky-300">
+                        {reserved.length}
+                    </p>
+                </div>
+                <div className="min-w-[8.5rem] shrink-0 rounded-xl border border-hairline bg-card px-3 py-2">
+                    <p className="text-[10px] text-slate-gray">Collected</p>
+                    <p className="mt-0.5 text-[14px] font-semibold tabular-nums text-emerald-700 dark:text-emerald-400">
+                        {formatEtb(summary?.revenue.totalCollected ?? 0)}
+                    </p>
+                </div>
+                <div className="min-w-[8.5rem] shrink-0 rounded-xl border border-hairline bg-card px-3 py-2">
+                    <p className="text-[10px] text-slate-gray">Balance due</p>
+                    <p className="mt-0.5 text-[14px] font-semibold tabular-nums text-rose-600 dark:text-rose-400">
+                        {formatEtb(
+                            summary?.revenue.outstandingInHouseBalance ?? 0,
+                        )}
+                    </p>
+                </div>
+            </div>
+
             {canUnpaidOverride &&
                 summary &&
                 summary.drawer.pendingHandoverTotal > 0.01 && (
@@ -2106,7 +2155,7 @@ export default function FrontDeskBoard() {
                 )}
 
             {/* Tabs */}
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="-mx-0.5 flex items-center gap-2 overflow-x-auto px-0.5 pb-0.5 [scrollbar-width:thin]">
                 {(
                     [
                         {
@@ -2149,7 +2198,7 @@ export default function FrontDeskBoard() {
                             type="button"
                             onClick={() => setTab(t.id)}
                             className={cn(
-                                "inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-[12px] font-medium transition-colors",
+                                "inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-[12px] font-medium transition-colors",
                                 active
                                     ? "bg-foreground text-background"
                                     : "border border-hairline bg-card text-slate-gray hover:text-foreground",
@@ -2159,7 +2208,7 @@ export default function FrontDeskBoard() {
                             {t.label}
                             <span
                                 className={cn(
-                                    "rounded-full px-1.5 py-0.2 text-[10px] font-semibold tabular-nums",
+                                    "rounded-full px-1.5 py-0.5 text-[10px] font-semibold tabular-nums",
                                     active
                                         ? "bg-background/20 text-background"
                                         : "bg-secondary text-foreground",
@@ -2175,7 +2224,7 @@ export default function FrontDeskBoard() {
             {/* TAB 0: ROOM BOARD */}
             {tab === "rooms" && (
                 <div className="space-y-3">
-                    <div className="flex flex-wrap items-center gap-1.5">
+                    <div className="-mx-0.5 flex items-center gap-1.5 overflow-x-auto px-0.5 pb-0.5 [scrollbar-width:thin]">
                         {(
                             [
                                 { id: "all", label: "All" },
@@ -2195,7 +2244,7 @@ export default function FrontDeskBoard() {
                                     type="button"
                                     onClick={() => setRoomFilter(f.id)}
                                     className={cn(
-                                        "inline-flex h-8 items-center gap-1 rounded-lg px-2.5 text-[11px] font-semibold transition-colors",
+                                        "inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-2.5 text-[11px] font-semibold transition-colors",
                                         active
                                             ? "bg-secondary text-foreground"
                                             : "text-slate-gray hover:bg-secondary/70 hover:text-foreground",

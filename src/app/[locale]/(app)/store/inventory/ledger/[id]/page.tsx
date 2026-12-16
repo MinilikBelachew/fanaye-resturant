@@ -1,4 +1,4 @@
-import LedgerEntryDetail from "@/domains/inventory/ui/LedgerEntryDetail";
+import LedgerEntryDetail from "@/domains/inventory/ui/board/LedgerEntryDetail";
 
 export default function StoreLedgerEntryPage({
     params,

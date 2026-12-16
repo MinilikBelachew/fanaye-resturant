@@ -1,4 +1,5 @@
 "use client";
+import { asApiError } from "@/lib/apiError";
 
 import { useState } from "react";
 import {
@@ -108,9 +109,9 @@ export default function SuperAdminTestimonialsBoard() {
             }
             setShowForm(false);
             setEditingId(null);
-        } catch (err: any) {
+        } catch (err: unknown) {
             setErrorMsg(
-                err?.data?.message ||
+                asApiError(err).data?.message ||
                     "Failed to save testimonial. Please check your inputs.",
             );
         }

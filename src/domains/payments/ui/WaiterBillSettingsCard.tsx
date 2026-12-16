@@ -63,7 +63,7 @@ export default function WaiterBillSettingsCard({
     return (
         <section className="rounded-xl border border-hairline bg-card p-4 sm:p-5">
             <div className="space-y-1">
-                <h3 className="text-[13px] font-semibold text-foreground">
+                <h3 className="text-[12px] font-normal text-foreground sm:text-[13px] sm:font-medium">
                     {t("staffSelfBillSettingTitle")}
                 </h3>
                 <p className="text-[12px] text-muted-foreground leading-relaxed">

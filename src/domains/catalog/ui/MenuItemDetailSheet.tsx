@@ -6,7 +6,6 @@ import {
     CookingPot,
     CupSoda,
     Edit3,
-    SlidersHorizontal,
     Trash2,
     UtensilsCrossed,
     X,

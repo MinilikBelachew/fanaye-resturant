@@ -87,7 +87,7 @@ export default function BakeryNewSale() {
     const [search, setSearch] = useState("");
     const [categoryId, setCategoryId] = useState("ALL");
 
-    const items = menu?.items ?? [];
+    const items = useMemo(() => menu?.items ?? [], [menu?.items]);
     const EXCLUDED_STATION_CATEGORIES = useMemo(
         () =>
             new Set([

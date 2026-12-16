@@ -35,11 +35,10 @@ export const LivePhoneSimulator: React.FC<LivePhoneSimulatorProps> = ({
     const [search, setSearch] = useState("");
     const [selectedDiet, setSelectedDiet] = useState<string>("ALL");
 
+    // Only real featured picks — never invent placeholders when none selected.
     const featured = menuItems.filter(i =>
         (config.featuredItemIds ?? []).includes(i.id),
     );
-    const displayFeatured =
-        featured.length > 0 ? featured : menuItems.slice(0, 3);
 
     const categories = Array.from(
         new Set(menuItems.map(i => i.category || "Main Menu")),
@@ -172,8 +171,8 @@ export const LivePhoneSimulator: React.FC<LivePhoneSimulatorProps> = ({
                     </div>
                 ) : null}
 
-                {/* Chef's Recommendations Carousel */}
-                {displayFeatured.length > 0 ? (
+                {/* Chef's Recommendations Carousel — matches editor selection count */}
+                {featured.length > 0 ? (
                     <div className="mt-3 px-3">
                         <div className="flex items-center justify-between">
                             <h3 className="text-[12px] font-bold tracking-tight text-slate-900 flex items-center gap-1">
@@ -186,7 +185,7 @@ export const LivePhoneSimulator: React.FC<LivePhoneSimulatorProps> = ({
                         </div>
 
                         <div className="mt-2 flex gap-2.5 overflow-x-auto pb-1 scrollbar-none">
-                            {displayFeatured.map(item => (
+                            {featured.map(item => (
                                 <div
                                     key={item.id}
                                     className="flex-shrink-0 w-36 rounded-2xl border border-slate-200/80 bg-white p-2 shadow-xs"
@@ -252,7 +251,7 @@ export const LivePhoneSimulator: React.FC<LivePhoneSimulatorProps> = ({
                 </div>
 
                 {/* Menu Items List */}
-                <div className="p-3 space-y-3 pb-20">
+                <div className="space-y-3 p-3 pb-8">
                     {filteredItems.length === 0 ? (
                         <div className="py-8 text-center text-[12px] text-slate-400">
                             {t("noMatchSearch")}
@@ -388,21 +387,6 @@ export const LivePhoneSimulator: React.FC<LivePhoneSimulatorProps> = ({
                         ))
                     )}
                 </div>
-            </div>
-
-            {/* Floating Bottom Cart Bar */}
-            <div className="absolute bottom-3 left-3 right-3 z-40">
-                <button className="flex w-full items-center justify-between rounded-2xl bg-slate-900 px-4 py-2.5 text-white shadow-lg transition-transform active:scale-95">
-                    <div className="flex items-center gap-2 text-xs font-semibold">
-                        <span className="flex size-5 items-center justify-center rounded-full bg-amber-500 text-[10px] font-black text-slate-950">
-                            2
-                        </span>
-                        <span>{t("viewCart")}</span>
-                    </div>
-                    <span className="text-xs font-bold text-amber-400">
-                        {formatEtb(470)}
-                    </span>
-                </button>
             </div>
 
             {/* Home Indicator Bar */}

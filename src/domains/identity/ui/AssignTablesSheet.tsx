@@ -6,19 +6,15 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
     Ban,
-    Calendar,
     CalendarOff,
-    Check,
     ChevronDown,
     ChevronRight,
-    Clock3,
     Copy,
     MapPin,
     Moon,
     Plus,
     RotateCcw,
     Sunrise,
-    Sunset,
     UtensilsCrossed,
     X,
 } from "lucide-react";
@@ -38,7 +34,6 @@ import {
     FormControl,
     FormField,
     FormItem,
-    FormLabel,
     FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
@@ -92,7 +87,7 @@ function normalizeDayCode(raw: string): (typeof DAY_ORDER)[number] | null {
     return match ?? null;
 }
 
-function formatDays(dayCodes: string[]): string {
+function _formatDays(dayCodes: string[]): string {
     const ordered = DAY_ORDER.filter(day =>
         dayCodes.some(code => normalizeDayCode(code) === day),
     );
@@ -122,7 +117,7 @@ function format12HourTime(time24: string): string {
     return `${h12}:${mm} ${period}`;
 }
 
-function formatShiftOptionLabel(shift: {
+function _formatShiftOptionLabel(shift: {
     shiftName: string;
     startLocalTime: string;
     endLocalTime: string;
@@ -823,7 +818,10 @@ export default function AssignTablesSheet({
         },
     );
 
-    const locations = shiftFloor?.locations ?? [];
+    const locations = useMemo(
+        () => shiftFloor?.locations ?? [],
+        [shiftFloor?.locations],
+    );
     const tables = locations.flatMap(location => location.tables);
 
     useEffect(() => {

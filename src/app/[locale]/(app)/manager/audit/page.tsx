@@ -98,8 +98,9 @@ function ManagerAuditContent() {
         : "7days";
 
     const page = Number(pageParam) > 0 ? Number(pageParam) : 1;
-    const limit = PAGE_SIZE_OPTIONS.includes(Number(limitParam) as any)
-        ? (Number(limitParam) as (typeof PAGE_SIZE_OPTIONS)[number])
+    const parsedLimit = Number(limitParam);
+    const limit = (PAGE_SIZE_OPTIONS as readonly number[]).includes(parsedLimit)
+        ? (parsedLimit as (typeof PAGE_SIZE_OPTIONS)[number])
         : 25;
 
     const [searchQuery, setSearchQuery] = useState(qParam ?? "");
@@ -209,28 +210,34 @@ function ManagerAuditContent() {
     const summary = data?.summary;
     const paginationMeta = data?.pagination;
 
-    function handleCopy(id: string) {
-        void navigator.clipboard.writeText(id);
-        setCopiedId(id);
-        toast.success(t("toastUuidCopied"), {
-            description: id,
-        });
-        setTimeout(() => setCopiedId(null), 2000);
-    }
+    const handleCopy = useCallback(
+        (id: string) => {
+            void navigator.clipboard.writeText(id);
+            setCopiedId(id);
+            toast.success(t("toastUuidCopied"), {
+                description: id,
+            });
+            setTimeout(() => setCopiedId(null), 2000);
+        },
+        [t],
+    );
 
     const columns: DataTableColumn<AuditEventRow>[] = useMemo(
         () => [
             {
                 id: "timestamp",
                 header: t("colTimestamp"),
+                cardPrimary: true,
                 sortValue: row => new Date(row.occurredAt).getTime(),
                 cell: row => (
                     <div className="flex flex-col gap-0.5">
-                        <div className="flex items-center gap-1.5 font-medium text-foreground">
-                            <Clock className="size-3.5 text-slate-gray" />
-                            <span>{row.timestampLabel}</span>
+                        <div className="flex items-center gap-1.5 font-normal text-foreground">
+                            <Clock className="size-3 text-slate-gray sm:size-3.5" />
+                            <span className="text-[12px] sm:text-[13px]">
+                                {row.timestampLabel}
+                            </span>
                         </div>
-                        <span className="text-[11px] text-slate-gray font-mono">
+                        <span className="font-mono text-[10px] text-slate-gray sm:text-[11px]">
                             {new Date(row.occurredAt).toLocaleTimeString(
                                 "en-GB",
                                 {
@@ -250,32 +257,30 @@ function ManagerAuditContent() {
                 cell: row => {
                     const icon =
                         row.category === "orders" ? (
-                            <UtensilsCrossed className="size-3.5 text-slate-gray" />
+                            <UtensilsCrossed className="size-3 text-slate-gray sm:size-3.5" />
                         ) : row.category === "fulfillment" ? (
-                            <FileText className="size-3.5 text-slate-gray" />
+                            <FileText className="size-3 text-slate-gray sm:size-3.5" />
                         ) : row.category === "payments" ? (
-                            <Receipt className="size-3.5 text-slate-gray" />
+                            <Receipt className="size-3 text-slate-gray sm:size-3.5" />
                         ) : (
-                            <Shield className="size-3.5 text-slate-gray" />
+                            <Shield className="size-3 text-slate-gray sm:size-3.5" />
                         );
 
                     return (
-                        <div className="flex items-start gap-2.5 max-w-[280px]">
-                            <div className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-lg bg-secondary text-slate-gray">
+                        <div className="flex max-w-[280px] items-start justify-end gap-1.5 sm:justify-start sm:gap-2.5">
+                            <div className="mt-0.5 flex size-6 shrink-0 items-center justify-center rounded-md bg-secondary text-slate-gray sm:size-7 sm:rounded-lg">
                                 {icon}
                             </div>
-                            <div className="flex flex-col gap-1 min-w-0">
-                                <span className="font-semibold text-foreground text-[13px] leading-tight">
+                            <div className="flex min-w-0 flex-col items-end gap-0.5 sm:items-start sm:gap-1">
+                                <span className="text-[11px] font-normal leading-tight text-foreground sm:text-[13px] sm:font-medium">
                                     {row.actionLabel}
                                 </span>
-                                <div>
-                                    <Badge
-                                        variant="outline"
-                                        className="text-[10.5px] px-1.5 py-0 font-normal text-slate-gray border-hairline"
-                                    >
-                                        {row.badgeLabel}
-                                    </Badge>
-                                </div>
+                                <Badge
+                                    variant="outline"
+                                    className="border-hairline px-1.5 py-0 text-[9px] font-normal text-slate-gray sm:text-[10.5px]"
+                                >
+                                    {row.badgeLabel}
+                                </Badge>
                             </div>
                         </div>
                     );
@@ -292,7 +297,7 @@ function ManagerAuditContent() {
                         : row.category;
 
                     return (
-                        <span className="inline-flex items-center rounded-md border border-hairline bg-secondary/60 px-2 py-0.5 text-[11px] font-medium text-slate-gray">
+                        <span className="inline-flex max-w-full items-center truncate rounded-md border border-hairline bg-secondary/60 px-1.5 py-0.5 text-[10px] font-normal text-slate-gray sm:px-2 sm:text-[11px] sm:font-medium">
                             {label}
                         </span>
                     );
@@ -302,13 +307,13 @@ function ManagerAuditContent() {
                 id: "details",
                 header: t("colContextRemarks"),
                 cell: row => (
-                    <div className="max-w-[320px]">
+                    <div className="max-w-full sm:max-w-[320px]">
                         {row.details ? (
-                            <p className="text-[12.5px] text-foreground font-medium leading-snug">
+                            <p className="break-words text-[11px] font-normal leading-snug text-foreground [overflow-wrap:anywhere] sm:text-[12.5px]">
                                 {row.details}
                             </p>
                         ) : (
-                            <span className="text-[12px] text-slate-gray italic">
+                            <span className="text-[11px] italic text-slate-gray sm:text-[12px]">
                                 {t("standardActivity")}
                             </span>
                         )}
@@ -320,15 +325,15 @@ function ManagerAuditContent() {
                 header: t("colStaffActor"),
                 sortValue: row => row.actorName,
                 cell: row => (
-                    <div className="flex items-center gap-2.5">
-                        <div className="flex size-7 shrink-0 items-center justify-center rounded-full bg-secondary text-slate-gray font-semibold text-[11px] border border-hairline">
+                    <div className="flex items-center justify-end gap-1.5 sm:justify-start sm:gap-2.5">
+                        <div className="flex size-6 shrink-0 items-center justify-center rounded-full border border-hairline bg-secondary text-[10px] font-normal text-slate-gray sm:size-7 sm:text-[11px] sm:font-medium">
                             {row.actorName.slice(0, 2).toUpperCase()}
                         </div>
-                        <div className="flex flex-col">
-                            <span className="font-medium text-foreground text-[13px]">
+                        <div className="flex min-w-0 flex-col items-end sm:items-start">
+                            <span className="truncate text-[11px] font-normal text-foreground sm:text-[13px] sm:font-medium">
                                 {row.actorName}
                             </span>
-                            <span className="text-[11px] text-slate-gray">
+                            <span className="text-[10px] text-slate-gray sm:text-[11px]">
                                 {row.actorRole}
                             </span>
                         </div>
@@ -339,14 +344,17 @@ function ManagerAuditContent() {
                 id: "entity",
                 header: t("colEntityLogId"),
                 cell: row => (
-                    <div className="flex items-center gap-2">
-                        <span className="font-mono text-[11px] text-slate-gray bg-secondary/80 px-2 py-0.5 rounded-md border border-hairline">
+                    <div className="flex flex-wrap items-center justify-end gap-1 sm:justify-start sm:gap-2">
+                        <span className="rounded-md border border-hairline bg-secondary/80 px-1.5 py-0.5 font-mono text-[10px] text-slate-gray sm:px-2 sm:text-[11px]">
                             {row.entityType}
                         </span>
                         <button
                             type="button"
-                            onClick={() => handleCopy(row.id)}
-                            className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] text-slate-gray hover:text-foreground hover:bg-secondary transition-colors"
+                            onClick={e => {
+                                e.stopPropagation();
+                                handleCopy(row.id);
+                            }}
+                            className="inline-flex items-center gap-1 rounded-md px-1 py-0.5 text-[10px] text-slate-gray transition-colors hover:bg-secondary hover:text-foreground sm:px-1.5 sm:text-[11px]"
                             title={t("copyAuditUuidTitle")}
                         >
                             {copiedId === row.id ? (
@@ -362,7 +370,7 @@ function ManagerAuditContent() {
                 ),
             },
         ],
-        [copiedId, t],
+        [copiedId, t, handleCopy],
     );
 
     const pagination: DataTablePagination = useMemo(
@@ -378,100 +386,100 @@ function ManagerAuditContent() {
 
     return (
         <DashboardFrame>
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                <PageHeader
-                    compact
-                    eyebrow="Security & Operations"
-                    title="Audit Trail"
-                    description="Tenant-scoped activity log — auto-refreshes every 15s."
-                />
-                <div className="flex items-center gap-2">
-                    <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={() => void refetch()}
-                        disabled={isFetching}
-                        className="h-9 gap-1.5 rounded-xl text-[12.5px]"
-                    >
-                        <RefreshCw
-                            className={cn(
-                                "size-3.5 text-slate-gray",
-                                isFetching && "animate-spin",
-                            )}
-                        />
-                        {tCommon("refresh")}
-                    </Button>
+            <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+                <div className="min-w-0 flex-1">
+                    <PageHeader
+                        compact
+                        eyebrow="Security & Operations"
+                        title="Audit Trail"
+                        description="Tenant-scoped activity log — auto-refreshes every 15s."
+                    />
                 </div>
+                <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => void refetch()}
+                    disabled={isFetching}
+                    className="h-7 w-full shrink-0 gap-1 rounded-xl text-[11px] font-normal sm:mt-1 sm:h-9 sm:w-auto sm:gap-1.5 sm:text-[12.5px] sm:font-medium"
+                >
+                    <RefreshCw
+                        className={cn(
+                            "size-3 text-slate-gray sm:size-3.5",
+                            isFetching && "animate-spin",
+                        )}
+                    />
+                    {tCommon("refresh")}
+                </Button>
             </div>
 
-            {/* KPI Metric Summary Cards - Neutral Monochrome Style */}
-            <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-                <div className="rounded-[16px] border border-hairline bg-card p-4 transition-all hover:border-slate-300 shadow-xs">
-                    <div className="flex items-center justify-between">
-                        <p className="text-[13px] font-medium text-slate-gray">
+            {/* KPI cards — single column on very small phones, 2×2 then 4-up */}
+            <div className="grid grid-cols-1 gap-2 min-[380px]:grid-cols-2 lg:grid-cols-4 lg:gap-3">
+                <div className="min-w-0 rounded-xl border border-hairline bg-card p-2.5 shadow-xs transition-all hover:border-slate-300 sm:rounded-2xl sm:p-4">
+                    <div className="flex items-start justify-between gap-2">
+                        <p className="min-w-0 truncate text-[10px] font-normal text-slate-gray sm:text-[13px] sm:font-medium">
                             {t("kpiLoggedToday")}
                         </p>
-                        <Activity className="size-4 text-slate-gray" />
+                        <Activity className="size-3 shrink-0 text-slate-gray sm:size-4" />
                     </div>
-                    <p className="mt-2 text-[26px] font-semibold text-foreground">
+                    <p className="mt-1 text-[16px] font-normal leading-none text-foreground sm:mt-2 sm:text-[26px] sm:font-semibold">
                         {isLoading ? "…" : (summary?.totalToday ?? 0)}
                     </p>
-                    <p className="mt-1 text-[12px] text-slate-gray">
+                    <p className="mt-1 truncate text-[10px] font-normal text-slate-gray sm:text-[12px]">
                         {t("kpiTotalBranchEvents")}
                     </p>
                 </div>
 
-                <div className="rounded-[16px] border border-hairline bg-card p-4 transition-all hover:border-slate-300 shadow-xs">
-                    <div className="flex items-center justify-between">
-                        <p className="text-[13px] font-medium text-slate-gray">
+                <div className="min-w-0 rounded-xl border border-hairline bg-card p-2.5 shadow-xs transition-all hover:border-slate-300 sm:rounded-2xl sm:p-4">
+                    <div className="flex items-start justify-between gap-2">
+                        <p className="min-w-0 truncate text-[10px] font-normal text-slate-gray sm:text-[13px] sm:font-medium">
                             {t("kpiPaymentsLogged")}
                         </p>
-                        <QrCode className="size-4 text-slate-gray" />
+                        <QrCode className="size-3 shrink-0 text-slate-gray sm:size-4" />
                     </div>
-                    <p className="mt-2 text-[26px] font-semibold text-foreground">
+                    <p className="mt-1 text-[16px] font-normal leading-none text-foreground sm:mt-2 sm:text-[26px] sm:font-semibold">
                         {isLoading ? "…" : (summary?.paymentToday ?? 0)}
                     </p>
-                    <p className="mt-1 text-[12px] text-slate-gray">
+                    <p className="mt-1 truncate text-[10px] font-normal text-slate-gray sm:text-[12px]">
                         {t("kpiPaymentsSub")}
                     </p>
                 </div>
 
-                <div className="rounded-[16px] border border-hairline bg-card p-4 transition-all hover:border-slate-300 shadow-xs">
-                    <div className="flex items-center justify-between">
-                        <p className="text-[13px] font-medium text-slate-gray">
+                <div className="min-w-0 rounded-xl border border-hairline bg-card p-2.5 shadow-xs transition-all hover:border-slate-300 sm:rounded-2xl sm:p-4">
+                    <div className="flex items-start justify-between gap-2">
+                        <p className="min-w-0 truncate text-[10px] font-normal text-slate-gray sm:text-[13px] sm:font-medium">
                             {t("kpiStationCompletions")}
                         </p>
-                        <FileText className="size-4 text-slate-gray" />
+                        <FileText className="size-3 shrink-0 text-slate-gray sm:size-4" />
                     </div>
-                    <p className="mt-2 text-[26px] font-semibold text-foreground">
+                    <p className="mt-1 text-[16px] font-normal leading-none text-foreground sm:mt-2 sm:text-[26px] sm:font-semibold">
                         {isLoading ? "…" : (summary?.fulfillmentToday ?? 0)}
                     </p>
-                    <p className="mt-1 text-[12px] text-slate-gray">
+                    <p className="mt-1 truncate text-[10px] font-normal text-slate-gray sm:text-[12px]">
                         {t("kpiStationSub")}
                     </p>
                 </div>
 
-                <div className="rounded-[16px] border border-hairline bg-card p-4 transition-all hover:border-slate-300 shadow-xs">
-                    <div className="flex items-center justify-between">
-                        <p className="text-[13px] font-medium text-slate-gray">
+                <div className="min-w-0 rounded-xl border border-hairline bg-card p-2.5 shadow-xs transition-all hover:border-slate-300 sm:rounded-2xl sm:p-4">
+                    <div className="flex items-start justify-between gap-2">
+                        <p className="min-w-0 truncate text-[10px] font-normal text-slate-gray sm:text-[13px] sm:font-medium">
                             {t("kpiAuditLedger")}
                         </p>
-                        <Shield className="size-4 text-slate-gray" />
+                        <Shield className="size-3 shrink-0 text-slate-gray sm:size-4" />
                     </div>
-                    <p className="mt-2 text-[26px] font-semibold text-foreground">
+                    <p className="mt-1 text-[16px] font-normal leading-none text-foreground sm:mt-2 sm:text-[26px] sm:font-semibold">
                         {t("kpiLocked")}
                     </p>
-                    <p className="mt-1 text-[12px] text-slate-gray">
+                    <p className="mt-1 truncate text-[10px] font-normal text-slate-gray sm:text-[12px]">
                         {t("kpiAppendOnly")}
                     </p>
                 </div>
             </div>
 
             {/* Quick Date Filters & Category Bar */}
-            <div className="flex flex-col gap-3 rounded-[16px] border border-hairline bg-card p-2.5 shadow-2xs lg:flex-row lg:items-center lg:justify-between">
+            <div className="flex flex-col gap-2 rounded-xl border border-hairline bg-card p-2 shadow-2xs sm:gap-3 sm:rounded-[16px] sm:p-2.5 lg:flex-row lg:items-center lg:justify-between">
                 {/* Category Pills */}
-                <div className="flex flex-wrap items-center gap-1.5">
+                <div className="no-scrollbar flex items-center gap-1 overflow-x-auto [-ms-overflow-style:none] [scrollbar-width:none] sm:flex-wrap sm:gap-1.5 sm:overflow-visible [&::-webkit-scrollbar]:hidden">
                     {CATEGORY_TABS.map(tab => {
                         const isSelected = selectedCategory === tab.id;
                         return (
@@ -485,10 +493,10 @@ function ManagerAuditContent() {
                                     });
                                 }}
                                 className={cn(
-                                    "rounded-xl px-3 py-1.5 text-[12px] font-medium transition-all cursor-pointer",
+                                    "shrink-0 rounded-lg px-2.5 py-1 text-[11px] font-normal transition-all cursor-pointer sm:rounded-xl sm:px-3 sm:py-1.5 sm:text-[12px] sm:font-medium",
                                     isSelected
-                                        ? "bg-foreground text-background font-semibold shadow-xs"
-                                        : "text-slate-gray hover:text-foreground hover:bg-secondary/70",
+                                        ? "bg-foreground font-medium text-background shadow-xs sm:font-semibold"
+                                        : "text-slate-gray hover:bg-secondary/70 hover:text-foreground",
                                 )}
                             >
                                 {t(tab.labelKey)}
@@ -498,8 +506,8 @@ function ManagerAuditContent() {
                 </div>
 
                 {/* Date Presets & Page Size */}
-                <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-hairline lg:border-t-0 lg:pt-0">
-                    <div className="flex items-center gap-1 bg-secondary/50 p-1 rounded-xl border border-hairline">
+                <div className="flex flex-wrap items-center gap-1.5 border-t border-hairline pt-2 sm:gap-2 lg:border-t-0 lg:pt-0">
+                    <div className="no-scrollbar flex items-center gap-0.5 overflow-x-auto rounded-xl border border-hairline bg-secondary/50 p-0.5 [-ms-overflow-style:none] [scrollbar-width:none] sm:gap-1 sm:p-1 [&::-webkit-scrollbar]:hidden">
                         {DATE_PRESETS.map(preset => (
                             <button
                                 key={preset.id}
@@ -511,9 +519,9 @@ function ManagerAuditContent() {
                                     });
                                 }}
                                 className={cn(
-                                    "rounded-lg px-2.5 py-1 text-[11.5px] font-medium transition-all cursor-pointer",
+                                    "shrink-0 rounded-lg px-2 py-0.5 text-[10px] font-normal transition-all cursor-pointer sm:px-2.5 sm:py-1 sm:text-[11.5px] sm:font-medium",
                                     dateFilter === preset.id
-                                        ? "bg-card text-foreground shadow-2xs border border-hairline/60 font-semibold"
+                                        ? "border border-hairline/60 bg-card font-medium text-foreground shadow-2xs sm:font-semibold"
                                         : "text-slate-gray hover:text-foreground",
                                 )}
                             >
@@ -531,7 +539,7 @@ function ManagerAuditContent() {
                                 page: 1,
                             });
                         }}
-                        className="h-8 rounded-xl border border-hairline bg-card px-2.5 text-[12px] text-foreground outline-none cursor-pointer hover:bg-secondary/40 transition-colors"
+                        className="h-7 rounded-lg border border-hairline bg-card px-2 text-[11px] font-normal text-foreground outline-none cursor-pointer transition-colors hover:bg-secondary/40 sm:h-8 sm:rounded-xl sm:px-2.5 sm:text-[12px]"
                     >
                         {PAGE_SIZE_OPTIONS.map(size => (
                             <option key={size} value={size}>
@@ -564,10 +572,10 @@ function ManagerAuditContent() {
                 empty={
                     <div className="flex flex-col items-center justify-center py-12 text-center text-slate-gray">
                         <Activity className="size-10 text-slate-300 dark:text-slate-700 mb-2" />
-                        <p className="text-[15px] font-semibold text-foreground">
+                        <p className="text-[13px] font-normal text-foreground sm:text-[15px] sm:font-medium">
                             {t("emptyTitle")}
                         </p>
-                        <p className="mt-1 max-w-sm text-[13px] text-slate-gray">
+                        <p className="mt-1 max-w-sm text-[11px] font-normal text-slate-gray sm:text-[13px]">
                             {t("emptyDesc")}
                         </p>
                         {(selectedCategory !== "all" ||

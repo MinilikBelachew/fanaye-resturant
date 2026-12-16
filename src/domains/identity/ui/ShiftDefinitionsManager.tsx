@@ -5,7 +5,6 @@ import { useLocale } from "next-intl";
 import {
     AlertCircle,
     ArrowRight,
-    Check,
     CheckCircle2,
     Clock,
     Clock3,
@@ -13,7 +12,6 @@ import {
     Moon,
     Plus,
     Sparkles,
-    Sun,
     Sunrise,
     Sunset,
     Trash2,
@@ -31,9 +29,44 @@ import {
     useUpdateShiftDefinitionMutation,
 } from "@/context/services/shiftsApi";
 import type { ShiftDefinition } from "@/domains/identity/domain/shift";
+import TwelveHourTimePicker from "@/components/custom/molecules/TwelveHourTimePicker";
 import { toast } from "@/lib/toast";
-import { cn } from "@/lib/utils";
 import { formatEthiopianLocalTime } from "@/lib/ethiopian-calendar";
+
+/** Normalize browser/API times ("7:00", "07:00:00") → "HH:mm". */
+function normalizeHm(value: string): string {
+    const match = /^(\d{1,2}):(\d{2})/.exec(String(value ?? "").trim());
+    if (!match) return "";
+    const hours = Number(match[1]);
+    const minutes = Number(match[2]);
+    if (
+        !Number.isFinite(hours) ||
+        !Number.isFinite(minutes) ||
+        hours < 0 ||
+        hours > 23 ||
+        minutes < 0 ||
+        minutes > 59
+    ) {
+        return "";
+    }
+    return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`;
+}
+
+function apiErrorMessage(err: unknown, fallback: string): string {
+    const data = (err as { data?: { message?: unknown; errors?: unknown } })
+        ?.data;
+    if (typeof data?.message === "string" && data.message.trim()) {
+        return data.message;
+    }
+    const errors = data?.errors;
+    if (errors && typeof errors === "object") {
+        const first = Object.values(errors as Record<string, unknown>).find(
+            v => typeof v === "string" && v.trim(),
+        );
+        if (typeof first === "string") return first;
+    }
+    return fallback;
+}
 
 interface PresetTemplate {
     id: string;
@@ -111,7 +144,7 @@ function calculateDuration(
 }
 
 export default function ShiftDefinitionsManager({
-    basePath = "/manager/staff",
+    basePath: _basePath = "/manager/staff",
 }: {
     basePath?: string;
 }) {
@@ -153,8 +186,10 @@ export default function ShiftDefinitionsManager({
     const openEditModal = (shift: ShiftDefinition) => {
         setEditingShift(shift);
         setName(shift.name);
-        setStartLocalTime(shift.startLocalTime);
-        setEndLocalTime(shift.endLocalTime);
+        setStartLocalTime(
+            normalizeHm(shift.startLocalTime) || shift.startLocalTime,
+        );
+        setEndLocalTime(normalizeHm(shift.endLocalTime) || shift.endLocalTime);
         setFormError("");
         setModalOpen(true);
     };
@@ -175,12 +210,14 @@ export default function ShiftDefinitionsManager({
             );
             void refetch();
         } catch (err: unknown) {
-            const message =
-                (err as { data?: { message?: string } })?.data?.message ||
-                (isAm
-                    ? "የፈረቃ ቅጽ መፍጠር አልተቻለም"
-                    : "Failed to create shift template");
-            toast.error(message);
+            toast.error(
+                apiErrorMessage(
+                    err,
+                    isAm
+                        ? "የፈረቃ ቅጽ መፍጠር አልተቻለም"
+                        : "Failed to create shift template",
+                ),
+            );
         }
     };
 
@@ -198,8 +235,9 @@ export default function ShiftDefinitionsManager({
             return;
         }
 
-        const timeRegex = /^\d{2}:\d{2}$/;
-        if (!timeRegex.test(startLocalTime) || !timeRegex.test(endLocalTime)) {
+        const startHm = normalizeHm(startLocalTime);
+        const endHm = normalizeHm(endLocalTime);
+        if (!startHm || !endHm) {
             setFormError(
                 isAm
                     ? "ሰዓቱ በHH:mm ቅርጸት መሆን አለበት (ምሳሌ፡ 07:00)።"
@@ -213,8 +251,8 @@ export default function ShiftDefinitionsManager({
                 await updateShift({
                     id: editingShift.id,
                     name: trimmedName,
-                    startLocalTime,
-                    endLocalTime,
+                    startLocalTime: startHm,
+                    endLocalTime: endHm,
                     graceMinutes: 15,
                 }).unwrap();
                 toast.success(
@@ -225,8 +263,8 @@ export default function ShiftDefinitionsManager({
             } else {
                 await createShift({
                     name: trimmedName,
-                    startLocalTime,
-                    endLocalTime,
+                    startLocalTime: startHm,
+                    endLocalTime: endHm,
                     graceMinutes: 15,
                 }).unwrap();
                 toast.success(
@@ -236,14 +274,16 @@ export default function ShiftDefinitionsManager({
                 );
             }
             setModalOpen(false);
-            void refetch();
+            await refetch();
         } catch (err: unknown) {
-            const message =
-                (err as { data?: { message?: string } })?.data?.message ||
-                (isAm
-                    ? "የፈረቃ ፍቺውን መመዝገብ አልተቻለም"
-                    : "Failed to save shift definition");
-            setFormError(message);
+            setFormError(
+                apiErrorMessage(
+                    err,
+                    isAm
+                        ? "የፈረቃ ፍቺውን መመዝገብ አልተቻለም"
+                        : "Failed to save shift definition",
+                ),
+            );
         }
     };
 
@@ -259,10 +299,12 @@ export default function ShiftDefinitionsManager({
             setDeleteTarget(null);
             void refetch();
         } catch (err: unknown) {
-            const message =
-                (err as { data?: { message?: string } })?.data?.message ||
-                (isAm ? "ፈረቃውን መሰረዝ አልተቻለም" : "Failed to remove shift");
-            toast.error(message);
+            toast.error(
+                apiErrorMessage(
+                    err,
+                    isAm ? "ፈረቃውን መሰረዝ አልተቻለም" : "Failed to remove shift",
+                ),
+            );
         }
     };
 
@@ -634,28 +676,30 @@ export default function ShiftDefinitionsManager({
                                     <label className="block text-xs font-normal text-foreground mb-1.5">
                                         Start Local Time
                                     </label>
-                                    <Input
-                                        type="time"
+                                    <TwelveHourTimePicker
                                         value={startLocalTime}
-                                        onChange={e =>
-                                            setStartLocalTime(e.target.value)
+                                        onChange={v =>
+                                            setStartLocalTime(
+                                                normalizeHm(v ?? "") ||
+                                                    startLocalTime,
+                                            )
                                         }
-                                        required
-                                        className="h-10 font-mono text-xs"
+                                        className="h-10"
                                     />
                                 </div>
                                 <div>
                                     <label className="block text-xs font-normal text-foreground mb-1.5">
                                         End Local Time
                                     </label>
-                                    <Input
-                                        type="time"
+                                    <TwelveHourTimePicker
                                         value={endLocalTime}
-                                        onChange={e =>
-                                            setEndLocalTime(e.target.value)
+                                        onChange={v =>
+                                            setEndLocalTime(
+                                                normalizeHm(v ?? "") ||
+                                                    endLocalTime,
+                                            )
                                         }
-                                        required
-                                        className="h-10 font-mono text-xs"
+                                        className="h-10"
                                     />
                                 </div>
                             </div>

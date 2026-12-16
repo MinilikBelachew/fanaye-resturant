@@ -71,8 +71,11 @@ export default function TimedPricingDetail({ ruleId }: { ruleId: string }) {
     const [editOpen, setEditOpen] = useState(false);
 
     const rule = data?.data;
-    const categories = meta?.data.categories ?? [];
-    const items = itemsRes?.data ?? [];
+    const categories = useMemo(
+        () => meta?.data.categories ?? [],
+        [meta?.data.categories],
+    );
+    const items = useMemo(() => itemsRes?.data ?? [], [itemsRes?.data]);
 
     const targetNames = useMemo(() => {
         if (!rule) return [];

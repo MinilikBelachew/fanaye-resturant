@@ -43,7 +43,6 @@ import {
     provisionCompanySchema,
     provisionLocationSchema,
     provisionManagerSchema,
-    provisionOpsSchema,
     provisionTenantDefaults,
     provisionTenantSchema,
     type ProvisionTenantValues,
@@ -97,7 +96,7 @@ export default function CreateTenantSheet({
     const [createTenant, { isLoading }] = useCreateSuperAdminTenantMutation();
     const { data: plansRes, isLoading: plansLoading } =
         useListPlatformPlansQuery(undefined, { skip: !open });
-    const catalog = plansRes?.data ?? [];
+    const catalog = useMemo(() => plansRes?.data ?? [], [plansRes?.data]);
     const { data: banksRes } = useListPaymentBankCatalogQuery(undefined, {
         skip: !open,
     });

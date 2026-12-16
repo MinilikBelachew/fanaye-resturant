@@ -1,4 +1,5 @@
 "use client";
+import { asApiError } from "@/lib/apiError";
 
 import { useState } from "react";
 import { useLocale } from "next-intl";
@@ -7,19 +8,15 @@ import {
     AlertTriangle,
     ArrowUpRight,
     Bot,
-    Calendar,
     CheckCircle2,
     Clock,
     Database,
     Download,
     FileArchive,
-    HardDriveDownload,
-    Play,
     RefreshCw,
     Search,
     Send,
     Settings,
-    ShieldAlert,
     ShieldCheck,
     XCircle,
 } from "lucide-react";
@@ -75,7 +72,7 @@ export default function SuperAdminBackupsPage() {
         useUpdateGlobalBackupSettingsMutation();
     const [triggerAll, { isLoading: isTriggeringAll }] =
         useTriggerBackupAllTenantsMutation();
-    const [sendToTenant, { isLoading: isSendingTenant }] =
+    const [sendToTenant, { isLoading: _isSendingTenant }] =
         useSendBackupToTenantTelegramMutation();
 
     const [searchQuery, setSearchQuery] = useState("");
@@ -112,11 +109,11 @@ export default function SuperAdminBackupsPage() {
                     : "Global backup schedule and interval successfully saved!",
             });
             refetch();
-        } catch (err: any) {
+        } catch (err: unknown) {
             setOperationMsg({
                 type: "error",
                 text:
-                    err?.data?.message ||
+                    asApiError(err).data?.message ||
                     (isAm
                         ? "የቅጂ ቅንብሮችን ማዘመን አልተቻለም።"
                         : "Failed to update backup settings."),
@@ -136,11 +133,11 @@ export default function SuperAdminBackupsPage() {
                     : `Backup batch finished! Sent to ${res.sentCount} connected restaurant owners (${res.failedCount} failed).`,
             });
             refetch();
-        } catch (err: any) {
+        } catch (err: unknown) {
             setOperationMsg({
                 type: "error",
                 text:
-                    err?.data?.message ||
+                    asApiError(err).data?.message ||
                     (isAm
                         ? "አውቶማቲክ ቅጂዎችን ማስጀመር አልተቻለም።"
                         : "Failed to trigger automated backups."),
@@ -160,11 +157,11 @@ export default function SuperAdminBackupsPage() {
                     : `Successfully exported and sent latest backup archive to ${restaurantName}'s Telegram!`,
             });
             refetch();
-        } catch (err: any) {
+        } catch (err: unknown) {
             setOperationMsg({
                 type: "error",
                 text:
-                    err?.data?.message ||
+                    asApiError(err).data?.message ||
                     (isAm
                         ? `ለ${restaurantName} ቅጂ መላክ አልተሳካም።`
                         : `Failed to send backup for ${restaurantName}.`),
@@ -218,10 +215,12 @@ export default function SuperAdminBackupsPage() {
             a.click();
             a.remove();
             window.URL.revokeObjectURL(url);
-        } catch (err: any) {
+        } catch (err: unknown) {
             setOperationMsg({
                 type: "error",
-                text: err?.message || "Failed to download tenant backup.",
+                text:
+                    asApiError(err).message ||
+                    "Failed to download tenant backup.",
             });
         }
     }

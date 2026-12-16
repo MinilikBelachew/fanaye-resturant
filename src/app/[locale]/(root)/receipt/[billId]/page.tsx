@@ -5,7 +5,6 @@ import { CheckCircle2, XCircle } from "lucide-react";
 import { RestorchLoader } from "@/components/common/RestorchLoader";
 import { API_BASE_URL } from "@/context/env";
 import { formatEtb } from "@/lib/money";
-import { GoldenClocheLogo } from "@/components/common/GoldenClocheLogo";
 
 type PublicReceipt = {
     billId: string;

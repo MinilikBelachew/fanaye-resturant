@@ -138,7 +138,7 @@ export default function WaiterFloorModeSettingsCard({
     return (
         <section className="rounded-xl border border-hairline bg-card p-4 sm:p-5">
             <div className="space-y-1">
-                <h3 className="text-[13px] font-semibold text-foreground">
+                <h3 className="text-[12px] font-normal text-foreground sm:text-[13px] sm:font-medium">
                     {t("floorModeTitle")}
                 </h3>
                 <p className="text-[12px] text-muted-foreground leading-relaxed">
@@ -165,7 +165,7 @@ export default function WaiterFloorModeSettingsCard({
                     )}
                 >
                     <div className="flex items-center justify-between gap-2">
-                        <p className="text-[13px] font-semibold">
+                        <p className="text-[12px] font-normal sm:text-[13px] sm:font-medium">
                             {t("floorModeShiftLabel")}
                         </p>
                         <span
@@ -195,7 +195,7 @@ export default function WaiterFloorModeSettingsCard({
                     )}
                 >
                     <div className="flex items-center justify-between gap-2">
-                        <p className="text-[13px] font-semibold">
+                        <p className="text-[12px] font-normal sm:text-[13px] sm:font-medium">
                             {t("floorModeRosterLabel")}
                         </p>
                         <span

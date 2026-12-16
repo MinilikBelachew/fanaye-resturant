@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { RestorchSpinner } from "@/components/common/RestorchSpinner";
 import DashboardFrame from "@/components/custom/organisms/DashboardFrame";
 import PageHeader from "@/components/custom/organisms/PageHeader";
@@ -8,7 +8,7 @@ import { StudioSkeleton } from "@/components/custom/molecules/Skeletons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
+
 import { QrCodeSvg } from "@/components/common/QrCodeSvg";
 import {
     useGetAdminQrMenuConfigQuery,
@@ -37,14 +37,7 @@ import {
 } from "@/domains/catalog/ui/print-menu/PrintMenuTemplateSheets";
 import { cn } from "@/lib/utils";
 import {
-    BookOpen,
-    Check,
-    CheckCircle2,
-    ChevronDown,
-    Download,
-    Eye,
     FileDown,
-    FileText,
     Flame,
     Layers,
     LayoutGrid,
@@ -53,11 +46,8 @@ import {
     Printer,
     QrCode,
     Save,
-    Sliders,
     Sparkles,
-    Type,
     Upload,
-    X,
     ZoomIn,
     ZoomOut,
 } from "lucide-react";
@@ -135,12 +125,15 @@ export default function ManagerPrintMenuPage() {
         useUploadMenuImageMutation();
     const logoFileInputRef = useRef<HTMLInputElement>(null);
 
-    const tables = tablesData?.tables || [];
+    const tables = useMemo(
+        () => tablesData?.tables || [],
+        [tablesData?.tables],
+    );
     const slug = tablesData?.slug?.trim() || "";
     const tenantLogoUrl = siteData?.data?.theme?.logoUrl || null;
     const tenantName = siteData?.data?.tenantName || "Restaurant & Lounge";
 
-    const allItems = menuData?.data || [];
+    const allItems = useMemo(() => menuData?.data || [], [menuData?.data]);
 
     // Group menu items by category
     const categoriesWithItems = useMemo(() => {
@@ -193,6 +186,26 @@ export default function ManagerPrintMenuPage() {
     const [isExportingPdf, setIsExportingPdf] = useState(false);
 
     const paperSheetRef = useRef<HTMLDivElement>(null);
+    const previewViewportRef = useRef<HTMLDivElement>(null);
+    const [previewScale, setPreviewScale] = useState(1);
+
+    // Fit the A4 sheet into the preview pane without crushing text into hairlines
+    useEffect(() => {
+        const el = previewViewportRef.current;
+        if (!el || typeof ResizeObserver === "undefined") return;
+        const fit = () => {
+            const available = Math.max(280, el.clientWidth - 16);
+            // ~794px ≈ 210mm at 96dpi
+            const next = Math.min(1, available / 794);
+            setPreviewScale(Number(next.toFixed(3)));
+        };
+        fit();
+        const ro = new ResizeObserver(fit);
+        ro.observe(el);
+        return () => ro.disconnect();
+    }, []);
+
+    const effectiveScale = (zoomLevel / 100) * previewScale;
 
     // Active categories based on selection
     const activeCategories = useMemo(() => {
@@ -414,6 +427,12 @@ export default function ManagerPrintMenuPage() {
                         border: none !important;
                         -webkit-print-color-adjust: exact !important;
                         print-color-adjust: exact !important;
+                        transform: none !important;
+                    }
+                    #print-menu-canvas .print-menu-categories {
+                        display: grid !important;
+                        grid-template-columns: 1fr 1fr !important;
+                        column-gap: 2rem !important;
                     }
                     .no-print {
                         display: none !important;
@@ -1380,32 +1399,35 @@ export default function ManagerPrintMenuPage() {
                 </div>
 
                 {/* Right Interactive Paper Sheet Preview (7 cols) */}
-                <div className="lg:col-span-7 flex flex-col items-center">
+                <div
+                    ref={previewViewportRef}
+                    className="flex w-full min-w-0 flex-col items-center lg:col-span-7"
+                >
                     {/* Paper Viewport Controls */}
-                    <div className="mb-3 flex items-center justify-between w-full max-w-[210mm] px-2 text-xs font-semibold text-slate-500">
-                        <div className="flex items-center gap-2">
-                            <span className="size-2 rounded-full bg-emerald-500" />
-                            <span>{t("a4Preview")}</span>
+                    <div className="mb-3 flex w-full items-center justify-between px-1 text-xs font-semibold text-slate-500 sm:px-2">
+                        <div className="flex min-w-0 items-center gap-2">
+                            <span className="size-2 shrink-0 rounded-full bg-emerald-500" />
+                            <span className="truncate">{t("a4Preview")}</span>
                             {settings.showQrCode &&
                             settings.qrMode === "table_specific" &&
                             currentTable ? (
-                                <span className="rounded-md bg-amber-100 px-2 py-0.5 text-amber-900 text-[10px]">
+                                <span className="rounded-md bg-amber-100 px-2 py-0.5 text-[10px] text-amber-900">
                                     {currentTable.displayName}
                                 </span>
                             ) : settings.showQrCode ? (
-                                <span className="rounded-md bg-slate-100 px-2 py-0.5 text-slate-700 text-[10px]">
+                                <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[10px] text-slate-700">
                                     {t("universal")}
                                 </span>
                             ) : null}
                         </div>
 
-                        <div className="flex items-center gap-2">
+                        <div className="flex shrink-0 items-center gap-2">
                             <button
                                 type="button"
                                 onClick={() =>
                                     setZoomLevel(z => Math.max(70, z - 10))
                                 }
-                                className="flex size-7 items-center justify-center rounded-lg bg-white border border-slate-200 text-slate-600 hover:bg-slate-50"
+                                className="flex size-7 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
                                 title={t("zoomOut")}
                             >
                                 <ZoomOut className="size-3.5" />
@@ -1418,7 +1440,7 @@ export default function ManagerPrintMenuPage() {
                                 onClick={() =>
                                     setZoomLevel(z => Math.min(130, z + 10))
                                 }
-                                className="flex size-7 items-center justify-center rounded-lg bg-white border border-slate-200 text-slate-600 hover:bg-slate-50"
+                                className="flex size-7 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
                                 title={t("zoomIn")}
                             >
                                 <ZoomIn className="size-3.5" />
@@ -1426,407 +1448,445 @@ export default function ManagerPrintMenuPage() {
                         </div>
                     </div>
 
-                    {/* Paper Container (Scaled) */}
+                    {/* Scaled preview shell — height matches visual scale so we don't get empty strips */}
                     <div
+                        className="relative w-full overflow-x-auto overflow-y-visible pb-4"
                         style={{
-                            transform: `scale(${zoomLevel / 100})`,
-                            transformOrigin: "top center",
-                            transition: "transform 0.15s ease-out",
+                            // 297mm ≈ 1123px at 96dpi; classic can grow taller
+                            minHeight: `${Math.ceil(1123 * effectiveScale)}px`,
                         }}
-                        className="w-full flex justify-center"
                     >
-                        {/* The Actual Printable Paper Sheet (210mm x 297mm A4 aspect) */}
                         <div
-                            id="print-menu-canvas"
-                            ref={paperSheetRef}
                             style={{
-                                background:
-                                    settings.templateId === "aurora"
-                                        ? "#F7F1E3"
-                                        : settings.templateId === "breakfast"
-                                          ? "#F2EFE9"
-                                          : computedPaperBackground,
-                                height:
-                                    settings.templateId === "classic"
-                                        ? undefined
-                                        : "297mm",
-                                maxHeight:
-                                    settings.templateId === "classic"
-                                        ? undefined
-                                        : "297mm",
-                                overflow:
-                                    settings.templateId === "classic"
-                                        ? undefined
-                                        : "hidden",
-                                boxSizing: "border-box",
+                                width: `${794 * effectiveScale}px`,
+                                margin: "0 auto",
                             }}
-                            className={`w-[210mm] min-h-[297mm] shadow-2xl rounded-xs border border-slate-300/80 transition-colors ${
-                                settings.templateId !== "classic"
-                                    ? "p-[10mm] text-slate-900 font-sans"
-                                    : "p-[14mm]"
-                            } ${
-                                settings.templateId === "classic"
-                                    ? isDarkPaper
-                                        ? "text-slate-100"
-                                        : "text-slate-900"
-                                    : ""
-                            } ${
-                                settings.templateId === "classic"
-                                    ? settings.fontTheme === "serif"
-                                        ? "font-serif"
-                                        : settings.fontTheme === "bistro"
-                                          ? "font-sans font-medium"
-                                          : "font-sans"
-                                    : ""
-                            }`}
                         >
-                            {settings.templateId === "aurora" ? (
-                                <AuroraMenuSheet
-                                    title={settings.title}
-                                    subtitle={settings.subtitle}
-                                    showLogo={settings.showLogo}
-                                    logoUrl={effectiveLogoUrl}
-                                    categories={activeCategories}
-                                    showImages={settings.showImages}
-                                    showDescriptions={settings.showDescriptions}
-                                    showQrCode={settings.showQrCode}
-                                    qrUrl={previewQrUrl}
-                                    qrHeadline={settings.qrHeadline}
-                                    qrSubtext={settings.qrSubtext}
-                                    tableLabel={
-                                        settings.qrMode === "table_specific" &&
-                                        currentTable
-                                            ? currentTable.displayName
-                                            : null
-                                    }
-                                    footerNote={t("footerNote")}
-                                />
-                            ) : null}
-                            {settings.templateId === "breakfast" ? (
-                                <BreakfastMenuSheet
-                                    title={settings.title}
-                                    subtitle={settings.subtitle}
-                                    showLogo={settings.showLogo}
-                                    logoUrl={effectiveLogoUrl}
-                                    categories={activeCategories}
-                                    showImages={settings.showImages}
-                                    showDescriptions={settings.showDescriptions}
-                                    showQrCode={settings.showQrCode}
-                                    qrUrl={previewQrUrl}
-                                    qrHeadline={settings.qrHeadline}
-                                    qrSubtext={settings.qrSubtext}
-                                    tableLabel={
-                                        settings.qrMode === "table_specific" &&
-                                        currentTable
-                                            ? currentTable.displayName
-                                            : null
-                                    }
-                                    footerNote={t("footerNote")}
-                                />
-                            ) : null}
-                            {settings.templateId === "classic" ? (
-                                <>
-                                    {/* Header with Cloche Logo & Restaurant Title */}
-                                    <div
-                                        className={`relative border-b-2 pb-5 text-center ${
-                                            isDarkPaper
-                                                ? "border-slate-700"
-                                                : "border-slate-900"
-                                        }`}
-                                    >
-                                        {settings.showLogo ? (
-                                            <div className="mx-auto mb-2 flex size-12 items-center justify-center">
-                                                {effectiveLogoUrl ? (
-                                                    <img
-                                                        src={effectiveLogoUrl}
-                                                        alt="Restaurant Logo"
-                                                        className="size-11 object-contain rounded-xl"
-                                                        crossOrigin="anonymous"
-                                                    />
-                                                ) : (
-                                                    <GoldenClocheLogo
-                                                        className="size-11"
-                                                        size={44}
-                                                    />
-                                                )}
-                                            </div>
-                                        ) : null}
-
-                                        <h1
-                                            className={`text-2xl font-black uppercase tracking-widest ${
-                                                isDarkPaper
-                                                    ? "text-amber-400"
-                                                    : settings.colorPalette ===
-                                                        "amber"
-                                                      ? "text-slate-950"
-                                                      : "text-black"
-                                            }`}
-                                        >
-                                            {settings.title}
-                                        </h1>
-                                        <p
-                                            className={`mt-1 text-xs tracking-wider uppercase font-medium ${
-                                                isDarkPaper
-                                                    ? "text-slate-300"
-                                                    : "text-slate-600"
-                                            }`}
-                                        >
-                                            {settings.subtitle}
-                                        </p>
-
-                                        {/* Hybrid QR Callout Box (Optional) */}
-                                        {settings.showQrCode ? (
+                            <div
+                                style={{
+                                    transform: `scale(${effectiveScale})`,
+                                    transformOrigin: "top left",
+                                    width: "210mm",
+                                }}
+                            >
+                                {/* The Actual Printable Paper Sheet (210mm x 297mm A4 aspect) */}
+                                <div
+                                    id="print-menu-canvas"
+                                    ref={paperSheetRef}
+                                    style={{
+                                        background:
+                                            settings.templateId === "aurora"
+                                                ? "#F7F1E3"
+                                                : settings.templateId ===
+                                                    "breakfast"
+                                                  ? "#F2EFE9"
+                                                  : computedPaperBackground,
+                                        height:
+                                            settings.templateId === "classic"
+                                                ? undefined
+                                                : "297mm",
+                                        maxHeight:
+                                            settings.templateId === "classic"
+                                                ? undefined
+                                                : "297mm",
+                                        overflow:
+                                            settings.templateId === "classic"
+                                                ? undefined
+                                                : "hidden",
+                                        boxSizing: "border-box",
+                                    }}
+                                    className={`w-[210mm] min-h-[297mm] rounded-xs border border-slate-300/80 shadow-2xl transition-colors ${
+                                        settings.templateId !== "classic"
+                                            ? "p-[10mm] font-sans text-slate-900"
+                                            : "p-[14mm]"
+                                    } ${
+                                        settings.templateId === "classic"
+                                            ? isDarkPaper
+                                                ? "text-slate-100"
+                                                : "text-slate-900"
+                                            : ""
+                                    } ${
+                                        settings.templateId === "classic"
+                                            ? settings.fontTheme === "serif"
+                                                ? "font-serif"
+                                                : settings.fontTheme ===
+                                                    "bistro"
+                                                  ? "font-sans font-medium"
+                                                  : "font-sans"
+                                            : ""
+                                    }`}
+                                >
+                                    {settings.templateId === "aurora" ? (
+                                        <AuroraMenuSheet
+                                            title={settings.title}
+                                            subtitle={settings.subtitle}
+                                            showLogo={settings.showLogo}
+                                            logoUrl={effectiveLogoUrl}
+                                            categories={activeCategories}
+                                            showImages={settings.showImages}
+                                            showDescriptions={
+                                                settings.showDescriptions
+                                            }
+                                            showQrCode={settings.showQrCode}
+                                            qrUrl={previewQrUrl}
+                                            qrHeadline={settings.qrHeadline}
+                                            qrSubtext={settings.qrSubtext}
+                                            tableLabel={
+                                                settings.qrMode ===
+                                                    "table_specific" &&
+                                                currentTable
+                                                    ? currentTable.displayName
+                                                    : null
+                                            }
+                                            footerNote={t("footerNote")}
+                                        />
+                                    ) : null}
+                                    {settings.templateId === "breakfast" ? (
+                                        <BreakfastMenuSheet
+                                            title={settings.title}
+                                            subtitle={settings.subtitle}
+                                            showLogo={settings.showLogo}
+                                            logoUrl={effectiveLogoUrl}
+                                            categories={activeCategories}
+                                            showImages={settings.showImages}
+                                            showDescriptions={
+                                                settings.showDescriptions
+                                            }
+                                            showQrCode={settings.showQrCode}
+                                            qrUrl={previewQrUrl}
+                                            qrHeadline={settings.qrHeadline}
+                                            qrSubtext={settings.qrSubtext}
+                                            tableLabel={
+                                                settings.qrMode ===
+                                                    "table_specific" &&
+                                                currentTable
+                                                    ? currentTable.displayName
+                                                    : null
+                                            }
+                                            footerNote={t("footerNote")}
+                                        />
+                                    ) : null}
+                                    {settings.templateId === "classic" ? (
+                                        <>
+                                            {/* Header with Cloche Logo & Restaurant Title */}
                                             <div
-                                                className={`mt-4 mx-auto max-w-xl rounded-2xl border-2 p-3 flex items-center justify-between gap-4 ${
+                                                className={`relative border-b-2 pb-5 text-center ${
                                                     isDarkPaper
-                                                        ? "border-slate-700 bg-slate-800/80 text-white"
-                                                        : settings.colorPalette ===
-                                                            "monochrome"
-                                                          ? "border-black bg-slate-50 text-black"
-                                                          : settings.colorPalette ===
-                                                              "charcoal"
-                                                            ? "border-slate-800 bg-slate-100 text-slate-900"
-                                                            : "border-amber-600/40 bg-gradient-to-r from-amber-50/60 via-amber-50/30 to-amber-100/40 text-amber-950"
+                                                        ? "border-slate-700"
+                                                        : "border-slate-900"
                                                 }`}
                                             >
-                                                <div className="flex-1 text-left">
-                                                    <div className="inline-flex items-center gap-1.5 rounded-full bg-amber-600 px-2.5 py-0.5 text-[9px] font-black text-white uppercase tracking-wider">
-                                                        📱{" "}
-                                                        {t(
-                                                            "instantMobileOrder",
+                                                {settings.showLogo ? (
+                                                    <div className="mx-auto mb-2 flex size-12 items-center justify-center">
+                                                        {effectiveLogoUrl ? (
+                                                            <img
+                                                                src={
+                                                                    effectiveLogoUrl
+                                                                }
+                                                                alt="Restaurant Logo"
+                                                                className="size-11 object-contain rounded-xl"
+                                                                crossOrigin="anonymous"
+                                                            />
+                                                        ) : (
+                                                            <GoldenClocheLogo
+                                                                className="size-11"
+                                                                size={44}
+                                                            />
                                                         )}
                                                     </div>
-                                                    <h4 className="mt-1 text-xs font-bold leading-tight">
-                                                        {settings.qrHeadline}
-                                                    </h4>
-                                                    <p
-                                                        className={`mt-0.5 text-[10px] ${
-                                                            isDarkPaper
-                                                                ? "text-slate-300"
-                                                                : "text-slate-600"
-                                                        }`}
-                                                    >
-                                                        {settings.qrSubtext}
-                                                    </p>
-                                                    {settings.qrMode ===
-                                                        "table_specific" &&
-                                                    currentTable ? (
-                                                        <span
-                                                            className={`mt-1 inline-block text-[10px] font-bold ${
-                                                                isDarkPaper
-                                                                    ? "text-amber-400"
-                                                                    : "text-amber-800"
-                                                            }`}
-                                                        >
-                                                            {t("seatedAt")}{" "}
-                                                            {
-                                                                currentTable.displayName
-                                                            }
-                                                        </span>
-                                                    ) : null}
-                                                </div>
+                                                ) : null}
 
-                                                <div className="flex flex-col items-center flex-shrink-0 bg-white p-1.5 rounded-xl border border-slate-200 shadow-xs">
-                                                    <QrCodeSvg
-                                                        value={previewQrUrl}
-                                                        size={64}
-                                                        fgColor="#000000"
-                                                    />
-                                                    <span className="mt-1 text-[7px] font-mono text-slate-500 uppercase tracking-tighter">
-                                                        {t("scanWithCamera")}
-                                                    </span>
-                                                </div>
-                                            </div>
-                                        ) : null}
-                                    </div>
+                                                <h1
+                                                    className={`text-2xl font-black uppercase tracking-widest ${
+                                                        isDarkPaper
+                                                            ? "text-amber-400"
+                                                            : settings.colorPalette ===
+                                                                "amber"
+                                                              ? "text-slate-950"
+                                                              : "text-black"
+                                                    }`}
+                                                >
+                                                    {settings.title}
+                                                </h1>
+                                                <p
+                                                    className={`mt-1 text-xs tracking-wider uppercase font-medium ${
+                                                        isDarkPaper
+                                                            ? "text-slate-300"
+                                                            : "text-slate-600"
+                                                    }`}
+                                                >
+                                                    {settings.subtitle}
+                                                </p>
 
-                                    {/* Menu Categories & Items Grid */}
-                                    <div className="mt-6 grid grid-cols-2 gap-x-8 gap-y-6">
-                                        {activeCategories.map(cat => (
-                                            <div
-                                                key={cat.name}
-                                                className="break-inside-avoid space-y-3"
-                                            >
-                                                {/* Category Title with Ornamental Line */}
-                                                <div className="flex items-center gap-2">
-                                                    <h3
-                                                        className={`text-sm font-black uppercase tracking-wider ${
-                                                            isDarkPaper
-                                                                ? "text-amber-400"
-                                                                : settings.colorPalette ===
-                                                                    "amber"
-                                                                  ? "text-amber-800"
-                                                                  : "text-black"
-                                                        }`}
-                                                    >
-                                                        {cat.name}
-                                                    </h3>
+                                                {/* Hybrid QR Callout Box (Optional) */}
+                                                {settings.showQrCode ? (
                                                     <div
-                                                        className={`flex-1 border-b ${
+                                                        className={`mt-4 mx-auto max-w-xl rounded-2xl border-2 p-3 flex items-center justify-between gap-4 ${
                                                             isDarkPaper
-                                                                ? "border-slate-700"
-                                                                : "border-slate-300"
+                                                                ? "border-slate-700 bg-slate-800/80 text-white"
+                                                                : settings.colorPalette ===
+                                                                    "monochrome"
+                                                                  ? "border-black bg-slate-50 text-black"
+                                                                  : settings.colorPalette ===
+                                                                      "charcoal"
+                                                                    ? "border-slate-800 bg-slate-100 text-slate-900"
+                                                                    : "border-amber-600/40 bg-gradient-to-r from-amber-50/60 via-amber-50/30 to-amber-100/40 text-amber-950"
                                                         }`}
-                                                    />
-                                                </div>
-
-                                                {/* Dishes in Category */}
-                                                <div className="space-y-3">
-                                                    {cat.items.map(item => {
-                                                        const mappedItem =
-                                                            adminMenuItemToCatalog(
-                                                                item,
-                                                            );
-                                                        const dishImage =
-                                                            mappedItem.image ||
-                                                            filePublicUrl(
-                                                                item.imageUrl,
-                                                            ) ||
-                                                            item.imageUrl;
-
-                                                        return (
-                                                            <div
-                                                                key={item.id}
-                                                                className="group flex items-start gap-2.5"
-                                                            >
-                                                                {/* Food Photo Thumbnail */}
-                                                                {settings.showImages ? (
-                                                                    <div
-                                                                        className={`size-11 shrink-0 overflow-hidden rounded-xl border shadow-xs ${
-                                                                            isDarkPaper
-                                                                                ? "border-slate-700 bg-slate-800"
-                                                                                : "border-slate-200 bg-slate-100"
-                                                                        }`}
-                                                                    >
-                                                                        {dishImage ? (
-                                                                            <img
-                                                                                src={
-                                                                                    dishImage
-                                                                                }
-                                                                                alt={
-                                                                                    item.name
-                                                                                }
-                                                                                className="size-full object-cover"
-                                                                                crossOrigin="anonymous"
-                                                                            />
-                                                                        ) : (
-                                                                            <div className="flex size-full items-center justify-center text-xs">
-                                                                                🍽️
-                                                                            </div>
-                                                                        )}
-                                                                    </div>
-                                                                ) : null}
-
-                                                                <div className="flex-1 min-w-0">
-                                                                    {/* Dish Name, Dots, Price */}
-                                                                    <div className="flex items-baseline justify-between text-xs">
-                                                                        <span
-                                                                            className={`font-bold shrink-0 ${
-                                                                                isDarkPaper
-                                                                                    ? "text-white"
-                                                                                    : "text-slate-950"
-                                                                            }`}
-                                                                        >
-                                                                            {
-                                                                                item.name
-                                                                            }
-                                                                        </span>
-                                                                        {settings.showDotLeaders ? (
-                                                                            <span
-                                                                                className={`mx-1.5 flex-1 border-b border-dotted mb-1 ${
-                                                                                    isDarkPaper
-                                                                                        ? "border-slate-600"
-                                                                                        : "border-slate-400"
-                                                                                }`}
-                                                                            />
-                                                                        ) : null}
-                                                                        <span
-                                                                            className={`font-extrabold shrink-0 ${
-                                                                                isDarkPaper
-                                                                                    ? "text-amber-400"
-                                                                                    : settings.colorPalette ===
-                                                                                        "amber"
-                                                                                      ? "text-amber-900"
-                                                                                      : "text-black"
-                                                                            }`}
-                                                                        >
-                                                                            {formatEtb(
-                                                                                Number(
-                                                                                    item.price,
-                                                                                ),
-                                                                            )}
-                                                                        </span>
-                                                                    </div>
-
-                                                                    {/* Description & Badges */}
-                                                                    {settings.showDescriptions &&
-                                                                    item.description ? (
-                                                                        <p
-                                                                            className={`mt-0.5 text-[10px] leading-tight ${
-                                                                                isDarkPaper
-                                                                                    ? "text-slate-400"
-                                                                                    : "text-slate-600"
-                                                                            }`}
-                                                                        >
-                                                                            {
-                                                                                item.description
-                                                                            }
-                                                                        </p>
-                                                                    ) : null}
-
-                                                                    {/* Dietary Badges */}
-                                                                    {settings.showBadges &&
-                                                                    item.badge ? (
-                                                                        <div className="mt-1 flex items-center gap-1 text-[9px] font-semibold text-slate-500">
-                                                                            {item.badge ===
-                                                                            "FASTING" ? (
-                                                                                <span className="inline-flex items-center gap-0.5 text-emerald-700">
-                                                                                    <Leaf className="size-2.5" />{" "}
-                                                                                    {t(
-                                                                                        "badgeFasting",
-                                                                                    )}
-                                                                                </span>
-                                                                            ) : item.badge ===
-                                                                              "VEGETARIAN" ? (
-                                                                                <span className="inline-flex items-center gap-0.5 text-emerald-700">
-                                                                                    <Leaf className="size-2.5" />{" "}
-                                                                                    {t(
-                                                                                        "badgeVegetarian",
-                                                                                    )}
-                                                                                </span>
-                                                                            ) : item.badge ===
-                                                                              "SPICY" ? (
-                                                                                <span className="inline-flex items-center gap-0.5 text-rose-700">
-                                                                                    <Flame className="size-2.5" />{" "}
-                                                                                    {t(
-                                                                                        "badgeSpicy",
-                                                                                    )}
-                                                                                </span>
-                                                                            ) : (
-                                                                                <span className="text-amber-700 font-bold">
-                                                                                    ★{" "}
-                                                                                    {
-                                                                                        item.badge
-                                                                                    }
-                                                                                </span>
-                                                                            )}
-                                                                        </div>
-                                                                    ) : null}
-                                                                </div>
+                                                    >
+                                                        <div className="flex-1 text-left">
+                                                            <div className="inline-flex items-center gap-1.5 rounded-full bg-amber-600 px-2.5 py-0.5 text-[9px] font-black text-white uppercase tracking-wider">
+                                                                📱{" "}
+                                                                {t(
+                                                                    "instantMobileOrder",
+                                                                )}
                                                             </div>
-                                                        );
-                                                    })}
-                                                </div>
-                                            </div>
-                                        ))}
-                                    </div>
+                                                            <h4 className="mt-1 text-xs font-bold leading-tight">
+                                                                {
+                                                                    settings.qrHeadline
+                                                                }
+                                                            </h4>
+                                                            <p
+                                                                className={`mt-0.5 text-[10px] ${
+                                                                    isDarkPaper
+                                                                        ? "text-slate-300"
+                                                                        : "text-slate-600"
+                                                                }`}
+                                                            >
+                                                                {
+                                                                    settings.qrSubtext
+                                                                }
+                                                            </p>
+                                                            {settings.qrMode ===
+                                                                "table_specific" &&
+                                                            currentTable ? (
+                                                                <span
+                                                                    className={`mt-1 inline-block text-[10px] font-bold ${
+                                                                        isDarkPaper
+                                                                            ? "text-amber-400"
+                                                                            : "text-amber-800"
+                                                                    }`}
+                                                                >
+                                                                    {t(
+                                                                        "seatedAt",
+                                                                    )}{" "}
+                                                                    {
+                                                                        currentTable.displayName
+                                                                    }
+                                                                </span>
+                                                            ) : null}
+                                                        </div>
 
-                                    {/* Bottom Footer Note */}
-                                    <div className="mt-8 pt-4 border-t border-slate-200 text-center text-[9px] text-slate-500 font-medium tracking-wide">
-                                        {t("footerNote")}
-                                    </div>
-                                </>
-                            ) : null}
+                                                        <div className="flex flex-col items-center flex-shrink-0 bg-white p-1.5 rounded-xl border border-slate-200 shadow-xs">
+                                                            <QrCodeSvg
+                                                                value={
+                                                                    previewQrUrl
+                                                                }
+                                                                size={64}
+                                                                fgColor="#000000"
+                                                            />
+                                                            <span className="mt-1 text-[7px] font-mono text-slate-500 uppercase tracking-tighter">
+                                                                {t(
+                                                                    "scanWithCamera",
+                                                                )}
+                                                            </span>
+                                                        </div>
+                                                    </div>
+                                                ) : null}
+                                            </div>
+
+                                            {/* Menu Categories & Items Grid — 1 col on narrow preview, 2 cols on print/desktop */}
+                                            <div className="print-menu-categories mt-6 grid grid-cols-1 gap-y-5 sm:grid-cols-2 sm:gap-x-8 sm:gap-y-6">
+                                                {activeCategories.map(cat => (
+                                                    <div
+                                                        key={cat.name}
+                                                        className="break-inside-avoid space-y-3"
+                                                    >
+                                                        {/* Category Title with Ornamental Line */}
+                                                        <div className="flex min-w-0 items-center gap-2">
+                                                            <h3
+                                                                className={`truncate text-[11px] font-black uppercase tracking-wider sm:text-sm ${
+                                                                    isDarkPaper
+                                                                        ? "text-amber-400"
+                                                                        : settings.colorPalette ===
+                                                                            "amber"
+                                                                          ? "text-amber-800"
+                                                                          : "text-black"
+                                                                }`}
+                                                            >
+                                                                {cat.name}
+                                                            </h3>
+                                                            <div
+                                                                className={`flex-1 border-b ${
+                                                                    isDarkPaper
+                                                                        ? "border-slate-700"
+                                                                        : "border-slate-300"
+                                                                }`}
+                                                            />
+                                                        </div>
+
+                                                        {/* Dishes in Category */}
+                                                        <div className="space-y-3">
+                                                            {cat.items.map(
+                                                                item => {
+                                                                    const mappedItem =
+                                                                        adminMenuItemToCatalog(
+                                                                            item,
+                                                                        );
+                                                                    const dishImage =
+                                                                        mappedItem.image ||
+                                                                        filePublicUrl(
+                                                                            item.imageUrl,
+                                                                        ) ||
+                                                                        item.imageUrl;
+
+                                                                    return (
+                                                                        <div
+                                                                            key={
+                                                                                item.id
+                                                                            }
+                                                                            className="group flex items-start gap-2.5"
+                                                                        >
+                                                                            {/* Food Photo Thumbnail */}
+                                                                            {settings.showImages ? (
+                                                                                <div
+                                                                                    className={`size-11 shrink-0 overflow-hidden rounded-xl border shadow-xs ${
+                                                                                        isDarkPaper
+                                                                                            ? "border-slate-700 bg-slate-800"
+                                                                                            : "border-slate-200 bg-slate-100"
+                                                                                    }`}
+                                                                                >
+                                                                                    {dishImage ? (
+                                                                                        <img
+                                                                                            src={
+                                                                                                dishImage
+                                                                                            }
+                                                                                            alt={
+                                                                                                item.name
+                                                                                            }
+                                                                                            className="size-full object-cover"
+                                                                                            crossOrigin="anonymous"
+                                                                                        />
+                                                                                    ) : (
+                                                                                        <div className="flex size-full items-center justify-center text-xs">
+                                                                                            🍽️
+                                                                                        </div>
+                                                                                    )}
+                                                                                </div>
+                                                                            ) : null}
+
+                                                                            <div className="min-w-0 flex-1">
+                                                                                {/* Dish Name, Dots, Price */}
+                                                                                <div className="flex min-w-0 items-baseline gap-1 text-[11px] sm:text-xs">
+                                                                                    <span
+                                                                                        className={`min-w-0 truncate font-bold ${
+                                                                                            isDarkPaper
+                                                                                                ? "text-white"
+                                                                                                : "text-slate-950"
+                                                                                        }`}
+                                                                                    >
+                                                                                        {
+                                                                                            item.name
+                                                                                        }
+                                                                                    </span>
+                                                                                    {settings.showDotLeaders ? (
+                                                                                        <span
+                                                                                            className={`mb-1 min-w-[0.75rem] flex-1 border-b border-dotted ${
+                                                                                                isDarkPaper
+                                                                                                    ? "border-slate-600"
+                                                                                                    : "border-slate-400"
+                                                                                            }`}
+                                                                                        />
+                                                                                    ) : null}
+                                                                                    <span
+                                                                                        className={`shrink-0 whitespace-nowrap font-extrabold tabular-nums ${
+                                                                                            isDarkPaper
+                                                                                                ? "text-amber-400"
+                                                                                                : settings.colorPalette ===
+                                                                                                    "amber"
+                                                                                                  ? "text-amber-900"
+                                                                                                  : "text-black"
+                                                                                        }`}
+                                                                                    >
+                                                                                        {formatEtb(
+                                                                                            Number(
+                                                                                                item.price,
+                                                                                            ),
+                                                                                        )}
+                                                                                    </span>
+                                                                                </div>
+
+                                                                                {/* Description & Badges */}
+                                                                                {settings.showDescriptions &&
+                                                                                item.description ? (
+                                                                                    <p
+                                                                                        className={`mt-0.5 text-[10px] leading-tight ${
+                                                                                            isDarkPaper
+                                                                                                ? "text-slate-400"
+                                                                                                : "text-slate-600"
+                                                                                        }`}
+                                                                                    >
+                                                                                        {
+                                                                                            item.description
+                                                                                        }
+                                                                                    </p>
+                                                                                ) : null}
+
+                                                                                {/* Dietary Badges */}
+                                                                                {settings.showBadges &&
+                                                                                item.badge ? (
+                                                                                    <div className="mt-1 flex items-center gap-1 text-[9px] font-semibold text-slate-500">
+                                                                                        {item.badge ===
+                                                                                        "FASTING" ? (
+                                                                                            <span className="inline-flex items-center gap-0.5 text-emerald-700">
+                                                                                                <Leaf className="size-2.5" />{" "}
+                                                                                                {t(
+                                                                                                    "badgeFasting",
+                                                                                                )}
+                                                                                            </span>
+                                                                                        ) : item.badge ===
+                                                                                          "VEGETARIAN" ? (
+                                                                                            <span className="inline-flex items-center gap-0.5 text-emerald-700">
+                                                                                                <Leaf className="size-2.5" />{" "}
+                                                                                                {t(
+                                                                                                    "badgeVegetarian",
+                                                                                                )}
+                                                                                            </span>
+                                                                                        ) : item.badge ===
+                                                                                          "SPICY" ? (
+                                                                                            <span className="inline-flex items-center gap-0.5 text-rose-700">
+                                                                                                <Flame className="size-2.5" />{" "}
+                                                                                                {t(
+                                                                                                    "badgeSpicy",
+                                                                                                )}
+                                                                                            </span>
+                                                                                        ) : (
+                                                                                            <span className="text-amber-700 font-bold">
+                                                                                                ★{" "}
+                                                                                                {
+                                                                                                    item.badge
+                                                                                                }
+                                                                                            </span>
+                                                                                        )}
+                                                                                    </div>
+                                                                                ) : null}
+                                                                            </div>
+                                                                        </div>
+                                                                    );
+                                                                },
+                                                            )}
+                                                        </div>
+                                                    </div>
+                                                ))}
+                                            </div>
+
+                                            {/* Bottom Footer Note */}
+                                            <div className="mt-8 border-t border-slate-200 pt-4 text-center text-[9px] font-medium tracking-wide text-slate-500">
+                                                {t("footerNote")}
+                                            </div>
+                                        </>
+                                    ) : null}
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>

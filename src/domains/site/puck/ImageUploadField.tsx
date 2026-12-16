@@ -35,7 +35,9 @@ export function ImageUploadField({
 
     return (
         <div className="space-y-2">
-            <p className="text-[12px] font-medium text-slate-600">{label}</p>
+            <p className="text-[11px] font-normal text-muted-foreground">
+                {label}
+            </p>
             {preview ? (
                 <div className="relative overflow-hidden rounded-xl border border-hairline">
                     <img

@@ -11,7 +11,7 @@ import { exportElementToPdf } from "@/lib/pdfExport";
 import { formatEtb } from "@/lib/money";
 import { toast } from "@/lib/toast";
 import { useAppSelector } from "@/context/hooks";
-import { QrCodeSvg } from "@/components/common/QrCodeSvg";
+
 import { selectCurrentStaff } from "@/domains/ordering/application/selectors";
 import { DirectBluetoothPrintButton } from "@/domains/payments/ui/DirectBluetoothPrintButton";
 
@@ -284,7 +284,7 @@ export const CashierReceiptModal: React.FC<CashierReceiptModalProps> = ({
         }
     }
 
-    const receiptVerifyUrl =
+    const _receiptVerifyUrl =
         typeof window !== "undefined"
             ? `${window.location.origin}/${locale}/receipt/${bill.billId}`
             : `https://example.com/${locale}/receipt/${bill.billId}`;

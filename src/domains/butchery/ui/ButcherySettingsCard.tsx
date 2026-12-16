@@ -1,4 +1,5 @@
 "use client";
+import { asApiError } from "@/lib/apiError";
 
 import { useState } from "react";
 import { ExternalLink, Plus, X } from "lucide-react";
@@ -45,9 +46,10 @@ export default function ButcherySettingsCard({
                     ? "Butchery & Meat Counter enabled for this branch."
                     : "Butchery & Meat Counter disabled.",
             );
-        } catch (err: any) {
+        } catch (err: unknown) {
             toast.error(
-                err?.data?.message || "Could not update butchery setting.",
+                asApiError(err).data?.message ||
+                    "Could not update butchery setting.",
             );
         }
     };
@@ -59,9 +61,9 @@ export default function ButcherySettingsCard({
                 butcheryCategoryId: nextCategoryId || null,
             }).unwrap();
             toast.success("Butchery menu category updated.");
-        } catch (err: any) {
+        } catch (err: unknown) {
             toast.error(
-                err?.data?.message ||
+                asApiError(err).data?.message ||
                     "Could not update butchery menu category.",
             );
         }
@@ -81,9 +83,10 @@ export default function ButcherySettingsCard({
             }).unwrap();
             setNewStyle("");
             toast.success("Preparation style added.");
-        } catch (err: any) {
+        } catch (err: unknown) {
             toast.error(
-                err?.data?.message || "Could not add preparation style.",
+                asApiError(err).data?.message ||
+                    "Could not add preparation style.",
             );
         }
     };
@@ -100,9 +103,10 @@ export default function ButcherySettingsCard({
                 prepStyles: next,
             }).unwrap();
             toast.success("Preparation style removed.");
-        } catch (err: any) {
+        } catch (err: unknown) {
             toast.error(
-                err?.data?.message || "Could not remove preparation style.",
+                asApiError(err).data?.message ||
+                    "Could not remove preparation style.",
             );
         }
     };
@@ -119,9 +123,10 @@ export default function ButcherySettingsCard({
                     ? "Waiter table meat orders will get ticket numbers."
                     : "Waiter table meat orders will not create tickets.",
             );
-        } catch (err: any) {
+        } catch (err: unknown) {
             toast.error(
-                err?.data?.message || "Could not update ticket setting.",
+                asApiError(err).data?.message ||
+                    "Could not update ticket setting.",
             );
         }
     };
@@ -143,9 +148,10 @@ export default function ButcherySettingsCard({
                     ? "Butcher set to Approve only (cannot sell)."
                     : "Butcher can sell again.",
             );
-        } catch (err: any) {
+        } catch (err: unknown) {
             toast.error(
-                err?.data?.message || "Could not update approve-only butchers.",
+                asApiError(err).data?.message ||
+                    "Could not update approve-only butchers.",
             );
         }
     };
@@ -154,7 +160,7 @@ export default function ButcherySettingsCard({
         <section className="rounded-xl border border-hairline bg-card p-4 sm:p-5">
             <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0 space-y-1">
-                    <h3 className="text-[13px] font-semibold text-foreground">
+                    <h3 className="text-[12px] font-normal text-foreground sm:text-[13px] sm:font-medium">
                         Butchery &amp; Meat Counter
                     </h3>
                     <p className="max-w-2xl text-[12px] text-muted-foreground leading-relaxed">

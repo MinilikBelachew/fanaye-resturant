@@ -1,4 +1,5 @@
 "use client";
+import { asApiError } from "@/lib/apiError";
 
 import { useState } from "react";
 import { RestorchSpinner } from "@/components/common/RestorchSpinner";
@@ -15,7 +16,6 @@ import {
     Warehouse,
     Send,
     Bot,
-    CheckCircle2,
     Laptop,
     RotateCcw,
     ShieldCheck,
@@ -557,9 +557,9 @@ export default function TenantDetailView({ tenantId }: TenantDetailViewProps) {
                                                     : "Switched to Pure POS (No Inventory)",
                                             );
                                             void refetch();
-                                        } catch (err: any) {
+                                        } catch (err: unknown) {
                                             toast.error(
-                                                err?.data?.message ||
+                                                asApiError(err).data?.message ||
                                                     "Failed to update feature.",
                                             );
                                         }
@@ -641,9 +641,9 @@ export default function TenantDetailView({ tenantId }: TenantDetailViewProps) {
                                                     : "Switched to Standalone Store",
                                             );
                                             void refetch();
-                                        } catch (err: any) {
+                                        } catch (err: unknown) {
                                             toast.error(
-                                                err?.data?.message ||
+                                                asApiError(err).data?.message ||
                                                     "Failed to update feature.",
                                             );
                                         }
@@ -726,9 +726,9 @@ export default function TenantDetailView({ tenantId }: TenantDetailViewProps) {
                                                     : "Telegram Auto-Backups Disabled",
                                             );
                                             void refetch();
-                                        } catch (err: any) {
+                                        } catch (err: unknown) {
                                             toast.error(
-                                                err?.data?.message ||
+                                                asApiError(err).data?.message ||
                                                     "Failed to update feature.",
                                             );
                                         }
@@ -814,9 +814,9 @@ export default function TenantDetailView({ tenantId }: TenantDetailViewProps) {
                                                     : "Outside Orders Disabled (In-House Only)",
                                             );
                                             void refetch();
-                                        } catch (err: any) {
+                                        } catch (err: unknown) {
                                             toast.error(
-                                                err?.data?.message ||
+                                                asApiError(err).data?.message ||
                                                     "Failed to update feature.",
                                             );
                                         }
@@ -897,9 +897,9 @@ export default function TenantDetailView({ tenantId }: TenantDetailViewProps) {
                                                     : "AI Voice Advisor Disabled",
                                             );
                                             void refetch();
-                                        } catch (err: any) {
+                                        } catch (err: unknown) {
                                             toast.error(
-                                                err?.data?.message ||
+                                                asApiError(err).data?.message ||
                                                     "Failed to update feature.",
                                             );
                                         }

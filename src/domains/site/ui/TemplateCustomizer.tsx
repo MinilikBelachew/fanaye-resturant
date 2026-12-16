@@ -83,7 +83,6 @@ export default function TemplateCustomizer({
     templateId,
     slug,
     tenantName,
-    branchName,
     branchData,
     initialConfig,
     initialProfile,
@@ -144,41 +143,41 @@ export default function TemplateCustomizer({
     return (
         <div className="flex h-[calc(100svh-4.5rem)] flex-col bg-background overflow-hidden">
             {/* Top Toolbar */}
-            <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-card px-4 py-2.5 shrink-0">
-                <div className="flex items-center gap-3">
+            <header className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-card px-3 py-2 sm:gap-3 sm:px-4 sm:py-2.5 shrink-0">
+                <div className="flex items-center gap-2 sm:gap-3 min-w-0">
                     <Button
                         type="button"
                         variant="ghost"
                         size="sm"
                         onClick={onBack}
-                        className="gap-1.5 rounded-xl"
+                        className="gap-1 rounded-xl h-7 px-2 text-[11px] font-normal sm:h-8 sm:gap-1.5 sm:text-xs"
                     >
-                        <ArrowLeft className="size-4" />
+                        <ArrowLeft className="size-3.5" />
                         <span>5 Websites</span>
                     </Button>
-                    <div className="h-5 w-px bg-border" />
-                    <div>
-                        <div className="flex items-center gap-2">
-                            <h1 className="text-sm font-bold text-foreground">
+                    <div className="h-4 w-px bg-border shrink-0" />
+                    <div className="min-w-0">
+                        <div className="flex items-center gap-1.5">
+                            <h1 className="text-[12px] font-medium text-foreground sm:text-sm truncate">
                                 {templateMeta.name}
                             </h1>
                             {isPublished ? (
-                                <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
+                                <span className="rounded-full bg-emerald-500/15 px-1.5 py-0.5 text-[9px] font-medium text-emerald-600 dark:text-emerald-400">
                                     Live
                                 </span>
                             ) : (
-                                <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-amber-600 dark:text-amber-400">
+                                <span className="rounded-full bg-amber-500/15 px-1.5 py-0.5 text-[9px] font-medium text-amber-600 dark:text-amber-400">
                                     Draft
                                 </span>
                             )}
                         </div>
-                        <p className="text-[11px] text-muted-foreground">
+                        <p className="text-[10px] font-normal text-muted-foreground truncate">
                             Customizing {templateMeta.name} separately
                         </p>
                     </div>
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-1.5 sm:gap-2">
                     {/* Responsive switcher */}
                     <div className="hidden md:flex items-center rounded-xl border border-border bg-background p-0.5 mr-2">
                         {(
@@ -210,16 +209,16 @@ export default function TemplateCustomizer({
                         variant="outline"
                         size="sm"
                         onClick={() => setIsFullPreview(v => !v)}
-                        className="rounded-xl gap-1.5 text-xs"
+                        className="rounded-xl gap-1 h-7 px-2 text-[10px] font-normal sm:h-8 sm:gap-1.5 sm:text-xs sm:font-medium"
                     >
                         {isFullPreview ? (
                             <>
-                                <Minimize2 className="size-3.5" />
+                                <Minimize2 className="size-3" />
                                 <span>Show Editor</span>
                             </>
                         ) : (
                             <>
-                                <Maximize2 className="size-3.5" />
+                                <Maximize2 className="size-3" />
                                 <span className="hidden sm:inline">
                                     Full Preview
                                 </span>
@@ -232,10 +231,10 @@ export default function TemplateCustomizer({
                             href={publicUrl}
                             target="_blank"
                             rel="noreferrer"
-                            className="inline-flex items-center gap-1.5 rounded-xl border border-border px-3 py-1.5 text-xs font-semibold hover:bg-secondary"
+                            className="inline-flex items-center gap-1 rounded-xl border border-border px-2 py-1 text-[10px] font-normal hover:bg-secondary sm:gap-1.5 sm:px-3 sm:py-1.5 sm:text-xs sm:font-medium"
                         >
                             <span>View Live</span>
-                            <ExternalLink className="size-3.5" />
+                            <ExternalLink className="size-3" />
                         </a>
                     ) : null}
 
@@ -245,12 +244,12 @@ export default function TemplateCustomizer({
                         size="sm"
                         disabled={busy || publishing}
                         onClick={() => void onSave({ config, profile })}
-                        className="rounded-xl gap-1.5 text-xs"
+                        className="rounded-xl gap-1 h-7 px-2 text-[10px] font-normal sm:h-8 sm:gap-1.5 sm:text-xs sm:font-medium"
                     >
                         {busy ? (
-                            <RestorchSpinner className="size-3.5" />
+                            <RestorchSpinner className="size-3" />
                         ) : (
-                            <Save className="size-3.5" />
+                            <Save className="size-3" />
                         )}
                         <span>Save Draft</span>
                     </Button>
@@ -260,12 +259,12 @@ export default function TemplateCustomizer({
                         size="sm"
                         disabled={busy || publishing}
                         onClick={() => void onPublish({ config, profile })}
-                        className="rounded-xl gap-1.5 text-xs bg-orange-600 hover:bg-orange-700 text-white"
+                        className="rounded-xl gap-1 h-7 px-2 text-[10px] font-normal bg-orange-600 hover:bg-orange-700 text-white sm:h-8 sm:gap-1.5 sm:text-xs sm:font-medium"
                     >
                         {publishing ? (
-                            <RestorchSpinner className="size-3.5" />
+                            <RestorchSpinner className="size-3" />
                         ) : (
-                            <Rocket className="size-3.5" />
+                            <Rocket className="size-3" />
                         )}
                         <span>Publish</span>
                     </Button>
@@ -278,50 +277,50 @@ export default function TemplateCustomizer({
                 {!isFullPreview ? (
                     <aside className="w-full lg:w-[320px] shrink-0 border-b lg:border-b-0 lg:border-r border-border bg-card flex flex-col min-h-0">
                         {/* Tabs */}
-                        <div className="grid grid-cols-2 border-b border-border p-1.5 gap-1 bg-muted/30">
+                        <div className="grid grid-cols-2 border-b border-border p-1 gap-1 bg-muted/30">
                             <button
                                 type="button"
                                 onClick={() => setActiveTab("template")}
                                 className={cn(
-                                    "flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition",
+                                    "flex items-center justify-center gap-1 rounded-lg py-1.5 text-[11px] font-normal transition sm:gap-1.5 sm:py-2 sm:text-xs sm:font-medium",
                                     activeTab === "template"
                                         ? "bg-background text-foreground shadow-xs"
                                         : "text-muted-foreground hover:text-foreground",
                                 )}
                             >
-                                <Palette className="size-3.5" />
+                                <Palette className="size-3" />
                                 <span>This Website</span>
                             </button>
                             <button
                                 type="button"
                                 onClick={() => setActiveTab("business")}
                                 className={cn(
-                                    "flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-semibold transition",
+                                    "flex items-center justify-center gap-1 rounded-lg py-1.5 text-[11px] font-normal transition sm:gap-1.5 sm:py-2 sm:text-xs sm:font-medium",
                                     activeTab === "business"
                                         ? "bg-background text-foreground shadow-xs"
                                         : "text-muted-foreground hover:text-foreground",
                                 )}
                             >
-                                <Building2 className="size-3.5" />
+                                <Building2 className="size-3" />
                                 <span>Restaurant Info</span>
                             </button>
                         </div>
 
-                        <div className="flex-1 overflow-y-auto p-4 space-y-5">
+                        <div className="flex-1 overflow-y-auto p-3 space-y-4 sm:p-4 sm:space-y-5">
                             {activeTab === "template" ? (
                                 <>
                                     {/* Accent Color */}
-                                    <div className="space-y-2">
+                                    <div className="space-y-1.5">
                                         <div className="flex items-center justify-between">
-                                            <Label className="text-xs font-semibold">
+                                            <Label className="text-[11px] font-normal text-muted-foreground">
                                                 Accent Color
                                             </Label>
                                             <button
                                                 type="button"
                                                 onClick={handleResetTemplate}
-                                                className="inline-flex items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground"
+                                                className="inline-flex items-center gap-1 text-[10px] font-normal text-muted-foreground hover:text-foreground"
                                             >
-                                                <RotateCcw className="size-3" />
+                                                <RotateCcw className="size-2.5" />
                                                 <span>Reset defaults</span>
                                             </button>
                                         </div>
@@ -370,7 +369,7 @@ export default function TemplateCustomizer({
                                     {/* Hero Texts & Image */}
                                     <div className="space-y-3 pt-2 border-t border-border">
                                         <div>
-                                            <Label className="text-xs">
+                                            <Label className="text-[11px] font-normal text-muted-foreground">
                                                 Badge Text
                                             </Label>
                                             <Input
@@ -382,11 +381,11 @@ export default function TemplateCustomizer({
                                                             e.target.value,
                                                     }))
                                                 }
-                                                className="mt-1 h-8 text-xs"
+                                                className="mt-1 h-7 text-[11px] font-normal sm:h-8 sm:text-xs"
                                             />
                                         </div>
                                         <div>
-                                            <Label className="text-xs">
+                                            <Label className="text-[11px] font-normal text-muted-foreground">
                                                 Hero Headline
                                             </Label>
                                             <Input
@@ -398,11 +397,11 @@ export default function TemplateCustomizer({
                                                             e.target.value,
                                                     }))
                                                 }
-                                                className="mt-1 h-8 text-xs"
+                                                className="mt-1 h-7 text-[11px] font-normal sm:h-8 sm:text-xs"
                                             />
                                         </div>
                                         <div>
-                                            <Label className="text-xs">
+                                            <Label className="text-[11px] font-normal text-muted-foreground">
                                                 Hero Subheadline
                                             </Label>
                                             <Textarea
@@ -415,11 +414,11 @@ export default function TemplateCustomizer({
                                                             e.target.value,
                                                     }))
                                                 }
-                                                className="mt-1 text-xs"
+                                                className="mt-1 text-[11px] font-normal sm:text-xs"
                                             />
                                         </div>
                                         <div>
-                                            <Label className="text-xs">
+                                            <Label className="text-[11px] font-normal text-muted-foreground">
                                                 Button Label
                                             </Label>
                                             <Input
@@ -431,7 +430,7 @@ export default function TemplateCustomizer({
                                                             e.target.value,
                                                     }))
                                                 }
-                                                className="mt-1 h-8 text-xs"
+                                                className="mt-1 h-7 text-[11px] font-normal sm:h-8 sm:text-xs"
                                             />
                                         </div>
                                         <div>
@@ -459,11 +458,11 @@ export default function TemplateCustomizer({
                                                     }))
                                                 }
                                                 placeholder="Or paste image URL"
-                                                className="mt-2 h-8 text-xs font-mono"
+                                                className="mt-2 h-7 text-[11px] font-normal font-mono sm:h-8 sm:text-xs"
                                             />
                                         </div>
                                         <div>
-                                            <Label className="text-xs">
+                                            <Label className="text-[11px] font-normal text-muted-foreground">
                                                 Branch Manager Name
                                             </Label>
                                             <Input
@@ -479,7 +478,7 @@ export default function TemplateCustomizer({
                                                     branchData?.managerName ||
                                                     "Branch Manager"
                                                 }
-                                                className="mt-1 h-8 text-xs"
+                                                className="mt-1 h-7 text-[11px] font-normal sm:h-8 sm:text-xs"
                                             />
                                         </div>
                                     </div>
@@ -487,7 +486,7 @@ export default function TemplateCustomizer({
                                     {/* Spotlight */}
                                     <div className="space-y-3 pt-2 border-t border-border">
                                         <div>
-                                            <Label className="text-xs">
+                                            <Label className="text-[11px] font-normal text-muted-foreground">
                                                 Highlight Title
                                             </Label>
                                             <Input
@@ -499,11 +498,11 @@ export default function TemplateCustomizer({
                                                             e.target.value,
                                                     }))
                                                 }
-                                                className="mt-1 h-8 text-xs"
+                                                className="mt-1 h-7 text-[11px] font-normal sm:h-8 sm:text-xs"
                                             />
                                         </div>
                                         <div>
-                                            <Label className="text-xs">
+                                            <Label className="text-[11px] font-normal text-muted-foreground">
                                                 Highlight Note
                                             </Label>
                                             <Textarea
@@ -516,11 +515,11 @@ export default function TemplateCustomizer({
                                                             e.target.value,
                                                     }))
                                                 }
-                                                className="mt-1 text-xs"
+                                                className="mt-1 text-[11px] font-normal sm:text-xs"
                                             />
                                         </div>
                                         <div className="space-y-3 pt-2 border-t border-border">
-                                            <Label className="text-xs font-semibold">
+                                            <Label className="text-[11px] font-normal text-muted-foreground">
                                                 Atmosphere Gallery Photos
                                             </Label>
                                             {[0, 1, 2].map(idx => (
@@ -557,10 +556,10 @@ export default function TemplateCustomizer({
 
                                     {/* Menu Layout Style */}
                                     <div className="space-y-2 pt-2 border-t border-border">
-                                        <Label className="text-xs font-semibold">
+                                        <Label className="text-[11px] font-normal text-muted-foreground">
                                             Menu Display Style
                                         </Label>
-                                        <div className="grid grid-cols-2 gap-2">
+                                        <div className="grid grid-cols-2 gap-1.5 sm:gap-2">
                                             {(
                                                 [
                                                     {
@@ -599,7 +598,7 @@ export default function TemplateCustomizer({
                                                             }))
                                                         }
                                                         className={cn(
-                                                            "rounded-xl border px-3 py-2 text-xs font-semibold text-left transition",
+                                                            "rounded-xl border px-2.5 py-1.5 text-[11px] font-normal text-left transition sm:px-3 sm:py-2 sm:text-xs sm:font-medium",
                                                             active
                                                                 ? "border-orange-500 bg-orange-500/10 text-orange-700 dark:text-orange-300"
                                                                 : "border-border bg-background text-muted-foreground hover:text-foreground",
@@ -614,8 +613,8 @@ export default function TemplateCustomizer({
 
                                     {/* Section Toggles */}
                                     <div className="space-y-2 pt-2 border-t border-border">
-                                        <div className="flex items-center gap-1.5 text-xs font-semibold">
-                                            <Layers className="size-3.5" />
+                                        <div className="flex items-center gap-1.5 text-[11px] font-normal text-muted-foreground">
+                                            <Layers className="size-3" />
                                             <span>Visible Sections</span>
                                         </div>
                                         <div className="space-y-1.5">
@@ -623,7 +622,7 @@ export default function TemplateCustomizer({
                                                 ({ key, label }) => (
                                                     <label
                                                         key={key}
-                                                        className="flex items-center justify-between rounded-lg border border-border px-3 py-2 text-xs cursor-pointer hover:bg-muted/40"
+                                                        className="flex items-center justify-between rounded-lg border border-border px-2.5 py-1.5 text-[11px] font-normal cursor-pointer hover:bg-muted/40 sm:px-3 sm:py-2 sm:text-xs"
                                                     >
                                                         <span>{label}</span>
                                                         <input
@@ -657,10 +656,10 @@ export default function TemplateCustomizer({
 
                                     {/* All Section Texts & Copy */}
                                     <div className="space-y-3 pt-3 border-t border-border">
-                                        <Label className="text-xs font-semibold">
+                                        <Label className="text-[11px] font-normal text-muted-foreground">
                                             All Section Texts &amp; Labels
                                         </Label>
-                                        <p className="text-[11px] text-muted-foreground">
+                                        <p className="text-[10px] font-normal text-muted-foreground">
                                             Leave any field blank to use the
                                             template default.
                                         </p>
@@ -782,7 +781,7 @@ export default function TemplateCustomizer({
                                                     placeholder,
                                                 ]) => (
                                                     <div key={field}>
-                                                        <Label className="text-[11px] text-muted-foreground">
+                                                        <Label className="text-[10px] font-normal text-muted-foreground">
                                                             {label}
                                                         </Label>
                                                         <Input
@@ -805,14 +804,14 @@ export default function TemplateCustomizer({
                                                             placeholder={
                                                                 placeholder
                                                             }
-                                                            className="mt-1 h-8 text-xs"
+                                                            className="mt-1 h-7 text-[11px] font-normal sm:h-8 sm:text-xs"
                                                         />
                                                     </div>
                                                 ),
                                             )}
 
                                             <div>
-                                                <Label className="text-[11px] text-muted-foreground">
+                                                <Label className="text-[10px] font-normal text-muted-foreground">
                                                     Marquee Phrases (one per
                                                     line)
                                                 </Label>
@@ -839,12 +838,12 @@ export default function TemplateCustomizer({
                                                     placeholder={
                                                         "Single-origin pour-overs\nArtisan croissants & sourdough"
                                                     }
-                                                    className="mt-1 text-xs"
+                                                    className="mt-1 text-[11px] font-normal sm:text-xs"
                                                 />
                                             </div>
 
                                             <div className="space-y-2 pt-1">
-                                                <Label className="text-[11px] text-muted-foreground">
+                                                <Label className="text-[10px] font-normal text-muted-foreground">
                                                     Stats (Number &amp; Label)
                                                 </Label>
                                                 {[0, 1, 2, 3].map(idx => {
@@ -898,7 +897,7 @@ export default function TemplateCustomizer({
                                                                     );
                                                                 }}
                                                                 placeholder={`#${idx + 1}`}
-                                                                className="col-span-2 h-8 text-xs"
+                                                                className="col-span-2 h-7 text-[11px] font-normal sm:h-8 sm:text-xs"
                                                             />
                                                             <Input
                                                                 value={
@@ -942,7 +941,7 @@ export default function TemplateCustomizer({
                                                                     );
                                                                 }}
                                                                 placeholder="Stat label"
-                                                                className="col-span-3 h-8 text-xs"
+                                                                className="col-span-3 h-7 text-[11px] font-normal sm:h-8 sm:text-xs"
                                                             />
                                                         </div>
                                                     );
@@ -950,7 +949,7 @@ export default function TemplateCustomizer({
                                             </div>
 
                                             <div className="space-y-2 pt-1">
-                                                <Label className="text-[11px] text-muted-foreground">
+                                                <Label className="text-[10px] font-normal text-muted-foreground">
                                                     Why Choose / Craft Cards
                                                     (Title &amp; Description)
                                                 </Label>
@@ -1013,7 +1012,7 @@ export default function TemplateCustomizer({
                                                                     );
                                                                 }}
                                                                 placeholder={`Card ${idx + 1} title`}
-                                                                className="h-7 text-xs"
+                                                                className="h-7 text-[11px] font-normal"
                                                             />
                                                             <Input
                                                                 value={cur.desc}
@@ -1060,7 +1059,7 @@ export default function TemplateCustomizer({
                                                                     );
                                                                 }}
                                                                 placeholder={`Card ${idx + 1} description`}
-                                                                className="h-7 text-xs"
+                                                                className="h-7 text-[11px] font-normal"
                                                             />
                                                         </div>
                                                     );
@@ -1072,12 +1071,12 @@ export default function TemplateCustomizer({
                             ) : (
                                 /* Shared Business / Restaurant Info */
                                 <div className="space-y-3">
-                                    <p className="text-[11px] text-muted-foreground">
+                                    <p className="text-[10px] font-normal text-muted-foreground">
                                         Shared across all 5 website designs so
                                         you only enter your contact info once.
                                     </p>
                                     <div>
-                                        <Label className="text-xs">
+                                        <Label className="text-[11px] font-normal text-muted-foreground">
                                             Short Tagline
                                         </Label>
                                         <Input
@@ -1089,11 +1088,11 @@ export default function TemplateCustomizer({
                                                 }))
                                             }
                                             placeholder="Fresh Ethiopian & continental dining"
-                                            className="mt-1 h-8 text-xs"
+                                            className="mt-1 h-7 text-[11px] font-normal sm:h-8 sm:text-xs"
                                         />
                                     </div>
                                     <div>
-                                        <Label className="text-xs">
+                                        <Label className="text-[11px] font-normal text-muted-foreground">
                                             Restaurant Story
                                         </Label>
                                         <Textarea
@@ -1105,12 +1104,12 @@ export default function TemplateCustomizer({
                                                     story: e.target.value,
                                                 }))
                                             }
-                                            className="mt-1 text-xs"
+                                            className="mt-1 text-[11px] font-normal sm:text-xs"
                                         />
                                     </div>
                                     <div className="grid grid-cols-2 gap-2">
                                         <div>
-                                            <Label className="text-xs">
+                                            <Label className="text-[11px] font-normal text-muted-foreground">
                                                 Phone
                                             </Label>
                                             <Input
@@ -1121,11 +1120,11 @@ export default function TemplateCustomizer({
                                                         phone: e.target.value,
                                                     }))
                                                 }
-                                                className="mt-1 h-8 text-xs"
+                                                className="mt-1 h-7 text-[11px] font-normal sm:h-8 sm:text-xs"
                                             />
                                         </div>
                                         <div>
-                                            <Label className="text-xs">
+                                            <Label className="text-[11px] font-normal text-muted-foreground">
                                                 Email
                                             </Label>
                                             <Input
@@ -1136,12 +1135,12 @@ export default function TemplateCustomizer({
                                                         email: e.target.value,
                                                     }))
                                                 }
-                                                className="mt-1 h-8 text-xs"
+                                                className="mt-1 h-7 text-[11px] font-normal sm:h-8 sm:text-xs"
                                             />
                                         </div>
                                     </div>
                                     <div>
-                                        <Label className="text-xs">
+                                        <Label className="text-[11px] font-normal text-muted-foreground">
                                             Address
                                         </Label>
                                         <Input
@@ -1152,12 +1151,12 @@ export default function TemplateCustomizer({
                                                     address: e.target.value,
                                                 }))
                                             }
-                                            className="mt-1 h-8 text-xs"
+                                            className="mt-1 h-7 text-[11px] font-normal sm:h-8 sm:text-xs"
                                         />
                                     </div>
                                     <div className="grid grid-cols-2 gap-2">
                                         <div>
-                                            <Label className="text-xs">
+                                            <Label className="text-[11px] font-normal text-muted-foreground">
                                                 City
                                             </Label>
                                             <Input
@@ -1168,11 +1167,11 @@ export default function TemplateCustomizer({
                                                         city: e.target.value,
                                                     }))
                                                 }
-                                                className="mt-1 h-8 text-xs"
+                                                className="mt-1 h-7 text-[11px] font-normal sm:h-8 sm:text-xs"
                                             />
                                         </div>
                                         <div>
-                                            <Label className="text-xs">
+                                            <Label className="text-[11px] font-normal text-muted-foreground">
                                                 Hours
                                             </Label>
                                             <Input
@@ -1183,12 +1182,12 @@ export default function TemplateCustomizer({
                                                         hours: e.target.value,
                                                     }))
                                                 }
-                                                className="mt-1 h-8 text-xs"
+                                                className="mt-1 h-7 text-[11px] font-normal sm:h-8 sm:text-xs"
                                             />
                                         </div>
                                     </div>
                                     <div className="pt-2 border-t border-border space-y-2">
-                                        <Label className="text-xs font-semibold">
+                                        <Label className="text-[11px] font-normal text-muted-foreground">
                                             Social Links
                                         </Label>
                                         <Input
@@ -1200,7 +1199,7 @@ export default function TemplateCustomizer({
                                                     instagram: e.target.value,
                                                 }))
                                             }
-                                            className="h-8 text-xs"
+                                            className="h-7 text-[11px] font-normal sm:h-8 sm:text-xs"
                                         />
                                         <Input
                                             placeholder="Telegram URL"
@@ -1211,7 +1210,7 @@ export default function TemplateCustomizer({
                                                     telegram: e.target.value,
                                                 }))
                                             }
-                                            className="h-8 text-xs"
+                                            className="h-7 text-[11px] font-normal sm:h-8 sm:text-xs"
                                         />
                                         <Input
                                             placeholder="TikTok URL"
@@ -1222,7 +1221,7 @@ export default function TemplateCustomizer({
                                                     tiktok: e.target.value,
                                                 }))
                                             }
-                                            className="h-8 text-xs"
+                                            className="h-7 text-[11px] font-normal sm:h-8 sm:text-xs"
                                         />
                                     </div>
                                 </div>

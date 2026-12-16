@@ -97,7 +97,10 @@ export default function ManagerMenuPage() {
     const [clearSoldOut] = useClearMenuItemSoldOutMutation();
     const [deleteMenuItem] = useDeleteAdminMenuItemMutation();
 
-    const stations = metaData?.data.stations ?? [];
+    const stations = useMemo(
+        () => metaData?.data.stations ?? [],
+        [metaData?.data.stations],
+    );
     const menuItems = useMemo(
         () => (data?.data ?? []).map(item => adminMenuItemToCatalog(item)),
         [data],

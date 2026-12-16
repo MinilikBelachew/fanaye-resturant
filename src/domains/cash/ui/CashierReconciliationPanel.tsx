@@ -1,4 +1,5 @@
 "use client";
+import { asApiError } from "@/lib/apiError";
 
 import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
@@ -181,8 +182,6 @@ function Row({
 export default function CashierReconciliationPanel() {
     const t = useTranslations("cashier");
     const today = new Date();
-    const yesterday = new Date(today);
-    yesterday.setDate(today.getDate() - 1);
     const fmt = (d: Date) => d.toISOString().slice(0, 10);
 
     const [preset, setPreset] = useState<DatePreset>("today");
@@ -190,8 +189,11 @@ export default function CashierReconciliationPanel() {
     const [customTo, setCustomTo] = useState(fmt(today));
 
     const queryArgs = useMemo(() => {
-        if (preset === "yesterday")
-            return { from: fmt(yesterday), to: fmt(yesterday) };
+        if (preset === "yesterday") {
+            const y = new Date();
+            y.setDate(y.getDate() - 1);
+            return { from: fmt(y), to: fmt(y) };
+        }
         if (preset === "custom" && customFrom && customTo)
             return { from: customFrom, to: customTo };
         return undefined;
@@ -253,9 +255,10 @@ export default function CashierReconciliationPanel() {
         try {
             await saveOpeningFloat({ amount: parsed }).unwrap();
             setFloatModalOpen(false);
-        } catch (err: any) {
+        } catch (err: unknown) {
             setFloatError(
-                err?.data?.message || "Could not update opening float.",
+                asApiError(err).data?.message ||
+                    "Could not update opening float.",
             );
         }
     }

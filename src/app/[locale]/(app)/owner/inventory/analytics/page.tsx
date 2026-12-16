@@ -4,8 +4,8 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import DashboardFrame from "@/components/custom/organisms/DashboardFrame";
 import PageHeader from "@/components/custom/organisms/PageHeader";
-import InventoryAnalyticsBoard from "@/domains/inventory/ui/InventoryAnalyticsBoard";
-import InventoryCentralAnalyticsBoard from "@/domains/inventory/ui/InventoryCentralAnalyticsBoard";
+import InventoryAnalyticsBoard from "@/domains/inventory/ui/analytics/InventoryAnalyticsBoard";
+import InventoryCentralAnalyticsBoard from "@/domains/inventory/ui/analytics/InventoryCentralAnalyticsBoard";
 import { Building2, Store } from "lucide-react";
 import { cn } from "@/lib/utils";
 

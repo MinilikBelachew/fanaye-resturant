@@ -57,18 +57,18 @@ export default function WebsiteTemplatePicker({
     >("desktop");
 
     return (
-        <div className="space-y-6 pb-12">
-            {/* Header */}
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <div>
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-orange-500/25 bg-orange-500/10 px-3 py-1 text-[11px] font-semibold text-orange-600 dark:text-orange-400">
-                        <Sparkles className="size-3" />
+        <div className="flex flex-col gap-3 pb-4 sm:gap-6 sm:pb-12">
+            {/* Header — compact on mobile so all 5 cards fit first viewport */}
+            <div className="flex flex-col gap-2 sm:gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="min-w-0">
+                    <span className="inline-flex items-center gap-1 rounded-full border border-orange-500/25 bg-orange-500/10 px-2 py-0.5 text-[10px] font-normal text-orange-600 dark:text-orange-400 sm:gap-1.5 sm:px-3 sm:py-1 sm:text-[11px] sm:font-medium">
+                        <Sparkles className="size-2.5 sm:size-3" />
                         <span>5 Curated Restaurant Websites</span>
                     </span>
-                    <h1 className="mt-2 text-2xl font-bold tracking-tight text-foreground">
+                    <h1 className="mt-1.5 text-base font-medium tracking-tight text-foreground sm:mt-2 sm:text-2xl sm:font-bold">
                         Choose a Website for {tenantName}
                     </h1>
-                    <p className="mt-1 text-sm text-muted-foreground">
+                    <p className="mt-0.5 hidden text-sm text-muted-foreground sm:mt-1 sm:block">
                         Pick any of the 5 handcrafted designs below. Each
                         website saves its own customizations separately, while
                         your live menu and contact info stay synced.
@@ -80,15 +80,15 @@ export default function WebsiteTemplatePicker({
                         variant="outline"
                         size="sm"
                         onClick={onCancel}
-                        className="self-start sm:self-auto rounded-full"
+                        className="self-start rounded-full h-7 px-2.5 text-[11px] font-normal sm:h-8 sm:self-auto sm:text-xs sm:font-medium"
                     >
                         Back to Customizer
                     </Button>
                 ) : null}
             </div>
 
-            {/* 5 Website Cards */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            {/* 5 Website Cards — 2-col on mobile so they fit the first screen */}
+            <div className="grid grid-cols-2 gap-2 sm:gap-4 md:grid-cols-2 lg:grid-cols-3 lg:gap-5">
                 {WEBSITE_TEMPLATES.map(tpl => {
                     const isSelected = selectedId === tpl.id;
                     const isCurrent = activeTemplateId === tpl.id;
@@ -99,15 +99,15 @@ export default function WebsiteTemplatePicker({
                             key={tpl.id}
                             onClick={() => setSelectedId(tpl.id)}
                             className={cn(
-                                "group cursor-pointer overflow-hidden rounded-2xl border bg-card transition-all duration-200 flex flex-col justify-between",
+                                "group cursor-pointer overflow-hidden rounded-xl border bg-card transition-all duration-200 flex flex-col justify-between sm:rounded-2xl",
                                 isSelected
-                                    ? "border-orange-500 ring-2 ring-orange-500/30 shadow-lg"
+                                    ? "border-orange-500 ring-1 ring-orange-500/30 shadow-md sm:ring-2 sm:shadow-lg"
                                     : "border-border hover:border-foreground/30 hover:shadow-md",
                             )}
                         >
                             <div>
                                 {/* Visual Hero Thumbnail */}
-                                <div className="relative aspect-[16/10] w-full overflow-hidden bg-stone-900">
+                                <div className="relative aspect-[16/9] w-full overflow-hidden bg-stone-900 sm:aspect-[16/10]">
                                     <img
                                         src={cfg.heroImageUrl}
                                         alt={tpl.name}
@@ -115,12 +115,12 @@ export default function WebsiteTemplatePicker({
                                     />
                                     <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent" />
 
-                                    <div className="absolute top-3 left-3 flex items-center gap-2">
-                                        <span className="rounded-full bg-black/65 backdrop-blur-md px-2.5 py-0.5 text-[10px] font-semibold text-white border border-white/15">
+                                    <div className="absolute top-1.5 left-1.5 flex items-center gap-1 sm:top-3 sm:left-3 sm:gap-2">
+                                        <span className="rounded-full bg-black/65 backdrop-blur-md px-1.5 py-0.5 text-[8px] font-normal text-white border border-white/15 sm:px-2.5 sm:text-[10px] sm:font-medium">
                                             {tpl.category}
                                         </span>
                                         {isCurrent ? (
-                                            <span className="rounded-full bg-emerald-600 px-2.5 py-0.5 text-[10px] font-bold text-white">
+                                            <span className="rounded-full bg-emerald-600 px-1.5 py-0.5 text-[8px] font-medium text-white sm:px-2.5 sm:text-[10px]">
                                                 Active
                                             </span>
                                         ) : null}
@@ -132,39 +132,41 @@ export default function WebsiteTemplatePicker({
                                             e.stopPropagation();
                                             setPreviewTemplate(tpl);
                                         }}
-                                        className="absolute top-3 right-3 inline-flex items-center gap-1 rounded-full bg-white/90 px-2.5 py-1 text-[11px] font-semibold text-stone-900 shadow-sm hover:bg-white"
+                                        className="absolute top-1.5 right-1.5 inline-flex items-center gap-0.5 rounded-full bg-white/90 px-1.5 py-0.5 text-[9px] font-normal text-stone-900 shadow-sm hover:bg-white sm:top-3 sm:right-3 sm:gap-1 sm:px-2.5 sm:py-1 sm:text-[11px] sm:font-medium"
                                     >
-                                        <Eye className="size-3" />
-                                        <span>Live Preview</span>
+                                        <Eye className="size-2.5 sm:size-3" />
+                                        <span className="hidden xs:inline sm:inline">
+                                            Preview
+                                        </span>
                                     </button>
 
-                                    <div className="absolute bottom-3 left-3 right-3 text-white">
-                                        <div className="flex items-center gap-2">
+                                    <div className="absolute bottom-1.5 left-1.5 right-1.5 text-white sm:bottom-3 sm:left-3 sm:right-3">
+                                        <div className="flex items-center gap-1.5">
                                             <span
-                                                className="size-2.5 rounded-full ring-2 ring-white/40"
+                                                className="size-2 rounded-full ring-1 ring-white/40 shrink-0 sm:size-2.5 sm:ring-2"
                                                 style={{
                                                     backgroundColor:
                                                         cfg.accentColor,
                                                 }}
                                             />
-                                            <h3 className="text-base font-bold leading-tight">
+                                            <h3 className="text-[11px] font-medium leading-tight truncate sm:text-base sm:font-bold">
                                                 {tpl.name}
                                             </h3>
                                         </div>
-                                        <p className="mt-0.5 text-[11px] text-white/80 line-clamp-1">
+                                        <p className="mt-0.5 hidden text-[11px] text-white/80 line-clamp-1 sm:block">
                                             {tpl.vibe}
                                         </p>
                                     </div>
                                 </div>
 
-                                <div className="p-4 space-y-2">
+                                <div className="hidden p-4 space-y-2 sm:block">
                                     <p className="text-xs text-muted-foreground leading-relaxed">
                                         {tpl.tagline}
                                     </p>
                                 </div>
                             </div>
 
-                            <div className="px-4 pb-4 pt-2 border-t border-border/60 flex items-center gap-2">
+                            <div className="px-1.5 pb-1.5 pt-1 border-t border-border/60 flex items-center gap-1 sm:px-4 sm:pb-4 sm:pt-2 sm:gap-2">
                                 <Button
                                     type="button"
                                     variant={isSelected ? "default" : "outline"}
@@ -174,12 +176,12 @@ export default function WebsiteTemplatePicker({
                                         e.stopPropagation();
                                         onApply(tpl.id, "customize");
                                     }}
-                                    className="flex-1 rounded-xl text-xs gap-1.5"
+                                    className="flex-1 rounded-lg h-7 px-1.5 text-[10px] font-normal gap-1 sm:rounded-xl sm:h-8 sm:text-xs sm:font-medium sm:gap-1.5"
                                 >
                                     {busy && isSelected ? (
-                                        <RestorchSpinner className="size-3.5" />
+                                        <RestorchSpinner className="size-3" />
                                     ) : (
-                                        <Pencil className="size-3.5" />
+                                        <Pencil className="size-3" />
                                     )}
                                     <span>Customize</span>
                                 </Button>
@@ -193,10 +195,12 @@ export default function WebsiteTemplatePicker({
                                         e.stopPropagation();
                                         onApply(tpl.id, "publish");
                                     }}
-                                    className="rounded-xl text-xs gap-1.5"
+                                    className="rounded-lg h-7 px-1.5 text-[10px] font-normal gap-1 sm:rounded-xl sm:h-8 sm:text-xs sm:font-medium sm:gap-1.5"
                                 >
-                                    <Rocket className="size-3.5" />
-                                    <span>Publish</span>
+                                    <Rocket className="size-3" />
+                                    <span className="hidden sm:inline">
+                                        Publish
+                                    </span>
                                 </Button>
                             </div>
                         </div>
@@ -207,9 +211,9 @@ export default function WebsiteTemplatePicker({
             {/* Full-screen Live Preview Modal */}
             {previewTemplate ? (
                 <div className="fixed inset-0 z-50 flex flex-col bg-background">
-                    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-card px-4 sm:px-6 py-3">
-                        <div className="flex items-center gap-3">
-                            <span className="text-sm font-bold">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-card px-3 py-2 sm:gap-3 sm:px-6 sm:py-3">
+                        <div className="flex items-center gap-2 sm:gap-3">
+                            <span className="text-xs font-medium sm:text-sm sm:font-bold">
                                 {previewTemplate.name}
                             </span>
                             <span className="hidden sm:inline text-xs text-muted-foreground">
@@ -217,7 +221,7 @@ export default function WebsiteTemplatePicker({
                             </span>
                         </div>
 
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-1.5 sm:gap-2">
                             <div className="flex items-center rounded-lg border border-border bg-background p-0.5">
                                 <button
                                     type="button"
@@ -232,7 +236,7 @@ export default function WebsiteTemplatePicker({
                                     )}
                                     title="Desktop"
                                 >
-                                    <Monitor className="size-4" />
+                                    <Monitor className="size-3.5 sm:size-4" />
                                 </button>
                                 <button
                                     type="button"
@@ -245,7 +249,7 @@ export default function WebsiteTemplatePicker({
                                     )}
                                     title="Mobile"
                                 >
-                                    <Smartphone className="size-4" />
+                                    <Smartphone className="size-3.5 sm:size-4" />
                                 </button>
                             </div>
 
@@ -257,9 +261,9 @@ export default function WebsiteTemplatePicker({
                                     setPreviewTemplate(null);
                                     onApply(id, "customize");
                                 }}
-                                className="rounded-xl gap-1.5"
+                                className="rounded-xl gap-1 h-7 px-2 text-[11px] font-normal sm:h-8 sm:gap-1.5 sm:text-xs sm:font-medium"
                             >
-                                <Check className="size-3.5" />
+                                <Check className="size-3" />
                                 <span>Use This Website</span>
                             </Button>
 
@@ -267,9 +271,10 @@ export default function WebsiteTemplatePicker({
                                 type="button"
                                 variant="ghost"
                                 size="icon"
+                                className="size-7 sm:size-9"
                                 onClick={() => setPreviewTemplate(null)}
                             >
-                                <X className="size-4" />
+                                <X className="size-3.5 sm:size-4" />
                             </Button>
                         </div>
                     </div>

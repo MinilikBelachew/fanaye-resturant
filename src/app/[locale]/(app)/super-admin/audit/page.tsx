@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import {
     Activity,
@@ -146,14 +146,17 @@ export default function PlatformAuditPage() {
     const summary = data?.summary;
     const paginationMeta = data?.meta;
 
-    function handleCopy(id: string) {
-        void navigator.clipboard.writeText(id);
-        setCopiedId(id);
-        toast.success(t("audit.toastUuidCopied"), {
-            description: id,
-        });
-        setTimeout(() => setCopiedId(null), 2000);
-    }
+    const handleCopy = useCallback(
+        (id: string) => {
+            void navigator.clipboard.writeText(id);
+            setCopiedId(id);
+            toast.success(t("audit.toastUuidCopied"), {
+                description: id,
+            });
+            setTimeout(() => setCopiedId(null), 2000);
+        },
+        [t],
+    );
 
     async function handleExport() {
         if (!accessToken) {
@@ -367,7 +370,7 @@ export default function PlatformAuditPage() {
                 ),
             },
         ],
-        [copiedId, t],
+        [copiedId, t, handleCopy],
     );
 
     const categoryTabs = useMemo(

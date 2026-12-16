@@ -11,7 +11,6 @@ import {
     ArrowUpRight,
     Sparkles,
 } from "lucide-react";
-import { cn } from "@/lib/utils";
 
 interface StepItem {
     num: string;

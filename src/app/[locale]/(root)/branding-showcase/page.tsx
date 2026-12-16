@@ -7,7 +7,7 @@ import { RestorchBrandVideo } from "@/components/common/RestorchBrandVideo";
 import { RestorchSpinner } from "@/components/common/RestorchSpinner";
 import { ThemeToggleButton } from "@/components/theme/ThemeSwitcher";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, Sparkles, Play, Maximize2 } from "lucide-react";
+import { ArrowLeft, Sparkles, Maximize2 } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 
 export default function BrandingShowcasePage() {

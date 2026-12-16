@@ -177,7 +177,7 @@ export default function ButcheryPage() {
     const [issueMeatTicket, { isLoading: issuingTicket }] =
         useIssueTableMeatTicketMutation();
     const [markTicketPrinted] = useMarkTableMeatTicketPrintedMutation();
-    const butcherTicketsEnabled =
+    const _butcherTicketsEnabled =
         meatJobsRes?.butcherTicketsEnabled ??
         settings?.butcherTicketsEnabled ??
         false;

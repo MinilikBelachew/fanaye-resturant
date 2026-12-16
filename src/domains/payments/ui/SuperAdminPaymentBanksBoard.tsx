@@ -20,7 +20,7 @@ export default function SuperAdminPaymentBanksBoard() {
         useCreatePaymentBankMutation();
     const [updateBank, { isLoading: updating }] =
         useUpdatePaymentBankMutation();
-    const banks = data?.data ?? [];
+    const banks = useMemo(() => data?.data ?? [], [data?.data]);
 
     const [key, setKey] = useState("");
     const [label, setLabel] = useState("");

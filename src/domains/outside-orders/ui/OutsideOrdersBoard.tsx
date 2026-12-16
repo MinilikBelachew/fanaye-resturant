@@ -6,15 +6,11 @@ import { RestorchSpinner } from "@/components/common/RestorchSpinner";
 import {
     Boxes,
     Building2,
-    Calendar,
     CheckCircle2,
     ChevronLeft,
     ChevronRight,
-    Clock,
     Coffee,
-    Filter,
     MapPin,
-    Package,
     Plus,
     RefreshCw,
     Search,
@@ -27,7 +23,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
     useListOutsideOrdersQuery,
-    type OutsideOrderSummary,
     type DestinationType,
 } from "@/context/services/outsideOrdersApi";
 import NewOutsideOrderModal from "./NewOutsideOrderModal";
@@ -159,25 +154,25 @@ export default function OutsideOrdersBoard({
     }, [filteredOrders, page]);
 
     return (
-        <div className="space-y-5">
+        <div className="space-y-3 sm:space-y-5">
             {/* Header */}
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-                <div>
-                    <h2 className="text-lg font-semibold tracking-tight text-foreground">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                <div className="min-w-0 flex-1">
+                    <h2 className="text-base font-semibold tracking-tight text-foreground sm:text-lg">
                         {displayTitle}
                     </h2>
-                    <p className="text-xs text-muted-foreground mt-0.5">
+                    <p className="mt-0.5 text-[11px] leading-snug text-muted-foreground sm:text-xs">
                         {displaySubtitle}
                     </p>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex w-full items-center gap-2 sm:w-auto">
                     <Button
                         type="button"
-                        variant="ghost"
+                        variant="outline"
                         size="sm"
                         onClick={() => void refetch()}
                         disabled={isFetching}
-                        className="h-9 gap-2"
+                        className="h-9 flex-1 gap-2 sm:flex-none"
                     >
                         <RefreshCw
                             className={cn(
@@ -185,13 +180,15 @@ export default function OutsideOrdersBoard({
                                 isFetching && "animate-spin",
                             )}
                         />
-                        {isAm ? "አድስ" : "Refresh"}
+                        <span className="sm:inline">
+                            {isAm ? "አድስ" : "Refresh"}
+                        </span>
                     </Button>
                     <Button
                         type="button"
                         size="sm"
                         onClick={() => setIsCreateOpen(true)}
-                        className="h-9 gap-2"
+                        className="h-9 flex-1 gap-2 sm:flex-none"
                     >
                         <Plus className="size-4" />
                         {isAm ? "አዲስ ትዕዛዝ" : "New Order"}
@@ -199,66 +196,66 @@ export default function OutsideOrdersBoard({
                 </div>
             </div>
 
-            {/* KPI Cards */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                <div className="rounded-lg border bg-card p-4 transition-colors hover:border-sky-500/40">
-                    <div className="flex items-center gap-3">
-                        <div className="size-10 rounded-lg bg-sky-500/10 flex items-center justify-center">
-                            <Building2 className="size-5 text-sky-600" />
+            {/* KPI Cards — compact on phones */}
+            <div className="grid grid-cols-2 gap-2 md:grid-cols-4 md:gap-3">
+                <div className="rounded-lg border bg-card p-2.5 transition-colors hover:border-sky-500/40 md:p-4">
+                    <div className="flex items-center gap-2.5 md:gap-3">
+                        <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-sky-500/10 md:size-10">
+                            <Building2 className="size-4 text-sky-600 md:size-5" />
                         </div>
-                        <div>
-                            <div className="text-2xl font-semibold text-foreground">
+                        <div className="min-w-0">
+                            <div className="text-lg font-semibold tabular-nums text-foreground md:text-2xl">
                                 {stats.active}
                             </div>
-                            <div className="text-xs text-muted-foreground">
+                            <div className="truncate text-[10px] text-muted-foreground md:text-xs">
                                 {isAm ? "ንቁ" : "Active"}
                             </div>
                         </div>
                     </div>
                 </div>
 
-                <div className="rounded-lg border bg-card p-4 transition-colors hover:border-amber-500/40">
-                    <div className="flex items-center gap-3">
-                        <div className="size-10 rounded-lg bg-amber-500/10 flex items-center justify-center">
-                            <Boxes className="size-5 text-amber-600" />
+                <div className="rounded-lg border bg-card p-2.5 transition-colors hover:border-amber-500/40 md:p-4">
+                    <div className="flex items-center gap-2.5 md:gap-3">
+                        <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-amber-500/10 md:size-10">
+                            <Boxes className="size-4 text-amber-600 md:size-5" />
                         </div>
-                        <div>
-                            <div className="text-2xl font-semibold text-foreground">
+                        <div className="min-w-0">
+                            <div className="text-lg font-semibold tabular-nums text-foreground md:text-2xl">
                                 {stats.materialsOut}
                             </div>
-                            <div className="text-xs text-muted-foreground">
+                            <div className="truncate text-[10px] text-muted-foreground md:text-xs">
                                 {isAm ? "የወጡ እቃዎች" : "Materials Out"}
                             </div>
                         </div>
                     </div>
                 </div>
 
-                <div className="rounded-lg border bg-card p-4 transition-colors hover:border-rose-500/40">
-                    <div className="flex items-center gap-3">
-                        <div className="size-10 rounded-lg bg-rose-500/10 flex items-center justify-center">
-                            <ShieldAlert className="size-5 text-rose-600" />
+                <div className="rounded-lg border bg-card p-2.5 transition-colors hover:border-rose-500/40 md:p-4">
+                    <div className="flex items-center gap-2.5 md:gap-3">
+                        <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-rose-500/10 md:size-10">
+                            <ShieldAlert className="size-4 text-rose-600 md:size-5" />
                         </div>
-                        <div>
-                            <div className="text-2xl font-semibold text-foreground">
+                        <div className="min-w-0">
+                            <div className="text-lg font-semibold tabular-nums text-foreground md:text-2xl">
                                 {stats.pendingAudit}
                             </div>
-                            <div className="text-xs text-muted-foreground">
+                            <div className="truncate text-[10px] text-muted-foreground md:text-xs">
                                 {isAm ? "አለመግባባቶች" : "Disputes"}
                             </div>
                         </div>
                     </div>
                 </div>
 
-                <div className="rounded-lg border bg-card p-4 transition-colors hover:border-emerald-500/40">
-                    <div className="flex items-center gap-3">
-                        <div className="size-10 rounded-lg bg-emerald-500/10 flex items-center justify-center">
-                            <CheckCircle2 className="size-5 text-emerald-600" />
+                <div className="rounded-lg border bg-card p-2.5 transition-colors hover:border-emerald-500/40 md:p-4">
+                    <div className="flex items-center gap-2.5 md:gap-3">
+                        <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-emerald-500/10 md:size-10">
+                            <CheckCircle2 className="size-4 text-emerald-600 md:size-5" />
                         </div>
-                        <div>
-                            <div className="text-2xl font-semibold text-foreground">
+                        <div className="min-w-0">
+                            <div className="text-lg font-semibold tabular-nums text-foreground md:text-2xl">
                                 {stats.closed}
                             </div>
-                            <div className="text-xs text-muted-foreground">
+                            <div className="truncate text-[10px] text-muted-foreground md:text-xs">
                                 {isAm ? "የተጠናቀቁ" : "Completed"}
                             </div>
                         </div>
@@ -267,28 +264,34 @@ export default function OutsideOrdersBoard({
             </div>
 
             {/* Filters & Search */}
-            <div className="flex flex-col sm:flex-row gap-3">
-                <div className="flex items-center gap-2 flex-1">
+            <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:gap-3">
+                <div className="-mx-1 flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto px-1 pb-0.5 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
                     <button
                         type="button"
-                        onClick={() => setTab("active")}
+                        onClick={() => {
+                            setTab("active");
+                            setPage(1);
+                        }}
                         className={cn(
-                            "px-4 py-2 rounded-lg text-sm font-medium transition-all",
+                            "shrink-0 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-medium transition-all sm:px-3 sm:py-2 sm:text-sm",
                             tab === "active"
                                 ? "bg-primary text-primary-foreground shadow-sm"
                                 : "bg-muted/40 text-muted-foreground hover:bg-muted",
                         )}
                     >
                         {isAm ? "ንቁ" : "Active"}{" "}
-                        <span className="ml-1.5 text-xs opacity-75">
+                        <span className="ml-0.5 text-[10px] opacity-75 sm:ml-1 sm:text-xs">
                             ({stats.active})
                         </span>
                     </button>
                     <button
                         type="button"
-                        onClick={() => setTab("materials_out")}
+                        onClick={() => {
+                            setTab("materials_out");
+                            setPage(1);
+                        }}
                         className={cn(
-                            "px-4 py-2 rounded-lg text-sm font-medium transition-all whitespace-nowrap",
+                            "shrink-0 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-medium transition-all sm:px-3 sm:py-2 sm:text-sm",
                             tab === "materials_out"
                                 ? "bg-primary text-primary-foreground shadow-sm"
                                 : "bg-muted/40 text-muted-foreground hover:bg-muted",
@@ -298,38 +301,44 @@ export default function OutsideOrdersBoard({
                     </button>
                     <button
                         type="button"
-                        onClick={() => setTab("all")}
+                        onClick={() => {
+                            setTab("all");
+                            setPage(1);
+                        }}
                         className={cn(
-                            "px-4 py-2 rounded-lg text-sm font-medium transition-all",
+                            "shrink-0 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-medium transition-all sm:px-3 sm:py-2 sm:text-sm",
                             tab === "all"
                                 ? "bg-primary text-primary-foreground shadow-sm"
                                 : "bg-muted/40 text-muted-foreground hover:bg-muted",
                         )}
                     >
                         {isAm ? "ሁሉም" : "All"}{" "}
-                        <span className="ml-1.5 text-xs opacity-75">
+                        <span className="ml-0.5 text-[10px] opacity-75 sm:ml-1 sm:text-xs">
                             ({orders.length})
                         </span>
                     </button>
                     <button
                         type="button"
-                        onClick={() => setTab("closed")}
+                        onClick={() => {
+                            setTab("closed");
+                            setPage(1);
+                        }}
                         className={cn(
-                            "px-4 py-2 rounded-lg text-sm font-medium transition-all",
+                            "shrink-0 whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-medium transition-all sm:px-3 sm:py-2 sm:text-sm",
                             tab === "closed"
                                 ? "bg-primary text-primary-foreground shadow-sm"
                                 : "bg-muted/40 text-muted-foreground hover:bg-muted",
                         )}
                     >
                         {isAm ? "የተዘጉ" : "Closed"}{" "}
-                        <span className="ml-1.5 text-xs opacity-75">
+                        <span className="ml-0.5 text-[10px] opacity-75 sm:ml-1 sm:text-xs">
                             ({stats.closed})
                         </span>
                     </button>
                 </div>
 
-                <div className="relative w-full sm:w-80">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
+                <div className="relative w-full sm:w-72 md:w-80">
+                    <Search className="absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground sm:size-4" />
                     <Input
                         placeholder={
                             isAm
@@ -337,27 +346,30 @@ export default function OutsideOrdersBoard({
                                 : "Search destination, customer, waiter..."
                         }
                         value={search}
-                        onChange={e => setSearch(e.target.value)}
-                        className="pl-10 h-10"
+                        onChange={e => {
+                            setSearch(e.target.value);
+                            setPage(1);
+                        }}
+                        className="h-9 pl-9 text-xs sm:h-10 sm:pl-10 sm:text-sm"
                     />
                 </div>
             </div>
 
             {/* Orders Grid */}
             {isLoading ? (
-                <div className="rounded-xl border bg-card p-16 text-center">
+                <div className="rounded-xl border bg-card px-4 py-10 text-center sm:p-16">
                     <RestorchSpinner className="size-6 mx-auto mb-3 text-muted-foreground" />
                     <p className="text-sm text-muted-foreground">
                         {isAm ? "ትዕዛዞች በመጫን ላይ..." : "Loading orders..."}
                     </p>
                 </div>
             ) : filteredOrders.length === 0 ? (
-                <div className="rounded-xl border border-dashed bg-card p-16 text-center">
-                    <Building2 className="size-12 mx-auto mb-4 text-muted-foreground/40" />
+                <div className="rounded-xl border border-dashed bg-card px-4 py-10 text-center sm:p-16">
+                    <Building2 className="mx-auto mb-3 size-9 text-muted-foreground/40 sm:mb-4 sm:size-12" />
                     <p className="text-sm font-medium text-foreground">
                         {isAm ? "ምንም ትዕዛዝ አልተገኘም" : "No orders found"}
                     </p>
-                    <p className="mt-1 text-xs text-muted-foreground">
+                    <p className="mt-1 text-[11px] text-muted-foreground sm:text-xs">
                         {search
                             ? isAm
                                 ? "ሌላ ፍለጋ ይሞክሩ"
@@ -368,7 +380,7 @@ export default function OutsideOrdersBoard({
                     </p>
                 </div>
             ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                <div className="grid grid-cols-1 gap-3 sm:gap-4 md:grid-cols-2 lg:grid-cols-3">
                     {paginatedOrders.map(order => {
                         const Icon = destinationIcon(order.destinationType);
                         const isClosed = order.status === "CLOSED";
@@ -379,7 +391,7 @@ export default function OutsideOrdersBoard({
                                 key={order.id}
                                 onClick={() => setSelectedOrderId(order.id)}
                                 className={cn(
-                                    "group rounded-xl border bg-card p-5 cursor-pointer transition-all hover:shadow-md hover:border-primary-border",
+                                    "group cursor-pointer rounded-xl border bg-card p-3.5 transition-all hover:border-primary-border hover:shadow-md sm:p-5",
                                     isClosed && "opacity-60",
                                 )}
                             >
@@ -536,25 +548,25 @@ export default function OutsideOrdersBoard({
 
             {/* Pagination Controls */}
             {totalPages > 1 && (
-                <div className="flex items-center justify-between border-t border-border/40 pt-4 text-xs">
+                <div className="flex flex-col gap-2 border-t border-border/40 pt-3 text-xs sm:flex-row sm:items-center sm:justify-between sm:pt-4">
                     <span className="text-muted-foreground">
                         {isAm
-                            ? `ከ${filteredOrders.length} የውጭ ትዕዛዞች ${(page - 1) * ORDERS_PER_PAGE + 1}–${Math.min(page * ORDERS_PER_PAGE, filteredOrders.length)} በማሳየት ላይ`
-                            : `Showing ${(page - 1) * ORDERS_PER_PAGE + 1}–${Math.min(page * ORDERS_PER_PAGE, filteredOrders.length)} of ${filteredOrders.length} outside orders`}
+                            ? `ከ${filteredOrders.length} · ${(page - 1) * ORDERS_PER_PAGE + 1}–${Math.min(page * ORDERS_PER_PAGE, filteredOrders.length)}`
+                            : `${(page - 1) * ORDERS_PER_PAGE + 1}–${Math.min(page * ORDERS_PER_PAGE, filteredOrders.length)} of ${filteredOrders.length}`}
                     </span>
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex items-center justify-between gap-1.5 sm:justify-end">
                         <Button
                             type="button"
                             variant="outline"
                             size="sm"
                             disabled={page <= 1}
                             onClick={() => setPage(p => Math.max(1, p - 1))}
-                            className="h-8 px-2.5 text-xs gap-1"
+                            className="h-8 flex-1 gap-1 px-2.5 text-xs sm:flex-none"
                         >
                             <ChevronLeft className="size-3.5" />
-                            {isAm ? "ቀዳሚ" : "Previous"}
+                            {isAm ? "ቀዳሚ" : "Prev"}
                         </Button>
-                        <span className="px-2 font-medium">
+                        <span className="shrink-0 px-2 font-medium">
                             {page} / {totalPages}
                         </span>
                         <Button
@@ -565,7 +577,7 @@ export default function OutsideOrdersBoard({
                             onClick={() =>
                                 setPage(p => Math.min(totalPages, p + 1))
                             }
-                            className="h-8 px-2.5 text-xs gap-1"
+                            className="h-8 flex-1 gap-1 px-2.5 text-xs sm:flex-none"
                         >
                             {isAm ? "ቀጣይ" : "Next"}
                             <ChevronRight className="size-3.5" />

@@ -21,7 +21,6 @@ import {
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import DashboardFrame from "@/components/custom/organisms/DashboardFrame";
-import PageHeader from "@/components/custom/organisms/PageHeader";
 import { RestorchLoader } from "@/components/common/RestorchLoader";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -237,9 +236,9 @@ function ManagerReportsContent() {
     return (
         <DashboardFrame>
             {/* Reduced, Sleek Top Header Bar */}
-            <div className="relative z-30 flex flex-col gap-3 rounded-2xl border border-hairline bg-card p-3 shadow-2xs sm:flex-row sm:items-center sm:justify-between sm:px-4 sm:py-3">
+            <div className="relative z-30 flex flex-col gap-2 rounded-xl border border-hairline bg-card p-2.5 shadow-2xs sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:rounded-2xl sm:p-3 sm:px-4 sm:py-3">
                 <div className="min-w-0">
-                    <div className="flex items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-wider text-slate-gray">
+                    <div className="flex items-center gap-1.5 text-[10px] font-normal uppercase tracking-wider text-slate-gray sm:text-[10.5px] sm:font-medium">
                         <span>{t("eyebrow")}</span>
                         {report?.branchName ? (
                             <>
@@ -251,16 +250,16 @@ function ManagerReportsContent() {
                         ) : null}
                     </div>
                     <div className="mt-0.5 flex items-baseline gap-2">
-                        <h1 className="text-base font-bold tracking-tight text-foreground sm:text-lg">
+                        <h1 className="text-[15px] font-normal tracking-tight text-foreground sm:text-lg sm:font-medium">
                             {t("title")}
                         </h1>
-                        <span className="text-[11.5px] tabular-nums text-slate-gray">
+                        <span className="text-[10px] font-normal tabular-nums text-slate-gray sm:text-[11.5px]">
                             {report ? `(${report.from} → ${report.to})` : ""}
                         </span>
                     </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2">
+                <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                     {/* Period pills + Custom date range */}
                     <div className="flex items-center rounded-xl border border-hairline bg-secondary/40 p-0.5">
                         {periods.map(entry => (
@@ -276,9 +275,9 @@ function ManagerReportsContent() {
                                     });
                                 }}
                                 className={cn(
-                                    "cursor-pointer rounded-lg px-2.5 py-1 text-[12px] font-medium transition-all",
+                                    "cursor-pointer rounded-lg px-2 py-0.5 text-[11px] font-normal transition-all sm:px-2.5 sm:py-1 sm:text-[12px] sm:font-medium",
                                     period === entry.id && !isCustomRange
-                                        ? "bg-foreground font-semibold text-background shadow-xs"
+                                        ? "bg-foreground font-medium text-background shadow-xs sm:font-semibold"
                                         : "text-slate-gray hover:text-foreground",
                                 )}
                             >
@@ -292,9 +291,9 @@ function ManagerReportsContent() {
                                 type="button"
                                 onClick={() => setDatePickerOpen(open => !open)}
                                 className={cn(
-                                    "inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-2.5 py-1 text-[12px] font-medium transition-all",
+                                    "inline-flex cursor-pointer items-center gap-1 rounded-lg px-2 py-0.5 text-[11px] font-normal transition-all sm:gap-1.5 sm:px-2.5 sm:py-1 sm:text-[12px] sm:font-medium",
                                     isCustomRange
-                                        ? "bg-foreground font-semibold text-background shadow-xs"
+                                        ? "bg-foreground font-medium text-background shadow-xs sm:font-semibold"
                                         : "text-slate-gray hover:text-foreground",
                                 )}
                             >
@@ -362,7 +361,7 @@ function ManagerReportsContent() {
             </div>
 
             {/* Minimal Modern Section Segmented Bar */}
-            <div className="flex items-center gap-1.5 overflow-x-auto rounded-2xl border border-hairline bg-card p-1.5 shadow-2xs">
+            <div className="no-scrollbar flex items-center gap-1 overflow-x-auto rounded-xl border border-hairline bg-card p-1 shadow-2xs [-ms-overflow-style:none] [scrollbar-width:none] sm:gap-1.5 sm:rounded-2xl sm:p-1.5 [&::-webkit-scrollbar]:hidden">
                 {visibleSections.map(entry => {
                     const Icon = entry.icon;
                     const active = section === entry.id;
@@ -372,15 +371,15 @@ function ManagerReportsContent() {
                             type="button"
                             onClick={() => updateUrl({ section: entry.id })}
                             className={cn(
-                                "flex items-center gap-2 rounded-xl px-3.5 py-2 text-[12.5px] font-medium transition-all cursor-pointer whitespace-nowrap",
+                                "flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-normal transition-all cursor-pointer whitespace-nowrap sm:gap-2 sm:rounded-xl sm:px-3.5 sm:py-2 sm:text-[12.5px] sm:font-medium",
                                 active
-                                    ? "bg-foreground text-background font-semibold shadow-xs"
+                                    ? "bg-foreground text-background font-medium shadow-xs sm:font-semibold"
                                     : "text-slate-gray hover:bg-secondary/70 hover:text-foreground",
                             )}
                         >
                             <Icon
                                 className={cn(
-                                    "size-3.5",
+                                    "size-3 sm:size-3.5",
                                     active
                                         ? "text-background"
                                         : "text-slate-gray",
@@ -395,9 +394,9 @@ function ManagerReportsContent() {
                         type="button"
                         onClick={() => updateUrl({ section: "chefs" })}
                         className={cn(
-                            "flex items-center gap-2 rounded-xl px-3.5 py-2 text-[12.5px] font-medium transition-all cursor-pointer whitespace-nowrap",
+                            "flex shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[11px] font-normal transition-all cursor-pointer whitespace-nowrap sm:gap-2 sm:rounded-xl sm:px-3.5 sm:py-2 sm:text-[12.5px] sm:font-medium",
                             section === "chefs"
-                                ? "bg-foreground text-background font-semibold shadow-xs"
+                                ? "bg-foreground text-background font-medium shadow-xs sm:font-semibold"
                                 : "text-slate-gray hover:bg-secondary/70 hover:text-foreground",
                         )}
                     >
@@ -455,13 +454,15 @@ function ManagerReportsContent() {
             !activeError &&
             (section === "fb" ? !!fbData : !!report) ? (
                 <div className="space-y-4 animate-in fade-in-0 duration-300">
-                    <div className="flex items-center gap-2 px-0.5 text-[13px] text-slate-gray">
-                        <sectionMeta.icon className="size-4 text-brand" />
-                        <span className="font-medium text-foreground">
+                    <div className="flex items-center gap-1.5 px-0.5 text-[11px] font-normal text-slate-gray sm:gap-2 sm:text-[13px]">
+                        <sectionMeta.icon className="size-3.5 shrink-0 text-brand sm:size-4" />
+                        <span className="shrink-0 font-normal text-foreground sm:font-medium">
                             {t(`sections.${section}`)}
                         </span>
-                        <span className="opacity-40">·</span>
-                        <span>{t(`sections.${section}Desc`)}</span>
+                        <span className="hidden opacity-40 sm:inline">·</span>
+                        <span className="hidden truncate sm:inline">
+                            {t(`sections.${section}Desc`)}
+                        </span>
                         {isCustomRange && (
                             <>
                                 <span className="opacity-40">·</span>
@@ -570,19 +571,19 @@ function StatGrid({
                     )}
                     style={{ animationDelay: `${index * 40}ms` }}
                 >
-                    <p className="text-[10px] uppercase tracking-[0.07em] text-slate-gray">
+                    <p className="text-[9px] font-normal uppercase tracking-[0.07em] text-slate-gray sm:text-[10px]">
                         {item.label}
                     </p>
                     <p
                         className={cn(
-                            "mt-1 text-[18px] font-semibold tabular-nums tracking-tight",
+                            "mt-0.5 text-[15px] font-normal tabular-nums tracking-tight sm:mt-1 sm:text-[18px] sm:font-semibold",
                             item.accent ? "text-brand" : "text-foreground",
                         )}
                     >
                         {item.value}
                     </p>
                     {item.hint ? (
-                        <p className="mt-0.5 text-[11px] text-slate-gray">
+                        <p className="mt-0.5 text-[10px] font-normal text-slate-gray sm:text-[11px]">
                             {item.hint}
                         </p>
                     ) : null}
@@ -1038,12 +1039,12 @@ function CashReport({
                                             : "border-hairline bg-card hover:border-foreground/25 hover:bg-secondary/30",
                                     )}
                                 >
-                                    <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-gray">
+                                    <p className="text-[10px] font-normal uppercase tracking-wider text-slate-gray sm:text-[11px] sm:font-medium">
                                         {ch.label}
                                     </p>
                                     <p
                                         className={cn(
-                                            "mt-1 text-[20px] font-semibold tabular-nums",
+                                            "mt-0.5 text-[15px] font-normal tabular-nums sm:mt-1 sm:text-[20px] sm:font-semibold",
                                             active || ch.channel === "cash"
                                                 ? "text-[#e85d04]"
                                                 : "text-foreground",
@@ -1051,7 +1052,7 @@ function CashReport({
                                     >
                                         {formatEtb(Number(ch.amount))}
                                     </p>
-                                    <p className="mt-1 text-[12px] text-slate-gray">
+                                    <p className="mt-0.5 text-[10px] font-normal text-slate-gray sm:mt-1 sm:text-[12px]">
                                         {ch.count} payment
                                         {ch.count === 1 ? "" : "s"}
                                     </p>
@@ -1065,7 +1066,7 @@ function CashReport({
             <section className="overflow-hidden rounded-2xl border border-hairline bg-card">
                 <div className="flex flex-col gap-3 border-b border-hairline px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
                     <div>
-                        <h3 className="text-[14px] font-semibold">
+                        <h3 className="text-[12px] font-normal sm:text-[14px] sm:font-medium">
                             {selectedChannel === "all"
                                 ? "All Payment Details"
                                 : `${
@@ -1075,10 +1076,10 @@ function CashReport({
                                   } — Waiters & Transactions`}
                         </h3>
                         {details ? (
-                            <p className="text-[12px] text-slate-gray">
+                            <p className="text-[11px] font-normal text-slate-gray sm:text-[12px]">
                                 {details.totalCount} payment
                                 {details.totalCount === 1 ? "" : "s"} · Total{" "}
-                                <span className="font-semibold text-foreground">
+                                <span className="font-normal text-foreground sm:font-medium">
                                     {formatEtb(Number(details.totalAmount))}
                                 </span>
                                 {Number(details.totalExtraGap ?? 0) > 0 ? (
@@ -1229,7 +1230,7 @@ function CashReport({
                         Loading payments...
                     </div>
                 ) : !details?.items?.length ? (
-                    <p className="px-4 py-10 text-center text-[13px] text-slate-gray">
+                    <p className="px-4 py-8 text-center text-[11px] font-normal text-slate-gray sm:py-10 sm:text-[13px]">
                         No payments match this filter.
                     </p>
                 ) : (

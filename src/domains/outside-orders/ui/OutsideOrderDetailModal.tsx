@@ -1,27 +1,19 @@
 "use client";
+import { parseQty } from "@/lib/parseQty";
+import { asApiError } from "@/lib/apiError";
 
 import { useMemo, useState } from "react";
 import { useLocale } from "next-intl";
 import { RestorchSpinner } from "@/components/common/RestorchSpinner";
 import Image from "next/image";
 import {
-    AlertTriangle,
     Boxes,
     Building2,
-    Check,
-    CheckCircle2,
     Clock,
-    Coffee,
-    ExternalLink,
-    MapPin,
     MessageSquarePlus,
     Phone,
     Plus,
     Receipt,
-    RefreshCw,
-    ShieldAlert,
-    Store,
-    Trash2,
     User,
     Utensils,
     X,
@@ -47,28 +39,6 @@ import { formatEtb } from "@/lib/money";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import { useAppSelector } from "@/context/hooks";
-
-function parseQty(val: any): number {
-    if (val === null || val === undefined) return 0;
-    if (typeof val === "number") return isNaN(val) ? 0 : val;
-    if (typeof val === "string") return parseFloat(val) || 0;
-    if (typeof val === "object" && "s" in val && "e" in val && "d" in val) {
-        const sign = val.s < 0 ? -1 : 1;
-        const digits = (val.d || []).join("");
-        const exp = typeof val.e === "number" ? val.e : 0;
-        if (!digits) return 0;
-        if (exp >= digits.length - 1) {
-            return (
-                sign * parseFloat(digits + "0".repeat(exp - digits.length + 1))
-            );
-        }
-        return (
-            sign *
-            parseFloat(digits.slice(0, exp + 1) + "." + digits.slice(exp + 1))
-        );
-    }
-    return Number(val) || 0;
-}
 
 export default function OutsideOrderDetailModal({
     outsideOrderId,
@@ -114,7 +84,7 @@ export default function OutsideOrderDetailModal({
     const canIssueMaterials = userPermissions.includes(
         "inventory.material.issue",
     );
-    const isWaiter = !canIssueMaterials;
+    const _isWaiter = !canIssueMaterials;
     const billActionBusy = requestingBill || generatingBill;
 
     const allItems = useMemo(() => {
@@ -172,8 +142,11 @@ export default function OutsideOrderDetailModal({
             await closeOrder(outsideOrderId).unwrap();
             toast.success("Outside order closed successfully.");
             void refetch();
-        } catch (err: any) {
-            toast.error(err?.data?.message || "Failed to close outside order.");
+        } catch (err: unknown) {
+            toast.error(
+                asApiError(err).data?.message ||
+                    "Failed to close outside order.",
+            );
         }
     }
 
@@ -227,8 +200,8 @@ export default function OutsideOrderDetailModal({
             if (waiterCanGenerateBill) setShowPayment(true);
             void refetch();
             void refetchBill();
-        } catch (err: any) {
-            if (err?.status === 409) {
+        } catch (err: unknown) {
+            if (asApiError(err).status === 409) {
                 try {
                     const fresh = await refetchBill();
                     const nextVersion =
@@ -250,8 +223,14 @@ export default function OutsideOrderDetailModal({
 
     if (isLoading || !order) {
         return (
-            <div className="fixed inset-0 z-50 flex items-center justify-center bg-background/80 backdrop-blur-sm p-4">
-                <div className="w-full max-w-2xl rounded-xl border border-border/80 bg-background p-8 text-center text-xs text-muted-foreground">
+            <div className="fixed inset-0 z-50 flex justify-end">
+                <button
+                    type="button"
+                    aria-label="Close"
+                    className="absolute inset-0 bg-black/50 backdrop-blur-[2px]"
+                    onClick={onClose}
+                />
+                <div className="relative z-10 flex h-full w-full max-w-full flex-col border-l border-border bg-background p-8 text-center text-xs text-muted-foreground shadow-2xl sm:max-w-xl">
                     <RestorchSpinner className="size-5 mx-auto mb-2 text-primary" />
                     Loading outside order details...
                 </div>
@@ -262,10 +241,16 @@ export default function OutsideOrderDetailModal({
     const isClosed = order.status === "CLOSED";
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-background/80 backdrop-blur-sm p-4">
-            <div className="w-full max-w-3xl rounded-xl border border-border/80 bg-background p-5 animate-in fade-in-50 zoom-in-95 max-h-[92vh] flex flex-col">
+        <div className="fixed inset-0 z-50 flex justify-end">
+            <button
+                type="button"
+                aria-label="Close"
+                className="absolute inset-0 bg-black/50 backdrop-blur-[2px]"
+                onClick={onClose}
+            />
+            <div className="relative z-10 flex h-full w-full max-w-full flex-col border-l border-border bg-background shadow-2xl animate-in slide-in-from-right duration-200 sm:max-w-xl">
                 {/* Header */}
-                <div className="flex items-start justify-between border-b border-border/40 pb-3">
+                <div className="flex items-start justify-between border-b border-border/40 px-4 py-3 shrink-0 sm:px-5 sm:py-4">
                     <div className="space-y-1">
                         <div className="flex items-center gap-2">
                             <Building2 className="size-4 text-foreground" />
@@ -318,7 +303,7 @@ export default function OutsideOrderDetailModal({
                 </div>
 
                 {/* Body Content */}
-                <div className="flex-1 overflow-y-auto space-y-5 my-4 pr-1">
+                <div className="flex-1 overflow-y-auto space-y-4 px-4 py-3 sm:space-y-5 sm:px-5 sm:py-4">
                     {/* Destination Note if present */}
                     {order.destinationNote ? (
                         <div className="rounded-lg border border-border/60 bg-muted/20 p-2.5 text-xs text-muted-foreground">
@@ -401,7 +386,11 @@ export default function OutsideOrderDetailModal({
                                                 {formatEtb(
                                                     parseQty(
                                                         item.priceSnapshot ??
-                                                            (item as any)
+                                                            (
+                                                                item as {
+                                                                    unitPriceSnapshot?: unknown;
+                                                                }
+                                                            )
                                                                 .unitPriceSnapshot ??
                                                             0,
                                                     ) * item.quantity,
@@ -684,8 +673,8 @@ export default function OutsideOrderDetailModal({
                 </div>
 
                 {/* Footer Controls */}
-                <div className="flex items-center justify-between border-t border-border/40 pt-3 mt-auto">
-                    <div className="text-xs text-muted-foreground">
+                <div className="mt-auto flex shrink-0 flex-col gap-2.5 border-t border-border/40 bg-card px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:px-5">
+                    <div className="text-[11px] text-muted-foreground sm:text-xs">
                         {activeBill ? (
                             <span>
                                 Bill:{" "}
@@ -717,7 +706,7 @@ export default function OutsideOrderDetailModal({
                         )}
                     </div>
 
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                         {canRequestOrGenerateBill && (
                             <Button
                                 type="button"
@@ -729,7 +718,7 @@ export default function OutsideOrderDetailModal({
                                 }
                                 disabled={billActionBusy}
                                 onClick={handleRequestOrGenerateBill}
-                                className="h-8 text-xs"
+                                className="h-8 flex-1 text-xs sm:flex-none"
                             >
                                 {billActionBusy ? (
                                     <>
@@ -762,9 +751,9 @@ export default function OutsideOrderDetailModal({
                             variant="outline"
                             size="sm"
                             onClick={onClose}
-                            className="h-8 text-xs"
+                            className="h-8 flex-1 text-xs sm:flex-none"
                         >
-                            {isAm ? "ዝጋ" : "Close Modal"}
+                            {isAm ? "ዝጋ" : "Close"}
                         </Button>
 
                         {!isClosed && (
@@ -773,7 +762,7 @@ export default function OutsideOrderDetailModal({
                                 size="sm"
                                 disabled={closing}
                                 onClick={handleCloseOrder}
-                                className="h-8 text-xs bg-foreground text-background hover:bg-foreground/90"
+                                className="h-8 w-full text-xs bg-foreground text-background hover:bg-foreground/90 sm:w-auto"
                             >
                                 {closing ? (
                                     <>

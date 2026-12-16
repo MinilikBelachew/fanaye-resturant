@@ -244,7 +244,7 @@ export const outsideOrdersApi = api.injectEndpoints({
             ],
         }),
 
-        closeOutsideOrder: builder.mutation<{ data: any }, string>({
+        closeOutsideOrder: builder.mutation<{ data: unknown }, string>({
             query: id => ({
                 url: `/outside-orders/${id}/close`,
                 method: "POST",
@@ -256,7 +256,10 @@ export const outsideOrdersApi = api.injectEndpoints({
             ],
         }),
 
-        issueMaterials: builder.mutation<{ data: any }, IssueMaterialsPayload>({
+        issueMaterials: builder.mutation<
+            { data: unknown },
+            IssueMaterialsPayload
+        >({
             query: body => ({
                 url: "/outside-orders/materials/issue",
                 method: "POST",
@@ -266,7 +269,7 @@ export const outsideOrdersApi = api.injectEndpoints({
         }),
 
         returnMaterials: builder.mutation<
-            { data: any },
+            { data: unknown },
             { issueId: string; payload: ReturnMaterialsPayload }
         >({
             query: ({ issueId, payload }) => ({
@@ -278,7 +281,7 @@ export const outsideOrdersApi = api.injectEndpoints({
         }),
 
         auditMaterialIssue: builder.mutation<
-            { data: any },
+            { data: unknown },
             { issueId: string; payload: AuditMaterialPayload }
         >({
             query: ({ issueId, payload }) => ({
@@ -290,14 +293,19 @@ export const outsideOrdersApi = api.injectEndpoints({
         }),
 
         requestMaterials: builder.mutation<
-            { data: any },
-            { outsideOrderId: string; note: string }
+            { data: unknown },
+            {
+                outsideOrderId: string;
+                lines: Array<{ materialId: string; quantity: number }>;
+                note?: string;
+            }
         >({
-            query: ({ outsideOrderId, note }) => ({
+            query: ({ outsideOrderId, lines, note }) => ({
                 url: `/outside-orders/${outsideOrderId}/request-materials`,
                 method: "POST",
-                body: { note },
+                body: { lines, ...(note ? { note } : {}) },
             }),
+            invalidatesTags: ["OutsideOrders"],
         }),
     }),
 });

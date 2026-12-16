@@ -23,8 +23,8 @@ export default function FamilyKitchenSite({
 }: SiteTemplateRenderProps) {
     const caramel = "#B27647";
     const berry = "#8F213E";
-    const cream = "#FFF6EE";
-    const espresso = "#2F1908";
+    const _cream = "#FFF6EE";
+    const _espresso = "#2F1908";
     const cc = config.customCopy ?? {};
     const lrHeroRef = useRef<HTMLElement | null>(null);
     const { scrollYProgress: lrHeroScroll } = useScroll({
@@ -140,7 +140,7 @@ export default function FamilyKitchenSite({
                   },
               ];
 
-    const [reviewPage, setReviewPage] = useState(0);
+    const [reviewPage, _setReviewPage] = useState(0);
     const featuredDish = menuItems[0];
     const gridDishes = menuItems.slice(0, 8);
     const dailyListLeft = menuItems.slice(0, 5);

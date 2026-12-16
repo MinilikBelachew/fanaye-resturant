@@ -12,17 +12,13 @@ import {
     Check,
     Cloud,
     Delete,
-    DownloadCloud,
     Eye,
     EyeOff,
-    Globe,
     KeyRound,
     Lock,
     Mail,
     RefreshCw,
-    Search,
     ShieldCheck,
-    Sparkles,
     Store,
     TabletSmartphone,
     X,
@@ -179,12 +175,15 @@ export default function SignInPage() {
         }
     }, [current, router]);
 
-    const triggerPinError = (msg?: string) => {
-        setError(msg || t("pinError"));
-        setShake(true);
-        setTimeout(() => setShake(false), 500);
-        setPin("");
-    };
+    const triggerPinError = useCallback(
+        (msg?: string) => {
+            setError(msg || t("pinError"));
+            setShake(true);
+            setTimeout(() => setShake(false), 500);
+            setPin("");
+        },
+        [t],
+    );
 
     const handlePairRestaurant = (tenant: { id: string; name: string }) => {
         if (typeof window !== "undefined") {
@@ -366,6 +365,7 @@ export default function SignInPage() {
             t,
             configuredTenantId,
             dispatch,
+            triggerPinError,
         ],
     );
 
@@ -399,29 +399,32 @@ export default function SignInPage() {
         }
     };
 
-    const handleKeypadPress = (digit: string) => {
-        if (isPinLoading) return;
-        if (pin.length < 4) {
-            const nextPin = pin + digit;
-            setPin(nextPin);
-            if (error) setError("");
-            if (nextPin.length === 4) {
-                void handlePinSubmit(nextPin);
+    const handleKeypadPress = useCallback(
+        (digit: string) => {
+            if (isPinLoading) return;
+            if (pin.length < 4) {
+                const nextPin = pin + digit;
+                setPin(nextPin);
+                if (error) setError("");
+                if (nextPin.length === 4) {
+                    void handlePinSubmit(nextPin);
+                }
             }
-        }
-    };
+        },
+        [isPinLoading, pin, error, handlePinSubmit],
+    );
 
-    const handleBackspace = () => {
+    const handleBackspace = useCallback(() => {
         if (isPinLoading) return;
         setPin(prev => prev.slice(0, -1));
         if (error) setError("");
-    };
+    }, [isPinLoading, error]);
 
-    const handleClear = () => {
+    const handleClear = useCallback(() => {
         if (isPinLoading) return;
         setPin("");
         if (error) setError("");
-    };
+    }, [isPinLoading, error]);
 
     // Keyboard support for PIN entry
     useEffect(() => {
@@ -452,7 +455,15 @@ export default function SignInPage() {
 
         window.addEventListener("keydown", handleKeyDown);
         return () => window.removeEventListener("keydown", handleKeyDown);
-    }, [mode, pin, isPinLoading, handlePinSubmit]);
+    }, [
+        mode,
+        pin,
+        isPinLoading,
+        handlePinSubmit,
+        handleKeypadPress,
+        handleBackspace,
+        handleClear,
+    ]);
 
     async function handleCredentialsLogin(e: React.FormEvent) {
         e.preventDefault();

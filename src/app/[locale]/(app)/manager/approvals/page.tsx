@@ -30,7 +30,7 @@ import {
     type ApprovalQueueItem,
     type ApprovalRequestType,
 } from "@/context/services/ordersApi";
-import { Link, usePathname } from "@/i18n/navigation";
+import { usePathname } from "@/i18n/navigation";
 import ApprovalDetailSideSheet from "@/domains/orders/ui/ApprovalDetailSideSheet";
 import { useRealtimePollMs } from "@/domains/notifications/application/useRealtimePollMs";
 import { formatEtb } from "@/lib/money";
@@ -83,7 +83,7 @@ function statusTone(
     }
 }
 
-function detailHref(row: ApprovalQueueItem, basePath: string) {
+function _detailHref(row: ApprovalQueueItem, basePath: string) {
     const kind = row.type === "CANCELLATION" ? "cancellation" : "change";
     return `${basePath}/approvals/${kind}/${row.requestId}`;
 }
@@ -93,7 +93,7 @@ export default function ManagerApprovalsPage() {
     const tCommon = useTranslations("common");
     const pathname = usePathname();
     const isCashier = pathname.startsWith("/cashier");
-    const basePath = pathname.startsWith("/owner/")
+    const _basePath = pathname.startsWith("/owner/")
         ? "/owner"
         : isCashier
           ? "/cashier"
@@ -140,7 +140,7 @@ export default function ManagerApprovalsPage() {
     const [approveChange] = useApproveChangeRequestMutation();
     const [rejectChange] = useRejectChangeRequestMutation();
 
-    const rows = data?.data ?? [];
+    const rows = useMemo(() => data?.data ?? [], [data?.data]);
     const summary = data?.summary ?? {
         pendingCount: rows.length,
         cancellationCount: rows.filter(r => r.type === "CANCELLATION").length,
@@ -338,7 +338,7 @@ export default function ManagerApprovalsPage() {
                                     setPage(1);
                                 }}
                                 className={cn(
-                                    "rounded-[10px] px-3 py-1.5 text-[13px] font-medium transition-colors",
+                                    "rounded-[10px] px-2.5 py-1 text-[11px] font-normal transition-colors sm:px-3 sm:py-1.5 sm:text-[13px] sm:font-medium",
                                     tab === entry.id
                                         ? "bg-brand text-white"
                                         : "text-slate-gray hover:text-foreground",
@@ -352,6 +352,7 @@ export default function ManagerApprovalsPage() {
                         variant="outline"
                         size="sm"
                         disabled={isFetching}
+                        className="h-7 gap-1 px-2 text-[11px] font-normal sm:h-8 sm:text-xs sm:font-medium"
                         onClick={() => {
                             void refetch();
                             if (tab === "history") void refetchHistory();
@@ -359,7 +360,7 @@ export default function ManagerApprovalsPage() {
                     >
                         <RefreshCw
                             className={cn(
-                                "size-3.5",
+                                "size-3",
                                 isFetching && "animate-spin",
                             )}
                         />
@@ -368,7 +369,7 @@ export default function ManagerApprovalsPage() {
                 </div>
             </div>
 
-            <div className="grid grid-cols-3 gap-px overflow-hidden rounded-2xl border border-hairline bg-hairline">
+            <div className="grid grid-cols-3 gap-px overflow-hidden rounded-xl border border-hairline bg-hairline sm:rounded-2xl">
                 {[
                     {
                         label: t("cardPending"),
@@ -388,16 +389,16 @@ export default function ManagerApprovalsPage() {
                 ].map(card => (
                     <div
                         key={card.label}
-                        className="flex items-center gap-3 bg-card px-4 py-3.5"
+                        className="flex items-center gap-2 bg-card px-2.5 py-2.5 sm:gap-3 sm:px-4 sm:py-3.5"
                     >
-                        <span className="flex size-9 items-center justify-center rounded-xl bg-secondary/60 text-slate-gray">
-                            <card.icon className="size-4" />
+                        <span className="flex size-7 items-center justify-center rounded-lg bg-secondary/60 text-slate-gray sm:size-9 sm:rounded-xl">
+                            <card.icon className="size-3.5 sm:size-4" />
                         </span>
-                        <div>
-                            <p className="text-[11px] uppercase tracking-[0.06em] text-slate-gray">
+                        <div className="min-w-0">
+                            <p className="truncate text-[9px] font-normal uppercase tracking-[0.06em] text-slate-gray sm:text-[11px]">
                                 {card.label}
                             </p>
-                            <p className="text-[20px] font-semibold tabular-nums text-foreground">
+                            <p className="text-[15px] font-normal tabular-nums text-foreground sm:text-[20px] sm:font-semibold">
                                 {card.value}
                             </p>
                         </div>
@@ -405,7 +406,7 @@ export default function ManagerApprovalsPage() {
                 ))}
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                 {(
                     [
                         { id: "ALL", label: t("filterAll") },
@@ -424,7 +425,7 @@ export default function ManagerApprovalsPage() {
                             setPage(1);
                         }}
                         className={cn(
-                            "rounded-full border px-3 py-1 text-[12px] transition-colors",
+                            "rounded-full border px-2.5 py-0.5 text-[11px] font-normal transition-colors sm:px-3 sm:py-1 sm:text-[12px]",
                             typeFilter === entry.id
                                 ? "border-brand bg-brand-soft text-brand"
                                 : "border-hairline text-slate-gray hover:text-foreground",
@@ -449,12 +450,12 @@ export default function ManagerApprovalsPage() {
                         </p>
                     ) : null}
                     {!isLoading && !isError && pendingFiltered.length === 0 ? (
-                        <div className="rounded-2xl border border-dashed border-hairline bg-card/60 px-6 py-16 text-center">
-                            <ClipboardList className="mx-auto size-8 text-slate-gray/50" />
-                            <p className="mt-3 text-[15px] font-medium text-foreground">
+                        <div className="rounded-xl border border-dashed border-hairline bg-card/60 px-4 py-10 text-center sm:rounded-2xl sm:px-6 sm:py-16">
+                            <ClipboardList className="mx-auto size-6 text-slate-gray/50 sm:size-8" />
+                            <p className="mt-2 text-[13px] font-normal text-foreground sm:mt-3 sm:text-[15px] sm:font-medium">
                                 {t("emptyTitle")}
                             </p>
-                            <p className="mt-1 text-[13px] text-slate-gray">
+                            <p className="mt-1 text-[11px] font-normal text-slate-gray sm:text-[13px]">
                                 {t("empty")}
                             </p>
                         </div>

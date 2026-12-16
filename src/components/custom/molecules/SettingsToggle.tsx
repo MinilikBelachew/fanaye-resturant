@@ -25,24 +25,26 @@ export default function SettingsToggle({
             disabled={disabled}
             onClick={onToggle}
             className={cn(
-                "inline-flex shrink-0 items-center gap-2 text-[12px] font-medium text-foreground disabled:opacity-50",
+                "inline-flex shrink-0 items-center gap-1.5 text-[11px] font-normal text-foreground disabled:opacity-50 sm:gap-2 sm:text-[12px] sm:font-medium",
                 className,
             )}
         >
             <span
                 className={cn(
-                    "relative inline-flex h-6 w-11 cursor-pointer items-center rounded-full transition-colors",
+                    "relative inline-flex h-5 w-9 cursor-pointer items-center rounded-full transition-colors sm:h-6 sm:w-11",
                     enabled ? "bg-primary" : "bg-muted-foreground/30",
                 )}
             >
                 <span
                     className={cn(
-                        "inline-block size-4 rounded-full bg-white shadow transition-transform",
-                        enabled ? "translate-x-6" : "translate-x-1",
+                        "inline-block size-3.5 rounded-full bg-white shadow transition-transform sm:size-4",
+                        enabled
+                            ? "translate-x-4 sm:translate-x-6"
+                            : "translate-x-0.5 sm:translate-x-1",
                     )}
                 />
             </span>
-            <span className="min-w-[2rem] text-muted-foreground">
+            <span className="min-w-[2rem] font-normal text-muted-foreground">
                 {enabled ? onLabel : offLabel}
             </span>
         </button>

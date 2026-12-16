@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, Eye, ShieldAlert } from "lucide-react";
+import { ArrowLeft, Eye } from "lucide-react";
 import { useImpersonation } from "@/domains/identity/application/useImpersonation";
 import { ROLE_LABELS } from "@/domains/identity/domain/role";
 import { mapRoleCodeToRole } from "@/domains/identity/application/mapAuthToStaff";

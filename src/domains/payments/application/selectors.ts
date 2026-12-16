@@ -70,7 +70,7 @@ export function selectConfirmedPayments(state: RootState): Payment[] {
 }
 
 /** @deprecated Confirm flow removed. */
-export function selectPendingPayments(state: RootState): Payment[] {
+export function selectPendingPayments(_state: RootState): Payment[] {
     return [];
 }
 

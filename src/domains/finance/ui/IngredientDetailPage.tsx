@@ -6,23 +6,15 @@ import {
     ArrowLeft,
     CalendarRange,
     ChefHat,
-    Clock,
-    FileText,
-    History,
-    Layers,
-    Package,
     RefreshCw,
     Search,
-    ShoppingBag,
-    TrendingDown,
     Truck,
     UserRound,
     UtensilsCrossed,
     X,
 } from "lucide-react";
-import { useTranslations } from "next-intl";
+
 import DashboardFrame from "@/components/custom/organisms/DashboardFrame";
-import PageHeader from "@/components/custom/organisms/PageHeader";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import DualCalendarDatePicker from "@/components/custom/molecules/DualCalendarDatePicker";
@@ -98,7 +90,7 @@ export default function IngredientDetailPage({
     } = useGetFinanceInventoryItemOrdersQuery(queryArgs);
 
     const usage = usageData?.data;
-    const orders = ordersData?.data ?? [];
+    const orders = useMemo(() => ordersData?.data ?? [], [ordersData?.data]);
     const isRefreshing = isUsageFetching || isOrdersFetching;
 
     const filteredOrders = useMemo(() => {

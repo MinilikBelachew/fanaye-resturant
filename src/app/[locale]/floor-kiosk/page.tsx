@@ -1,4 +1,5 @@
 "use client";
+import { asApiError } from "@/lib/apiError";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { io } from "socket.io-client";
@@ -352,10 +353,10 @@ export default function FloorKioskPage() {
                 remember: false,
             }).unwrap();
             router.push(`/waiter/tables/${verified.tableId}`);
-        } catch (err: any) {
+        } catch (err: unknown) {
             const msg =
-                err?.data?.message ||
-                err?.message ||
+                asApiError(err).data?.message ||
+                asApiError(err).message ||
                 (isAm
                     ? "ይህ ጠረጴዛ ለእርስዎ አልተመደበም ወይም ፒኑ ስህተት ነው።"
                     : "Invalid PIN or table not assigned to you in this shift.");

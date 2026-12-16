@@ -183,7 +183,7 @@ export default function PaymentBanksSettingsCard() {
                 </div>
                 <div className="space-y-1 min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="text-sm font-bold text-foreground">
+                        <h3 className="text-[12px] font-normal text-foreground sm:text-sm sm:font-medium">
                             Payment banks
                         </h3>
                         <Badge
@@ -219,7 +219,7 @@ export default function PaymentBanksSettingsCard() {
                                     className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-hairline bg-surface-ivory/40 p-3.5 dark:bg-card/40"
                                 >
                                     <div className="space-y-0.5 min-w-0">
-                                        <p className="text-[13px] font-semibold text-foreground">
+                                        <p className="text-[12px] font-normal text-foreground sm:text-[13px] sm:font-medium">
                                             {bank.label}
                                         </p>
                                         <p className="text-[11px] text-muted-foreground font-mono">
