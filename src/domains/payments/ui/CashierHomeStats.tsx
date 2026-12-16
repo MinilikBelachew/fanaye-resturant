@@ -38,7 +38,6 @@ import {
     buildHourlyCollections,
     buildPaymentChannels,
     buildWeeklyCashMovement,
-    paymentsOnDay,
     pendingDropTotal,
     shiftYmd,
     sumPayments,
@@ -58,13 +57,26 @@ export default function CashierHomeStats() {
     const isToday = selectedDate === todayYmd();
     const pollMs = useRealtimePollMs(15_000);
 
+    // Day-scoped query: KPI totals come from API aggregates (full day), not a
+    // paginated page. Previously we summed only the first page (default 15),
+    // which under-reported Logged today vs Reconciliation Bills Grand Total.
     const {
-        data: paymentsRes,
-        isLoading: paymentsLoading,
-        isFetching,
-        isError,
+        data: dayPaymentsRes,
+        isLoading: dayPaymentsLoading,
+        isFetching: dayFetching,
+        isError: dayError,
     } = useCashierPaymentsQuery(
-        { from: rangeFrom, to: selectedDate },
+        { from: selectedDate, to: selectedDate, limit: 200 },
+        { pollingInterval: pollMs },
+    );
+    // Week window for trend / movement charts only.
+    const {
+        data: weekPaymentsRes,
+        isLoading: weekPaymentsLoading,
+        isFetching: weekFetching,
+        isError: weekError,
+    } = useCashierPaymentsQuery(
+        { from: rangeFrom, to: selectedDate, limit: 200 },
         { pollingInterval: pollMs },
     );
     const { data: billsRes, isLoading: billsLoading } =
@@ -81,13 +93,19 @@ export default function CashierHomeStats() {
         pollingInterval: pollMs || 20_000,
     });
 
-    const payments = paymentsRes?.data ?? [];
     const dayPayments = useMemo(
-        () => paymentsOnDay(payments, selectedDate),
-        [payments, selectedDate],
+        () => dayPaymentsRes?.data ?? [],
+        [dayPaymentsRes?.data],
     );
-    const bills = isToday ? (billsRes?.data ?? []) : [];
-    const drops = dropsRes?.data ?? [];
+    const weekPayments = useMemo(
+        () => weekPaymentsRes?.data ?? [],
+        [weekPaymentsRes?.data],
+    );
+    const bills = useMemo(
+        () => (isToday ? (billsRes?.data ?? []) : []),
+        [isToday, billsRes?.data],
+    );
+    const drops = useMemo(() => dropsRes?.data ?? [], [dropsRes?.data]);
     const pendingDrops = useMemo(
         () =>
             isToday
@@ -100,28 +118,49 @@ export default function CashierHomeStats() {
         [drops, isToday],
     );
 
-    const totals = useMemo(() => sumPayments(dayPayments), [dayPayments]);
+    const rowTotals = useMemo(() => sumPayments(dayPayments), [dayPayments]);
+    // Prefer server aggregates so KPIs are not capped by page size.
+    const totals = useMemo(() => {
+        const total = Number(dayPaymentsRes?.totalCollected);
+        const cash = Number(dayPaymentsRes?.totalCash);
+        const digital = Number(dayPaymentsRes?.totalTransfer);
+        const count = dayPaymentsRes?.pagination?.total;
+        if (
+            Number.isFinite(total) &&
+            Number.isFinite(cash) &&
+            Number.isFinite(digital)
+        ) {
+            return {
+                ...rowTotals,
+                total,
+                cash,
+                digital,
+                count: Number.isFinite(count) ? Number(count) : rowTotals.count,
+            };
+        }
+        return rowTotals;
+    }, [dayPaymentsRes, rowTotals]);
     const channels = useMemo(
         () => buildPaymentChannels(dayPayments),
         [dayPayments],
     );
     const topDigitalChannels = useMemo(() => {
-        return Object.entries(totals.byChannel)
+        return Object.entries(rowTotals.byChannel)
             .filter(([key, amount]) => key !== "cash" && amount > 0)
             .sort((a, b) => b[1] - a[1])
             .slice(0, 2);
-    }, [totals.byChannel]);
+    }, [rowTotals.byChannel]);
     const hourly = useMemo(
         () => buildHourlyCollections(dayPayments),
         [dayPayments],
     );
     const trend = useMemo(
-        () => buildDailyCollectionsTrend(payments, 7, selectedDate),
-        [payments, selectedDate],
+        () => buildDailyCollectionsTrend(weekPayments, 7, selectedDate),
+        [weekPayments, selectedDate],
     );
     const movement = useMemo(
-        () => buildWeeklyCashMovement(payments, drops, 7, selectedDate),
-        [payments, drops, selectedDate],
+        () => buildWeeklyCashMovement(weekPayments, drops, 7, selectedDate),
+        [weekPayments, drops, selectedDate],
     );
     const pendingBillsAmount = useMemo(
         () =>
@@ -139,15 +178,15 @@ export default function CashierHomeStats() {
         () =>
             buildCashierRadar({
                 cash: totals.cash,
-                telebirr: totals.telebirr,
-                bank: totals.bank,
+                telebirr: rowTotals.telebirr,
+                bank: rowTotals.bank,
                 pendingBills: pendingBillsAmount,
                 pendingDrops: pendingDropsAmount,
             }),
         [
             totals.cash,
-            totals.telebirr,
-            totals.bank,
+            rowTotals.telebirr,
+            rowTotals.bank,
             pendingBillsAmount,
             pendingDropsAmount,
         ],
@@ -158,8 +197,11 @@ export default function CashierHomeStats() {
         [currentShift?.shiftSession],
     );
 
+    const isFetching = dayFetching || weekFetching;
+    const isError = dayError || weekError;
     const loading =
-        paymentsLoading ||
+        dayPaymentsLoading ||
+        weekPaymentsLoading ||
         (!isBakery && billsLoading) ||
         (!isBakery && dropsLoading);
     const yesterday = shiftYmd(todayYmd(), -1);
