@@ -776,9 +776,7 @@ export function InventoryUnitsPanel() {
 
                                 <div className="space-y-1.5 text-[12px]">
                                     <span className="font-semibold text-foreground">
-                                        {isAm
-                                            ? "የመድረሻ መሠረታዊ መለኪያ"
-                                            : "To Base Unit"}
+                                        {isAm ? "ወደ መለኪያ" : "To Unit"}
                                     </span>
                                     <InventoryNiceSelect
                                         value={convForm.toUnit}
@@ -827,6 +825,10 @@ export function InventoryUnitsPanel() {
                                         <strong>
                                             {convForm.toUnit || "..."}
                                         </strong>
+                                        .{" "}
+                                        {isAm
+                                            ? "ምሳሌ ቡና፡ From=kg → To=cup → Factor=96 (1 kg = 96 cups). በምግብ ላይ 1 cup ይፃፉ — 1 kg አይደለም።"
+                                            : "Coffee example: From=kg → To=cup → Factor=96 (1 kg = 96 cups). On the menu recipe use qty 1 with unit cup — not 1 kg."}
                                     </p>
                                 </label>
 

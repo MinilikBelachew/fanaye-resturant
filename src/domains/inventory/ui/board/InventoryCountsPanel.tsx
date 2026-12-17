@@ -31,6 +31,18 @@ type CountRow = {
     lineCount: number;
 };
 
+export type CountScope =
+    | "ALL"
+    | "WITH_STOCK"
+    | "STATION_RECIPES"
+    | "SELECTED";
+
+type IngredientOption = {
+    id: string;
+    name: string;
+    unit: string;
+};
+
 type Props = {
     startingIsLoading: boolean;
     onStartCount: () => void;
@@ -46,6 +58,12 @@ type Props = {
     postingIsLoading: boolean;
     onSaveCountLines: () => void;
     onPostCount: () => void;
+    isStationStore: boolean;
+    countScope: CountScope;
+    setCountScope: (scope: CountScope) => void;
+    ingredientOptions: IngredientOption[];
+    selectedIngredientIds: string[];
+    setSelectedIngredientIds: Dispatch<SetStateAction<string[]>>;
 };
 
 export default function InventoryCountsPanel({
@@ -63,25 +81,125 @@ export default function InventoryCountsPanel({
     postingIsLoading,
     onSaveCountLines,
     onPostCount,
+    isStationStore,
+    countScope,
+    setCountScope,
+    ingredientOptions,
+    selectedIngredientIds,
+    setSelectedIngredientIds,
 }: Props) {
     const t = useTranslations("inventory");
+    const filledCount = (countDetailData?.lines ?? []).filter(line => {
+        const raw =
+            countEdits[line.ingredientId] ??
+            (line.countedQty != null ? String(line.countedQty) : "");
+        return raw !== "";
+    }).length;
 
     return (
         <>
             <div className="space-y-4">
-                <div className="flex items-center gap-3">
-                    <button
-                        type="button"
-                        onClick={onStartCount}
-                        disabled={startingIsLoading}
-                        className="inline-flex h-10 items-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 px-4 text-[13px] font-semibold text-white disabled:opacity-60"
-                    >
-                        {startingIsLoading ? (
-                            <RestorchSpinner className="size-4 " />
+                {!activeCountId ? (
+                    <div className="space-y-3 rounded-2xl border border-hairline p-4">
+                        <div>
+                            <p className="text-[13px] font-semibold text-foreground">
+                                {t("countScopeTitle")}
+                            </p>
+                            <p className="mt-0.5 text-[12px] text-slate-gray">
+                                {t("countScopeHint")}
+                            </p>
+                        </div>
+                        <div className="flex flex-wrap gap-2">
+                            {(
+                                [
+                                    ...(isStationStore
+                                        ? (["STATION_RECIPES"] as const)
+                                        : []),
+                                    "WITH_STOCK",
+                                    "SELECTED",
+                                    "ALL",
+                                ] as CountScope[]
+                            ).map(scope => (
+                                <button
+                                    key={scope}
+                                    type="button"
+                                    onClick={() => setCountScope(scope)}
+                                    className={
+                                        countScope === scope
+                                            ? "rounded-xl bg-brand px-3 py-2 text-[12px] font-semibold text-white"
+                                            : "rounded-xl border border-hairline px-3 py-2 text-[12px] font-medium text-foreground"
+                                    }
+                                >
+                                    {t(`countScope_${scope}`)}
+                                </button>
+                            ))}
+                        </div>
+                        {countScope === "SELECTED" ? (
+                            <div className="max-h-48 space-y-1 overflow-y-auto rounded-xl border border-hairline p-2">
+                                {ingredientOptions.length === 0 ? (
+                                    <p className="px-2 py-3 text-[12px] text-slate-gray">
+                                        {t("countScopeNoItems")}
+                                    </p>
+                                ) : (
+                                    ingredientOptions.map(ing => {
+                                        const checked =
+                                            selectedIngredientIds.includes(
+                                                ing.id,
+                                            );
+                                        return (
+                                            <label
+                                                key={ing.id}
+                                                className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-[12px] hover:bg-surface-ivory"
+                                            >
+                                                <input
+                                                    type="checkbox"
+                                                    checked={checked}
+                                                    onChange={() =>
+                                                        setSelectedIngredientIds(
+                                                            prev =>
+                                                                checked
+                                                                    ? prev.filter(
+                                                                          id =>
+                                                                              id !==
+                                                                              ing.id,
+                                                                      )
+                                                                    : [
+                                                                          ...prev,
+                                                                          ing.id,
+                                                                      ],
+                                                        )
+                                                    }
+                                                />
+                                                <span className="font-medium">
+                                                    {ing.name}
+                                                </span>
+                                                <span className="text-slate-gray">
+                                                    ({ing.unit})
+                                                </span>
+                                            </label>
+                                        );
+                                    })
+                                )}
+                            </div>
                         ) : null}
-                        {t("startCount")}
-                    </button>
-                </div>
+                        <button
+                            type="button"
+                            onClick={onStartCount}
+                            disabled={
+                                startingIsLoading ||
+                                (countScope === "SELECTED" &&
+                                    selectedIngredientIds.length === 0)
+                            }
+                            className="inline-flex h-10 items-center gap-2 rounded-xl bg-brand px-4 text-[13px] font-semibold text-white hover:opacity-90 disabled:opacity-60"
+                        >
+                            {startingIsLoading ? (
+                                <RestorchSpinner className="size-4 " />
+                            ) : null}
+                            {t("startCount")}
+                        </button>
+                    </div>
+                ) : null}
+
                 {!activeCountId ? (
                     <div className="overflow-hidden rounded-2xl border border-hairline">
                         <table className="w-full text-left text-[13px]">
@@ -119,7 +237,7 @@ export default function InventoryCountsPanel({
                                         <td className="px-4 py-3 text-right">
                                             <button
                                                 type="button"
-                                                className="text-emerald-600 hover:underline font-medium"
+                                                className="font-medium text-emerald-600 hover:underline"
                                                 onClick={() =>
                                                     setActiveCountId(row.id)
                                                 }
@@ -138,11 +256,23 @@ export default function InventoryCountsPanel({
                 ) : (
                     <div className="space-y-3 rounded-2xl border border-hairline p-4">
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                            <h3 className="text-[14px] font-semibold">
-                                {t("countLabel", {
-                                    status: countDetailData?.status ?? "…",
-                                })}
-                            </h3>
+                            <div>
+                                <h3 className="text-[14px] font-semibold">
+                                    {t("countLabel", {
+                                        status: countDetailData?.status ?? "…",
+                                    })}
+                                </h3>
+                                {countDetailData?.status === "DRAFT" ? (
+                                    <p className="mt-0.5 text-[12px] text-slate-gray">
+                                        {t("countPartialHint", {
+                                            filled: filledCount,
+                                            total:
+                                                countDetailData?.lines
+                                                    ?.length ?? 0,
+                                        })}
+                                    </p>
+                                ) : null}
+                            </div>
                             <div className="flex gap-2">
                                 <button
                                     type="button"
@@ -164,8 +294,11 @@ export default function InventoryCountsPanel({
                                         <button
                                             type="button"
                                             onClick={onPostCount}
-                                            disabled={postingIsLoading}
-                                            className="rounded-xl bg-emerald-600 hover:bg-emerald-700 px-3 py-2 text-[12px] font-semibold text-white"
+                                            disabled={
+                                                postingIsLoading ||
+                                                filledCount === 0
+                                            }
+                                            className="rounded-xl bg-brand px-3 py-2 text-[12px] font-semibold text-white hover:opacity-90 disabled:opacity-60"
                                         >
                                             {t("postCount")}
                                         </button>

@@ -330,12 +330,20 @@ export default function InventoryBoard({
             new URLSearchParams(window.location.search).get("lowStock") === "1",
     );
     const [selectedCategoryId, setSelectedCategoryId] = useState("");
+    const [itemScope, setItemScope] = useState<
+        "ALL" | "WITH_STOCK" | "STATION_RECIPES"
+    >("ALL");
     const [categoryModalOpen, setCategoryModalOpen] = useState(false);
     const [unitModalOpen, setUnitModalOpen] = useState(false);
     const [vendorModalOpen, setVendorModalOpen] = useState(false);
     const [driverModalOpen, setDriverModalOpen] = useState(false);
     const [ledgerType, setLedgerType] = useState("");
     const [activeCountId, setActiveCountId] = useState<string | null>(null);
+    const [countScope, setCountScope] = useState<
+        "ALL" | "WITH_STOCK" | "STATION_RECIPES" | "SELECTED"
+    >("ALL");
+    const [selectedCountIngredientIds, setSelectedCountIngredientIds] =
+        useState<string[]>([]);
     const [locationId, setLocationId] = useState("");
     const [editingLocation, setEditingLocation] =
         useState<InventoryLocation | null>(null);
@@ -438,25 +446,38 @@ export default function InventoryBoard({
     function selectStockLocation(nextId: string) {
         setLocationId(nextId);
         setPage(1);
+        const next = locations.find(l => l.id === nextId);
+        const stationDefault =
+            next?.type === "STATION_STORE" ? "STATION_RECIPES" : "ALL";
+        setCountScope(stationDefault);
+        setItemScope(stationDefault);
+        setSelectedCountIngredientIds([]);
+        setActiveCountId(null);
     }
 
     useEffect(() => {
         if (locations.length === 0) return;
         const stillValid = locations.some(l => l.id === locationId);
+        const applyDefaultScope = (locId: string) => {
+            const loc = locations.find(l => l.id === locId);
+            const next =
+                loc?.type === "STATION_STORE" ? "STATION_RECIPES" : "ALL";
+            setItemScope(next);
+            setCountScope(next);
+        };
         if (isBranchScoped && singleLocation) {
             if (locationId !== singleLocation.id) {
                 setLocationId(singleLocation.id);
+                applyDefaultScope(singleLocation.id);
             }
             return;
         }
         if (!locationId || !stillValid) {
-            if (canOperateCentral && mainLocation) {
-                setLocationId(mainLocation.id);
-            } else if (branchStores[0]) {
-                setLocationId(branchStores[0].id);
-            } else {
-                setLocationId(locations[0].id);
-            }
+            const nextId = canOperateCentral && mainLocation
+                ? mainLocation.id
+                : branchStores[0]?.id ?? locations[0].id;
+            setLocationId(nextId);
+            applyDefaultScope(nextId);
         }
     }, [
         isBranchScoped,
@@ -753,6 +774,10 @@ export default function InventoryBoard({
             ...(tab === "stock" && lowStockOnly ? { lowStock: "true" } : {}),
             ...(tab === "ledger" && ledgerType ? { type: ledgerType } : {}),
             ...(locationId ? { locationId } : {}),
+            ...((tab === "stock" || tab === "ingredients") &&
+            itemScope !== "ALL"
+                ? { itemScope }
+                : {}),
         }),
         [
             page,
@@ -762,6 +787,7 @@ export default function InventoryBoard({
             ledgerType,
             locationId,
             selectedCategoryId,
+            itemScope,
         ],
     );
 
@@ -782,8 +808,13 @@ export default function InventoryBoard({
             tab !== "ingredients" &&
             tab !== "receive" &&
             tab !== "waste" &&
-            tab !== "yield",
+            tab !== "yield" &&
+            tab !== "counts",
     });
+    const countIngredientPicker = useListInventoryIngredientsQuery(
+        { page: 1, limit: 100 },
+        { skip: tab !== "counts" || !canCountStock },
+    );
     const { data: yieldTestsRes, isLoading: yieldTestsLoading } =
         useListYieldTestsQuery(
             {
@@ -1317,10 +1348,16 @@ export default function InventoryBoard({
 
     async function onStartCount() {
         try {
-            const res = await startCount(
-                locationId ? { locationId } : {},
-            ).unwrap();
+            const res = await startCount({
+                ...(locationId ? { locationId } : {}),
+                scope: countScope,
+                ...(countScope === "SELECTED"
+                    ? { ingredientIds: selectedCountIngredientIds }
+                    : {}),
+            }).unwrap();
             setActiveCountId(res.data.id);
+            setCountEdits({});
+            setCountUnits({});
             toast.success(t("toastCountStarted"));
         } catch (err) {
             toast.fromUnknown(err, t("errStartCount"));
@@ -2074,6 +2111,34 @@ export default function InventoryBoard({
                 routeCategory !== "materials" &&
                 tab !== "materials" &&
                 (tab === "stock" || tab === "ingredients") && (
+                    <div className="space-y-3">
+                    <div className="flex flex-wrap items-center gap-2">
+                        {(
+                            [
+                                ...(selectedLocation?.type === "STATION_STORE"
+                                    ? (["STATION_RECIPES"] as const)
+                                    : []),
+                                "WITH_STOCK",
+                                "ALL",
+                            ] as const
+                        ).map(scope => (
+                            <button
+                                key={scope}
+                                type="button"
+                                onClick={() => {
+                                    setItemScope(scope);
+                                    setPage(1);
+                                }}
+                                className={
+                                    itemScope === scope
+                                        ? "rounded-xl bg-brand px-3 py-2 text-[12px] font-semibold text-white"
+                                        : "rounded-xl border border-hairline px-3 py-2 text-[12px] font-medium text-foreground"
+                                }
+                            >
+                                {t(`countScope_${scope}`)}
+                            </button>
+                        ))}
+                    </div>
                     <div className="flex flex-wrap items-center gap-3">
                         <input
                             value={q}
@@ -2169,6 +2234,7 @@ export default function InventoryBoard({
                                 {t("lowStockOnly")}
                             </label>
                         ) : null}
+                    </div>
                     </div>
                 )}
 
@@ -2302,6 +2368,20 @@ export default function InventoryBoard({
                     postingIsLoading={posting.isLoading}
                     onSaveCountLines={onSaveCountLines}
                     onPostCount={onPostCount}
+                    isStationStore={
+                        selectedLocation?.type === "STATION_STORE"
+                    }
+                    countScope={countScope}
+                    setCountScope={setCountScope}
+                    ingredientOptions={(
+                        countIngredientPicker.data?.data ?? []
+                    ).map(i => ({
+                        id: i.id,
+                        name: i.name,
+                        unit: i.unit,
+                    }))}
+                    selectedIngredientIds={selectedCountIngredientIds}
+                    setSelectedIngredientIds={setSelectedCountIngredientIds}
                 />
             ) : null}
 

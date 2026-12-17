@@ -123,8 +123,10 @@ export function formatStockWithConversion(
     }
 
     const totalSmall = round4(qty * smaller.factor);
+    // Always keep the stock (base) unit visible so a bad recipe/conversion
+    // (e.g. 1 cup sold as 1 kg) is not mistaken for “−96 cups only”.
     if (absQty < 1 - 1e-6) {
-        return `${formatQty(totalSmall)} ${smaller.unit}`;
+        return `${formatQty(totalSmall)} ${smaller.unit} (${formatQty(qty)} ${baseUnit})`;
     }
 
     const nearestWhole = Math.round(qty);
@@ -132,7 +134,7 @@ export function formatStockWithConversion(
         return `${formatQty(nearestWhole)} ${baseUnit} (${formatQty(totalSmall)} ${smaller.unit})`;
     }
 
-    const whole = Math.trunc(qty);
+    const whole = qty < 0 ? Math.ceil(qty) : Math.trunc(qty);
     const remSmall = round4((absQty - Math.abs(whole)) * smaller.factor);
-    return `${formatQty(totalSmall)} ${smaller.unit} (${formatQty(whole)} ${baseUnit} + ${formatQty(remSmall)} ${smaller.unit})`;
+    return `${formatQty(totalSmall)} ${smaller.unit} (${formatQty(whole)} ${baseUnit} + ${formatQty(qty < 0 ? -remSmall : remSmall)} ${smaller.unit})`;
 }

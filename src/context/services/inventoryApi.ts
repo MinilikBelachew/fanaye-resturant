@@ -510,6 +510,8 @@ export interface InventoryListParams {
     categoryId?: string;
     branchId?: string;
     scope?: "CENTRAL" | "BRANCH_ONLY" | "ALL" | string;
+    /** Catalog/stock row filter for the selected store */
+    itemScope?: "ALL" | "WITH_STOCK" | "STATION_RECIPES" | "SELECTED";
     direction?: "incoming" | "outgoing" | "all" | string;
 }
 
@@ -1457,7 +1459,12 @@ export const inventoryApi = api.injectEndpoints({
         }),
         startInventoryCount: builder.mutation<
             { data: InventoryCountDetail },
-            { notes?: string; locationId?: string } | void
+            {
+                notes?: string;
+                locationId?: string;
+                scope?: "ALL" | "WITH_STOCK" | "STATION_RECIPES" | "SELECTED";
+                ingredientIds?: string[];
+            } | void
         >({
             query: body => ({
                 url: "/inventory/counts",
