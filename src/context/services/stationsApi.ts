@@ -63,6 +63,7 @@ export const stationsApi = api.injectEndpoints({
                 businessDayCutoffHour?: number;
                 kitchenOrderSoundEnabled?: boolean;
                 kitchenOrderSoundPreset?: string;
+                kitchenOrderVoiceAnnounceEnabled?: boolean;
                 cashierMayDecideBillCancellations?: boolean;
                 cashierMayAssignTables?: boolean;
                 cashierMayFinance?: boolean;
@@ -117,6 +118,7 @@ export const stationsApi = api.injectEndpoints({
                 businessDayCutoffHour?: number;
                 kitchenOrderSoundEnabled?: boolean;
                 kitchenOrderSoundPreset?: string;
+                kitchenOrderVoiceAnnounceEnabled?: boolean;
                 [grantKey: string]: string | boolean | number | undefined;
             },
             {
@@ -129,6 +131,7 @@ export const stationsApi = api.injectEndpoints({
                 businessDayCutoffHour?: number;
                 kitchenOrderSoundEnabled?: boolean;
                 kitchenOrderSoundPreset?: string;
+                kitchenOrderVoiceAnnounceEnabled?: boolean;
                 [grantKey: string]: string | boolean | number | undefined;
             }
         >({

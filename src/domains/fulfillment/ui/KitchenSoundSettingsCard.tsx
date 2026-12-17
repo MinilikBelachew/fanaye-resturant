@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import {
     KITCHEN_SOUND_PRESETS,
     playKitchenNewOrderChime,
+    speakKitchenNewOrders,
     type KitchenSoundPreset,
 } from "@/lib/kitchenSound";
 import { toast } from "@/lib/toast";
@@ -27,6 +28,7 @@ export default function KitchenSoundSettingsCard({
         useUpdateChefSettingsMutation();
 
     const enabled = data?.kitchenOrderSoundEnabled ?? false;
+    const voiceEnabled = data?.kitchenOrderVoiceAnnounceEnabled ?? false;
     const activePreset: KitchenSoundPreset =
         (data?.kitchenOrderSoundPreset as KitchenSoundPreset | undefined) ??
         "chime";
@@ -50,6 +52,31 @@ export default function KitchenSoundSettingsCard({
             const msg =
                 (err as { data?: { message?: string } })?.data?.message ||
                 "Could not update kitchen sound setting.";
+            toast.error(msg);
+        }
+    };
+
+    const handleVoiceToggle = async () => {
+        try {
+            const next = !voiceEnabled;
+            await updateSettings({
+                branchId,
+                kitchenOrderVoiceAnnounceEnabled: next,
+            }).unwrap();
+            if (next) {
+                speakKitchenNewOrders([
+                    { quantity: 2, itemName: "Vegetable Noodles" },
+                ]);
+            }
+            toast.success(
+                next
+                    ? "Kitchen will call out item name and quantity."
+                    : "Kitchen voice callout disabled.",
+            );
+        } catch (err: unknown) {
+            const msg =
+                (err as { data?: { message?: string } })?.data?.message ||
+                "Could not update kitchen voice setting.";
             toast.error(msg);
         }
     };
@@ -105,6 +132,46 @@ export default function KitchenSoundSettingsCard({
                         enabled={enabled}
                         disabled={isLoading || isSaving}
                         onToggle={() => void handleToggle()}
+                    />
+                </div>
+            </div>
+
+            <div className="mt-3 flex flex-wrap items-start justify-between gap-3 border-t border-hairline pt-3">
+                <div className="min-w-0 space-y-1">
+                    <h3 className="text-[12px] font-normal text-foreground sm:text-[13px] sm:font-medium">
+                        Voice callout
+                    </h3>
+                    <p className="max-w-2xl text-[12px] text-muted-foreground leading-relaxed">
+                        When a new ticket arrives, speak the item name and
+                        quantity (for example &quot;2 Vegetable Noodles&quot;).
+                        Uses the tablet speaker. Mute on the kitchen screen
+                        silences both chime and voice.
+                    </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                    {voiceEnabled ? (
+                        <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            onClick={() =>
+                                speakKitchenNewOrders([
+                                    {
+                                        quantity: 2,
+                                        itemName: "Vegetable Noodles",
+                                    },
+                                ])
+                            }
+                            className="h-8 text-[11px]"
+                        >
+                            <Volume2 className="mr-1.5 size-3.5" />
+                            Test voice
+                        </Button>
+                    ) : null}
+                    <SettingsToggle
+                        enabled={voiceEnabled}
+                        disabled={isLoading || isSaving}
+                        onToggle={() => void handleVoiceToggle()}
                     />
                 </div>
             </div>

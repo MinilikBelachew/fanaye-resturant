@@ -114,6 +114,144 @@ function createLoudBus(ctx: AudioContext, cleanupAfterSec = 1.2): AudioNode {
     return compressor;
 }
 
+export type KitchenOrderAnnounceLine = {
+    quantity: number;
+    itemName: string;
+};
+
+/** Phonetic hints so TTS reads Ethiopian / short dish names clearly. */
+const KITCHEN_NAME_PRONUNCIATION: Array<{ match: RegExp; say: string }> = [
+    { match: /\btibs\b/gi, say: "tibs" },
+    { match: /\bkitfo\b/gi, say: "kit-fo" },
+    { match: /\binjera\b/gi, say: "in-je-ra" },
+    { match: /\bshiro\b/gi, say: "shee-ro" },
+    { match: /\bfirfir\b/gi, say: "fir-fir" },
+    { match: /\bdulet\b/gi, say: "doo-let" },
+    { match: /\bkey\s*wot\b/gi, say: "kay wot" },
+    { match: /\balicha\b/gi, say: "a-lee-cha" },
+    { match: /\bgomen\b/gi, say: "go-men" },
+    { match: /\bmisir\b/gi, say: "mi-sir" },
+    { match: /\bdoro\b/gi, say: "doro" },
+    { match: /\bsega\b/gi, say: "sega" },
+    { match: /\bchechebsa\b/gi, say: "che-cheb-sa" },
+    { match: /\bfoul\b/gi, say: "fool" },
+    { match: /\bayib\b/gi, say: "ay-ib" },
+    { match: /\bkurt\b/gi, say: "kurt" },
+    { match: /\bsiga\b/gi, say: "siga" },
+];
+
+function pronounceKitchenItemName(raw: string): string {
+    let name = String(raw || "item").trim() || "item";
+    for (const rule of KITCHEN_NAME_PRONUNCIATION) {
+        name = name.replace(rule.match, rule.say);
+    }
+    return name;
+}
+
+function pickKitchenVoice(synth: SpeechSynthesis): SpeechSynthesisVoice | null {
+    const voices = synth.getVoices();
+    if (!voices.length) return null;
+    return (
+        voices.find(
+            v =>
+                /^en(-|_)/i.test(v.lang) &&
+                /US|GB|AU/i.test(v.lang) &&
+                /female|zira|samantha|google/i.test(v.name),
+        ) ||
+        voices.find(
+            v => /^en(-|_)/i.test(v.lang) && /US|GB|AU/i.test(v.lang),
+        ) ||
+        voices.find(v => /^en/i.test(v.lang)) ||
+        null
+    );
+}
+
+/** Short loud beep so voice cuts through a noisy kitchen. */
+function playKitchenVoiceAttentionBeep() {
+    try {
+        const ctx = getSharedAudioContext();
+        if (!ctx) return;
+        const bus = createLoudBus(ctx, 0.6);
+        const now = ctx.currentTime;
+        playTone(ctx, 1480, now, 0.12, "square", 0.7, bus);
+        playTone(ctx, 1976, now + 0.1, 0.14, "sawtooth", 0.65, bus);
+    } catch {
+        // ignore
+    }
+}
+
+/** Speak item name + quantity for kitchen (browser Speech Synthesis). */
+export function speakKitchenNewOrders(
+    lines: KitchenOrderAnnounceLine[],
+    options?: { maxLines?: number },
+) {
+    if (typeof window === "undefined") return;
+    const synth = window.speechSynthesis;
+    if (!synth || !lines.length) return;
+
+    const run = () => {
+        try {
+            synth.cancel();
+            playKitchenVoiceAttentionBeep();
+
+            const maxLines = Math.max(1, options?.maxLines ?? 5);
+            const slice = lines.slice(0, maxLines);
+            const phrase = slice
+                .map(line => {
+                    const qty = Math.max(1, Number(line.quantity) || 1);
+                    const name = pronounceKitchenItemName(line.itemName);
+                    return qty === 1 ? name : `${qty} ${name}`;
+                })
+                .join(". ");
+
+            const voice = pickKitchenVoice(synth);
+            // Speak twice, slightly slower + higher pitch = clearer / “higher” in a loud kitchen.
+            const makeUtterance = (text: string) => {
+                const utter = new SpeechSynthesisUtterance(text);
+                utter.rate = 0.92;
+                utter.pitch = 1.25;
+                utter.volume = 1;
+                if (voice) utter.voice = voice;
+                return utter;
+            };
+
+            const first = makeUtterance(phrase);
+            first.onend = () => {
+                // Brief gap then repeat once for volume / clarity.
+                window.setTimeout(() => {
+                    try {
+                        synth.speak(makeUtterance(phrase));
+                    } catch {
+                        // ignore
+                    }
+                }, 180);
+            };
+            // Delay speech slightly so the attention beep is heard first.
+            window.setTimeout(() => {
+                try {
+                    synth.speak(first);
+                } catch {
+                    // ignore
+                }
+            }, 220);
+        } catch {
+            // Ignore unsupported browsers / autoplay policy
+        }
+    };
+
+    // Chrome often loads voices asynchronously.
+    if (!synth.getVoices().length) {
+        const onVoices = () => {
+            synth.removeEventListener("voiceschanged", onVoices);
+            run();
+        };
+        synth.addEventListener("voiceschanged", onVoices);
+        window.setTimeout(run, 250);
+        return;
+    }
+    run();
+}
+
 export function playKitchenNewOrderChime(preset: KitchenSoundPreset = "chime") {
     if (typeof window === "undefined") return;
     try {

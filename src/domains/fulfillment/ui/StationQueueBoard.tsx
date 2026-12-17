@@ -57,7 +57,10 @@ import KitchenMaterialsAuditModal from "@/domains/outside-orders/ui/KitchenMater
 import { useListActiveMaterialIssuesQuery } from "@/context/services/outsideOrdersApi";
 import { useGetChefSettingsQuery } from "@/context/services/stationsApi";
 import { Button } from "@/components/ui/button";
-import { playKitchenNewOrderChime } from "@/lib/kitchenSound";
+import {
+    playKitchenNewOrderChime,
+    speakKitchenNewOrders,
+} from "@/lib/kitchenSound";
 import { toast } from "@/lib/toast";
 
 const STATUS_RANK: Record<string, number> = {
@@ -167,6 +170,8 @@ function StationQueueBoardInner({ role }: { role: StationRole }) {
         useCurrentStationQueue(role);
     const { data: stationSettings } = useGetChefSettingsQuery();
     const soundEnabled = stationSettings?.kitchenOrderSoundEnabled ?? false;
+    const voiceAnnounceEnabled =
+        stationSettings?.kitchenOrderVoiceAnnounceEnabled ?? false;
     const soundPreset = (stationSettings?.kitchenOrderSoundPreset ??
         "chime") as Parameters<typeof playKitchenNewOrderChime>[0];
     const [soundMuted, setSoundMuted] = useState(false);
@@ -190,24 +195,43 @@ function StationQueueBoardInner({ role }: { role: StationRole }) {
         );
         seenIdsRef.current = currentIds;
 
-        if (newlyQueued.length > 0 && soundEnabled) {
-            if (!soundMuted) {
-                playKitchenNewOrderChime(soundPreset);
-            }
-            const first = newlyQueued[0];
-            toast.info(
-                newlyQueued.length === 1
-                    ? `New Order · ${first.tableDisplayName}`
-                    : `${newlyQueued.length} New Kitchen Orders`,
-                newlyQueued.length === 1
-                    ? `${first.quantity}× ${first.itemName}`
-                    : newlyQueued
-                          .slice(0, 3)
-                          .map(t => `${t.itemName} (${t.tableDisplayName})`)
-                          .join(", "),
+        if (newlyQueued.length === 0) return;
+
+        const alertsOn = soundEnabled || voiceAnnounceEnabled;
+        if (!alertsOn) return;
+
+        if (soundEnabled && !soundMuted) {
+            playKitchenNewOrderChime(soundPreset);
+        }
+        if (voiceAnnounceEnabled && !soundMuted) {
+            speakKitchenNewOrders(
+                newlyQueued.map(t => ({
+                    quantity: t.quantity,
+                    itemName: t.itemName,
+                })),
             );
         }
-    }, [tickets, isLoading, soundEnabled, soundMuted, soundPreset]);
+
+        const first = newlyQueued[0];
+        toast.info(
+            newlyQueued.length === 1
+                ? `New Order · ${first.tableDisplayName}`
+                : `${newlyQueued.length} New Kitchen Orders`,
+            newlyQueued.length === 1
+                ? `${first.quantity}× ${first.itemName}`
+                : newlyQueued
+                      .slice(0, 3)
+                      .map(t => `${t.itemName} (${t.tableDisplayName})`)
+                      .join(", "),
+        );
+    }, [
+        tickets,
+        isLoading,
+        soundEnabled,
+        voiceAnnounceEnabled,
+        soundMuted,
+        soundPreset,
+    ]);
     const workflowMode = data?.workflowMode ?? "FULL_PREP";
     const [showMaterialsAuditModal, setShowMaterialsAuditModal] = useState(
         () => searchParams.get("view_materials") === "true",
@@ -657,7 +681,7 @@ function StationQueueBoardInner({ role }: { role: StationRole }) {
                     </h1>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
-                    {soundEnabled && (
+                    {(soundEnabled || voiceAnnounceEnabled) && (
                         <Button
                             type="button"
                             variant="outline"
@@ -665,8 +689,21 @@ function StationQueueBoardInner({ role }: { role: StationRole }) {
                             onClick={() => {
                                 setSoundMuted(prev => {
                                     const next = !prev;
-                                    if (!next)
-                                        playKitchenNewOrderChime(soundPreset);
+                                    if (!next) {
+                                        if (soundEnabled) {
+                                            playKitchenNewOrderChime(
+                                                soundPreset,
+                                            );
+                                        }
+                                        if (voiceAnnounceEnabled) {
+                                            speakKitchenNewOrders([
+                                                {
+                                                    quantity: 1,
+                                                    itemName: "tibs",
+                                                },
+                                            ]);
+                                        }
+                                    }
                                     return next;
                                 });
                             }}
