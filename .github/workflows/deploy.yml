@@ -75,8 +75,8 @@ jobs:
           cache-to: type=gha,mode=max
           build-args: |
             NEXT_PUBLIC_API_URL=/backend/v1
-            NEXT_PUBLIC_APP_URL=https://restaurant.learnica.net
-            NEXT_PUBLIC_SOCKET_URL=https://restaurant.learnica.net
+            NEXT_PUBLIC_APP_URL=https://restorch.com
+            NEXT_PUBLIC_SOCKET_URL=https://restorch.com
 
   deploy-to-vps:
     name: Deploy Container on Contabo VPS
@@ -137,7 +137,7 @@ jobs:
                 environment:
                   NODE_ENV: production
                   NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-/backend/v1}
-                  NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-https://restaurant.learnica.net}
+                  NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-https://restorch.com}
                 networks:
                   - restaurant-frontend-network
                 labels:
