@@ -247,5 +247,30 @@
         "modifierSaveError": "Could not save modifier group. Try again.",
         "imageUploaded": "Image uploaded",
         "imageUploadError": "Could not upload image. Use JPG or PNG."
+    },
+    "stationTicket": {
+        "cannotPrepare": "Невозможно приготовить",
+        "cannotPrepareTitle": "Отметить как «Невозможно приготовить»?",
+        "cannotPrepareWarning": "Это удалит {item} из счета, отменит пустой запрос счета и отправит срочное уведомление официанту и менеджеру.",
+        "cannotPrepareSoldOutQuestion": "Отметить {item} как закончившийся, чтобы официанты не могли снова его заказать?",
+        "cannotPrepareJustReport": "Невозможно приготовить (только этот раз)",
+        "cannotPrepareAlsoSoldOut": "Невозможно приготовить и в стоп-лист",
+        "markSoldOut": "В стоп-лист",
+        "cannotPrepareOnlyDescription": "Только эта позиция будет отмечена как невозможная к приготовлению. Блюдо останется доступным в меню.",
+        "cannotPrepareReported": "Отмечено: невозможно приготовить",
+        "cannotPrepareReportedSoldOut": "Невозможно приготовить · в стоп-листе",
+        "cannotPrepareError": "Не удалось отметить невозможность приготовления.",
+        "revertToPrepare": "Вернуть в готовку",
+        "revertSuccess": "Возвращено в приготовление",
+        "revertError": "Не удалось вернуть позицию в приготовление.",
+        "cancel": "Отмена",
+        "statusLabel": "Статус",
+        "statusChangeNotAllowed": "Такое изменение статуса недопустимо.",
+        "markInProgressBeforeReady": "Сначала отметьте «Готовится», прежде чем «Готово».",
+        "statusUpdateError": "Не удалось обновить статус.",
+        "acknowledged": "Принято",
+        "prepStarted": "Готовка начата",
+        "readyToServe": "Готово к подаче",
+        "markedReady": "Отмечено готовым"
     }
 }

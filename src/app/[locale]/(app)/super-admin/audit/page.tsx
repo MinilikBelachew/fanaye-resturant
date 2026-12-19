@@ -1,5 +1,6 @@
 "use client";
 
+import FinancialAudit from "@/domains/reporting/ui/FinancialAudit";
 import { useCallback, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import {
@@ -475,6 +476,12 @@ export default function PlatformAuditPage() {
             </div>
 
             {/* KPI Summary Cards - Sleek Monochrome Style */}
+            <FinancialAudit
+                tenants={tenantsList}
+                initialDate={new Intl.DateTimeFormat("en-CA", {
+                    timeZone: "Africa/Addis_Ababa",
+                }).format(new Date())}
+            />
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
                 <div className="rounded-[16px] border border-hairline bg-card p-4 transition-all hover:border-slate-300 shadow-xs">
                     <div className="flex items-center justify-between">

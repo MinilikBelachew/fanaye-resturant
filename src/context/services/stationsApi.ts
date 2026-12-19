@@ -360,6 +360,17 @@ export const stationsApi = api.injectEndpoints({
             }),
             invalidatesTags: ["Station", "Floor", "Order", "Menu"],
         }),
+        revertCannotPrepare: builder.mutation<
+            StationTicket,
+            { orderItemId: string; expectedVersion: number }
+        >({
+            query: ({ orderItemId, expectedVersion }) => ({
+                url: `/order-items/${orderItemId}/revert-cannot-prepare`,
+                method: "POST",
+                body: { expectedVersion },
+            }),
+            invalidatesTags: ["Station", "Floor", "Order", "Menu"],
+        }),
         stationMenu: builder.query<StationMenuResponse, string>({
             query: stationId => ({
                 url: `/stations/${stationId}/menu`,
@@ -714,6 +725,7 @@ export const {
     useStartPreparationMutation,
     useMarkItemReadyMutation,
     useReportCannotPrepareMutation,
+    useRevertCannotPrepareMutation,
     useStationMenuQuery,
     useMarkStationItemSoldOutMutation,
     useClearStationItemSoldOutMutation,

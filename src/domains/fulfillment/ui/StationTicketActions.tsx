@@ -1,10 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import {
     useAcknowledgeOrderItemMutation,
     useMarkItemReadyMutation,
     useReportCannotPrepareMutation,
+    useRevertCannotPrepareMutation,
     useStartPreparationMutation,
 } from "@/context/services/stationsApi";
 import {
@@ -35,12 +37,15 @@ export default function StationTicketActions({
     overlay?: boolean;
     workflowMode?: string | null;
 }) {
+    const t = useTranslations("stationTicket");
     const [acknowledge, { isLoading: acknowledging }] =
         useAcknowledgeOrderItemMutation();
     const [start, { isLoading: starting }] = useStartPreparationMutation();
     const [ready, { isLoading: markingReady }] = useMarkItemReadyMutation();
     const [cannotPrepare, { isLoading: reporting }] =
         useReportCannotPrepareMutation();
+    const [revertCannotPrepare, { isLoading: reverting }] =
+        useRevertCannotPrepareMutation();
 
     const [cannotPrepareModal, setCannotPrepareModal] = useState(false);
 
@@ -49,7 +54,8 @@ export default function StationTicketActions({
         orderItemId: ticket.orderItemId,
         expectedVersion: ticket.version,
     };
-    const busy = acknowledging || starting || markingReady || reporting;
+    const busy =
+        acknowledging || starting || markingReady || reporting || reverting;
     const label = ticket.itemName || "Ticket";
     const quickServe = isQuickServeWorkflow(workflowMode);
 
@@ -76,12 +82,12 @@ export default function StationTicketActions({
             }).unwrap();
             toast.success(
                 markSoldOut
-                    ? "Cannot prepare · sold out for waiters"
-                    : "Reported cannot prepare",
+                    ? t("cannotPrepareReportedSoldOut")
+                    : t("cannotPrepareReported"),
                 label,
             );
         } catch (err) {
-            toast.fromUnknown(err, "Could not report cannot prepare.");
+            toast.fromUnknown(err, t("cannotPrepareError"));
         }
     }
 
@@ -122,33 +128,42 @@ export default function StationTicketActions({
             )}
             onClick={() => setCannotPrepareModal(true)}
         >
-            Cannot prepare
+            {t("cannotPrepare")}
         </Button>
     );
 
-    // Cannot Prepare modal — shared between both button usages
+    // Cannot Prepare modal — warning & choice between this ticket only or also sold out
     const cannotPrepareDialog = (
         <Dialog open={cannotPrepareModal} onOpenChange={setCannotPrepareModal}>
-            <DialogContent className="max-w-sm">
-                <DialogHeader>
-                    <DialogTitle>Cannot Prepare — Mark Sold Out?</DialogTitle>
-                    <DialogDescription>
-                        Would you also like to mark <strong>{label}</strong> as
-                        sold out so waiters cannot order it again?
+            <DialogContent className="max-w-md whitespace-normal text-left">
+                <DialogHeader className="text-left">
+                    <DialogTitle className="whitespace-normal break-words">
+                        {t("cannotPrepareTitle")}
+                    </DialogTitle>
+                    <DialogDescription className="space-y-2 whitespace-normal break-words text-left">
+                        <span className="block rounded-md border border-destructive/30 bg-destructive-soft px-3 py-2 text-xs font-medium leading-relaxed text-destructive whitespace-normal break-words">
+                            {t("cannotPrepareWarning", { item: label })}
+                        </span>
+                        <span className="block whitespace-normal break-words">
+                            {t("cannotPrepareSoldOutQuestion", {
+                                item: label,
+                            })}
+                        </span>
                     </DialogDescription>
                 </DialogHeader>
-                <DialogFooter className="flex-col gap-2 sm:flex-row">
+                <DialogFooter className="flex-col gap-2 sm:flex-col">
                     <Button
-                        variant="outline"
-                        onClick={() => void executeCannotPrepare(false)}
-                    >
-                        No — just report
-                    </Button>
-                    <Button
-                        className="bg-destructive text-white hover:bg-destructive/90"
+                        className="w-full bg-destructive text-white hover:bg-destructive/90"
                         onClick={() => void executeCannotPrepare(true)}
                     >
-                        Yes — also sold out
+                        {t("cannotPrepareAlsoSoldOut")}
+                    </Button>
+                    <Button
+                        variant="outline"
+                        className="w-full"
+                        onClick={() => void executeCannotPrepare(false)}
+                    >
+                        {t("cannotPrepareJustReport")}
                     </Button>
                 </DialogFooter>
             </DialogContent>
@@ -319,6 +334,28 @@ export default function StationTicketActions({
                 </div>
                 {cannotPrepareDialog}
             </>
+        );
+    }
+
+    if (ticket.state === "CANNOT_PREPARE") {
+        return (
+            <div className="flex flex-wrap items-center gap-2">
+                <Button
+                    size={size}
+                    variant="outline"
+                    disabled={busy}
+                    className={secondaryBtnClass}
+                    onClick={() => {
+                        void run(
+                            () => revertCannotPrepare(body).unwrap(),
+                            t("revertSuccess"),
+                            t("revertError"),
+                        );
+                    }}
+                >
+                    {t("revertToPrepare")}
+                </Button>
+            </div>
         );
     }
 

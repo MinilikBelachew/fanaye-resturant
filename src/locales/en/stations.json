@@ -271,5 +271,30 @@
         "menuItemCreated": "Menu item created",
         "searchIngredients": "Search ingredients…",
         "noIngredientsMatch": "No ingredients match."
+    },
+    "stationTicket": {
+        "cannotPrepare": "Cannot prepare",
+        "cannotPrepareTitle": "Mark item as Cannot Prepare?",
+        "cannotPrepareWarning": "This will remove {item} from the bill, cancel any empty bill request, and send an urgent alert to the waiter and manager.",
+        "cannotPrepareSoldOutQuestion": "Would you also like to mark {item} as sold out so waiters cannot order it again?",
+        "cannotPrepareJustReport": "Cannot prepare (one time only)",
+        "cannotPrepareAlsoSoldOut": "Cannot prepare & mark sold out",
+        "markSoldOut": "Mark sold out",
+        "cannotPrepareOnlyDescription": "Only this ticket will be marked cannot prepare. The dish stays available on the menu for waiters to order again.",
+        "cannotPrepareReported": "Reported cannot prepare",
+        "cannotPrepareReportedSoldOut": "Cannot prepare · sold out for waiters",
+        "cannotPrepareError": "Could not report cannot prepare.",
+        "revertToPrepare": "Revert to preparing",
+        "revertSuccess": "Returned to preparation",
+        "revertError": "Could not revert item to preparation.",
+        "cancel": "Cancel",
+        "statusLabel": "Status",
+        "statusChangeNotAllowed": "That status change is not allowed.",
+        "markInProgressBeforeReady": "Mark in progress before ready on this station.",
+        "statusUpdateError": "Could not update status.",
+        "acknowledged": "Acknowledged",
+        "prepStarted": "Prep started",
+        "readyToServe": "Ready to serve",
+        "markedReady": "Marked ready"
     }
 }

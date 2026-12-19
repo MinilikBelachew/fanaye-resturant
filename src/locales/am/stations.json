@@ -271,5 +271,30 @@
         "menuItemCreated": "አዲስ የምናሌ ምግብ ተፈጥሯል",
         "searchIngredients": "ግብአቶችን ፈልግ…",
         "noIngredientsMatch": "ተዛማጅ ግብአት አልተገኘም።"
+    },
+    "stationTicket": {
+        "cannotPrepare": "ማዘጋጀት አይቻልም",
+        "cannotPrepareTitle": "ምግቡን 'ማዘጋጀት አይቻልም' ብለው ይመዝግቡ?",
+        "cannotPrepareWarning": "ይህ {item}ን ከሂሳብ ያስወግዳል፣ ባዶ የሂሳብ ጥያቄን ይሰርዛል፣ እንዲሁም ለአስተናጋጁና ለስራ አስኪያጁ አስቸኳይ ማሳወቂያ ይልካል።",
+        "cannotPrepareSoldOutQuestion": "አስተናጋጆች እንደገና እንዳያዙት {item}ን 'አልቋል' ብለው መመዝገብ ይፈልጋሉ?",
+        "cannotPrepareJustReport": "ማዘጋጀት አይቻልም (ለአንድ ጊዜ ብቻ)",
+        "cannotPrepareAlsoSoldOut": "ማዘጋጀት አይቻልም እና አልቋል በል",
+        "markSoldOut": "አልቋል በል",
+        "cannotPrepareOnlyDescription": "ይህ ትእዛዝ ብቻ 'ማዘጋጀት አይቻልም' ይባላል። ምግቡ ለአስተናጋጆች በምናሌው ላይ ክፍት ሆኖ ይቆያል።",
+        "cannotPrepareReported": "ማዘጋጀት አይቻልም ተብሎ ተመዝግቧል",
+        "cannotPrepareReportedSoldOut": "ማዘጋጀት አይቻልም · አልቋል ተብሏል",
+        "cannotPrepareError": "ማዘጋጀት አይቻልም ብሎ መመዝገብ አልተቻለም።",
+        "revertToPrepare": "ወደ ዝግጅት መልስ",
+        "revertSuccess": "ወደ ዝግጅት ተመልሷል",
+        "revertError": "ምግቡን ወደ ዝግጅት መመለስ አልተቻለም።",
+        "cancel": "ሰርዝ",
+        "statusLabel": "ሁኔታ",
+        "statusChangeNotAllowed": "ይህ የሁኔታ ለውጥ አይፈቀድም።",
+        "markInProgressBeforeReady": "በዚህ ጣቢያ 'ዝግጁ' ከማለትዎ በፊት 'በዝግጅት ላይ' ይበሉ።",
+        "statusUpdateError": "ሁኔታውን ማዘመን አልተቻለም።",
+        "acknowledged": "ታይቷል",
+        "prepStarted": "ዝግጅት ተጀምሯል",
+        "readyToServe": "ለማቅረብ ዝግጁ",
+        "markedReady": "ዝግጁ ተብሏል"
     }
 }

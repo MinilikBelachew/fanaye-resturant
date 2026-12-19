@@ -247,5 +247,30 @@
         "modifierSaveError": "Could not save modifier group. Try again.",
         "imageUploaded": "Image uploaded",
         "imageUploadError": "Could not upload image. Use JPG or PNG."
+    },
+    "stationTicket": {
+        "cannotPrepare": "Tayyorlab bo'lmaydi",
+        "cannotPrepareTitle": "«Tayyorlab bo'lmaydi» deb belgilaysizmi?",
+        "cannotPrepareWarning": "Bu {item}ni hisobdan olib tashlaydi, bo'sh hisob so'rovini bekor qiladi hamda ofitsiant va menejerga shoshilinch xabar yuboradi.",
+        "cannotPrepareSoldOutQuestion": "Ofitsiantlar qayta buyurtma qilmasligi uchun {item}ni tugagan deb belgilaysizmi?",
+        "cannotPrepareJustReport": "Tayyorlab bo'lmaydi (faqat bir marta)",
+        "cannotPrepareAlsoSoldOut": "Tayyorlab bo'lmaydi va tugagan deb belgilash",
+        "markSoldOut": "Tugagan deb belgilash",
+        "cannotPrepareOnlyDescription": "Faqat shu buyurtma tayyorlab bo'lmaydi deb belgilanadi. Taom menyuda ofitsiantlar uchun ochiq qoladi.",
+        "cannotPrepareReported": "Tayyorlab bo'lmaydi deb belgilandi",
+        "cannotPrepareReportedSoldOut": "Tayyorlab bo'lmaydi · tugagan",
+        "cannotPrepareError": "Tayyorlab bo'lmasligini belgilab bo'lmadi.",
+        "revertToPrepare": "Tayyorlashga qaytarish",
+        "revertSuccess": "Tayyorlashga qaytarildi",
+        "revertError": "Tayyorlashga qaytarib bo'lmadi.",
+        "cancel": "Bekor qilish",
+        "statusLabel": "Holat",
+        "statusChangeNotAllowed": "Bu holat o'zgarishiga ruxsat berilmaydi.",
+        "markInProgressBeforeReady": "Tayyor deb belgilashdan oldin jarayonda deb belgilang.",
+        "statusUpdateError": "Holatni yangilab bo'lmadi.",
+        "acknowledged": "Qabul qilindi",
+        "prepStarted": "Tayyorlash boshlandi",
+        "readyToServe": "Berishga tayyor",
+        "markedReady": "Tayyor deb belgilandi"
     }
 }

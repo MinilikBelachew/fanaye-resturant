@@ -64,7 +64,21 @@ function itemStateInfo(
     tWaiter?: (key: string) => string,
     delayed?: boolean,
 ) {
-    if (delayed && state !== "READY" && state !== "SERVED") {
+    if (state === "CANNOT_PREPARE") {
+        return {
+            label: "Cannot prepare",
+            icon: <AlertTriangle className="size-3 text-destructive" />,
+            badgeClass:
+                "bg-destructive-soft text-destructive border-destructive-border font-bold",
+        };
+    }
+    if (
+        delayed &&
+        state !== "READY" &&
+        state !== "SERVED" &&
+        state !== "CANCELLED" &&
+        state !== "VOIDED"
+    ) {
         return {
             label: `Overdue · ${state === "QUEUED" ? (tWaiter ? tWaiter("queued") : "Queued") : tWaiter ? tWaiter("cooking") : "Cooking"}`,
             icon: (
@@ -191,7 +205,9 @@ export default function WaiterTableDetail({ tableId }: { tableId: string }) {
             tickets.flatMap(order =>
                 order.items.filter(
                     item =>
-                        item.state !== "CANCELLED" && item.state !== "VOIDED",
+                        item.state !== "CANCELLED" &&
+                        item.state !== "VOIDED" &&
+                        item.state !== "CANNOT_PREPARE",
                 ),
             ),
         [tickets],
@@ -790,7 +806,19 @@ export default function WaiterTableDetail({ tableId }: { tableId: string }) {
                                                             </div>
 
                                                             <div className="flex shrink-0 flex-col items-end gap-1">
-                                                                <span className="text-[12.5px] font-semibold text-foreground sm:text-[14px]">
+                                                                <span
+                                                                    className={cn(
+                                                                        "text-[12.5px] font-semibold sm:text-[14px]",
+                                                                        item.state ===
+                                                                            "CANNOT_PREPARE" ||
+                                                                            item.state ===
+                                                                                "CANCELLED" ||
+                                                                            item.state ===
+                                                                                "VOIDED"
+                                                                            ? "text-muted-foreground line-through"
+                                                                            : "text-foreground",
+                                                                    )}
+                                                                >
                                                                     {formatEtb(
                                                                         lineTotal(
                                                                             item.unitPrice,

@@ -1,5 +1,6 @@
 "use client";
 
+import FinancialAudit from "@/domains/reporting/ui/FinancialAudit";
 import { Link } from "@/i18n/navigation";
 
 import { useState, type ReactNode } from "react";
@@ -733,9 +734,32 @@ export default function DailyClosePanel({
                 </span>
             </div>
 
+            {!isCashier && (
+                <FinancialAudit key={businessDate} initialDate={businessDate} />
+            )}
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                 {(
                     [
+                        {
+                            label: "Gross order value",
+                            value: formatEtb(Number(summary.grossOrderValue)),
+                        },
+                        {
+                            label: "Cancelled items",
+                            value: formatEtb(Number(summary.cancelledValue)),
+                        },
+                        {
+                            label: "Kitchen tickets",
+                            value: formatEtb(
+                                Number(summary.kitchenTicketValue),
+                            ),
+                        },
+                        {
+                            label: "Verified transfers",
+                            value: formatEtb(
+                                Number(summary.verifiedTransferSales),
+                            ),
+                        },
                         {
                             label: t("netBilled"),
                             value: formatEtb(Number(summary.netBilledSales)),

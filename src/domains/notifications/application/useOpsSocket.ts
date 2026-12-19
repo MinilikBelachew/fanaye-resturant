@@ -58,6 +58,8 @@ function invalidateForType(
         );
     }
     if (
+        type === "approval.decided" ||
+        type === "approval.requested" ||
         type === "bill.request.created" ||
         type === "bill.ready" ||
         type === "payment.settled" ||
@@ -66,6 +68,9 @@ function invalidateForType(
         dispatch(
             api.util.invalidateTags([
                 "Bill",
+                "OutsideOrders",
+                "Finance",
+                "Rooms",
                 "Cash",
                 "Floor",
                 "Order",

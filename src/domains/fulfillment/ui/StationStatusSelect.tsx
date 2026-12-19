@@ -1,10 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import {
     useAcknowledgeOrderItemMutation,
     useMarkItemReadyMutation,
     useReportCannotPrepareMutation,
+    useRevertCannotPrepareMutation,
     useStartPreparationMutation,
 } from "@/context/services/stationsApi";
 import {
@@ -63,10 +65,12 @@ export default function StationStatusSelect({
     ticket: StationTicket;
     workflowMode?: string | null;
 }) {
+    const t = useTranslations("stationTicket");
     const [acknowledge] = useAcknowledgeOrderItemMutation();
     const [start] = useStartPreparationMutation();
     const [ready] = useMarkItemReadyMutation();
     const [cannotPrepare] = useReportCannotPrepareMutation();
+    const [revertCannotPrepare] = useRevertCannotPrepareMutation();
 
     // Pending "cannot prepare" state to decide mark-sold-out
     const [cannotPrepareModal, setCannotPrepareModal] = useState(false);
@@ -112,7 +116,11 @@ export default function StationStatusSelect({
         }
         if (state === "ACKNOWLEDGED") return ticket.state === "QUEUED";
         if (state === "IN_PREPARATION") {
-            return ticket.state === "QUEUED" || ticket.state === "ACKNOWLEDGED";
+            return (
+                ticket.state === "QUEUED" ||
+                ticket.state === "ACKNOWLEDGED" ||
+                ticket.state === "CANNOT_PREPARE"
+            );
         }
         if (state === "CANNOT_PREPARE") {
             return (
@@ -134,12 +142,12 @@ export default function StationStatusSelect({
             }).unwrap();
             toast.success(
                 markSoldOut
-                    ? "Cannot prepare · sold out for waiters"
-                    : "Reported cannot prepare",
+                    ? t("cannotPrepareReportedSoldOut")
+                    : t("cannotPrepareReported"),
                 label,
             );
         } catch (err) {
-            toast.fromUnknown(err, "Could not update status.");
+            toast.fromUnknown(err, t("cannotPrepareError"));
         }
     }
 
@@ -148,8 +156,8 @@ export default function StationStatusSelect({
         if (!canSelect(next)) {
             toast.error(
                 quickServe
-                    ? "That status change is not allowed."
-                    : "Mark in progress before ready on this station.",
+                    ? t("statusChangeNotAllowed")
+                    : t("markInProgressBeforeReady"),
             );
             return;
         }
@@ -157,14 +165,19 @@ export default function StationStatusSelect({
         try {
             if (next === "ACKNOWLEDGED") {
                 await acknowledge(body).unwrap();
-                toast.success("Acknowledged", label);
+                toast.success(t("acknowledged"), label);
             } else if (next === "IN_PREPARATION") {
-                await start(body).unwrap();
-                toast.success("Prep started", label);
+                if (ticket.state === "CANNOT_PREPARE") {
+                    await revertCannotPrepare(body).unwrap();
+                    toast.success(t("revertSuccess"), label);
+                } else {
+                    await start(body).unwrap();
+                    toast.success(t("prepStarted"), label);
+                }
             } else if (next === "READY") {
                 await ready(body).unwrap();
                 toast.success(
-                    quickServe ? "Ready to serve" : "Marked ready",
+                    quickServe ? t("readyToServe") : t("markedReady"),
                     label,
                 );
             } else if (next === "CANNOT_PREPARE") {
@@ -172,7 +185,7 @@ export default function StationStatusSelect({
                 setCannotPrepareModal(true);
             }
         } catch (err) {
-            toast.fromUnknown(err, "Could not update status.");
+            toast.fromUnknown(err, t("statusUpdateError"));
         }
     }
 
@@ -181,7 +194,7 @@ export default function StationStatusSelect({
             <Select value={current} onValueChange={value => void apply(value)}>
                 <SelectTrigger
                     size="sm"
-                    aria-label="Status"
+                    aria-label={t("statusLabel")}
                     className={cn(
                         "h-7 min-w-[8.5rem] rounded-full border-0 px-2.5 text-[12px] font-medium shadow-none focus-visible:ring-1",
                         tone(ticket),
@@ -198,33 +211,40 @@ export default function StationStatusSelect({
                 </SelectContent>
             </Select>
 
-            {/* Cannot Prepare — Sold Out? Modal */}
+            {/* Cannot Prepare — Warning & Sold Out? Modal */}
             <Dialog
                 open={cannotPrepareModal}
                 onOpenChange={setCannotPrepareModal}
             >
-                <DialogContent className="max-w-sm">
-                    <DialogHeader>
-                        <DialogTitle>
-                            Cannot Prepare — Mark Sold Out?
+                <DialogContent className="max-w-md whitespace-normal text-left">
+                    <DialogHeader className="text-left">
+                        <DialogTitle className="whitespace-normal break-words">
+                            {t("cannotPrepareTitle")}
                         </DialogTitle>
-                        <DialogDescription>
-                            Would you also like to mark <strong>{label}</strong>{" "}
-                            as sold out so waiters cannot order it again?
+                        <DialogDescription className="space-y-2 whitespace-normal break-words text-left">
+                            <span className="block rounded-md border border-destructive/30 bg-destructive-soft px-3 py-2 text-xs font-medium leading-relaxed text-destructive whitespace-normal break-words">
+                                {t("cannotPrepareWarning", { item: label })}
+                            </span>
+                            <span className="block whitespace-normal break-words">
+                                {t("cannotPrepareSoldOutQuestion", {
+                                    item: label,
+                                })}
+                            </span>
                         </DialogDescription>
                     </DialogHeader>
-                    <DialogFooter className="flex-col gap-2 sm:flex-row">
+                    <DialogFooter className="flex-col gap-2 sm:flex-col">
                         <Button
-                            variant="outline"
-                            onClick={() => void executeCannotPrepare(false)}
-                        >
-                            No — just report
-                        </Button>
-                        <Button
-                            className="bg-destructive text-white hover:bg-destructive/90"
+                            className="w-full bg-destructive text-white hover:bg-destructive/90"
                             onClick={() => void executeCannotPrepare(true)}
                         >
-                            Yes — also sold out
+                            {t("cannotPrepareAlsoSoldOut")}
+                        </Button>
+                        <Button
+                            variant="outline"
+                            className="w-full"
+                            onClick={() => void executeCannotPrepare(false)}
+                        >
+                            {t("cannotPrepareJustReport")}
                         </Button>
                     </DialogFooter>
                 </DialogContent>

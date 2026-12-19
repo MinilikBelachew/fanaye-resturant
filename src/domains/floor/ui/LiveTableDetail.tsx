@@ -134,7 +134,11 @@ export default function LiveTableDetail({
     const runningTotal = useMemo(() => {
         if (bill?.total) return Number(bill.total);
         return items.reduce((sum, item) => {
-            if (item.state === "CANCELLED" || item.state === "VOIDED")
+            if (
+                item.state === "CANCELLED" ||
+                item.state === "VOIDED" ||
+                item.state === "CANNOT_PREPARE"
+            )
                 return sum;
             return (
                 sum + lineTotal(item.unitPrice, item.quantity, item.modifiers)
