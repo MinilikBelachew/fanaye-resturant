@@ -62,13 +62,19 @@ export const payrollApi = api.injectEndpoints({
                     totalPages: number;
                 };
             },
-            { branchId?: string; page?: number; limit?: number } | void
+            {
+                branchId?: string;
+                month?: string;
+                page?: number;
+                limit?: number;
+            } | void
         >({
             query: arg => ({
                 url: "/admin/payroll/runs",
                 params:
                     arg && typeof arg === "object"
                         ? {
+                              ...(arg.month ? { month: arg.month } : {}),
                               ...(arg.branchId
                                   ? { branchId: arg.branchId }
                                   : {}),

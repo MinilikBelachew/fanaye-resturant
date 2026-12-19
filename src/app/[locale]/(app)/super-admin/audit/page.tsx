@@ -26,7 +26,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
     useGetSuperAdminAuditQuery,
-    useGetSuperAdminTenantsQuery,
+    useGetSuperAdminTenantOptionsQuery,
     type PlatformAuditEvent,
 } from "@/context/services/superAdminApi";
 import { cn } from "@/lib/utils";
@@ -92,9 +92,14 @@ export default function PlatformAuditPage() {
     const accessToken = useAppSelector(state => state.identity.accessToken);
 
     // Fetch tenant list for tenant filter dropdown
-    const { data: tenantsData } = useGetSuperAdminTenantsQuery(undefined, {
-        pollingInterval: 30_000,
-    });
+    const { data: tenantsData } = useGetSuperAdminTenantOptionsQuery(
+        undefined,
+        {
+            pollingInterval: 30_000,
+            skipPollingIfUnfocused: true,
+            refetchOnFocus: true,
+        },
+    );
     const tenantsList = tenantsData?.data ?? [];
 
     // Compute start / end ISO timestamps based on dateFilter
@@ -139,7 +144,11 @@ export default function PlatformAuditPage() {
                 startDate,
                 endDate,
             },
-            { pollingInterval: 15000 },
+            {
+                pollingInterval: 15000,
+                skipPollingIfUnfocused: true,
+                refetchOnFocus: true,
+            },
         );
 
     const events = data?.data ?? [];

@@ -5,7 +5,7 @@ import { RestorchSpinner } from "@/components/common/RestorchSpinner";
 import { useTranslations } from "next-intl";
 import {
     useDispatchSupplyRequestMutation,
-    useListDriversQuery,
+    useDriverOptionsQuery,
     type InventorySupplyRequest,
 } from "@/context/services/inventoryApi";
 import { useGetTenantSiteQuery } from "@/context/services/siteApi";
@@ -38,7 +38,7 @@ export function ApproveSupplyModal({
     const t = useTranslations("inventory");
     const tCommon = useTranslations("common");
     const { data: driversRes, isLoading: driversLoading } =
-        useListDriversQuery();
+        useDriverOptionsQuery(undefined);
     const { data: siteRes } = useGetTenantSiteQuery();
     const [dispatchSupply, { isLoading: isApproving }] =
         useDispatchSupplyRequestMutation();

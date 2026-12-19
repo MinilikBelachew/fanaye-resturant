@@ -58,6 +58,12 @@ export type SuperAdminBackupOverview = {
     totalTenants: number;
     linkedTenants: number;
     tenants: TenantBackupSummary[];
+    pagination?: {
+        page: number;
+        limit: number;
+        total: number;
+        totalPages: number;
+    };
 };
 
 export const backupApi = api.injectEndpoints({
@@ -112,9 +118,12 @@ export const backupApi = api.injectEndpoints({
         // Super Admin Endpoints
         getSuperAdminBackupOverview: builder.query<
             SuperAdminBackupOverview,
-            void
+            { page?: number; limit?: number; search?: string } | void
         >({
-            query: () => "/backup/super-admin/overview",
+            query: params => ({
+                url: "/backup/super-admin/overview",
+                params: params || undefined,
+            }),
             providesTags: ["Backup"],
         }),
         updateGlobalBackupSettings: builder.mutation<

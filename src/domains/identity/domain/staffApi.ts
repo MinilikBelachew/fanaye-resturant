@@ -66,6 +66,18 @@ export type AdminStaffMember = {
 export type AdminStaffListResponse = {
     data: AdminStaffMember[];
     shifts: AdminShiftDefinition[];
+    pagination?: {
+        page: number;
+        limit: number;
+        total: number;
+        totalPages: number;
+    };
+    counts?: {
+        total: number;
+        waiters: number;
+        stations: number;
+        management: number;
+    };
 };
 
 export type AdminShiftFloorTable = {

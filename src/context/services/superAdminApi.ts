@@ -158,6 +158,8 @@ export interface PlatformTransactionsResponse {
         transferAmount: number;
         count: number;
     };
+    paymentMix?: PaymentMixItem[];
+    channels?: Array<{ key: string; label: string }>;
 }
 
 export interface PlatformTransactionsQuery {
@@ -168,6 +170,11 @@ export interface PlatformTransactionsQuery {
     method?: string;
     channel?: string;
     search?: string;
+    status?: string;
+    minAmount?: number;
+    maxAmount?: number;
+    sortBy?: "paidAt" | "amount";
+    sortDir?: "asc" | "desc";
     page?: number;
     limit?: number;
 }
@@ -189,6 +196,24 @@ export interface SuperAdminKpis {
     platformMrrFormatted: string;
     platformMrrValue: number;
     systemUptimePercentage: string;
+    ordersTodayCount: number;
+    staffCount: number;
+}
+
+export interface DailyNetworkPoint {
+    period: string;
+    gmv: number;
+    digital: number;
+    cash?: number;
+    orders: number;
+}
+
+export interface PaymentMixItem {
+    id: string;
+    name: string;
+    amountValue: number;
+    sharePercentage: number;
+    color: string;
 }
 
 export interface NetworkGmvTrendPoint {
@@ -249,6 +274,15 @@ export interface TenantFleetItem {
     active: boolean;
 }
 
+export interface BranchSalesItem {
+    id: string;
+    name: string;
+    tenantId: string;
+    tenantName: string;
+    gmvValue: number;
+    gmvFormatted: string;
+}
+
 export interface PlatformAuditEvent {
     id: string;
     action: string;
@@ -261,11 +295,20 @@ export interface PlatformAuditEvent {
 export interface SuperAdminDashboardData {
     kpis: SuperAdminKpis;
     gmvTrend: NetworkGmvTrendPoint[];
+    dailyTrend: DailyNetworkPoint[];
+    paymentMix: PaymentMixItem[];
+    paymentMixPeriod?: "today" | "week" | "custom";
+    period?: "today" | "week" | "custom";
+    fromDate?: string;
+    toDate?: string;
+    periodLabel?: string;
+    chartGranularity?: "hour" | "day";
     healthRadar: PlatformHealthRadarPoint[];
     opsHealth: OpsHealth;
     planDistribution: PlanDistributionItem[];
     cityDistribution: CityDistributionItem[];
     tenants: TenantFleetItem[];
+    branchSales?: BranchSalesItem[];
     recentAuditEvents: PlatformAuditEvent[];
     businessDate: string;
 }
@@ -322,6 +365,25 @@ export interface TenantDetail {
 
 export interface TenantListResponse {
     data: TenantDetail[];
+    pagination?: PaginationMeta;
+}
+
+export interface TenantOption {
+    id: string;
+    name: string;
+    city?: string;
+    status?: string;
+    branchesList: Array<{ id: string; name: string; displayCode?: string }>;
+}
+
+export interface TenantOptionsResponse {
+    data: TenantOption[];
+}
+
+export interface TenantListQuery {
+    page?: number;
+    limit?: number;
+    search?: string;
 }
 
 export interface TenantDetailResponse {
@@ -468,6 +530,7 @@ export interface LiveOpsResponse {
         liveTenants: number;
     };
     branches: LiveOpsBranch[];
+    pagination?: PaginationMeta;
 }
 
 export interface PlatformStaffMember {
@@ -478,6 +541,7 @@ export interface PlatformStaffMember {
     phone?: string;
     tenantId: string;
     tenantName: string;
+    branches?: Array<{ id: string; name: string }>;
     roles: string[];
     accountStatus: string;
     membershipStatus: string;
@@ -499,6 +563,7 @@ export interface PlatformStaffQueryParams {
     limit?: number;
     search?: string;
     tenantId?: string;
+    branchId?: string;
     role?: string;
     status?: string;
     sortBy?: string;
@@ -561,7 +626,12 @@ export const superAdminApi = api.injectEndpoints({
     endpoints: builder => ({
         getSuperAdminDashboard: builder.query<
             SuperAdminDashboardResponse,
-            { businessDate?: string } | void
+            {
+                businessDate?: string;
+                period?: "today" | "week" | "custom";
+                fromDate?: string;
+                toDate?: string;
+            } | void
         >({
             query: params => ({
                 url: "/super-admin/dashboard",
@@ -571,9 +641,21 @@ export const superAdminApi = api.injectEndpoints({
             providesTags: ["Auth", "DailyClose", "Floor", "Shift"],
         }),
 
-        getSuperAdminTenants: builder.query<TenantListResponse, void>({
-            query: () => ({
+        getSuperAdminTenants: builder.query<
+            TenantListResponse,
+            TenantListQuery | void
+        >({
+            query: params => ({
                 url: "/super-admin/tenants",
+                method: "GET",
+                params: params || undefined,
+            }),
+            providesTags: ["Auth", "Floor"],
+        }),
+
+        getSuperAdminTenantOptions: builder.query<TenantOptionsResponse, void>({
+            query: () => ({
+                url: "/super-admin/tenants/options",
                 method: "GET",
             }),
             providesTags: ["Auth", "Floor"],
@@ -677,10 +759,14 @@ export const superAdminApi = api.injectEndpoints({
             providesTags: ["Auth"],
         }),
 
-        getSuperAdminLiveOps: builder.query<LiveOpsResponse, void>({
-            query: () => ({
+        getSuperAdminLiveOps: builder.query<
+            LiveOpsResponse,
+            { page?: number; limit?: number } | void
+        >({
+            query: params => ({
                 url: "/super-admin/live-ops",
                 method: "GET",
+                params: params || undefined,
             }),
             providesTags: ["Auth", "Floor", "Shift", "DailyClose"],
         }),
@@ -882,11 +968,14 @@ export const superAdminApi = api.injectEndpoints({
                     suspendedReason?: string;
                     historyCount: number;
                 }>;
+                pagination?: PaginationMeta;
             },
             {
                 scope?: "offline" | "all";
                 status?: "ALL" | "ALLOWED" | "SUSPENDED" | "UNBOUND";
                 search?: string;
+                page?: number;
+                limit?: number;
             } | void
         >({
             query: params => ({
@@ -1051,8 +1140,86 @@ export interface SystemMonitoringOverview {
             heapUsedMb: number;
             heapTotalMb: number;
             cpuLoad1m: number;
+            cpuPct?: number;
             nodeVersion: string;
             dockerImage: string | null;
+        };
+        host?: {
+            hostname: string;
+            platform: string;
+            cpuCount: number;
+            cpuModel: string;
+            cpuPct: number;
+            memTotalMb: number;
+            memUsedMb: number;
+            memFreeMb: number;
+            memPct: number;
+            load1m: number;
+        };
+    };
+    resourceHistory?: Array<{
+        at: string;
+        label: string;
+        hostCpuPct: number;
+        processCpuPct: number;
+        hostMemPct: number;
+        hostMemUsedMb: number;
+        hostMemTotalMb: number;
+        rssMb: number;
+        heapUsedMb: number;
+        heapTotalMb: number;
+        opsSockets?: number;
+        publicSockets?: number;
+    }>;
+    sockets?: {
+        ops: {
+            namespace: string;
+            status: "UP" | "DOWN";
+            feed: "UP" | "DOWN";
+            connected: number;
+            rooms: number;
+            websocket: number;
+            polling: number;
+            roles: Record<string, number>;
+            transports: Record<string, number>;
+            clients?: Array<{
+                id: string;
+                roleCode: string;
+                tenantId: string | null;
+                branchId: string | null;
+                stationId: string | null;
+                transport: string;
+                connectedAt: string | null;
+            }>;
+            acceptedCount: number;
+            rejectedCount: number;
+            disconnectCount: number;
+            emitCount: number;
+            lastEventAt: string | null;
+            lastEventType: string | null;
+            recentEvents: Array<{
+                at: string;
+                kind: string;
+                detail: string;
+            }>;
+        };
+        publicFeed: {
+            namespace: string;
+            status: "UP" | "DOWN";
+            feed: "UP" | "DOWN";
+            connected: number;
+            websocket: number;
+            polling: number;
+            connectCount: number;
+            disconnectCount: number;
+            broadcastCount: number;
+            lastEventAt: string | null;
+            lastEventType: string | null;
+            recentEvents: Array<{
+                at: string;
+                kind: string;
+                detail: string;
+            }>;
         };
     };
     queues: Array<{
@@ -1131,6 +1298,7 @@ export interface SystemErrorListResponse {
 export const {
     useGetSuperAdminDashboardQuery,
     useGetSuperAdminTenantsQuery,
+    useGetSuperAdminTenantOptionsQuery,
     useGetSuperAdminPlansQuery,
     useCreateSuperAdminPlanMutation,
     useUpdateSuperAdminPlanMutation,

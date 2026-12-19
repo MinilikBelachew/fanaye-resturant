@@ -10,7 +10,7 @@ function validateStrongPassword(pass: string): string | null {
     return null;
 }
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { RestorchSpinner } from "@/components/common/RestorchSpinner";
 import { createPortal } from "react-dom";
 import {
@@ -424,11 +424,23 @@ export default function StaffDirectory({
         { skip: !multiBranch },
     );
     const branches = branchesData?.data ?? [];
+    const [activeTab, setActiveTab] = useState<FilterTab>("all");
+    const [searchQuery, setSearchQuery] = useState("");
+    const [page, setPage] = useState(1);
     const staffQueryArg = useMemo((): AdminStaffQueryArg => {
-        if (!multiBranch) return {};
-        if (branchFilter === "all") return { scope: "all" };
-        return { branchId: branchFilter };
-    }, [multiBranch, branchFilter]);
+        const base: AdminStaffQueryArg = {
+            page,
+            limit: 20,
+            search: searchQuery.trim() || undefined,
+            roleGroup:
+                activeTab === "all"
+                    ? undefined
+                    : (activeTab as AdminStaffQueryArg["roleGroup"]),
+        };
+        if (!multiBranch) return base;
+        if (branchFilter === "all") return { ...base, scope: "all" };
+        return { ...base, branchId: branchFilter };
+    }, [multiBranch, branchFilter, page, searchQuery, activeTab]);
     const { data, isLoading, isError, refetch } = useAdminStaffQuery(
         staffQueryArg,
         { refetchOnMountOrArgChange: true },
@@ -447,8 +459,6 @@ export default function StaffDirectory({
     const [deleteStaff, { isLoading: isDeletingStaff }] =
         useDeleteAdminStaffMutation();
 
-    const [activeTab, setActiveTab] = useState<FilterTab>("all");
-    const [searchQuery, setSearchQuery] = useState("");
     const [assignWaiter, setAssignWaiter] = useState<AdminStaffMember | null>(
         null,
     );
@@ -475,44 +485,19 @@ export default function StaffDirectory({
         left: number;
     } | null>(null);
 
-    const filteredStaff = useMemo(() => {
-        return liveStaff.filter(member => {
-            const role = mapRoleCode(member.roleCode);
-            if (activeTab === "waiters" && role !== "waiter") return false;
-            if (
-                activeTab === "stations" &&
-                member.roleCode !== "STATION_OPERATOR"
-            ) {
-                return false;
-            }
-            if (
-                activeTab === "management" &&
-                ![
-                    "OWNER_ADMIN",
-                    "MANAGER",
-                    "SUPERVISOR",
-                    "FNB_MANAGER",
-                    "CASHIER",
-                    "STORE_MANAGER",
-                ].includes(member.roleCode)
-            ) {
-                return false;
-            }
-            if (searchQuery.trim()) {
-                const q = searchQuery.toLowerCase();
-                const hay =
-                    `${member.name} ${member.roleLabel} ${member.stationName ?? ""} ${member.branchName ?? ""} ${member.phone ?? ""} ${member.email ?? ""}`.toLowerCase();
-                if (!hay.includes(q)) return false;
-            }
-            return true;
-        });
-    }, [liveStaff, activeTab, searchQuery]);
+    useEffect(() => {
+        setPage(1);
+    }, [activeTab, searchQuery, branchFilter]);
 
-    const totalStaffCount = liveStaff.length;
-    const waitersCount = liveStaff.filter(m => m.roleCode === "WAITER").length;
-    const stationStaffCount = liveStaff.filter(
-        m => m.roleCode === "STATION_OPERATOR",
-    ).length;
+    const filteredStaff = liveStaff;
+    const pagination = data?.pagination;
+    const totalStaffCount = data?.counts?.total ?? liveStaff.length;
+    const waitersCount =
+        data?.counts?.waiters ??
+        liveStaff.filter(m => m.roleCode === "WAITER").length;
+    const stationStaffCount =
+        data?.counts?.stations ??
+        liveStaff.filter(m => m.roleCode === "STATION_OPERATOR").length;
     const allocatedTables = new Set(
         liveStaff.flatMap(member =>
             member.shiftCoverages.flatMap(coverage =>
@@ -1257,6 +1242,45 @@ export default function StaffDirectory({
                             </table>
                         </div>
                     </div>
+                    {(pagination?.totalPages ?? 1) > 1 ? (
+                        <div className="flex items-center justify-between text-[12px] text-slate-gray">
+                            <span>
+                                Page {pagination?.page ?? page} of{" "}
+                                {pagination?.totalPages ?? 1} ·{" "}
+                                {pagination?.total ?? filteredStaff.length}{" "}
+                                staff
+                            </span>
+                            <div className="flex gap-2">
+                                <button
+                                    type="button"
+                                    disabled={page <= 1}
+                                    onClick={() =>
+                                        setPage(p => Math.max(1, p - 1))
+                                    }
+                                    className="rounded-full border border-hairline px-3 py-1 disabled:opacity-50"
+                                >
+                                    Prev
+                                </button>
+                                <button
+                                    type="button"
+                                    disabled={
+                                        page >= (pagination?.totalPages ?? 1)
+                                    }
+                                    onClick={() =>
+                                        setPage(p =>
+                                            Math.min(
+                                                pagination?.totalPages ?? 1,
+                                                p + 1,
+                                            ),
+                                        )
+                                    }
+                                    className="rounded-full border border-hairline px-3 py-1 disabled:opacity-50"
+                                >
+                                    Next
+                                </button>
+                            </div>
+                        </div>
+                    ) : null}
                 </>
             )}
 

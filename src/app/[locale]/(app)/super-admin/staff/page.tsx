@@ -25,7 +25,7 @@ import DataTable, {
 import {
     useCreateSuperAdminStaffMutation,
     useGetSuperAdminStaffQuery,
-    useGetSuperAdminTenantsQuery,
+    useGetSuperAdminTenantOptionsQuery,
     useResetSuperAdminStaffPasswordMutation,
     useResetSuperAdminStaffPinMutation,
     useSuspendSuperAdminStaffMutation,
@@ -100,13 +100,19 @@ export default function StaffDirectoryPage() {
     const [page, setPage] = useState(1);
     const [search, setSearch] = useState("");
     const [selectedTenantId, setSelectedTenantId] = useState("");
+    const [selectedBranchId, setSelectedBranchId] = useState("");
     const [selectedRole, setSelectedRole] = useState("");
     const [selectedStatus, setSelectedStatus] = useState("");
 
     // Queries & Mutations
-    const { data: tenantsData } = useGetSuperAdminTenantsQuery(undefined, {
-        pollingInterval: 30_000,
-    });
+    const { data: tenantsData } = useGetSuperAdminTenantOptionsQuery(
+        undefined,
+        {
+            pollingInterval: 30_000,
+            skipPollingIfUnfocused: true,
+            refetchOnFocus: true,
+        },
+    );
     const {
         data: staffData,
         isLoading,
@@ -119,10 +125,15 @@ export default function StaffDirectoryPage() {
             limit: 15,
             search: search || undefined,
             tenantId: selectedTenantId || undefined,
+            branchId: selectedBranchId || undefined,
             role: selectedRole || undefined,
             status: selectedStatus || undefined,
         },
-        { pollingInterval: 20_000, refetchOnFocus: true },
+        {
+            pollingInterval: 20_000,
+            skipPollingIfUnfocused: true,
+            refetchOnFocus: true,
+        },
     );
 
     const [createStaff, { isLoading: creatingStaff }] =
@@ -161,6 +172,19 @@ export default function StaffDirectoryPage() {
     const tenantsList = tenantsData?.data ?? [];
     const staffList = staffData?.data ?? [];
     const meta = staffData?.meta;
+    const branchOptions = useMemo(() => {
+        const tenants = selectedTenantId
+            ? tenantsList.filter(tenant => tenant.id === selectedTenantId)
+            : tenantsList;
+        return tenants.flatMap(tenant =>
+            (tenant.branchesList ?? []).map(branch => ({
+                id: branch.id,
+                label: selectedTenantId
+                    ? branch.name
+                    : `${tenant.name} · ${branch.name}`,
+            })),
+        );
+    }, [selectedTenantId, tenantsList]);
 
     // Handle Create Staff submission
     async function handleCreateStaff(e: React.FormEvent) {
@@ -329,6 +353,24 @@ export default function StaffDirectoryPage() {
                         </span>
                     </div>
                 ),
+            },
+            {
+                id: "branch",
+                header: t("staff.colBranch"),
+                sortValue: row =>
+                    (row.branches ?? []).map(branch => branch.name).join(", "),
+                cell: row => {
+                    const names = (row.branches ?? [])
+                        .map(branch => branch.name)
+                        .filter(Boolean);
+                    return (
+                        <span className="text-[13px] text-foreground">
+                            {names.length > 0
+                                ? names.join(", ")
+                                : t("staff.noBranch")}
+                        </span>
+                    );
+                },
             },
             {
                 id: "role",
@@ -581,6 +623,7 @@ export default function StaffDirectoryPage() {
                             value={selectedTenantId}
                             onChange={e => {
                                 setSelectedTenantId(e.target.value);
+                                setSelectedBranchId("");
                                 setPage(1);
                             }}
                             className="h-9 rounded-md border border-hairline bg-card px-2.5 text-[12.5px] text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
@@ -591,6 +634,24 @@ export default function StaffDirectoryPage() {
                             {tenantsList.map(t => (
                                 <option key={t.id} value={t.id}>
                                     {t.name}
+                                </option>
+                            ))}
+                        </select>
+
+                        <select
+                            value={selectedBranchId}
+                            onChange={e => {
+                                setSelectedBranchId(e.target.value);
+                                setPage(1);
+                            }}
+                            className="h-9 rounded-md border border-hairline bg-card px-2.5 text-[12.5px] text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                        >
+                            <option value="">
+                                {t("staff.filterAllBranches")}
+                            </option>
+                            {branchOptions.map(branch => (
+                                <option key={branch.id} value={branch.id}>
+                                    {branch.label}
                                 </option>
                             ))}
                         </select>

@@ -26,7 +26,7 @@ import {
     type TenantActivityMovementItem,
     type TenantActivityTableItem,
     useGetSuperAdminTenantActivityQuery,
-    useGetSuperAdminTenantsQuery,
+    useGetSuperAdminTenantOptionsQuery,
 } from "@/context/services/superAdminApi";
 import { useImpersonation } from "@/domains/identity/application/useImpersonation";
 import { formatEtb } from "@/lib/money";
@@ -123,7 +123,7 @@ export default function TenantActivityBoard({
 
     const effectiveTenantId = fixedTenantId || selectedTenantId || undefined;
 
-    const { data: tenantsRes } = useGetSuperAdminTenantsQuery(undefined, {
+    const { data: tenantsRes } = useGetSuperAdminTenantOptionsQuery(undefined, {
         skip: Boolean(fixedTenantId),
     });
     const tenants = tenantsRes?.data ?? [];
@@ -146,6 +146,7 @@ export default function TenantActivityBoard({
         },
         {
             pollingInterval: 15_000,
+            skipPollingIfUnfocused: true,
             refetchOnFocus: true,
         },
     );

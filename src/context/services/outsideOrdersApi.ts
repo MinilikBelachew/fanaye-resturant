@@ -185,8 +185,24 @@ export const outsideOrdersApi = api.injectEndpoints({
     overrideExisting: true,
     endpoints: builder => ({
         listOutsideOrders: builder.query<
-            { data: OutsideOrderSummary[] },
-            { status?: string; businessDate?: string; limit?: number } | void
+            {
+                data: OutsideOrderSummary[];
+                stats: {
+                    active: number;
+                    closed: number;
+                    materialsOut: number;
+                    pendingAudit: number;
+                };
+                pagination: { page: number; total: number; totalPages: number };
+            },
+            {
+                status?: string;
+                businessDate?: string;
+                limit?: number;
+                page?: number;
+                search?: string;
+                tab?: string;
+            } | void
         >({
             query: params => ({
                 url: "/outside-orders",

@@ -51,10 +51,19 @@ export default function StaffLeaveBoard({
     const locale = useLocale();
     const isAmharic = locale === "am";
     const pollMs = useRealtimePollMs(20_000);
-    const { data: leaveRes, isLoading } = useListHrLeaveQuery(undefined, {
-        pollingInterval: pollMs,
-        refetchOnFocus: true,
-    });
+    const [statusFilter, setStatusFilter] = useState("ALL");
+    const [page, setPage] = useState(1);
+    const { data: leaveRes, isLoading } = useListHrLeaveQuery(
+        {
+            page,
+            limit: 25,
+            status: statusFilter === "ALL" ? undefined : statusFilter,
+        },
+        {
+            pollingInterval: pollMs,
+            refetchOnFocus: true,
+        },
+    );
     const { data: staffRes } = useListAdminStaffQuery();
     const { data: typesRes } = useListLeaveTypesQuery();
     const [createLeave, creating] = useCreateHrLeaveMutation();
@@ -76,7 +85,6 @@ export default function StaffLeaveBoard({
     const [startDate, setStartDate] = useState("");
     const [endDate, setEndDate] = useState("");
     const [reason, setReason] = useState("");
-    const [statusFilter, setStatusFilter] = useState("ALL");
     const [newTypeName, setNewTypeName] = useState("");
     const [newDefaultDays, setNewDefaultDays] = useState("0");
     const [editingTypeId, setEditingTypeId] = useState<string | null>(null);
@@ -87,11 +95,8 @@ export default function StaffLeaveBoard({
         if (!leaveTypeId && defaultTypeId) setLeaveTypeId(defaultTypeId);
     }, [defaultTypeId, leaveTypeId]);
 
-    const rows = useMemo(() => {
-        const all = leaveRes?.data ?? [];
-        if (statusFilter === "ALL") return all;
-        return all.filter(r => r.status === statusFilter);
-    }, [leaveRes?.data, statusFilter]);
+    const rows = useMemo(() => leaveRes?.data ?? [], [leaveRes?.data]);
+    const pagination = leaveRes?.pagination;
 
     const staffOptions = staffRes?.data ?? [];
 
@@ -513,7 +518,13 @@ export default function StaffLeaveBoard({
             </form>
 
             <div className="mt-4 flex items-center gap-2">
-                <Select value={statusFilter} onValueChange={setStatusFilter}>
+                <Select
+                    value={statusFilter}
+                    onValueChange={value => {
+                        setStatusFilter(value);
+                        setPage(1);
+                    }}
+                >
                     <SelectTrigger className="h-9 w-40 rounded-xl border-hairline text-[13px] shadow-none">
                         <SelectValue />
                     </SelectTrigger>
@@ -638,6 +649,39 @@ export default function StaffLeaveBoard({
                     </table>
                 )}
             </div>
+            {(pagination?.totalPages ?? 1) > 1 ? (
+                <div className="mt-3 flex items-center justify-between text-[12px] text-slate-gray">
+                    <span>
+                        Page {pagination?.page ?? page} of{" "}
+                        {pagination?.totalPages ?? 1}
+                    </span>
+                    <div className="flex gap-2">
+                        <button
+                            type="button"
+                            disabled={page <= 1}
+                            onClick={() => setPage(p => Math.max(1, p - 1))}
+                            className="rounded-full border border-hairline px-3 py-1 disabled:opacity-50"
+                        >
+                            Prev
+                        </button>
+                        <button
+                            type="button"
+                            disabled={page >= (pagination?.totalPages ?? 1)}
+                            onClick={() =>
+                                setPage(p =>
+                                    Math.min(
+                                        pagination?.totalPages ?? 1,
+                                        p + 1,
+                                    ),
+                                )
+                            }
+                            className="rounded-full border border-hairline px-3 py-1 disabled:opacity-50"
+                        >
+                            Next
+                        </button>
+                    </div>
+                </div>
+            ) : null}
         </DashboardFrame>
     );
 }

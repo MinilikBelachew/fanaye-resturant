@@ -17,7 +17,7 @@ import {
     useCreateVendorMutation,
     useListInventoryIngredientsQuery,
     useListInventoryLocationsQuery,
-    useListVendorsQuery,
+    useVendorOptionsQuery,
     useReceiveInventoryStockBatchMutation,
 } from "@/context/services/inventoryApi";
 import { useUploadMenuImageMutation } from "@/context/services/menuApi";
@@ -106,10 +106,9 @@ export function ReceiveStockSheet({
     const isSubmittingRef = useRef(false);
 
     // Vendors
-    const { data: vendorsRes } = useListVendorsQuery(
-        { page: 1, limit: 100 },
-        { skip: !open },
-    );
+    const { data: vendorsRes } = useVendorOptionsQuery(undefined, {
+        skip: !open,
+    });
     const [createVendor, { isLoading: isCreatingVendor }] =
         useCreateVendorMutation();
     const activeVendors = useMemo(() => {

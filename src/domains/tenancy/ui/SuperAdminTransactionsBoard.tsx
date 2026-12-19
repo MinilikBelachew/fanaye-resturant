@@ -10,7 +10,7 @@ import DataTable, {
 } from "@/components/custom/organisms/DataTable";
 import {
     type PlatformTransactionItem,
-    useGetSuperAdminTenantsQuery,
+    useGetSuperAdminTenantOptionsQuery,
     useGetSuperAdminTransactionsQuery,
 } from "@/context/services/superAdminApi";
 import { formatEtb } from "@/lib/money";
@@ -88,7 +88,7 @@ export default function SuperAdminTransactionsBoard() {
     }, [datePreset, todayStr]);
 
     const { data: tenantsRes, isLoading: tenantsLoading } =
-        useGetSuperAdminTenantsQuery();
+        useGetSuperAdminTenantOptionsQuery();
     const tenants = useMemo(() => tenantsRes?.data ?? [], [tenantsRes?.data]);
 
     const branches = useMemo(() => {

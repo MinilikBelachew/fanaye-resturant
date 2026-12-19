@@ -33,19 +33,30 @@ export default function TenantsBoard() {
     const t = useTranslations("tenancy");
     const [view, setView] = useState<"cards" | "table">("table");
     const [isCreateOpen, setIsCreateOpen] = useState(false);
+    const [page, setPage] = useState(1);
+    const [search, setSearch] = useState("");
 
     const {
         data: response,
         isLoading,
         isFetching,
         refetch,
-    } = useGetSuperAdminTenantsQuery(undefined, {
-        pollingInterval: 20_000,
-        refetchOnFocus: true,
-    });
+    } = useGetSuperAdminTenantsQuery(
+        {
+            page,
+            limit: 20,
+            search: search.trim() || undefined,
+        },
+        {
+            pollingInterval: 20_000,
+            skipPollingIfUnfocused: true,
+            refetchOnFocus: true,
+        },
+    );
     const { impersonate, isStarting: isImpersonating } = useImpersonation();
 
     const tenants = response?.data || [];
+    const pagination = response?.pagination;
 
     const columns: DataTableColumn<TenantDetail>[] = useMemo(
         () => [
@@ -208,7 +219,7 @@ export default function TenantsBoard() {
                         {isLoading
                             ? t("board.loadingFleet")
                             : t("board.tenantsProvisioned", {
-                                  count: tenants.length,
+                                  count: pagination?.total ?? tenants.length,
                               })}
                     </span>
                 </div>
@@ -275,59 +286,119 @@ export default function TenantsBoard() {
                     data={tenants}
                     rowKey={row => row.id}
                     searchPlaceholder={t("board.searchPlaceholder")}
-                    searchText={row =>
-                        `${row.name} ${row.city} ${row.area || ""} ${row.concept || ""} ${row.plan} ${row.manager}`
-                    }
+                    searchQuery={search}
+                    onSearchChange={value => {
+                        setSearch(value);
+                        setPage(1);
+                    }}
+                    serverSide
+                    pagination={{
+                        page: pagination?.page ?? page,
+                        totalPages: Math.max(pagination?.totalPages ?? 1, 1),
+                        total: pagination?.total ?? tenants.length,
+                        limit: pagination?.limit ?? 20,
+                        onPageChange: setPage,
+                    }}
                     empty={t("board.emptyState")}
                 />
             ) : (
-                <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                    {tenants.map(tenant => (
-                        <Link
-                            key={tenant.id}
-                            href={`/super-admin/tenants/${tenant.id}`}
-                            className={cn(
-                                "rounded-[16px] border border-hairline bg-card p-4 transition-colors hover:border-brand-border group",
-                                !tenant.active && "opacity-80",
-                            )}
-                        >
-                            <div className="flex items-start justify-between gap-3">
-                                <div className="flex size-12 items-center justify-center rounded-[14px] border border-hairline bg-surface-ivory text-brand group-hover:bg-brand-soft-hover transition-colors">
-                                    <Building2 className="size-6" />
+                <>
+                    <input
+                        value={search}
+                        onChange={e => {
+                            setSearch(e.target.value);
+                            setPage(1);
+                        }}
+                        placeholder={t("board.searchPlaceholder")}
+                        className="h-9 w-full rounded-xl border border-hairline bg-card px-3 text-[13px] sm:max-w-sm"
+                    />
+                    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                        {tenants.map(tenant => (
+                            <Link
+                                key={tenant.id}
+                                href={`/super-admin/tenants/${tenant.id}`}
+                                className={cn(
+                                    "rounded-[16px] border border-hairline bg-card p-4 transition-colors hover:border-brand-border group",
+                                    !tenant.active && "opacity-80",
+                                )}
+                            >
+                                <div className="flex items-start justify-between gap-3">
+                                    <div className="flex size-12 items-center justify-center rounded-[14px] border border-hairline bg-surface-ivory text-brand group-hover:bg-brand-soft-hover transition-colors">
+                                        <Building2 className="size-6" />
+                                    </div>
+                                    <Badge
+                                        variant={
+                                            tenant.active
+                                                ? "success"
+                                                : "secondary"
+                                        }
+                                    >
+                                        {tenant.active
+                                            ? t("active")
+                                            : t("suspended")}
+                                    </Badge>
                                 </div>
-                                <Badge
-                                    variant={
-                                        tenant.active ? "success" : "secondary"
+                                <h2 className="mt-3 text-[18px] font-semibold group-hover:text-brand transition-colors">
+                                    {tenant.name}
+                                </h2>
+                                <p className="mt-1 text-[13px] text-slate-gray">
+                                    {tenant.area ? `${tenant.area}, ` : ""}
+                                    {tenant.city}
+                                </p>
+                                <p className="mt-3 text-[12px] text-slate-gray">
+                                    <span className="capitalize">
+                                        {tenant.plan}
+                                    </span>
+                                    {" · "}
+                                    {t("board.branchCount", {
+                                        count: tenant.branches,
+                                    })}
+                                    {" · "}
+                                    {tenant.gmvTodayFormatted ||
+                                        formatEtb(tenant.gmvToday)}{" "}
+                                    {t("board.cardToday")}
+                                </p>
+                            </Link>
+                        ))}
+                    </div>
+                    {(pagination?.totalPages ?? 1) > 1 ? (
+                        <div className="flex items-center justify-between text-[12px] text-slate-gray">
+                            <span>
+                                Page {pagination?.page ?? page} of{" "}
+                                {pagination?.totalPages ?? 1}
+                            </span>
+                            <div className="flex gap-2">
+                                <button
+                                    type="button"
+                                    disabled={page <= 1}
+                                    onClick={() =>
+                                        setPage(p => Math.max(1, p - 1))
                                     }
+                                    className="rounded-full border border-hairline px-3 py-1 disabled:opacity-50"
                                 >
-                                    {tenant.active
-                                        ? t("active")
-                                        : t("suspended")}
-                                </Badge>
+                                    Prev
+                                </button>
+                                <button
+                                    type="button"
+                                    disabled={
+                                        page >= (pagination?.totalPages ?? 1)
+                                    }
+                                    onClick={() =>
+                                        setPage(p =>
+                                            Math.min(
+                                                pagination?.totalPages ?? 1,
+                                                p + 1,
+                                            ),
+                                        )
+                                    }
+                                    className="rounded-full border border-hairline px-3 py-1 disabled:opacity-50"
+                                >
+                                    Next
+                                </button>
                             </div>
-                            <h2 className="mt-3 text-[18px] font-semibold group-hover:text-brand transition-colors">
-                                {tenant.name}
-                            </h2>
-                            <p className="mt-1 text-[13px] text-slate-gray">
-                                {tenant.area ? `${tenant.area}, ` : ""}
-                                {tenant.city}
-                            </p>
-                            <p className="mt-3 text-[12px] text-slate-gray">
-                                <span className="capitalize">
-                                    {tenant.plan}
-                                </span>
-                                {" · "}
-                                {t("board.branchCount", {
-                                    count: tenant.branches,
-                                })}
-                                {" · "}
-                                {tenant.gmvTodayFormatted ||
-                                    formatEtb(tenant.gmvToday)}{" "}
-                                {t("board.cardToday")}
-                            </p>
-                        </Link>
-                    ))}
-                </div>
+                        </div>
+                    ) : null}
+                </>
             )}
 
             {isCreateOpen ? (

@@ -112,6 +112,7 @@ export default function ButcheryPage() {
         receiptImageUrl: "",
     });
     const [note, setNote] = useState("");
+    const [kitchenPage, setKitchenPage] = useState(1);
     const [recentOpen, setRecentOpen] = useState(false);
     const [ticketModalOpen, setTicketModalOpen] = useState(false);
     const [ticketModalTickets, setTicketModalTickets] = useState<
@@ -155,10 +156,13 @@ export default function ButcheryPage() {
     );
 
     const { data: kitchenRes, isLoading: loadingKitchen } =
-        useListButcheryKitchenOrdersQuery(undefined, {
-            skip: !enabled,
-            pollingInterval: 10000,
-        });
+        useListButcheryKitchenOrdersQuery(
+            { page: kitchenPage, limit: 25 },
+            {
+                skip: !enabled,
+                pollingInterval: 10000,
+            },
+        );
     const kitchenOrders = useMemo(
         () => kitchenRes?.data ?? [],
         [kitchenRes?.data],
@@ -1661,6 +1665,69 @@ export default function ButcheryPage() {
                                                     ))}
                                                 </div>
                                             )}
+                                            {(kitchenRes?.meta?.totalPages ??
+                                                1) > 1 ? (
+                                                <div className="mt-2 flex items-center justify-between text-[11px] text-muted-foreground">
+                                                    <span>
+                                                        Page{" "}
+                                                        {kitchenRes?.meta
+                                                            ?.page ??
+                                                            kitchenPage}{" "}
+                                                        of{" "}
+                                                        {kitchenRes?.meta
+                                                            ?.totalPages ?? 1}
+                                                    </span>
+                                                    <div className="flex gap-1.5">
+                                                        <Button
+                                                            type="button"
+                                                            variant="outline"
+                                                            size="sm"
+                                                            disabled={
+                                                                kitchenPage <= 1
+                                                            }
+                                                            onClick={() =>
+                                                                setKitchenPage(
+                                                                    p =>
+                                                                        Math.max(
+                                                                            1,
+                                                                            p -
+                                                                                1,
+                                                                        ),
+                                                                )
+                                                            }
+                                                        >
+                                                            Prev
+                                                        </Button>
+                                                        <Button
+                                                            type="button"
+                                                            variant="outline"
+                                                            size="sm"
+                                                            disabled={
+                                                                kitchenPage >=
+                                                                (kitchenRes
+                                                                    ?.meta
+                                                                    ?.totalPages ??
+                                                                    1)
+                                                            }
+                                                            onClick={() =>
+                                                                setKitchenPage(
+                                                                    p =>
+                                                                        Math.min(
+                                                                            kitchenRes
+                                                                                ?.meta
+                                                                                ?.totalPages ??
+                                                                                1,
+                                                                            p +
+                                                                                1,
+                                                                        ),
+                                                                )
+                                                            }
+                                                        >
+                                                            Next
+                                                        </Button>
+                                                    </div>
+                                                </div>
+                                            ) : null}
                                         </>
                                     )}
                                 </div>

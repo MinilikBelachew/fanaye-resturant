@@ -1,3 +1,4 @@
+import { pagedLookup } from "./pagedLookup";
 import { api } from "./index";
 
 export interface InventoryUnit {
@@ -1508,6 +1509,22 @@ export const inventoryApi = api.injectEndpoints({
             }),
             invalidatesTags: ["Inventory"],
         }),
+        driverOptions: builder.query<{ data: InventoryDriver[] }, void>({
+            queryFn: (_, __, ___, fetchPage) =>
+                pagedLookup<{ data: InventoryDriver[] }>(
+                    fetchPage,
+                    "/inventory/drivers",
+                ),
+            providesTags: ["Inventory"],
+        }),
+        vendorOptions: builder.query<{ data: InventoryVendor[] }, void>({
+            queryFn: (_, __, ___, fetchPage) =>
+                pagedLookup<{ data: InventoryVendor[] }>(
+                    fetchPage,
+                    "/inventory/vendors",
+                ),
+            providesTags: ["Inventory"],
+        }),
         listDrivers: builder.query<
             { data: InventoryDriver[]; meta: InventoryPageMeta },
             InventoryListParams | void
@@ -1548,7 +1565,10 @@ export const inventoryApi = api.injectEndpoints({
             invalidatesTags: ["Inventory"],
         }),
         listVendors: builder.query<
-            { data: InventoryVendor[]; meta: InventoryPageMeta },
+            {
+                data: InventoryVendor[];
+                meta: InventoryPageMeta & { central: number };
+            },
             InventoryListParams | void
         >({
             query: params => ({
@@ -1933,6 +1953,8 @@ export const {
     useGetInventoryCountQuery,
     useUpdateInventoryCountLinesMutation,
     usePostInventoryCountMutation,
+    useDriverOptionsQuery,
+    useVendorOptionsQuery,
     useListDriversQuery,
     useCreateDriverMutation,
     useUpdateDriverMutation,

@@ -17,7 +17,7 @@ import { useTranslations } from "next-intl";
 import {
     useCreateVendorMutation,
     useDeleteVendorMutation,
-    useListVendorsQuery,
+    useVendorOptionsQuery,
     useUpdateVendorMutation,
     useGetInventoryNetworkStatusQuery,
     useListInventoryLocationsQuery,
@@ -61,7 +61,7 @@ export function VendorManagerSheet({
     const { data: branchesRes } = useListBranchesQuery();
     const branches = branchesRes?.data ?? [];
 
-    const { data: vendorsRes, isLoading } = useListVendorsQuery(undefined, {
+    const { data: vendorsRes, isLoading } = useVendorOptionsQuery(undefined, {
         skip: !open,
     });
     const vendors = vendorsRes?.data ?? [];

@@ -83,6 +83,8 @@ export default function ManagerMenuPage() {
     } | null>(null);
     const [searchQuery, setSearchQuery] = useState("");
     const [selectedStation, setSelectedStation] = useState<string>("all");
+    const [page, setPage] = useState(1);
+    const [pageSize] = useState(10);
     const deferredSearch = useDeferredValue(searchQuery.trim());
 
     const pollMs = useRealtimePollMs(15_000);
@@ -90,6 +92,8 @@ export default function ManagerMenuPage() {
         {
             q: deferredSearch || undefined,
             stationId: selectedStation === "all" ? undefined : selectedStation,
+            page,
+            limit: pageSize,
         },
         { pollingInterval: pollMs, refetchOnFocus: true },
     );
@@ -106,18 +110,12 @@ export default function ManagerMenuPage() {
         [data],
     );
 
-    const [page, setPage] = useState(1);
-    const [pageSize] = useState(10);
-
     useEffect(() => {
         setPage(1);
     }, [deferredSearch, selectedStation]);
 
-    const totalPages = Math.max(1, Math.ceil(menuItems.length / pageSize));
-    const paginatedGridItems = useMemo(() => {
-        const start = (page - 1) * pageSize;
-        return menuItems.slice(start, start + pageSize);
-    }, [menuItems, page, pageSize]);
+    const totalPages = Math.max(1, data?.pagination?.totalPages ?? 1);
+    const paginatedGridItems = menuItems;
 
     const stationFilters = useMemo(
         () => [
@@ -130,8 +128,10 @@ export default function ManagerMenuPage() {
         [stations, t],
     );
 
-    const activeCount = menuItems.filter(i => i.available).length;
-    const soldOutCount = menuItems.length - activeCount;
+    const activeCount =
+        data?.counts?.available ?? menuItems.filter(i => i.available).length;
+    const soldOutCount =
+        data?.counts?.soldOut ?? menuItems.length - activeCount;
 
     const currentDetailItem = useMemo(() => {
         if (!detailItem) return null;
@@ -445,10 +445,11 @@ export default function ManagerMenuPage() {
                     data={menuItems}
                     rowKey={row => row.id}
                     searchPlaceholder={null}
+                    serverSide
                     pagination={{
                         page,
                         limit: pageSize,
-                        total: menuItems.length,
+                        total: data?.pagination?.total ?? menuItems.length,
                         totalPages,
                         onPageChange: setPage,
                     }}
@@ -609,7 +610,8 @@ export default function ManagerMenuPage() {
                     {totalPages > 1 ? (
                         <div className="mt-4 flex items-center justify-between border-t border-border pt-3 text-[12px] text-muted-foreground">
                             <span>
-                                Page {page} of {totalPages} · {menuItems.length}{" "}
+                                Page {page} of {totalPages} ·{" "}
+                                {data?.pagination?.total ?? menuItems.length}{" "}
                                 total
                             </span>
                             <div className="flex items-center gap-1.5">

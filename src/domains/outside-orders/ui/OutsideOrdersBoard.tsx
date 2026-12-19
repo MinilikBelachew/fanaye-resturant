@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useLocale } from "next-intl";
 import { RestorchSpinner } from "@/components/common/RestorchSpinner";
 import {
@@ -88,70 +88,29 @@ export default function OutsideOrdersBoard({
     const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
 
     const {
-        data: listRes,
+        currentData: listRes,
         isLoading,
+        isError,
         refetch,
         isFetching,
-    } = useListOutsideOrdersQuery();
-    const orders = useMemo(() => listRes?.data ?? [], [listRes?.data]);
-
-    // KPI stats
-    const stats = useMemo(() => {
-        let active = 0;
-        let materialsOut = 0;
-        let pendingAudit = 0;
-        let closed = 0;
-
-        for (const o of orders) {
-            if (o.status === "CLOSED") {
-                closed++;
-            } else {
-                active++;
-            }
-            if (o.requiresMaterialReturn && !o.materialsSummary.allReturned) {
-                const issued = Number(o.materialsSummary.totalIssued) || 0;
-                const returned = Number(o.materialsSummary.totalReturned) || 0;
-                materialsOut += Math.max(0, issued - returned);
-            }
-            if (o.materialsSummary.hasDispute) {
-                pendingAudit++;
-            }
-        }
-
-        return { active, materialsOut, pendingAudit, closed };
-    }, [orders]);
-
-    // Filtering
-    const filteredOrders = useMemo(() => {
-        return orders.filter(o => {
-            // Tab filter
-            if (tab === "active" && o.status === "CLOSED") return false;
-            if (tab === "closed" && o.status !== "CLOSED") return false;
-            if (tab === "materials_out") {
-                if (!o.requiresMaterialReturn || o.materialsSummary.allReturned)
-                    return false;
-            }
-
-            // Search filter
-            if (!search.trim()) return true;
-            const q = search.toLowerCase();
-            return (
-                o.destinationName.toLowerCase().includes(q) ||
-                (o.customerName && o.customerName.toLowerCase().includes(q)) ||
-                (o.customerPhone && o.customerPhone.includes(q)) ||
-                o.waiter.name.toLowerCase().includes(q)
-            );
-        });
-    }, [orders, tab, search]);
-
-    const totalPages = Math.max(
-        1,
-        Math.ceil(filteredOrders.length / ORDERS_PER_PAGE),
-    );
-    const paginatedOrders = useMemo(() => {
-        const start = (page - 1) * ORDERS_PER_PAGE;
-        return filteredOrders.slice(start, start + ORDERS_PER_PAGE);
-    }, [filteredOrders, page]);
+    } = useListOutsideOrdersQuery({
+        page,
+        limit: ORDERS_PER_PAGE,
+        tab,
+        search: search.trim() || undefined,
+    });
+    const paginatedOrders = listRes?.data ?? [];
+    const stats = listRes?.stats ?? {
+        active: 0,
+        closed: 0,
+        materialsOut: 0,
+        pendingAudit: 0,
+    };
+    const total = listRes?.pagination.total ?? 0;
+    const totalPages = listRes?.pagination.totalPages ?? 1;
+    useEffect(() => {
+        if (listRes && page > totalPages) setPage(totalPages);
+    }, [listRes, page, totalPages]);
 
     return (
         <div className="space-y-3 sm:space-y-5">
@@ -314,7 +273,7 @@ export default function OutsideOrdersBoard({
                     >
                         {isAm ? "ሁሉም" : "All"}{" "}
                         <span className="ml-0.5 text-[10px] opacity-75 sm:ml-1 sm:text-xs">
-                            ({orders.length})
+                            ({stats.active + stats.closed})
                         </span>
                     </button>
                     <button
@@ -356,14 +315,18 @@ export default function OutsideOrdersBoard({
             </div>
 
             {/* Orders Grid */}
-            {isLoading ? (
+            {isError ? (
+                <div role="alert">
+                    {isAm ? "ትዕዛዞችን መጫን አልተቻለም" : "Could not load orders."}
+                </div>
+            ) : isLoading || (isFetching && !listRes) ? (
                 <div className="rounded-xl border bg-card px-4 py-10 text-center sm:p-16">
                     <RestorchSpinner className="size-6 mx-auto mb-3 text-muted-foreground" />
                     <p className="text-sm text-muted-foreground">
                         {isAm ? "ትዕዛዞች በመጫን ላይ..." : "Loading orders..."}
                     </p>
                 </div>
-            ) : filteredOrders.length === 0 ? (
+            ) : total === 0 ? (
                 <div className="rounded-xl border border-dashed bg-card px-4 py-10 text-center sm:p-16">
                     <Building2 className="mx-auto mb-3 size-9 text-muted-foreground/40 sm:mb-4 sm:size-12" />
                     <p className="text-sm font-medium text-foreground">
@@ -551,8 +514,8 @@ export default function OutsideOrdersBoard({
                 <div className="flex flex-col gap-2 border-t border-border/40 pt-3 text-xs sm:flex-row sm:items-center sm:justify-between sm:pt-4">
                     <span className="text-muted-foreground">
                         {isAm
-                            ? `ከ${filteredOrders.length} · ${(page - 1) * ORDERS_PER_PAGE + 1}–${Math.min(page * ORDERS_PER_PAGE, filteredOrders.length)}`
-                            : `${(page - 1) * ORDERS_PER_PAGE + 1}–${Math.min(page * ORDERS_PER_PAGE, filteredOrders.length)} of ${filteredOrders.length}`}
+                            ? `ከ${total} · ${(page - 1) * ORDERS_PER_PAGE + 1}–${Math.min(page * ORDERS_PER_PAGE, total)}`
+                            : `${(page - 1) * ORDERS_PER_PAGE + 1}–${Math.min(page * ORDERS_PER_PAGE, total)} of ${total}`}
                     </span>
                     <div className="flex items-center justify-between gap-1.5 sm:justify-end">
                         <Button

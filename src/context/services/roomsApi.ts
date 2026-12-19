@@ -1,3 +1,4 @@
+import { pagedLookup } from "./pagedLookup";
 import { api } from "./index";
 
 export type RoomServiceSettings = {
@@ -419,20 +420,31 @@ export const roomsApi = api.injectEndpoints({
             providesTags: ["Rooms"],
         }),
         roomStays: builder.query<
-            { data: RoomStay[] },
+            {
+                data: RoomStay[];
+                pagination?: {
+                    page: number;
+                    limit: number;
+                    total: number;
+                    totalPages: number;
+                };
+            },
             {
                 status?: string;
                 from?: string;
                 to?: string;
                 search?: string;
                 roomId?: string;
+                page?: number;
+                limit?: number;
             } | void
         >({
-            query: params => ({
-                url: "/rooms/stays",
-                method: "GET",
-                params: params || undefined,
-            }),
+            queryFn: (params, _, __, fetchPage) =>
+                pagedLookup<{ data: RoomStay[] }>(
+                    fetchPage,
+                    "/rooms/stays",
+                    params || {},
+                ),
             providesTags: ["Rooms"],
         }),
         roomAvailability: builder.query<

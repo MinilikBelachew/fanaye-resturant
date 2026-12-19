@@ -113,12 +113,20 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             </ResponsiveDeskShell>
         );
 
+    const guardedContent = (
+        <>
+            <ImpersonationBanner />
+            {content}
+        </>
+    );
+
     return (
         <SidebarUiProvider>
-            <SingleTabGuard>
-                <ImpersonationBanner />
-                {content}
-            </SingleTabGuard>
+            {staff.role === "super_admin" ? (
+                guardedContent
+            ) : (
+                <SingleTabGuard>{guardedContent}</SingleTabGuard>
+            )}
         </SidebarUiProvider>
     );
 }

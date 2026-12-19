@@ -7,7 +7,7 @@ import {
     useAcceptInventoryTransferMutation,
     useCreateInventoryTransferMutation,
     useDispatchTransferMutation,
-    useListDriversQuery,
+    useDriverOptionsQuery,
     useListInventoryBalancesQuery,
     useListInventoryLocationsQuery,
     useListInventoryTransfersQuery,
@@ -60,7 +60,7 @@ export function SendTransferPanel() {
         { skip: !main?.id },
     );
 
-    const { data: driversRes } = useListDriversQuery();
+    const { data: driversRes } = useDriverOptionsQuery(undefined);
     const { data: conversionsRes } = useListInventoryUnitConversionsQuery();
     const conversionRows = useMemo(
         () =>
@@ -513,7 +513,7 @@ export function OutgoingTransfersPanel() {
     });
     const transfers = useMemo(() => data?.data ?? [], [data]);
 
-    const { data: driversRes } = useListDriversQuery();
+    const { data: driversRes } = useDriverOptionsQuery(undefined);
     const activeDrivers = useMemo(
         () => (driversRes?.data ?? []).filter(d => d.status === "ACTIVE"),
         [driversRes?.data],

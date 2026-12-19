@@ -62,12 +62,18 @@ import { cn } from "@/lib/utils";
 export default function SuperAdminBackupsPage() {
     const isAm = useLocale() === "am";
     const accessToken = useAppSelector(state => state.identity.accessToken);
+    const [page, setPage] = useState(1);
+    const [searchQuery, setSearchQuery] = useState("");
     const {
         data: overview,
         isLoading,
         refetch,
         isFetching,
-    } = useGetSuperAdminBackupOverviewQuery();
+    } = useGetSuperAdminBackupOverviewQuery({
+        page,
+        limit: 20,
+        search: searchQuery.trim() || undefined,
+    });
     const [updateSettings, { isLoading: isUpdatingSettings }] =
         useUpdateGlobalBackupSettingsMutation();
     const [triggerAll, { isLoading: isTriggeringAll }] =
@@ -75,7 +81,6 @@ export default function SuperAdminBackupsPage() {
     const [sendToTenant, { isLoading: _isSendingTenant }] =
         useSendBackupToTenantTelegramMutation();
 
-    const [searchQuery, setSearchQuery] = useState("");
     const [selectedInterval, setSelectedInterval] =
         useState<BackupInterval | null>(null);
     const [isEnabled, setIsEnabled] = useState<boolean | null>(null);
@@ -225,11 +230,8 @@ export default function SuperAdminBackupsPage() {
         }
     }
 
-    const filteredTenants = (overview?.tenants || []).filter(
-        t =>
-            t.tenantName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-            t.tenantId.toLowerCase().includes(searchQuery.toLowerCase()),
-    );
+    const filteredTenants = overview?.tenants || [];
+    const pagination = overview?.pagination;
 
     return (
         <DashboardFrame>
@@ -594,7 +596,10 @@ export default function SuperAdminBackupsPage() {
                                         : "Search restaurant name..."
                                 }
                                 value={searchQuery}
-                                onChange={e => setSearchQuery(e.target.value)}
+                                onChange={e => {
+                                    setSearchQuery(e.target.value);
+                                    setPage(1);
+                                }}
                                 className="pl-9 text-sm"
                             />
                         </div>
@@ -817,6 +822,45 @@ export default function SuperAdminBackupsPage() {
                             </tbody>
                         </table>
                     </div>
+                    {(pagination?.totalPages ?? 1) > 1 ? (
+                        <div className="flex items-center justify-between border-t px-4 py-3 text-xs text-muted-foreground">
+                            <span>
+                                Page {pagination?.page ?? page} of{" "}
+                                {pagination?.totalPages ?? 1}
+                            </span>
+                            <div className="flex gap-2">
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    disabled={page <= 1}
+                                    onClick={() =>
+                                        setPage(p => Math.max(1, p - 1))
+                                    }
+                                >
+                                    Prev
+                                </Button>
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    disabled={
+                                        page >= (pagination?.totalPages ?? 1)
+                                    }
+                                    onClick={() =>
+                                        setPage(p =>
+                                            Math.min(
+                                                pagination?.totalPages ?? 1,
+                                                p + 1,
+                                            ),
+                                        )
+                                    }
+                                >
+                                    Next
+                                </Button>
+                            </div>
+                        </div>
+                    ) : null}
                 </CardContent>
             </Card>
 

@@ -6,7 +6,7 @@ import { RestorchSpinner } from "@/components/common/RestorchSpinner";
 import { Check, Pencil, Phone, Plus, Truck, Users, X } from "lucide-react";
 import {
     useCreateDriverMutation,
-    useListDriversQuery,
+    useDriverOptionsQuery,
     useUpdateDriverMutation,
     type InventoryDriver,
 } from "@/context/services/inventoryApi";
@@ -32,7 +32,7 @@ export function DriverManagementModal({
         : pathname.startsWith("/manager")
           ? "/manager/staff"
           : null;
-    const { data: driversRes, isLoading } = useListDriversQuery();
+    const { data: driversRes, isLoading } = useDriverOptionsQuery(undefined);
     const drivers = driversRes?.data ?? [];
 
     const [createDriver, { isLoading: isCreating }] = useCreateDriverMutation();

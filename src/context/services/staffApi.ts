@@ -1,3 +1,4 @@
+import { pagedLookup } from "./pagedLookup";
 import type {
     AdminShiftDefinition,
     AdminShiftFloorResponse,
@@ -43,6 +44,10 @@ export type CreateAdminStaffBody = {
 export type AdminStaffQueryArg = {
     scope?: "branch" | "all";
     branchId?: string;
+    page?: number;
+    limit?: number;
+    search?: string;
+    roleGroup?: "waiters" | "stations" | "management";
 };
 
 export type UpdateAdminStaffBody = {
@@ -101,32 +106,13 @@ export const staffApi = api.injectEndpoints({
             AdminStaffListResponse,
             AdminStaffQueryArg | void
         >({
-            query: arg => {
-                const scope =
-                    arg && typeof arg === "object" ? arg.scope : undefined;
-                const branchId =
-                    arg && typeof arg === "object" ? arg.branchId : undefined;
-                return {
-                    url: "/admin/staff",
-                    method: "GET",
-                    params: {
-                        ...(scope ? { scope } : {}),
-                        ...(branchId ? { branchId } : {}),
-                        _sv: "2",
-                    },
-                };
-            },
-            serializeQueryArgs: ({ endpointName, queryArgs }) => {
-                const scope =
-                    queryArgs && typeof queryArgs === "object"
-                        ? (queryArgs.scope ?? "")
-                        : "";
-                const branchId =
-                    queryArgs && typeof queryArgs === "object"
-                        ? (queryArgs.branchId ?? "")
-                        : "";
-                return `${endpointName}|${scope}|${branchId}`;
-            },
+            queryFn: (arg, _, __, fetchPage) =>
+                pagedLookup<AdminStaffListResponse>(fetchPage, "/admin/staff", {
+                    ...arg,
+                    _sv: "3",
+                }),
+            serializeQueryArgs: ({ endpointName, queryArgs }) =>
+                `${endpointName}|${JSON.stringify(queryArgs ?? {})}`,
             forceRefetch({ currentArg, previousArg }) {
                 return (
                     JSON.stringify(currentArg ?? null) !==

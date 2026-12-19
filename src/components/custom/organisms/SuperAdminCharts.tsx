@@ -3,7 +3,12 @@
 import {
     Area,
     AreaChart,
+    Bar,
+    BarChart,
     CartesianGrid,
+    Cell,
+    Pie,
+    PieChart,
     PolarAngleAxis,
     PolarGrid,
     PolarRadiusAxis,
@@ -14,17 +19,384 @@ import {
     XAxis,
     YAxis,
 } from "recharts";
-import { ShieldCheck, Activity, Layers } from "lucide-react";
+import { ShieldCheck, Activity, Layers, MapPin, Store } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { formatEtb } from "@/lib/money";
 import type {
+    CityDistributionItem,
+    DailyNetworkPoint,
     NetworkGmvTrendPoint,
+    PaymentMixItem,
     PlanDistributionItem,
     PlatformAuditEvent,
     PlatformHealthRadarPoint,
+    TenantFleetItem,
 } from "@/context/services/superAdminApi";
 import { Badge } from "@/components/ui/badge";
 
-// 1. Multi-Wave Network GMV & Growth Trend Chart
+const tooltipStyle = {
+    backgroundColor: "#ffffff",
+    borderRadius: "12px",
+    border: "1px solid #efefef",
+    boxShadow: "none",
+    fontSize: "12px",
+};
+
+export function DailyNetworkOverviewChart({
+    data = [],
+}: {
+    data?: DailyNetworkPoint[];
+}) {
+    const t = useTranslations("superAdmin");
+
+    return (
+        <div className="flex h-full flex-col justify-between rounded-[16px] border border-hairline bg-card p-5 shadow-subtle sm:p-6">
+            <div>
+                <div className="flex items-start justify-between gap-3">
+                    <div>
+                        <h3 className="text-[17px] font-semibold text-foreground">
+                            {t("charts.dailyOverviewTitle")}
+                        </h3>
+                        <p className="mt-0.5 text-[13px] text-slate-gray">
+                            {t("charts.dailyOverviewSubtitle")}
+                        </p>
+                    </div>
+                    <Badge variant="outline" className="text-[11px]">
+                        {t("charts.last14Days")}
+                    </Badge>
+                </div>
+
+                <div className="mt-6 h-[280px] w-full">
+                    {data.length === 0 ? (
+                        <div className="flex h-full items-center justify-center text-[13px] text-slate-gray">
+                            {t("charts.dailyOverviewEmpty")}
+                        </div>
+                    ) : (
+                        <ResponsiveContainer width="100%" height="100%">
+                            <AreaChart
+                                data={data}
+                                margin={{
+                                    top: 10,
+                                    right: 10,
+                                    left: -8,
+                                    bottom: 0,
+                                }}
+                            >
+                                <defs>
+                                    <linearGradient
+                                        id="dailyGmvGrad"
+                                        x1="0"
+                                        y1="0"
+                                        x2="0"
+                                        y2="1"
+                                    >
+                                        <stop
+                                            offset="0%"
+                                            stopColor="#e85d04"
+                                            stopOpacity="0.28"
+                                        />
+                                        <stop
+                                            offset="100%"
+                                            stopColor="#e85d04"
+                                            stopOpacity="0.02"
+                                        />
+                                    </linearGradient>
+                                    <linearGradient
+                                        id="dailyDigitalGrad"
+                                        x1="0"
+                                        y1="0"
+                                        x2="0"
+                                        y2="1"
+                                    >
+                                        <stop
+                                            offset="0%"
+                                            stopColor="#171717"
+                                            stopOpacity="0.18"
+                                        />
+                                        <stop
+                                            offset="100%"
+                                            stopColor="#171717"
+                                            stopOpacity="0.0"
+                                        />
+                                    </linearGradient>
+                                </defs>
+                                <CartesianGrid
+                                    strokeDasharray="3 3"
+                                    vertical={false}
+                                    stroke="#f0f0f2"
+                                />
+                                <XAxis
+                                    dataKey="period"
+                                    tickLine={false}
+                                    axisLine={false}
+                                    tick={{ fill: "#777c86", fontSize: 12 }}
+                                />
+                                <YAxis
+                                    tickLine={false}
+                                    axisLine={false}
+                                    tick={{ fill: "#777c86", fontSize: 12 }}
+                                />
+                                <Tooltip
+                                    contentStyle={tooltipStyle}
+                                    formatter={(value, name) => {
+                                        const amount = Number(value ?? 0);
+                                        if (name === t("charts.seriesOrders")) {
+                                            return [amount, name];
+                                        }
+                                        return [formatEtb(amount), name];
+                                    }}
+                                />
+                                <Area
+                                    dataKey="gmv"
+                                    name={t("charts.seriesNetworkGmv")}
+                                    type="monotone"
+                                    stroke="#e85d04"
+                                    strokeWidth={2.4}
+                                    fill="url(#dailyGmvGrad)"
+                                />
+                                <Area
+                                    dataKey="digital"
+                                    name={t("charts.seriesDigitalSettlements")}
+                                    type="monotone"
+                                    stroke="#171717"
+                                    strokeWidth={2}
+                                    fill="url(#dailyDigitalGrad)"
+                                />
+                            </AreaChart>
+                        </ResponsiveContainer>
+                    )}
+                </div>
+            </div>
+
+            <div className="mt-4 flex flex-wrap items-center justify-center gap-6 text-[12px] font-medium text-slate-gray">
+                <div className="flex items-center gap-1.5">
+                    <span className="size-2.5 rounded-full bg-[#e85d04]" />
+                    <span>{t("charts.seriesNetworkGmv")}</span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                    <span className="size-2.5 rounded-full bg-[#171717]" />
+                    <span>{t("charts.seriesDigitalSettlements")}</span>
+                </div>
+            </div>
+        </div>
+    );
+}
+
+export function PaymentMixDonut({ items = [] }: { items?: PaymentMixItem[] }) {
+    const t = useTranslations("superAdmin");
+    const total = items.reduce((sum, item) => sum + item.amountValue, 0);
+
+    return (
+        <div className="flex h-full flex-col rounded-[16px] border border-hairline bg-card p-5 shadow-subtle sm:p-6">
+            <h3 className="text-[17px] font-semibold text-foreground">
+                {t("charts.paymentMixTitle")}
+            </h3>
+            <p className="mt-0.5 text-[13px] text-slate-gray">
+                {t("charts.paymentMixSubtitle")}
+            </p>
+
+            {items.length === 0 ? (
+                <div className="mt-10 text-center text-[13px] text-slate-gray">
+                    {t("charts.paymentMixEmpty")}
+                </div>
+            ) : (
+                <>
+                    <div className="relative mt-4 h-[220px] w-full">
+                        <ResponsiveContainer width="100%" height="100%">
+                            <PieChart>
+                                <Pie
+                                    data={items}
+                                    dataKey="amountValue"
+                                    nameKey="name"
+                                    innerRadius={62}
+                                    outerRadius={88}
+                                    paddingAngle={3}
+                                >
+                                    {items.map(item => (
+                                        <Cell key={item.id} fill={item.color} />
+                                    ))}
+                                </Pie>
+                                <Tooltip
+                                    contentStyle={tooltipStyle}
+                                    formatter={value =>
+                                        formatEtb(Number(value ?? 0))
+                                    }
+                                />
+                            </PieChart>
+                        </ResponsiveContainer>
+                        <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+                            <p className="text-[11px] text-slate-gray">
+                                {t("today")}
+                            </p>
+                            <p className="text-[15px] font-semibold tabular-nums text-foreground">
+                                {formatEtb(total)}
+                            </p>
+                        </div>
+                    </div>
+                    <div className="mt-2 space-y-2.5">
+                        {items.map(item => (
+                            <div
+                                key={item.id}
+                                className="flex items-center justify-between text-[13px]"
+                            >
+                                <div className="flex items-center gap-2.5">
+                                    <span
+                                        className="size-2.5 rounded-full"
+                                        style={{ backgroundColor: item.color }}
+                                    />
+                                    <span className="font-medium text-foreground">
+                                        {item.name}
+                                    </span>
+                                </div>
+                                <span className="font-semibold tabular-nums text-foreground">
+                                    {item.sharePercentage}%
+                                </span>
+                            </div>
+                        ))}
+                    </div>
+                </>
+            )}
+        </div>
+    );
+}
+
+export function TopTenantsGmvChart({
+    tenants = [],
+}: {
+    tenants?: TenantFleetItem[];
+}) {
+    const t = useTranslations("superAdmin");
+    const data = [...tenants]
+        .sort((a, b) => b.gmvTodayValue - a.gmvTodayValue)
+        .slice(0, 6)
+        .map(tenant => ({
+            name: tenant.name,
+            gmv: tenant.gmvTodayValue,
+        }));
+
+    return (
+        <div className="flex h-full flex-col rounded-[16px] border border-hairline bg-card p-5 shadow-subtle sm:p-6">
+            <div className="flex items-center gap-2">
+                <Store className="size-4 text-foreground" />
+                <h3 className="text-[17px] font-semibold text-foreground">
+                    {t("charts.topTenantsTitle")}
+                </h3>
+            </div>
+            <p className="mt-0.5 text-[13px] text-slate-gray">
+                {t("charts.topTenantsSubtitle")}
+            </p>
+            <div className="mt-5 h-[250px] w-full">
+                {data.length === 0 ? (
+                    <div className="flex h-full items-center justify-center text-[13px] text-slate-gray">
+                        {t("charts.topTenantsEmpty")}
+                    </div>
+                ) : (
+                    <ResponsiveContainer width="100%" height="100%">
+                        <BarChart
+                            data={data}
+                            layout="vertical"
+                            margin={{ top: 4, right: 12, left: 8, bottom: 0 }}
+                        >
+                            <CartesianGrid
+                                strokeDasharray="3 3"
+                                horizontal={false}
+                                stroke="#f0f0f2"
+                            />
+                            <XAxis
+                                type="number"
+                                tickLine={false}
+                                axisLine={false}
+                                tick={{ fill: "#777c86", fontSize: 12 }}
+                            />
+                            <YAxis
+                                type="category"
+                                dataKey="name"
+                                width={110}
+                                tickLine={false}
+                                axisLine={false}
+                                tick={{ fill: "#777c86", fontSize: 11 }}
+                            />
+                            <Tooltip
+                                contentStyle={tooltipStyle}
+                                formatter={value =>
+                                    formatEtb(Number(value ?? 0))
+                                }
+                            />
+                            <Bar
+                                dataKey="gmv"
+                                name={t("charts.seriesNetworkGmv")}
+                                fill="#e85d04"
+                                radius={[0, 8, 8, 0]}
+                            />
+                        </BarChart>
+                    </ResponsiveContainer>
+                )}
+            </div>
+        </div>
+    );
+}
+
+export function CityDistributionChart({
+    cities = [],
+}: {
+    cities?: CityDistributionItem[];
+}) {
+    const t = useTranslations("superAdmin");
+
+    return (
+        <div className="flex h-full flex-col rounded-[16px] border border-hairline bg-card p-5 shadow-subtle sm:p-6">
+            <div className="flex items-center gap-2">
+                <MapPin className="size-4 text-foreground" />
+                <h3 className="text-[17px] font-semibold text-foreground">
+                    {t("charts.cityTitle")}
+                </h3>
+            </div>
+            <p className="mt-0.5 text-[13px] text-slate-gray">
+                {t("charts.citySubtitle")}
+            </p>
+            <div className="mt-5 h-[250px] w-full">
+                {cities.length === 0 ? (
+                    <div className="flex h-full items-center justify-center text-[13px] text-slate-gray">
+                        {t("charts.cityEmpty")}
+                    </div>
+                ) : (
+                    <ResponsiveContainer width="100%" height="100%">
+                        <BarChart
+                            data={cities}
+                            margin={{ top: 8, right: 8, left: -12, bottom: 0 }}
+                        >
+                            <CartesianGrid
+                                strokeDasharray="3 3"
+                                vertical={false}
+                                stroke="#f0f0f2"
+                            />
+                            <XAxis
+                                dataKey="city"
+                                tickLine={false}
+                                axisLine={false}
+                                tick={{ fill: "#777c86", fontSize: 12 }}
+                            />
+                            <YAxis
+                                allowDecimals={false}
+                                tickLine={false}
+                                axisLine={false}
+                                tick={{ fill: "#777c86", fontSize: 12 }}
+                            />
+                            <Tooltip contentStyle={tooltipStyle} />
+                            <Bar
+                                dataKey="branchCount"
+                                name={t("charts.seriesBranches")}
+                                fill="#171717"
+                                radius={[8, 8, 0, 0]}
+                            />
+                        </BarChart>
+                    </ResponsiveContainer>
+                )}
+            </div>
+        </div>
+    );
+}
+
 export function NetworkGmvGrowthChart({
     data = [],
 }: {
@@ -116,15 +488,7 @@ export function NetworkGmvGrowthChart({
                                     axisLine={false}
                                     tick={{ fill: "#777c86", fontSize: 12 }}
                                 />
-                                <Tooltip
-                                    contentStyle={{
-                                        backgroundColor: "#ffffff",
-                                        borderRadius: "12px",
-                                        border: "1px solid #efefef",
-                                        boxShadow: "none",
-                                        fontSize: "12px",
-                                    }}
-                                />
+                                <Tooltip contentStyle={tooltipStyle} />
                                 <Area
                                     dataKey="networkGmv"
                                     name={t("charts.seriesNetworkGmv")}
@@ -173,7 +537,6 @@ export function NetworkGmvGrowthChart({
     );
 }
 
-// 2. Spider / Radar Chart: Platform Operational Health Matrix
 export function PlatformHealthRadarChart({
     data = [],
 }: {
@@ -260,13 +623,13 @@ export function PlatformHealthRadarChart({
     );
 }
 
-// 3. Subscription Plan Distribution
 export function PlanDistributionChart({
     plans = [],
 }: {
     plans?: PlanDistributionItem[];
 }) {
     const t = useTranslations("superAdmin");
+    const total = plans.reduce((sum, plan) => sum + plan.tenantCount, 0);
 
     return (
         <div className="flex h-full flex-col justify-between rounded-[16px] border border-hairline bg-card p-6 shadow-subtle">
@@ -287,25 +650,38 @@ export function PlanDistributionChart({
                     </div>
                 ) : (
                     <>
-                        <div className="mt-5 flex h-5 w-full overflow-hidden rounded-[8px] bg-secondary p-0.5">
-                            {plans.map(p => (
-                                <div
-                                    key={p.planCode}
-                                    style={{
-                                        width: `${p.percentage}%`,
-                                        backgroundColor: p.color,
-                                    }}
-                                    className="h-full transition-all first:rounded-l-[6px] last:rounded-r-[6px]"
-                                    title={t("charts.planBarTitle", {
-                                        name: p.name,
-                                        count: p.tenantCount,
-                                        percentage: p.percentage,
-                                    })}
-                                />
-                            ))}
+                        <div className="relative mt-4 h-[200px] w-full">
+                            <ResponsiveContainer width="100%" height="100%">
+                                <PieChart>
+                                    <Pie
+                                        data={plans}
+                                        dataKey="tenantCount"
+                                        nameKey="name"
+                                        innerRadius={56}
+                                        outerRadius={82}
+                                        paddingAngle={3}
+                                    >
+                                        {plans.map(plan => (
+                                            <Cell
+                                                key={plan.planCode}
+                                                fill={plan.color}
+                                            />
+                                        ))}
+                                    </Pie>
+                                    <Tooltip contentStyle={tooltipStyle} />
+                                </PieChart>
+                            </ResponsiveContainer>
+                            <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+                                <p className="text-[11px] text-slate-gray">
+                                    {t("restaurants")}
+                                </p>
+                                <p className="text-[18px] font-semibold tabular-nums text-foreground">
+                                    {total}
+                                </p>
+                            </div>
                         </div>
 
-                        <div className="mt-5 space-y-3">
+                        <div className="mt-4 space-y-3">
                             {plans.map(p => (
                                 <div
                                     key={p.planCode}
@@ -340,7 +716,6 @@ export function PlanDistributionChart({
     );
 }
 
-// 4. Platform Security & Audit Activity Stream
 export function PlatformAuditStream({
     events = [],
 }: {

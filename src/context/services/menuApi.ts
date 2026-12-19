@@ -1,3 +1,4 @@
+import { pagedLookup } from "./pagedLookup";
 import type {
     AdminMenuItem,
     AdminMenuMeta,
@@ -15,6 +16,17 @@ import type {
 import { normalizeMenuPriceRule } from "@/domains/catalog/domain/timedPricing";
 import { api } from "./index";
 
+type MenuPage = {
+    data: AdminMenuItem[];
+    pagination?: {
+        page: number;
+        limit: number;
+        total: number;
+        totalPages: number;
+    };
+    counts?: { total: number; available: number; soldOut: number };
+};
+
 export const menuApi = api.injectEndpoints({
     endpoints: builder => ({
         adminMenuMeta: builder.query<{ data: AdminMenuMeta }, void>({
@@ -25,19 +37,23 @@ export const menuApi = api.injectEndpoints({
             providesTags: ["Menu"],
         }),
         adminMenuItems: builder.query<
-            { data: AdminMenuItem[] },
-            { q?: string; stationId?: string } | void
+            MenuPage,
+            {
+                q?: string;
+                stationId?: string;
+                page?: number;
+                limit?: number;
+            } | void
         >({
-            query: params => ({
-                url: "/admin/menu-items",
-                method: "GET",
-                params: {
-                    ...(params?.q?.trim() ? { q: params.q.trim() } : {}),
-                    ...(params?.stationId && params.stationId !== "all"
-                        ? { stationId: params.stationId }
-                        : {}),
-                },
-            }),
+            queryFn: (params, _, __, fetchPage) =>
+                pagedLookup<MenuPage>(fetchPage, "/admin/menu-items", {
+                    ...params,
+                    q: params?.q?.trim() || undefined,
+                    stationId:
+                        params?.stationId === "all"
+                            ? undefined
+                            : params?.stationId,
+                }),
             providesTags: ["Menu"],
         }),
         vipPricing: builder.query<VipPricingResponse, void>({

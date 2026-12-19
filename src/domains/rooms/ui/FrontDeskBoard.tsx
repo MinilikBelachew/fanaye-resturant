@@ -1698,6 +1698,8 @@ export default function FrontDeskBoard() {
         ((session as Record<string, unknown> | null)
             ?.calendarPreference as CalendarMode) ?? "ETHIOPIAN";
 
+    const [historyPage, setHistoryPage] = useState(1);
+    const [historySearch, setHistorySearch] = useState("");
     const { data: settingsRes } = useRoomSettingsQuery();
     const { data: roomsRes } = useHotelRoomsQuery();
     const { data: inHouseRes, isLoading: loadingInHouse } = useRoomStaysQuery({
@@ -1708,6 +1710,9 @@ export default function FrontDeskBoard() {
     );
     const { data: historyRes, isLoading: loadingHistory } = useRoomStaysQuery({
         status: "HISTORY",
+        page: historyPage,
+        limit: 20,
+        search: historySearch.trim() || undefined,
     });
     const today = todayYmd(0);
     const { data: summaryRes } = useRoomSummaryQuery({
@@ -2894,17 +2899,22 @@ export default function FrontDeskBoard() {
                     loading={loadingHistory}
                     empty="No completed stays or past reservations yet."
                     searchPlaceholder="Search past guests, room, reservation code…"
-                    searchText={r =>
-                        [
-                            r.roomNumber,
-                            r.guestName,
-                            r.guestPhone,
-                            r.reservationCode,
-                            r.status,
-                        ]
-                            .filter(Boolean)
-                            .join(" ")
-                    }
+                    searchQuery={historySearch}
+                    onSearchChange={value => {
+                        setHistorySearch(value);
+                        setHistoryPage(1);
+                    }}
+                    serverSide
+                    pagination={{
+                        page: historyRes?.pagination?.page ?? historyPage,
+                        totalPages: Math.max(
+                            historyRes?.pagination?.totalPages ?? 1,
+                            1,
+                        ),
+                        total: historyRes?.pagination?.total ?? history.length,
+                        limit: historyRes?.pagination?.limit ?? 20,
+                        onPageChange: setHistoryPage,
+                    }}
                     showColumnToggle={false}
                     onRowClick={row => setFolioStayId(row.id)}
                 />

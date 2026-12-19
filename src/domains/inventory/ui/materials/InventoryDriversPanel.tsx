@@ -35,15 +35,21 @@ export function InventoryDriversPanel() {
           ? "/manager/staff"
           : null;
 
-    const { data: driversRes, isLoading } = useListDriversQuery();
+    const [page, setPage] = useState(1);
+    const [searchQuery, setSearchQuery] = useState("");
+    const [statusFilter, setStatusFilter] = useState("ALL");
+    const { data: driversRes, isLoading } = useListDriversQuery({
+        page,
+        limit: 25,
+        q: searchQuery.trim() || undefined,
+        status: statusFilter === "ALL" ? undefined : statusFilter,
+    });
     const drivers = useMemo(() => driversRes?.data ?? [], [driversRes?.data]);
+    const driverMeta = driversRes?.meta;
 
     const [createDriver, { isLoading: isCreating }] = useCreateDriverMutation();
     const [updateDriver, { isLoading: isUpdating }] = useUpdateDriverMutation();
     const [deleteDriver, { isLoading: isDeleting }] = useDeleteDriverMutation();
-
-    const [searchQuery, setSearchQuery] = useState("");
-    const [statusFilter, setStatusFilter] = useState("ALL");
 
     const [isSideSheetOpen, setIsSideSheetOpen] = useState(false);
     const [editingDriver, setEditingDriver] = useState<InventoryDriver | null>(
@@ -60,21 +66,7 @@ export function InventoryDriversPanel() {
         status: "ACTIVE",
     });
 
-    const filteredDrivers = useMemo(() => {
-        return drivers.filter(d => {
-            const matchesStatus =
-                statusFilter === "ALL" ||
-                (d.status ?? "ACTIVE") === statusFilter;
-            const q = searchQuery.toLowerCase().trim();
-            const matchesQuery =
-                !q ||
-                d.displayName.toLowerCase().includes(q) ||
-                (d.phone && d.phone.toLowerCase().includes(q)) ||
-                (d.licencePlate && d.licencePlate.toLowerCase().includes(q)) ||
-                (d.vehicleDesc && d.vehicleDesc.toLowerCase().includes(q));
-            return matchesStatus && matchesQuery;
-        });
-    }, [drivers, statusFilter, searchQuery]);
+    const filteredDrivers = drivers;
 
     function openCreate() {
         setEditingDriver(null);
@@ -199,7 +191,10 @@ export function InventoryDriversPanel() {
                         <input
                             type="text"
                             value={searchQuery}
-                            onChange={e => setSearchQuery(e.target.value)}
+                            onChange={e => {
+                                setSearchQuery(e.target.value);
+                                setPage(1);
+                            }}
                             placeholder={
                                 isAm
                                     ? "አሽከርካሪዎችን በስም፣ ስልክ፣ ታርጋ ይፈልጉ..."
@@ -213,7 +208,10 @@ export function InventoryDriversPanel() {
                         <InventoryNiceSelect
                             value={statusFilter}
                             placeholder={isAm ? "ሁሉም ሁኔታዎች" : "All Statuses"}
-                            onChange={setStatusFilter}
+                            onChange={value => {
+                                setStatusFilter(value);
+                                setPage(1);
+                            }}
                             options={[
                                 {
                                     value: "ALL",
@@ -399,6 +397,63 @@ export function InventoryDriversPanel() {
                         </tbody>
                     </table>
                 </div>
+                {Math.max(
+                    1,
+                    driverMeta?.totalPages ??
+                        (Math.ceil((driverMeta?.total ?? 0) / 25) || 1),
+                ) > 1 ? (
+                    <div className="flex items-center justify-between border-t border-hairline px-4 py-3 text-[12px] text-slate-gray">
+                        <span>
+                            Page {driverMeta?.page ?? page} of{" "}
+                            {driverMeta?.totalPages ??
+                                Math.max(
+                                    1,
+                                    Math.ceil((driverMeta?.total ?? 0) / 25),
+                                )}
+                        </span>
+                        <div className="flex gap-2">
+                            <button
+                                type="button"
+                                disabled={page <= 1}
+                                onClick={() => setPage(p => Math.max(1, p - 1))}
+                                className="rounded-full border border-hairline px-3 py-1 disabled:opacity-50"
+                            >
+                                Prev
+                            </button>
+                            <button
+                                type="button"
+                                disabled={
+                                    page >=
+                                    (driverMeta?.totalPages ??
+                                        Math.max(
+                                            1,
+                                            Math.ceil(
+                                                (driverMeta?.total ?? 0) / 25,
+                                            ),
+                                        ))
+                                }
+                                onClick={() =>
+                                    setPage(p =>
+                                        Math.min(
+                                            driverMeta?.totalPages ??
+                                                Math.max(
+                                                    1,
+                                                    Math.ceil(
+                                                        (driverMeta?.total ??
+                                                            0) / 25,
+                                                    ),
+                                                ),
+                                            p + 1,
+                                        ),
+                                    )
+                                }
+                                className="rounded-full border border-hairline px-3 py-1 disabled:opacity-50"
+                            >
+                                Next
+                            </button>
+                        </div>
+                    </div>
+                ) : null}
             </div>
 
             {/* Slide-Over Side Sheet for Add / Edit */}

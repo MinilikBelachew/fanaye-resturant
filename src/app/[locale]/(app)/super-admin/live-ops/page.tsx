@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { Radio } from "lucide-react";
 import { RestorchSpinner } from "@/components/common/RestorchSpinner";
 import { useLocale, useTranslations } from "next-intl";
@@ -13,13 +14,19 @@ import { useGetSuperAdminLiveOpsQuery } from "@/context/services/superAdminApi";
 export default function LiveOpsPage() {
     const isAm = useLocale() === "am";
     const t = useTranslations("superAdmin");
+    const [page, setPage] = useState(1);
     const { data, isLoading, isFetching, error, refetch } =
-        useGetSuperAdminLiveOpsQuery(undefined, {
-            pollingInterval: 10_000,
-            refetchOnFocus: true,
-        });
+        useGetSuperAdminLiveOpsQuery(
+            { page, limit: 20 },
+            {
+                pollingInterval: 10_000,
+                skipPollingIfUnfocused: true,
+                refetchOnFocus: true,
+            },
+        );
     const summary = data?.summary;
     const branches = data?.branches ?? [];
+    const pagination = data?.pagination;
 
     return (
         <DashboardFrame>
@@ -172,6 +179,39 @@ export default function LiveOpsPage() {
                         })}
                     </ul>
                 )}
+                {(pagination?.totalPages ?? 1) > 1 ? (
+                    <div className="flex items-center justify-between border-t border-hairline px-5 py-3 text-[12px] text-slate-gray">
+                        <span>
+                            Page {pagination?.page ?? page} of{" "}
+                            {pagination?.totalPages ?? 1}
+                        </span>
+                        <div className="flex gap-2">
+                            <button
+                                type="button"
+                                disabled={page <= 1}
+                                onClick={() => setPage(p => Math.max(1, p - 1))}
+                                className="rounded-full border border-hairline px-3 py-1 disabled:opacity-50"
+                            >
+                                Prev
+                            </button>
+                            <button
+                                type="button"
+                                disabled={page >= (pagination?.totalPages ?? 1)}
+                                onClick={() =>
+                                    setPage(p =>
+                                        Math.min(
+                                            pagination?.totalPages ?? 1,
+                                            p + 1,
+                                        ),
+                                    )
+                                }
+                                className="rounded-full border border-hairline px-3 py-1 disabled:opacity-50"
+                            >
+                                Next
+                            </button>
+                        </div>
+                    </div>
+                ) : null}
             </div>
         </DashboardFrame>
     );

@@ -33,10 +33,6 @@ function formatEtb(n: number) {
     })} ETB`;
 }
 
-function toMonthKey(isoDate: string) {
-    return isoDate.slice(0, 7);
-}
-
 function monthKeyNow() {
     const d = new Date();
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
@@ -70,16 +66,21 @@ function statusClass(status: string) {
 
 export default function PayrollBoard() {
     const isAm = useLocale() === "am";
-    const { data, isLoading, isError } = useListPayrollRunsQuery();
-    const runs = useMemo(() => data?.data ?? [], [data?.data]);
+    const [page, setPage] = useState(1);
     const [monthKey, setMonthKey] = useState(monthKeyNow);
+    const {
+        currentData: data,
+        isLoading,
+        isError,
+    } = useListPayrollRunsQuery({
+        month: monthKey,
+        page,
+        limit: 25,
+    });
+    const payrollMeta = data?.meta;
+    const monthRuns = useMemo(() => data?.data ?? [], [data?.data]);
     const [selectedRunId, setSelectedRunId] = useState<string | null>(null);
     const [createRun, creating] = useCreatePayrollRunMutation();
-
-    const monthRuns = useMemo(
-        () => runs.filter(run => toMonthKey(run.periodStart) === monthKey),
-        [runs, monthKey],
-    );
 
     const activeRunId = useMemo(() => {
         if (selectedRunId && monthRuns.some(r => r.id === selectedRunId)) {
@@ -133,7 +134,8 @@ export default function PayrollBoard() {
                         type="month"
                         value={monthKey}
                         onChange={e => {
-                            setMonthKey(e.target.value);
+                            setMonthKey(e.target.value || monthKeyNow());
+                            setPage(1);
                             setSelectedRunId(null);
                         }}
                         className="h-9 w-[11.5rem]"
@@ -185,6 +187,39 @@ export default function PayrollBoard() {
                     )}
                 </div>
             )}
+            {(payrollMeta?.totalPages ?? 1) > 1 ? (
+                <div className="mt-3 flex items-center justify-between text-[12px] text-muted-foreground">
+                    <span>
+                        Page {payrollMeta?.page ?? page} of{" "}
+                        {payrollMeta?.totalPages ?? 1}
+                    </span>
+                    <div className="flex gap-2">
+                        <button
+                            type="button"
+                            disabled={page <= 1}
+                            onClick={() => setPage(p => Math.max(1, p - 1))}
+                            className="rounded-full border border-hairline px-3 py-1 disabled:opacity-50"
+                        >
+                            Prev
+                        </button>
+                        <button
+                            type="button"
+                            disabled={page >= (payrollMeta?.totalPages ?? 1)}
+                            onClick={() =>
+                                setPage(p =>
+                                    Math.min(
+                                        payrollMeta?.totalPages ?? 1,
+                                        p + 1,
+                                    ),
+                                )
+                            }
+                            className="rounded-full border border-hairline px-3 py-1 disabled:opacity-50"
+                        >
+                            Next
+                        </button>
+                    </div>
+                </div>
+            ) : null}
         </DashboardFrame>
     );
 }

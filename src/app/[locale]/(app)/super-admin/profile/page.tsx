@@ -18,7 +18,7 @@ import { Input } from "@/components/ui/input";
 import { useMeQuery, useUpdateMeMutation } from "@/context/services/authApi";
 import {
     useGetSuperAdminTenantByIdQuery,
-    useGetSuperAdminTenantsQuery,
+    useGetSuperAdminTenantOptionsQuery,
     useResetSuperAdminTenantTransactionsMutation,
 } from "@/context/services/superAdminApi";
 import { toast } from "@/lib/toast";
@@ -48,7 +48,7 @@ export default function SuperAdminProfilePage() {
         totalDeleted: number;
     } | null>(null);
 
-    const { data: tenantsRes } = useGetSuperAdminTenantsQuery();
+    const { data: tenantsRes } = useGetSuperAdminTenantOptionsQuery();
     const tenants = tenantsRes?.data ?? [];
     const selectedTenant = tenants.find(t => t.id === resetTenantId) ?? null;
 

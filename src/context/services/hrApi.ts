@@ -64,13 +64,23 @@ export type HrListParams = {
     branchId?: string;
     membershipId?: string;
     status?: string;
+    page?: number;
+    limit?: number;
 };
 
 export const hrApi = api.injectEndpoints({
     overrideExisting: true,
     endpoints: builder => ({
         listHrAttendance: builder.query<
-            { data: HrAttendanceRow[] },
+            {
+                data: HrAttendanceRow[];
+                pagination?: {
+                    page: number;
+                    limit: number;
+                    total: number;
+                    totalPages: number;
+                };
+            },
             HrListParams | void
         >({
             query: params => ({
@@ -160,15 +170,24 @@ export const hrApi = api.injectEndpoints({
             }),
             invalidatesTags: ["Floor"],
         }),
-        listHrLeave: builder.query<{ data: HrLeaveRow[] }, HrListParams | void>(
+        listHrLeave: builder.query<
             {
-                query: params => ({
-                    url: "/admin/hr/leave",
-                    params: params ?? undefined,
-                }),
-                providesTags: ["Floor"],
+                data: HrLeaveRow[];
+                pagination?: {
+                    page: number;
+                    limit: number;
+                    total: number;
+                    totalPages: number;
+                };
             },
-        ),
+            HrListParams | void
+        >({
+            query: params => ({
+                url: "/admin/hr/leave",
+                params: params ?? undefined,
+            }),
+            providesTags: ["Floor"],
+        }),
         createHrLeave: builder.mutation<
             { data: HrLeaveRow },
             {

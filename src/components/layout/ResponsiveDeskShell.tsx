@@ -627,6 +627,11 @@ export default function ResponsiveDeskShell({
     const station = isStationRole(role);
     const home = homePathForRole(role);
     const stationQueueHome = station && pathname === home;
+    const contentMaxClass =
+        role === "super_admin" &&
+        (pathname === "/super-admin" || pathname.endsWith("/super-admin"))
+            ? "max-w-none"
+            : APP_CONTENT_MAX_CLASS;
     const roleKey = String(role ?? "").toLowerCase();
     const roleLabel = tRoles.has(roleKey)
         ? tRoles(roleKey)
@@ -744,7 +749,7 @@ export default function ResponsiveDeskShell({
                 {/* Non-Desktop Header (Tablets, iPads, Phones < xl) */}
                 <header className="shrink-0 border-b border-black/[0.08] bg-white dark:border-white/[0.1] dark:bg-card xl:hidden">
                     <div
-                        className={`mx-auto flex w-full ${APP_CONTENT_MAX_CLASS} flex-col gap-2 px-3 py-2 sm:gap-2.5 sm:px-4 md:px-6`}
+                        className={`mx-auto flex w-full ${contentMaxClass} flex-col gap-2 px-3 py-2 sm:gap-2.5 sm:px-4 md:px-6`}
                     >
                         {/* Top Bar Row — keep tools from colliding on narrow phones */}
                         <div className="flex h-10 min-w-0 items-center gap-2">
@@ -884,7 +889,7 @@ export default function ResponsiveDeskShell({
 
                 <main
                     className={cn(
-                        `app-scroll mx-auto w-full ${APP_CONTENT_MAX_CLASS} flex-1 bg-white p-3 sm:p-4 md:p-6 dark:bg-background xl:px-6 xl:pb-8 xl:pt-5`,
+                        `app-scroll mx-auto w-full ${contentMaxClass} flex-1 bg-white p-3 sm:p-4 md:p-6 dark:bg-background xl:px-6 xl:pb-8 xl:pt-5`,
                         showMobileMainBottomNav &&
                             (activeNavParent?.children?.length
                                 ? "pb-36 md:pb-6 xl:pb-8"

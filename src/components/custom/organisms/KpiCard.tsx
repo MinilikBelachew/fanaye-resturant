@@ -15,6 +15,7 @@ export interface KpiCardProps {
         color?: string;
         badge?: string;
         variant?: "wave1" | "wave2" | "wave3" | "wave4";
+        points?: number[];
     } | null;
     icon?: ReactNode;
     tone?: "default" | "brand" | "emerald" | "amber" | "violet";
@@ -23,6 +24,30 @@ export interface KpiCardProps {
     /** Tighter padding and smaller value text for dense dashboards. */
     compact?: boolean;
     className?: string;
+}
+
+function sparklinePathsFromPoints(points?: number[]) {
+    if (!points || points.length < 2) return null;
+    const max = Math.max(...points, 1);
+    const min = Math.min(...points, 0);
+    const span = Math.max(max - min, 1);
+    const coords = points.map((value, index) => {
+        const x = (index / (points.length - 1)) * 100;
+        const y = 36 - ((value - min) / span) * 28;
+        return { x, y };
+    });
+    const line = coords
+        .map(
+            (point, index) => `${index === 0 ? "M" : "L"}${point.x},${point.y}`,
+        )
+        .join(" ");
+    const last = coords[coords.length - 1];
+    return {
+        area: `${line} L100,40 L0,40 Z`,
+        line,
+        dotX: last.x,
+        dotY: last.y,
+    };
 }
 
 const SPARKLINE_PATHS = {
@@ -82,7 +107,10 @@ export default function KpiCard({
                   : sparkline?.color || "#e85d04";
 
     const waveVariant = sparkline?.variant || "wave1";
-    const pathConfig = SPARKLINE_PATHS[waveVariant] || SPARKLINE_PATHS.wave1;
+    const pathConfig =
+        sparklinePathsFromPoints(sparkline?.points) ||
+        SPARKLINE_PATHS[waveVariant] ||
+        SPARKLINE_PATHS.wave1;
     const gradId = `sparkGrad-${label.replace(/[^a-zA-Z0-9]/g, "")}-${waveVariant}`;
 
     if (accent) {
@@ -156,6 +184,24 @@ export default function KpiCard({
                             {trend.value}
                             {trend.label ? ` ${trend.label}` : ""}
                         </span>
+                    ) : null}
+                    {sparkline && !icon ? (
+                        <svg
+                            className={cn(
+                                "ml-auto overflow-visible",
+                                compact ? "h-5 w-[3.25rem]" : "h-7 w-[4.5rem]",
+                            )}
+                            viewBox="0 0 100 40"
+                            fill="none"
+                        >
+                            <path
+                                d={pathConfig.line}
+                                stroke={sparkline.color || "#ffffff"}
+                                strokeWidth="2"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                            />
+                        </svg>
                     ) : null}
                 </div>
             </div>

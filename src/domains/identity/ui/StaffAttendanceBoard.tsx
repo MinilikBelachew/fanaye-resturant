@@ -22,8 +22,15 @@ export default function StaffAttendanceBoard({
     });
     const [to, setTo] = useState(() => new Date().toISOString().slice(0, 10));
 
-    const { data, isLoading, isError } = useListHrAttendanceQuery({ from, to });
+    const [page, setPage] = useState(1);
+    const { data, isLoading, isError } = useListHrAttendanceQuery({
+        from,
+        to,
+        page,
+        limit: 25,
+    });
     const rows = useMemo(() => data?.data ?? [], [data?.data]);
+    const pagination = data?.pagination;
 
     const totals = useMemo(() => {
         let hours = 0;
@@ -56,7 +63,10 @@ export default function StaffAttendanceBoard({
                     <input
                         type="date"
                         value={from}
-                        onChange={e => setFrom(e.target.value)}
+                        onChange={e => {
+                            setFrom(e.target.value);
+                            setPage(1);
+                        }}
                         className="h-9 rounded-xl border border-hairline bg-card px-2.5 text-[13px] text-foreground"
                     />
                 </label>
@@ -65,7 +75,10 @@ export default function StaffAttendanceBoard({
                     <input
                         type="date"
                         value={to}
-                        onChange={e => setTo(e.target.value)}
+                        onChange={e => {
+                            setTo(e.target.value);
+                            setPage(1);
+                        }}
                         className="h-9 rounded-xl border border-hairline bg-card px-2.5 text-[13px] text-foreground"
                     />
                 </label>
@@ -169,6 +182,39 @@ export default function StaffAttendanceBoard({
                     </table>
                 )}
             </div>
+            {(pagination?.totalPages ?? 1) > 1 ? (
+                <div className="mt-3 flex items-center justify-between text-[12px] text-slate-gray">
+                    <span>
+                        Page {pagination?.page ?? page} of{" "}
+                        {pagination?.totalPages ?? 1}
+                    </span>
+                    <div className="flex gap-2">
+                        <button
+                            type="button"
+                            disabled={page <= 1}
+                            onClick={() => setPage(p => Math.max(1, p - 1))}
+                            className="rounded-full border border-hairline px-3 py-1 disabled:opacity-50"
+                        >
+                            Prev
+                        </button>
+                        <button
+                            type="button"
+                            disabled={page >= (pagination?.totalPages ?? 1)}
+                            onClick={() =>
+                                setPage(p =>
+                                    Math.min(
+                                        pagination?.totalPages ?? 1,
+                                        p + 1,
+                                    ),
+                                )
+                            }
+                            className="rounded-full border border-hairline px-3 py-1 disabled:opacity-50"
+                        >
+                            Next
+                        </button>
+                    </div>
+                </div>
+            ) : null}
         </DashboardFrame>
     );
 }

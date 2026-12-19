@@ -69,16 +69,26 @@ export function InventoryVendorsPanel() {
         [branchesRes?.data],
     );
 
-    const { data: vendorsRes, isLoading } = useListVendorsQuery();
+    const [page, setPage] = useState(1);
+    const [searchQuery, setSearchQuery] = useState("");
+    const [typeFilter, setTypeFilter] = useState("ALL");
+    const [scopeFilter, setScopeFilter] = useState("ALL");
+    const { data: vendorsRes, isLoading } = useListVendorsQuery({
+        page,
+        limit: 25,
+        q: searchQuery.trim() || undefined,
+        type: typeFilter === "ALL" ? undefined : typeFilter,
+        scope: scopeFilter.startsWith("BRANCH:") ? "BRANCH_ONLY" : scopeFilter,
+        branchId: scopeFilter.startsWith("BRANCH:")
+            ? scopeFilter.slice(7)
+            : undefined,
+    });
     const vendors = useMemo(() => vendorsRes?.data ?? [], [vendorsRes?.data]);
+    const vendorMeta = vendorsRes?.meta;
 
     const [createVendor, { isLoading: isCreating }] = useCreateVendorMutation();
     const [updateVendor, { isLoading: isUpdating }] = useUpdateVendorMutation();
     const [deleteVendor, { isLoading: isDeleting }] = useDeleteVendorMutation();
-
-    const [searchQuery, setSearchQuery] = useState("");
-    const [typeFilter, setTypeFilter] = useState("ALL");
-    const [scopeFilter, setScopeFilter] = useState("ALL");
 
     const [isSideSheetOpen, setIsSideSheetOpen] = useState(false);
     const [editingVendor, setEditingVendor] = useState<InventoryVendor | null>(
@@ -120,38 +130,9 @@ export function InventoryVendorsPanel() {
         return opts;
     }, [branches, isAm]);
 
-    const filteredVendors = useMemo(() => {
-        return vendors.filter(v => {
-            const matchesType = typeFilter === "ALL" || v.type === typeFilter;
-            let matchesScope = true;
-            if (scopeFilter === "CENTRAL") {
-                matchesScope = !v.branchId;
-            } else if (scopeFilter.startsWith("BRANCH:")) {
-                const targetBranchId = scopeFilter.replace("BRANCH:", "");
-                matchesScope = v.branchId === targetBranchId;
-            }
-
-            const q = searchQuery.toLowerCase().trim();
-            const matchesQuery =
-                !q ||
-                v.name.toLowerCase().includes(q) ||
-                (v.contactPerson &&
-                    v.contactPerson.toLowerCase().includes(q)) ||
-                (v.phone && v.phone.toLowerCase().includes(q)) ||
-                (v.address && v.address.toLowerCase().includes(q)) ||
-                (v.branch?.name && v.branch.name.toLowerCase().includes(q));
-            return matchesType && matchesScope && matchesQuery;
-        });
-    }, [vendors, typeFilter, scopeFilter, searchQuery]);
-
-    const companyWideCount = useMemo(
-        () => vendors.filter(v => !v.branchId).length,
-        [vendors],
-    );
-    const branchSpecificCount = useMemo(
-        () => vendors.filter(v => !!v.branchId).length,
-        [vendors],
-    );
+    const filteredVendors = vendors;
+    const companyWideCount = vendorMeta?.central ?? 0;
+    const branchSpecificCount = (vendorMeta?.total ?? 0) - companyWideCount;
 
     function openCreate() {
         setEditingVendor(null);
@@ -267,7 +248,7 @@ export function InventoryVendorsPanel() {
                         {isAm ? "ጠቅላላ አቅራቢዎች" : "Total suppliers"}
                     </p>
                     <p className="mt-1 text-[24px] font-medium tabular-nums tracking-tight text-foreground">
-                        {vendors.length}
+                        {vendorMeta?.total ?? 0}
                     </p>
                     <p className="mt-0.5 text-[12px] text-slate-gray">
                         {isAm ? "የተመዘገቡ አቅራቢዎች" : "All registered suppliers"}
@@ -309,7 +290,10 @@ export function InventoryVendorsPanel() {
                         <input
                             type="text"
                             value={searchQuery}
-                            onChange={e => setSearchQuery(e.target.value)}
+                            onChange={e => {
+                                setSearchQuery(e.target.value);
+                                setPage(1);
+                            }}
                             placeholder={
                                 isAm
                                     ? "አቅራቢዎችን በስም፣ አድራሻ፣ ስልክ ይፈልጉ..."
@@ -323,7 +307,10 @@ export function InventoryVendorsPanel() {
                         <InventoryNiceSelect
                             value={scopeFilter}
                             placeholder={isAm ? "ወሰን ይምረጡ" : "Filter by Scope"}
-                            onChange={setScopeFilter}
+                            onChange={value => {
+                                setScopeFilter(value);
+                                setPage(1);
+                            }}
                             options={scopeOptions}
                         />
                     </div>
@@ -334,7 +321,10 @@ export function InventoryVendorsPanel() {
                             placeholder={
                                 isAm ? "ሁሉም የአቅራቢ ዓይነቶች" : "All Vendor Types"
                             }
-                            onChange={setTypeFilter}
+                            onChange={value => {
+                                setTypeFilter(value);
+                                setPage(1);
+                            }}
                             options={[
                                 {
                                     value: "ALL",
@@ -536,6 +526,39 @@ export function InventoryVendorsPanel() {
                         </tbody>
                     </table>
                 </div>
+                {(vendorMeta?.totalPages ?? 1) > 1 ? (
+                    <div className="flex items-center justify-between border-t border-hairline px-4 py-3 text-[12px] text-slate-gray">
+                        <span>
+                            Page {vendorMeta?.page ?? page} of{" "}
+                            {vendorMeta?.totalPages ?? 1}
+                        </span>
+                        <div className="flex gap-2">
+                            <button
+                                type="button"
+                                disabled={page <= 1}
+                                onClick={() => setPage(p => Math.max(1, p - 1))}
+                                className="rounded-full border border-hairline px-3 py-1 disabled:opacity-50"
+                            >
+                                Prev
+                            </button>
+                            <button
+                                type="button"
+                                disabled={page >= (vendorMeta?.totalPages ?? 1)}
+                                onClick={() =>
+                                    setPage(p =>
+                                        Math.min(
+                                            vendorMeta?.totalPages ?? 1,
+                                            p + 1,
+                                        ),
+                                    )
+                                }
+                                className="rounded-full border border-hairline px-3 py-1 disabled:opacity-50"
+                            >
+                                Next
+                            </button>
+                        </div>
+                    </div>
+                ) : null}
             </div>
 
             {/* Slide-Over Side Sheet for Add / Edit */}

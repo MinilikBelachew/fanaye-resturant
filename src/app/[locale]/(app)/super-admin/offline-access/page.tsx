@@ -40,6 +40,7 @@ export default function SuperAdminOfflineAccessPage() {
     const [scope, setScope] = useState<ScopeMode>("offline");
     const [status, setStatus] = useState<StatusFilter>("ALL");
     const [search, setSearch] = useState("");
+    const [page, setPage] = useState(1);
     const [pendingTenantId, setPendingTenantId] = useState<string | null>(null);
     const [confirmResetId, setConfirmResetId] = useState<string | null>(null);
 
@@ -48,7 +49,10 @@ export default function SuperAdminOfflineAccessPage() {
             scope,
             status,
             search: search.trim() || undefined,
+            page,
+            limit: 20,
         });
+    const pagination = data?.pagination;
 
     const [setOfflineAccess, { isLoading: toggling }] =
         useSetSuperAdminTenantOfflineAccessMutation();
@@ -182,7 +186,10 @@ export default function SuperAdminOfflineAccessPage() {
                                 <button
                                     key={value}
                                     type="button"
-                                    onClick={() => setScope(value)}
+                                    onClick={() => {
+                                        setScope(value);
+                                        setPage(1);
+                                    }}
                                     className={cn(
                                         "rounded-full px-3 py-1 text-[12px] font-medium transition-colors",
                                         scope === value
@@ -207,7 +214,10 @@ export default function SuperAdminOfflineAccessPage() {
                                 <button
                                     key={value}
                                     type="button"
-                                    onClick={() => setStatus(value)}
+                                    onClick={() => {
+                                        setStatus(value);
+                                        setPage(1);
+                                    }}
                                     className={cn(
                                         "rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors",
                                         status === value
@@ -225,7 +235,10 @@ export default function SuperAdminOfflineAccessPage() {
                         <Search className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-slate-gray" />
                         <Input
                             value={search}
-                            onChange={e => setSearch(e.target.value)}
+                            onChange={e => {
+                                setSearch(e.target.value);
+                                setPage(1);
+                            }}
                             placeholder="Search restaurant, city, or PC…"
                             className="h-9 rounded-full pl-8 text-[12px]"
                         />
@@ -437,6 +450,39 @@ export default function SuperAdminOfflineAccessPage() {
                         })}
                     </div>
                 )}
+                {(pagination?.totalPages ?? 1) > 1 ? (
+                    <div className="flex items-center justify-between border-t border-hairline px-5 py-3 text-[12px] text-slate-gray">
+                        <span>
+                            Page {pagination?.page ?? page} of{" "}
+                            {pagination?.totalPages ?? 1}
+                        </span>
+                        <div className="flex gap-2">
+                            <button
+                                type="button"
+                                disabled={page <= 1}
+                                onClick={() => setPage(p => Math.max(1, p - 1))}
+                                className="rounded-full border border-hairline px-3 py-1 disabled:opacity-50"
+                            >
+                                Prev
+                            </button>
+                            <button
+                                type="button"
+                                disabled={page >= (pagination?.totalPages ?? 1)}
+                                onClick={() =>
+                                    setPage(p =>
+                                        Math.min(
+                                            pagination?.totalPages ?? 1,
+                                            p + 1,
+                                        ),
+                                    )
+                                }
+                                className="rounded-full border border-hairline px-3 py-1 disabled:opacity-50"
+                            >
+                                Next
+                            </button>
+                        </div>
+                    </div>
+                ) : null}
             </div>
         </DashboardFrame>
     );

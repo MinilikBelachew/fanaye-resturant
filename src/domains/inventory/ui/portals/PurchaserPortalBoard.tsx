@@ -29,7 +29,7 @@ import {
     useListInventoryIngredientsQuery,
     useListInventoryLocationsQuery,
     useListPurchaseHandoversQuery,
-    useListVendorsQuery,
+    useVendorOptionsQuery,
     type InventoryIngredient,
 } from "@/context/services/inventoryApi";
 import { useUploadMenuImageMutation } from "@/context/services/menuApi";
@@ -98,7 +98,7 @@ export default function PurchaserPortalBoard() {
     );
 
     const { data: locationsRes } = useListInventoryLocationsQuery();
-    const { data: vendorsRes } = useListVendorsQuery({ page: 1, limit: 100 });
+    const { data: vendorsRes } = useVendorOptionsQuery(undefined);
     const { data: categoriesRes } = useListInventoryCategoriesQuery();
 
     const locations = useMemo(
