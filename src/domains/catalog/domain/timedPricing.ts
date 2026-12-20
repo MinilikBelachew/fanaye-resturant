@@ -31,6 +31,7 @@ export type MenuPriceRuleStatus = (typeof MENU_PRICE_RULE_STATUSES)[number];
 export type IsoWeekday = 1 | 2 | 3 | 4 | 5 | 6 | 7;
 
 export type MenuPriceRuleTarget = {
+    fixedPrice?: string | null;
     menuItemId: string | null;
     menuCategoryId: string | null;
 };
@@ -66,6 +67,7 @@ export type CreateMenuPriceRuleBody = {
     adjustmentKind: MenuPriceAdjustmentKind;
     adjustmentValue: number;
     scopeKind: MenuPriceScopeKind;
+    itemPrices?: Record<string, number>;
     menuItemIds?: string[];
     menuCategoryIds?: string[];
     priority?: number;

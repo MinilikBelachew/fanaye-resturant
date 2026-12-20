@@ -106,10 +106,18 @@ export default function TimedPricingBoard() {
                         <p className="font-medium">{row.name}</p>
                         <p className="text-[12px] text-slate-gray">
                             {t(ADJUSTMENT_LABEL_KEY[row.adjustmentKind])}{" "}
-                            {row.adjustmentValue}
-                            {isPercentAdjustment(row.adjustmentKind)
-                                ? "%"
-                                : " ETB"}
+                            {row.targets.some(
+                                target => target.fixedPrice != null,
+                            ) ? (
+                                t("perItem")
+                            ) : (
+                                <>
+                                    {row.adjustmentValue}
+                                    {isPercentAdjustment(row.adjustmentKind)
+                                        ? "%"
+                                        : " ETB"}
+                                </>
+                            )}
                         </p>
                     </div>
                 ),

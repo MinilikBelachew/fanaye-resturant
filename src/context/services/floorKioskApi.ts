@@ -62,11 +62,14 @@ async function kioskFetch<T>(
             ...(headers ?? {}),
         },
     });
-    const data = await res.json().catch(() => ({}));
+    const data = res.ok ? await res.json() : await res.json().catch(() => ({}));
     if (!res.ok) {
         const msg =
             data?.message || data?.error || `Request failed (${res.status})`;
-        throw new Error(Array.isArray(msg) ? msg.join(", ") : String(msg));
+        throw Object.assign(
+            new Error(Array.isArray(msg) ? msg.join(", ") : String(msg)),
+            { status: res.status },
+        );
     }
     return data as T;
 }
@@ -82,8 +85,9 @@ export function unlockFloorKiosk(payload: {
     });
 }
 
-export function fetchFloorKioskBoard(kioskToken: string) {
+export function fetchFloorKioskBoard(kioskToken: string, signal?: AbortSignal) {
     return kioskFetch<FloorKioskBoardResponse>("/floor/kiosk/board", {
+        signal,
         method: "GET",
         token: kioskToken,
     });

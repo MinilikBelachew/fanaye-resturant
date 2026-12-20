@@ -1,7 +1,16 @@
 "use client";
 import { asApiError } from "@/lib/apiError";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+    createContext,
+    useContext,
+    type ReactNode,
+    useCallback,
+    useEffect,
+    useMemo,
+    useRef,
+    useState,
+} from "react";
 import { io } from "socket.io-client";
 import { useLocale } from "next-intl";
 import { SOCKET_BASE_URL } from "@/context/env";
@@ -181,11 +190,56 @@ function WaiterAvatar({
     );
 }
 
+const ClockContext = createContext(0);
+
+// Only time labels subscribe. The board and its dialogs keep stable children.
+function KioskClock({ children }: { children: ReactNode }) {
+    const [now, setNow] = useState(() => Date.now());
+    useEffect(() => {
+        let timer: number | undefined;
+        function sync() {
+            window.clearInterval(timer);
+            if (document.hidden) return;
+            setNow(Date.now());
+            timer = window.setInterval(() => setNow(Date.now()), 1000);
+        }
+        sync();
+        document.addEventListener("visibilitychange", sync);
+        return () => {
+            document.removeEventListener("visibilitychange", sync);
+            window.clearInterval(timer);
+        };
+    }, []);
+    return (
+        <ClockContext.Provider value={now}>{children}</ClockContext.Provider>
+    );
+}
+
+function CalendarClock() {
+    const now = useContext(ClockContext);
+    const locale = useLocale();
+    const { calendarMode } = useCalendarMode();
+    return formatCalendarDateTime(new Date(now), locale, calendarMode, true);
+}
+
+function ReadyTimer({ since }: { since: number | null }) {
+    const now = useContext(ClockContext);
+    return formatElapsed(since === null ? 0 : now - since);
+}
+
 export default function FloorKioskPage() {
+    return (
+        <KioskClock>
+            <FloorBoard />
+        </KioskClock>
+    );
+}
+
+function FloorBoard() {
     const locale = useLocale();
     const isAm = locale === "am";
     const router = useRouter();
-    const { calendarMode } = useCalendarMode();
+
     const [loginWithPin] = usePinLoginMutation();
 
     // Kiosk device session
@@ -202,7 +256,6 @@ export default function FloorKioskPage() {
         "ALL" | "READY" | "OVERDUE" | "AVAILABLE"
     >("ALL");
     const [readyBanner, setReadyBanner] = useState<string | null>(null);
-    const [nowMs, setNowMs] = useState(() => Date.now());
 
     // Personal waiter PIN modal when clicking a table
     const [selectedWaiterKey, setSelectedWaiterKey] = useState<string | null>(
@@ -239,20 +292,35 @@ export default function FloorKioskPage() {
         }
     }, [router]);
 
-    // 1-second live timer for ready/overdue countdowns
-    useEffect(() => {
-        const timer = window.setInterval(() => setNowMs(Date.now()), 1000);
-        return () => window.clearInterval(timer);
-    }, []);
-
+    const busy = useRef(false);
+    const pending = useRef(false);
+    const [boardFailed, setBoardFailed] = useState(false);
     const loadBoard = useCallback(
-        async (silent = false) => {
+        async (silent = false, polling = false) => {
             if (!kioskToken) return;
+            if (busy.current) {
+                if (!polling) pending.current = true;
+                return;
+            }
+            busy.current = true;
             if (!silent) setIsLoadingBoard(true);
+            const controller = new AbortController();
+            const timeout = window.setTimeout(() => controller.abort(), 20_000);
             try {
-                const data = await fetchFloorKioskBoard(kioskToken);
+                const data = await fetchFloorKioskBoard(
+                    kioskToken,
+                    controller.signal,
+                );
                 setBoard(data);
-            } catch {
+                setBoardFailed(false);
+            } catch (error) {
+                const status = (error as { status?: number })?.status;
+                if (status !== 401 && status !== 403) {
+                    setBoardFailed(true);
+                    pending.current = false;
+                    return;
+                }
+                pending.current = false;
                 // Token expired or invalid -> clear pairing & return to sign-in
                 localStorage.removeItem(KIOSK_TOKEN_KEY);
                 localStorage.removeItem(KIOSK_PAIRED_KEY);
@@ -260,7 +328,13 @@ export default function FloorKioskPage() {
                 setBoard(null);
                 router.replace("/sign-in");
             } finally {
+                window.clearTimeout(timeout);
+                busy.current = false;
                 if (!silent) setIsLoadingBoard(false);
+                if (pending.current) {
+                    pending.current = false;
+                    void loadBoard(true);
+                }
             }
         },
         [kioskToken, router],
@@ -322,14 +396,17 @@ export default function FloorKioskPage() {
         };
     }, [kioskToken, loadBoard, isAm]);
 
-    // Backup polling only when Socket.IO is down
+    // Retry failed HTTP reads even if the socket is still connected.
     useEffect(() => {
-        if (!kioskToken || socketConnected) return;
-        const pollId = window.setInterval(() => {
-            void loadBoard(true);
-        }, 4000);
+        if (!kioskToken || (socketConnected && !boardFailed)) return;
+        const pollId = window.setInterval(
+            () => {
+                if (!document.hidden) void loadBoard(true, true);
+            },
+            boardFailed ? 10_000 : 4000,
+        );
         return () => window.clearInterval(pollId);
-    }, [kioskToken, socketConnected, loadBoard]);
+    }, [kioskToken, socketConnected, boardFailed, loadBoard]);
 
     const handleWaiterPinSubmit = async (pinToUse?: string) => {
         if (!selectedTable || !kioskToken) return;
@@ -388,17 +465,36 @@ export default function FloorKioskPage() {
 
     const overdueMs = (board?.readyOverdueMinutes ?? 3) * 60 * 1000;
 
-    const enrichedTables = useMemo(() => {
-        const list = board?.tables ?? [];
-        return list.map(t => {
-            const readyElapsedMs = t.oldestReadyAt
-                ? Math.max(0, nowMs - new Date(t.oldestReadyAt).getTime())
-                : 0;
+    // Recalculate groups when a table crosses its deadline, not on every tick.
+    const [revision, setRevision] = useState(0);
+    const { enrichedTables, nextDeadline } = useMemo(() => {
+        const now = Date.now();
+        let nextDeadline = Infinity;
+        const enrichedTables = (board?.tables ?? []).map(t => {
+            const timestamp = t.oldestReadyAt
+                ? Date.parse(t.oldestReadyAt)
+                : NaN;
+            const readySince = Number.isFinite(timestamp) ? timestamp : null;
             const hasReady = t.readyItems.length > 0;
-            const isOverdue = hasReady && readyElapsedMs >= overdueMs;
-            return { ...t, hasReady, isOverdue, readyElapsedMs };
+            const deadline =
+                readySince === null ? Infinity : readySince + overdueMs;
+            if (hasReady && deadline > now) {
+                nextDeadline = Math.min(nextDeadline, deadline);
+            }
+            const isOverdue = hasReady && (overdueMs <= 0 || deadline <= now);
+            return { ...t, hasReady, isOverdue, readySince };
         });
-    }, [board?.tables, nowMs, overdueMs]);
+        return { enrichedTables, nextDeadline };
+    }, [board?.tables, overdueMs, revision]);
+
+    useEffect(() => {
+        if (!Number.isFinite(nextDeadline)) return;
+        const timer = window.setTimeout(
+            () => setRevision(value => value + 1),
+            Math.min(2_147_483_647, Math.max(0, nextDeadline - Date.now())),
+        );
+        return () => window.clearTimeout(timer);
+    }, [nextDeadline, revision]);
 
     const viewMode = board?.floorKioskViewMode ?? "TABLE_GRID";
 
@@ -415,7 +511,7 @@ export default function FloorKioskPage() {
                 readyItemsCount: number;
                 overdueCount: number;
                 billRequestedCount: number;
-                maxReadyElapsedMs: number;
+                oldestReadyMs: number | null;
             }
         >();
 
@@ -436,7 +532,7 @@ export default function FloorKioskPage() {
                     readyItemsCount: 0,
                     overdueCount: 0,
                     billRequestedCount: 0,
-                    maxReadyElapsedMs: 0,
+                    oldestReadyMs: null,
                 };
                 map.set(key, group);
             }
@@ -450,8 +546,12 @@ export default function FloorKioskPage() {
             if (t.hasReady) {
                 group.readyTablesCount += 1;
                 group.readyItemsCount += t.readyItems.length;
-                if (t.readyElapsedMs > group.maxReadyElapsedMs) {
-                    group.maxReadyElapsedMs = t.readyElapsedMs;
+                if (
+                    t.readySince !== null &&
+                    (group.oldestReadyMs === null ||
+                        t.readySince < group.oldestReadyMs)
+                ) {
+                    group.oldestReadyMs = t.readySince;
                 }
             }
             if (t.isOverdue) {
@@ -528,28 +628,25 @@ export default function FloorKioskPage() {
                                 </h1>
                                 <span
                                     className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-mono font-semibold ${
-                                        socketConnected
+                                        socketConnected && !boardFailed
                                             ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
                                             : "bg-amber-500/15 text-amber-600 dark:text-amber-400"
                                     }`}
                                 >
                                     <span
                                         className={`size-1.5 rounded-full ${
-                                            socketConnected
+                                            socketConnected && !boardFailed
                                                 ? "bg-emerald-500 animate-pulse"
                                                 : "bg-amber-500"
                                         }`}
                                     />
-                                    {socketConnected ? "LIVE" : "RECONNECTING"}
+                                    {socketConnected && !boardFailed
+                                        ? "LIVE"
+                                        : "RECONNECTING"}
                                 </span>
                             </div>
                             <p className="text-[11px] font-mono text-muted-foreground">
-                                {formatCalendarDateTime(
-                                    new Date(nowMs),
-                                    locale,
-                                    calendarMode,
-                                    true,
-                                )}
+                                <CalendarClock />
                             </p>
                         </div>
                     </div>
@@ -696,9 +793,11 @@ export default function FloorKioskPage() {
                                                     <>
                                                         <AlertTriangle className="size-2 shrink-0" />
                                                         <span className="truncate">
-                                                            {formatElapsed(
-                                                                waiter.maxReadyElapsedMs,
-                                                            )}
+                                                            <ReadyTimer
+                                                                since={
+                                                                    waiter.oldestReadyMs
+                                                                }
+                                                            />
                                                         </span>
                                                     </>
                                                 ) : hasReady ? (
@@ -1098,9 +1197,11 @@ export default function FloorKioskPage() {
                                                         </span>
                                                         <span className="inline-flex shrink-0 items-center gap-0.5">
                                                             <Clock className="size-2.5 sm:size-3" />
-                                                            {formatElapsed(
-                                                                table.readyElapsedMs,
-                                                            )}
+                                                            <ReadyTimer
+                                                                since={
+                                                                    table.readySince
+                                                                }
+                                                            />
                                                         </span>
                                                     </div>
                                                     <div className="mt-0.5 hidden space-y-0.5 truncate text-[9px] sm:block sm:text-[10px]">

@@ -44,6 +44,8 @@ export default function WaiterTablesBoard({
     );
     const { data, isLoading, isError } = useWaiterTablesQuery("all", {
         pollingInterval: socketConnected ? 0 : 4000,
+        skipPollingIfUnfocused: true,
+        refetchOnFocus: true,
     });
     const [startSession] = useStartTableSessionMutation();
     const [busyId, setBusyId] = useState<string | null>(null);

@@ -25,9 +25,15 @@ export default function WaiterCashDropPanel() {
         data: summary,
         isLoading,
         isError,
-    } = useWaiterCashSummaryQuery(undefined, { pollingInterval: 5000 });
+    } = useWaiterCashSummaryQuery(undefined, {
+        pollingInterval: 5000,
+        skipPollingIfUnfocused: true,
+        refetchOnFocus: true,
+    });
     const { data: dropsData } = useWaiterCashDropsQuery(undefined, {
         pollingInterval: 5000,
+        skipPollingIfUnfocused: true,
+        refetchOnFocus: true,
     });
     const [initiate, { isLoading: dropping }] = useInitiateCashDropMutation();
     const undropped = Number(summary?.undroppedCash ?? 0);

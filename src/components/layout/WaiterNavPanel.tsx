@@ -35,9 +35,12 @@ export default function WaiterNavPanel({
     const router = useRouter();
     const dispatch = useAppDispatch();
     const tTopBar = useTranslations("topbar");
+    const connected = useAppSelector(state => state.notifications.connected);
     const { data: floor } = useWaiterTablesQuery("my", {
         skip: !staff,
-        pollingInterval: 5000,
+        pollingInterval: connected ? 10_000 : 5000,
+        skipPollingIfUnfocused: true,
+        refetchOnFocus: true,
     });
     const readyCount =
         floor?.data.reduce((sum, table) => sum + table.readyItemCount, 0) ?? 0;

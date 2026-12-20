@@ -142,10 +142,14 @@ export default function WaiterShiftPage() {
     const { data: floor } = useWaiterTablesQuery("my", {
         skip: !staff || rosterMode,
         pollingInterval: 5000,
+        skipPollingIfUnfocused: true,
+        refetchOnFocus: true,
     });
     const { data: cashSummary } = useWaiterCashSummaryQuery(undefined, {
         skip: !staff || !hasSession || rosterMode,
         pollingInterval: 5000,
+        skipPollingIfUnfocused: true,
+        refetchOnFocus: true,
     });
     const myTables = useMemo(() => floor?.data ?? [], [floor?.data]);
     const cashOnHand = Number(cashSummary?.undroppedCash ?? 0);

@@ -208,6 +208,8 @@ function WaiterAppContent() {
     } = useFloorTablesQuery(undefined, {
         skip: !isLoggedIn,
         pollingInterval: 10_000,
+        skipPollingIfUnfocused: true,
+        refetchOnFocus: true,
     });
 
     const activeTables = useMemo(() => {
@@ -223,6 +225,8 @@ function WaiterAppContent() {
     } = useSessionBillQuery(selectedSessionId, {
         skip: !isLoggedIn || !selectedSessionId,
         pollingInterval: 8_000,
+        skipPollingIfUnfocused: true,
+        refetchOnFocus: true,
     });
 
     const bill = billData?.bill ?? null;

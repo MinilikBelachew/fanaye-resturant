@@ -54,6 +54,8 @@ export default function ShiftTopBarPill() {
     const { data: shift, isFetching } = useCurrentShiftQuery(undefined, {
         skip: !hasSession || !usesClock,
         pollingInterval: pollMs || 30_000,
+        skipPollingIfUnfocused: true,
+        refetchOnFocus: true,
     });
     const [clockIn, { isLoading: clockingIn }] = useClockInMutation();
     const [clockOut, { isLoading: clockingOut }] = useClockOutMutation();
@@ -77,10 +79,14 @@ export default function ShiftTopBarPill() {
     const { data: floor } = useWaiterTablesQuery("my", {
         skip: !isWaiter || !clockedIn,
         pollingInterval: pollMs || 20_000,
+        skipPollingIfUnfocused: true,
+        refetchOnFocus: true,
     });
     const { data: cashSummary } = useWaiterCashSummaryQuery(undefined, {
         skip: !isWaiter || !clockedIn,
         pollingInterval: pollMs || 20_000,
+        skipPollingIfUnfocused: true,
+        refetchOnFocus: true,
     });
     const { data: recon } = useReconciliationPreviewQuery(undefined, {
         skip: !isCashier || !clockedIn || !openHandover,

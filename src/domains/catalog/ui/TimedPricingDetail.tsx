@@ -262,8 +262,16 @@ export default function TimedPricingDetail({ ruleId }: { ruleId: string }) {
                     </p>
                     <p className="mt-2 text-[15px] font-semibold">
                         {t(ADJUSTMENT_LABEL_KEY[rule.adjustmentKind])}{" "}
-                        {rule.adjustmentValue}
-                        {isPercent(rule.adjustmentKind) ? "%" : " ETB"}
+                        {rule.targets.some(
+                            target => target.fixedPrice != null,
+                        ) ? (
+                            t("perItem")
+                        ) : (
+                            <>
+                                {rule.adjustmentValue}
+                                {isPercent(rule.adjustmentKind) ? "%" : " ETB"}
+                            </>
+                        )}
                     </p>
                 </div>
                 <div className="rounded-2xl border border-hairline bg-card p-4 sm:col-span-2">
