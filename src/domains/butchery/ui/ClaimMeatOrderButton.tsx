@@ -118,120 +118,139 @@ export default function ClaimMeatOrderButton({
                                 key={page}
                                 className="min-h-0 space-y-3 overflow-y-auto overscroll-contain"
                             >
-                                {orders.map(ord => (
-                                    <article
-                                        key={ord.orderId}
-                                        className="overflow-hidden rounded-xl border border-border bg-card"
-                                    >
-                                        <ul className="divide-y divide-border/60">
-                                            {ord.items.map(item => (
-                                                <li
-                                                    key={item.orderItemId}
-                                                    className="space-y-2 p-3.5"
-                                                >
-                                                    <div className="flex items-start justify-between gap-3">
-                                                        <div className="min-w-0 break-words">
-                                                            <h4 className="text-sm font-semibold text-foreground">
-                                                                {item.quantity >
-                                                                    1 && (
-                                                                    <>
-                                                                        {
-                                                                            item.quantity
-                                                                        }{" "}
-                                                                        &times;{" "}
-                                                                    </>
-                                                                )}
-                                                                {item.itemName}
-                                                            </h4>
-                                                            {item.specialInstruction && (
-                                                                <p className="mt-0.5 text-xs text-muted-foreground">
-                                                                    {
-                                                                        item.specialInstruction
-                                                                    }
-                                                                </p>
-                                                            )}
-                                                        </div>
-                                                        <span className="shrink-0 rounded-full bg-muted px-2 py-1 text-[11px] font-medium capitalize text-muted-foreground">
-                                                            {item.state
-                                                                .replaceAll(
-                                                                    "_",
-                                                                    " ",
-                                                                )
-                                                                .toLowerCase()}
-                                                        </span>
-                                                    </div>
-                                                    {item.ticketNumber !=
-                                                        null && (
-                                                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                                                            <div className="inline-flex items-center gap-2 rounded-lg border border-dashed border-orange-300 bg-orange-50 px-2.5 py-1 text-orange-900 dark:border-orange-700 dark:bg-orange-950/40 dark:text-orange-200">
-                                                                <Ticket
-                                                                    className="size-4"
-                                                                    aria-hidden="true"
-                                                                />
-                                                                <span className="text-xs font-semibold">
-                                                                    {labels(
-                                                                        "ticket",
-                                                                    )}
-                                                                </span>
-                                                                <strong className="border-l border-dashed border-orange-300 pl-2 text-lg leading-6 tabular-nums dark:border-orange-700">
-                                                                    {
-                                                                        item.ticketNumber
-                                                                    }
-                                                                </strong>
-                                                            </div>
-                                                            {item.ticketIssuedAt && (
-                                                                <time
-                                                                    dateTime={
-                                                                        item.ticketIssuedAt
-                                                                    }
-                                                                    className="text-xs tabular-nums text-muted-foreground"
+                                {orders.map(ord => {
+                                    const ticketEntries = ord.items.filter(
+                                        item => item.ticketNumber != null,
+                                    );
+                                    const uniqueTickets = Array.from(
+                                        new Map(
+                                            ticketEntries.map(item => [
+                                                item.ticketNumber!,
+                                                item.ticketIssuedAt,
+                                            ]),
+                                        ).entries(),
+                                    );
+                                    const issuedAt =
+                                        uniqueTickets.find(([, ts]) =>
+                                            Boolean(ts),
+                                        )?.[1] ?? null;
+
+                                    return (
+                                        <article
+                                            key={ord.orderId}
+                                            className="overflow-hidden rounded-xl border border-border bg-card"
+                                        >
+                                            {uniqueTickets.length > 0 && (
+                                                <header className="flex flex-wrap items-center justify-between gap-2 border-b border-border/60 bg-orange-50/50 px-3.5 py-2.5 dark:bg-orange-950/20">
+                                                    <div className="flex flex-wrap items-center gap-2">
+                                                        {uniqueTickets.map(
+                                                            ([num]) => (
+                                                                <div
+                                                                    key={num}
+                                                                    className="inline-flex items-center gap-2 rounded-lg border border-dashed border-orange-300 bg-orange-50 px-2.5 py-1 text-orange-900 dark:border-orange-700 dark:bg-orange-950/40 dark:text-orange-200"
                                                                 >
-                                                                    {formatMeatTicketTime(
-                                                                        item.ticketIssuedAt,
-                                                                    )}
-                                                                </time>
+                                                                    <Ticket
+                                                                        className="size-4"
+                                                                        aria-hidden="true"
+                                                                    />
+                                                                    <span className="text-xs font-semibold">
+                                                                        {labels(
+                                                                            "ticket",
+                                                                        )}
+                                                                    </span>
+                                                                    <strong className="border-l border-dashed border-orange-300 pl-2 text-lg leading-6 tabular-nums dark:border-orange-700">
+                                                                        {num}
+                                                                    </strong>
+                                                                </div>
+                                                            ),
+                                                        )}
+                                                    </div>
+                                                    {issuedAt && (
+                                                        <time
+                                                            dateTime={issuedAt}
+                                                            className="text-xs tabular-nums text-muted-foreground"
+                                                        >
+                                                            {formatMeatTicketTime(
+                                                                issuedAt,
                                                             )}
+                                                        </time>
+                                                    )}
+                                                </header>
+                                            )}
+                                            <ul className="divide-y divide-border/60">
+                                                {ord.items.map(item => (
+                                                    <li
+                                                        key={item.orderItemId}
+                                                        className="px-3.5 py-2.5"
+                                                    >
+                                                        <div className="flex items-start justify-between gap-3">
+                                                            <div className="min-w-0 break-words">
+                                                                <h4 className="text-sm font-semibold text-foreground">
+                                                                    <span className="mr-1.5 inline-flex items-center rounded bg-muted px-1.5 py-0.5 text-xs font-bold tabular-nums text-foreground">
+                                                                        {item.quantity ??
+                                                                            1}
+                                                                        &times;
+                                                                    </span>
+                                                                    {
+                                                                        item.itemName
+                                                                    }
+                                                                </h4>
+                                                                {item.specialInstruction && (
+                                                                    <p className="mt-1 text-xs text-muted-foreground">
+                                                                        {
+                                                                            item.specialInstruction
+                                                                        }
+                                                                    </p>
+                                                                )}
+                                                            </div>
+                                                            <span className="shrink-0 rounded-full bg-muted px-2 py-1 text-[11px] font-medium capitalize text-muted-foreground">
+                                                                {item.state
+                                                                    .replaceAll(
+                                                                        "_",
+                                                                        " ",
+                                                                    )
+                                                                    .toLowerCase()}
+                                                            </span>
                                                         </div>
-                                                    )}
-                                                </li>
-                                            ))}
-                                        </ul>
-                                        <footer className="flex items-center justify-between gap-3 border-t border-border/60 bg-muted/30 px-3.5 py-2.5">
-                                            <div className="min-w-0">
-                                                <div className="text-sm font-bold tabular-nums">
-                                                    {formatEtb(ord.totalAmount)}
+                                                    </li>
+                                                ))}
+                                            </ul>
+                                            <footer className="flex items-center justify-between gap-3 border-t border-border/60 bg-muted/30 px-3.5 py-2.5">
+                                                <div className="min-w-0">
+                                                    <div className="text-sm font-bold tabular-nums">
+                                                        {formatEtb(
+                                                            ord.totalAmount,
+                                                        )}
+                                                    </div>
+                                                    <div className="truncate text-xs text-muted-foreground">
+                                                        {ord.createdByName}
+                                                        {uniqueTickets.length ===
+                                                            0 && (
+                                                            <>
+                                                                {" "}
+                                                                &middot;{" "}
+                                                                {ord.shortCode}
+                                                            </>
+                                                        )}
+                                                    </div>
                                                 </div>
-                                                <div className="truncate text-xs text-muted-foreground">
-                                                    {ord.createdByName}
-                                                    {!ord.items.some(
-                                                        item =>
-                                                            item.ticketNumber !=
-                                                            null,
-                                                    ) && (
-                                                        <>
-                                                            {" "}
-                                                            &middot;{" "}
-                                                            {ord.shortCode}
-                                                        </>
-                                                    )}
-                                                </div>
-                                            </div>
-                                            <Button
-                                                type="button"
-                                                disabled={claiming}
-                                                onClick={() =>
-                                                    void handleClaim(
-                                                        ord.orderId,
-                                                    )
-                                                }
-                                                className="h-10 shrink-0 gap-1.5 rounded-xl px-4 text-sm"
-                                            >
-                                                <Check className="size-4" />
-                                                {t("attachButcherLink")}
-                                            </Button>
-                                        </footer>
-                                    </article>
-                                ))}
+                                                <Button
+                                                    type="button"
+                                                    disabled={claiming}
+                                                    onClick={() =>
+                                                        void handleClaim(
+                                                            ord.orderId,
+                                                        )
+                                                    }
+                                                    className="h-10 shrink-0 gap-1.5 rounded-xl px-4 text-sm"
+                                                >
+                                                    <Check className="size-4" />
+                                                    {t("attachButcherLink")}
+                                                </Button>
+                                            </footer>
+                                        </article>
+                                    );
+                                })}
                             </div>
                         )}
                         {pages > 1 && (
