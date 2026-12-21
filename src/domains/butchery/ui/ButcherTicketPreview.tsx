@@ -113,7 +113,7 @@ export default function ButcherTicketPreview({
         >
             <div className="px-3 py-4 text-center font-mono">
                 <p className="text-[10px] font-bold uppercase tracking-wider text-slate-600">
-                    {t("meatTicket")}
+                    {t("ticket")}
                 </p>
                 {hasTicket ? (
                     <>
@@ -240,7 +240,7 @@ export default function ButcherTicketPreview({
                 <div className="flex items-center justify-between gap-2">
                     <div>
                         <h3 className="text-sm font-bold text-foreground">
-                            {t("meatTicket")}
+                            {t("ticket")}
                         </h3>
                         <p className="text-[11px] text-muted-foreground">
                             {t("thermalMm", { width: paperWidth })}

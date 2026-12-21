@@ -157,7 +157,7 @@ export function encodeMeatTicketToEscPos(
     // Center
     bytes.push(0x1b, 0x61, 0x01);
 
-    const label = (data.label || "MEAT TICKET").toUpperCase();
+    const label = (data.label || "TICKET").toUpperCase();
     bytes.push(0x1d, 0x21, 0x00);
     addAscii(`${label}\n`);
     addAscii("-".repeat(data.paperWidth === "80mm" ? 42 : 32) + "\n");

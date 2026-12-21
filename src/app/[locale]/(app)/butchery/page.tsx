@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
     Beef,
     CheckCircle2,
+    Eye,
     Clock,
     Flame,
     HandCoins,
@@ -118,9 +119,6 @@ export default function ButcheryPage() {
     const [ticketModalTickets, setTicketModalTickets] = useState<
         ButcherTicketPreviewItem[]
     >([]);
-    const [lastWalkupTickets, setLastWalkupTickets] = useState<
-        ButcherTicketPreviewItem[]
-    >([]);
 
     const prepStyles = useMemo(
         () =>
@@ -155,14 +153,21 @@ export default function ButcheryPage() {
         [takeawayRes?.data],
     );
 
-    const { data: kitchenRes, isLoading: loadingKitchen } =
+    const { currentData: kitchenRes, isFetching: fetchingKitchen } =
         useListButcheryKitchenOrdersQuery(
-            { page: kitchenPage, limit: 25 },
+            { page: kitchenPage, limit: 10 },
             {
                 skip: !enabled,
                 pollingInterval: 10000,
             },
         );
+    const loadingKitchen = fetchingKitchen && !kitchenRes;
+    const totalKitchenPages = kitchenRes?.meta?.totalPages;
+    useEffect(() => {
+        if (totalKitchenPages && kitchenPage > totalKitchenPages) {
+            setKitchenPage(totalKitchenPages);
+        }
+    }, [kitchenPage, totalKitchenPages]);
     const kitchenOrders = useMemo(
         () => kitchenRes?.data ?? [],
         [kitchenRes?.data],
@@ -367,11 +372,8 @@ export default function ButcheryPage() {
                 ticketNumber: tk.ticketNumber,
                 issuedAt: tk.issuedAt,
             }));
-            setLastWalkupTickets(tickets);
-            if (tickets.length > 0) {
-                setTicketModalTickets(tickets);
-                setTicketModalOpen(true);
-            }
+            setKitchenPage(1);
+            openTicketPreview(tickets);
             const ticketLabel =
                 tickets.length > 0
                     ? `${t("ticket")} ${tickets.map(tk => tk.ticketNumber).join(", ")}`
@@ -1268,14 +1270,6 @@ export default function ButcheryPage() {
                                             </span>
                                         </div>
 
-                                        {activeTab === "kitchen" ? (
-                                            <ButcherTicketPreview
-                                                embedded
-                                                tickets={lastWalkupTickets}
-                                                onPrinted={handleTicketsPrinted}
-                                            />
-                                        ) : null}
-
                                         <Button
                                             type="submit"
                                             disabled={
@@ -1292,7 +1286,7 @@ export default function ButcheryPage() {
                                                 ? t("submitting")
                                                 : activeTab === "takeaway"
                                                   ? t("recordSale")
-                                                  : t("sendOpenTicket")}
+                                                  : t("guestToKitchen")}
                                         </Button>
                                     </form>
                                 ) : null}
@@ -1304,25 +1298,37 @@ export default function ButcheryPage() {
                                         canSell ? "lg:col-span-7" : "w-full",
                                     )}
                                 >
-                                    <button
-                                        type="button"
-                                        onClick={() => setRecentOpen(v => !v)}
-                                        className="flex w-full items-center justify-between gap-2 text-left"
-                                    >
+                                    {activeTab === "takeaway" ? (
+                                        <button
+                                            type="button"
+                                            aria-expanded={recentOpen}
+                                            onClick={() =>
+                                                setRecentOpen(v => !v)
+                                            }
+                                            className="flex w-full items-center justify-between gap-2 text-left"
+                                        >
+                                            <span className="text-sm font-bold text-foreground">
+                                                {t("recentTakeaway", {
+                                                    count: takeawaySales.length,
+                                                })}
+                                            </span>
+                                            <span className="text-[11px] text-muted-foreground">
+                                                {recentOpen
+                                                    ? t("hide")
+                                                    : t("show")}
+                                            </span>
+                                        </button>
+                                    ) : (
                                         <h3 className="text-sm font-bold text-foreground">
-                                            {activeTab === "takeaway"
-                                                ? t("recentTakeaway", {
-                                                      count: takeawaySales.length,
-                                                  })
-                                                : t("recentGuest", {
-                                                      count: kitchenOrders.length,
-                                                  })}
+                                            {t("recentGuest", {
+                                                count:
+                                                    kitchenRes?.meta?.total ??
+                                                    kitchenOrders.length,
+                                            })}
                                         </h3>
-                                        <span className="text-[11px] text-muted-foreground">
-                                            {recentOpen ? t("hide") : t("show")}
-                                        </span>
-                                    </button>
-                                    {!recentOpen ? null : activeTab ===
+                                    )}
+                                    {activeTab === "takeaway" &&
+                                    !recentOpen ? null : activeTab ===
                                       "takeaway" ? (
                                         <>
                                             {loadingTakeaway ? (
@@ -1480,8 +1486,8 @@ export default function ButcheryPage() {
                                                             key={ord.orderId}
                                                             className="rounded-xl border border-border/60 p-3 space-y-1.5"
                                                         >
-                                                            <div className="flex items-center justify-between gap-2 text-xs">
-                                                                <span className="font-semibold text-foreground">
+                                                            <div className="flex items-center gap-2 text-xs">
+                                                                <span className="flex-1 font-semibold text-foreground">
                                                                     {ord.items.some(
                                                                         i =>
                                                                             i.ticketNumber !=
@@ -1534,132 +1540,145 @@ export default function ButcheryPage() {
                                                                 </span>
                                                             </div>
                                                             {ord.items.map(
-                                                                item => (
-                                                                    <div
-                                                                        key={
-                                                                            item.orderItemId
-                                                                        }
-                                                                        className="flex items-center gap-2 text-xs bg-muted/30 rounded-lg px-2.5 py-1.5"
-                                                                    >
-                                                                        <div className="min-w-0 flex-1 space-y-0.5">
-                                                                            <div className="flex flex-wrap items-center gap-1.5">
-                                                                                {item.ticketNumber !=
-                                                                                null ? (
-                                                                                    <span className="inline-flex items-center gap-1 rounded-md bg-foreground px-1.5 py-0.5 text-[10px] font-bold text-background">
-                                                                                        <Ticket className="size-3" />
+                                                                item => {
+                                                                    const openItem =
+                                                                        () => {
+                                                                            if (
+                                                                                item.ticketNumber !=
+                                                                                    null &&
+                                                                                item.ticketIssuedAt
+                                                                            ) {
+                                                                                openTicketPreview(
+                                                                                    [
                                                                                         {
-                                                                                            item.ticketNumber
+                                                                                            orderItemId:
+                                                                                                item.orderItemId,
+                                                                                            ticketNumber:
+                                                                                                item.ticketNumber,
+                                                                                            issuedAt:
+                                                                                                item.ticketIssuedAt,
+                                                                                        },
+                                                                                    ],
+                                                                                );
+                                                                                return;
+                                                                            }
+                                                                            if (
+                                                                                meatActionLock.current ||
+                                                                                issuingTicket
+                                                                            )
+                                                                                return;
+                                                                            meatActionLock.current = true;
+                                                                            void issueMeatTicket(
+                                                                                item.orderItemId,
+                                                                            )
+                                                                                .unwrap()
+                                                                                .then(
+                                                                                    res => {
+                                                                                        openTicketPreview(
+                                                                                            [
+                                                                                                {
+                                                                                                    orderItemId:
+                                                                                                        item.orderItemId,
+                                                                                                    ticketNumber:
+                                                                                                        res
+                                                                                                            .data
+                                                                                                            .ticketNumber,
+                                                                                                    issuedAt:
+                                                                                                        res
+                                                                                                            .data
+                                                                                                            .issuedAt,
+                                                                                                },
+                                                                                            ],
+                                                                                        );
+                                                                                    },
+                                                                                )
+                                                                                .catch(
+                                                                                    err =>
+                                                                                        toast.fromUnknown(
+                                                                                            err,
+                                                                                            t(
+                                                                                                "couldNotOpenTicket",
+                                                                                            ),
+                                                                                        ),
+                                                                                )
+                                                                                .finally(
+                                                                                    () => {
+                                                                                        meatActionLock.current = false;
+                                                                                    },
+                                                                                );
+                                                                        };
+                                                                    return (
+                                                                        <div
+                                                                            key={
+                                                                                item.orderItemId
+                                                                            }
+                                                                            className="flex items-center gap-2 text-xs bg-muted/30 rounded-lg px-2.5 py-1.5"
+                                                                        >
+                                                                            <div className="min-w-0 flex-1 space-y-0.5">
+                                                                                <div className="flex flex-wrap items-center gap-1.5">
+                                                                                    {item.ticketNumber !=
+                                                                                    null ? (
+                                                                                        <span className="inline-flex items-center gap-1 rounded-md bg-foreground px-1.5 py-0.5 text-[10px] font-bold text-background">
+                                                                                            <Ticket className="size-3" />
+                                                                                            {
+                                                                                                item.ticketNumber
+                                                                                            }
+                                                                                        </span>
+                                                                                    ) : null}
+                                                                                    <span className="font-medium text-foreground">
+                                                                                        {
+                                                                                            item.itemName
+                                                                                        }
+                                                                                        {item.specialInstruction
+                                                                                            ? ` (${item.specialInstruction})`
+                                                                                            : ""}
+                                                                                    </span>
+                                                                                </div>
+                                                                                <div className="flex items-center gap-2 text-muted-foreground">
+                                                                                    <span className="font-medium text-foreground">
+                                                                                        {formatEtb(
+                                                                                            item.unitPrice,
+                                                                                        )}
+                                                                                    </span>
+                                                                                    <span className="rounded bg-background px-1.5 py-0.5 text-[10px] font-semibold border border-border/50 text-foreground">
+                                                                                        {
+                                                                                            item.state
                                                                                         }
                                                                                     </span>
-                                                                                ) : null}
-                                                                                <span className="font-medium text-foreground">
-                                                                                    {
-                                                                                        item.itemName
-                                                                                    }
-                                                                                    {item.specialInstruction
-                                                                                        ? ` (${item.specialInstruction})`
-                                                                                        : ""}
-                                                                                </span>
+                                                                                </div>
                                                                             </div>
-                                                                            <div className="flex items-center gap-2 text-muted-foreground">
-                                                                                <span className="font-medium text-foreground">
-                                                                                    {formatEtb(
-                                                                                        item.unitPrice,
-                                                                                    )}
-                                                                                </span>
-                                                                                <span className="rounded bg-background px-1.5 py-0.5 text-[10px] font-semibold border border-border/50 text-foreground">
-                                                                                    {
-                                                                                        item.state
-                                                                                    }
-                                                                                </span>
-                                                                            </div>
-                                                                        </div>
-                                                                        <Button
-                                                                            type="button"
-                                                                            size="sm"
-                                                                            variant="outline"
-                                                                            disabled={
-                                                                                issuingTicket
-                                                                            }
-                                                                            onClick={() => {
-                                                                                if (
-                                                                                    item.ticketNumber !=
-                                                                                        null &&
-                                                                                    item.ticketIssuedAt
-                                                                                ) {
-                                                                                    openTicketPreview(
-                                                                                        [
-                                                                                            {
-                                                                                                orderItemId:
-                                                                                                    item.orderItemId,
-                                                                                                ticketNumber:
-                                                                                                    item.ticketNumber,
-                                                                                                issuedAt:
-                                                                                                    item.ticketIssuedAt,
-                                                                                            },
-                                                                                        ],
-                                                                                    );
-                                                                                    return;
-                                                                                }
-                                                                                if (
-                                                                                    meatActionLock.current ||
+                                                                            <Button
+                                                                                type="button"
+                                                                                size="sm"
+                                                                                variant="outline"
+                                                                                disabled={
                                                                                     issuingTicket
-                                                                                )
-                                                                                    return;
-                                                                                meatActionLock.current = true;
-                                                                                void issueMeatTicket(
-                                                                                    item.orderItemId,
-                                                                                )
-                                                                                    .unwrap()
-                                                                                    .then(
-                                                                                        res => {
-                                                                                            openTicketPreview(
-                                                                                                [
-                                                                                                    {
-                                                                                                        orderItemId:
-                                                                                                            item.orderItemId,
-                                                                                                        ticketNumber:
-                                                                                                            res
-                                                                                                                .data
-                                                                                                                .ticketNumber,
-                                                                                                        issuedAt:
-                                                                                                            res
-                                                                                                                .data
-                                                                                                                .issuedAt,
-                                                                                                    },
-                                                                                                ],
-                                                                                            );
-                                                                                        },
-                                                                                    )
-                                                                                    .catch(
-                                                                                        err =>
-                                                                                            toast.fromUnknown(
-                                                                                                err,
-                                                                                                t(
-                                                                                                    "couldNotOpenTicket",
-                                                                                                ),
-                                                                                            ),
-                                                                                    )
-                                                                                    .finally(
-                                                                                        () => {
-                                                                                            meatActionLock.current = false;
-                                                                                        },
-                                                                                    );
-                                                                            }}
-                                                                            className="h-8 shrink-0 text-xs gap-1 ml-auto"
-                                                                        >
-                                                                            <Printer className="size-3.5" />
-                                                                            {item.ticketNumber !=
-                                                                            null
-                                                                                ? t(
-                                                                                      "reprint",
-                                                                                  )
-                                                                                : t(
-                                                                                      "ticket",
-                                                                                  )}
-                                                                        </Button>
-                                                                    </div>
-                                                                ),
+                                                                                }
+                                                                                onClick={
+                                                                                    openItem
+                                                                                }
+                                                                                className="h-8 shrink-0 text-xs gap-1 ml-auto"
+                                                                            >
+                                                                                {item.ticketNumber !=
+                                                                                null ? (
+                                                                                    <>
+                                                                                        <Eye className="size-3.5" />
+                                                                                        {t(
+                                                                                            "show",
+                                                                                        )}
+                                                                                    </>
+                                                                                ) : (
+                                                                                    <>
+                                                                                        <Ticket className="size-3.5" />
+                                                                                        {t(
+                                                                                            "ticket",
+                                                                                        )}
+                                                                                    </>
+                                                                                )}
+                                                                            </Button>
+                                                                        </div>
+                                                                    );
+                                                                },
                                                             )}
                                                         </div>
                                                     ))}

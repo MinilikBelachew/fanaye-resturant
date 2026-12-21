@@ -12,6 +12,7 @@ export interface TwelveHourTimePickerProps {
     /** 24h "HH:mm" (or "HH:mm:ss") for storage / API. */
     value?: string | null;
     onChange: (hm: string | null) => void;
+    alternateLabel?: (hm: string) => string;
     placeholder?: string;
     className?: string;
     disabled?: boolean;
@@ -114,6 +115,7 @@ function ScrollColumn<T extends string | number>({
 export default function TwelveHourTimePicker({
     value,
     onChange,
+    alternateLabel,
     placeholder,
     className,
     disabled,
@@ -156,7 +158,7 @@ export default function TwelveHourTimePicker({
             if (!el) return;
             const rect = el.getBoundingClientRect();
             const panelW = 168;
-            const panelH = 260;
+            const panelH = alternateLabel ? 304 : 260;
             let left = rect.left;
             left = Math.min(Math.max(8, left), window.innerWidth - panelW - 8);
             const below = rect.bottom + 8;
@@ -173,7 +175,7 @@ export default function TwelveHourTimePicker({
             window.removeEventListener("resize", place);
             window.removeEventListener("scroll", place, true);
         };
-    }, [open]);
+    }, [open, alternateLabel]);
 
     const display = formatDisplay(value, isAmharic);
     const emptyLabel = placeholder ?? (isAmharic ? "--:-- --" : "--:-- --");
@@ -193,6 +195,14 @@ export default function TwelveHourTimePicker({
                           style={{ top: panelPos.top, left: panelPos.left }}
                           role="dialog"
                       >
+                          {alternateLabel && (
+                              <div
+                                  aria-live="polite"
+                                  className="mb-2 max-w-40 rounded-md bg-secondary px-2 py-1.5 text-center text-xs font-medium"
+                              >
+                                  {alternateLabel(toHm(hour12, minute, ampm))}
+                              </div>
+                          )}
                           <div className="flex items-stretch gap-1">
                               <ScrollColumn
                                   ariaLabel="Hour"
@@ -288,6 +298,11 @@ export default function TwelveHourTimePicker({
                 </span>
                 <Clock className="size-4 shrink-0 text-muted-foreground" />
             </button>
+            {alternateLabel && value && (
+                <p className="mt-1.5 text-xs font-medium text-muted-foreground">
+                    {alternateLabel(value)}
+                </p>
+            )}
             {picker}
         </div>
     );

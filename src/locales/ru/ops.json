@@ -841,6 +841,8 @@
         "fieldStartsAt": "Начинается",
         "fieldEndsAt": "Заканчивается",
         "fieldStartDate": "Дата начала",
+        "ethiopianDay": "Эфиопское время · {time} дня",
+        "ethiopianNight": "Эфиопское время · {time} ночи",
         "fieldStartTime": "Время начала",
         "fieldEndDate": "Дата окончания",
         "fieldEndTime": "Время окончания",

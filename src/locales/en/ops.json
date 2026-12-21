@@ -1409,6 +1409,8 @@
         "fieldStartsAt": "Starts",
         "fieldEndsAt": "Ends",
         "fieldStartDate": "Start date",
+        "ethiopianDay": "Ethiopian · {time} day",
+        "ethiopianNight": "Ethiopian · {time} night",
         "fieldStartTime": "Start time",
         "fieldEndDate": "End date",
         "fieldEndTime": "End time",

@@ -90,7 +90,7 @@ export function printButcherTicketThermal(args: {
   </style>
 </head>
 <body>
-  <div class="label">Meat Ticket</div>
+  <div class="label">Ticket</div>
   <div class="num">${args.ticketNumber}</div>
   <div class="time">${timeLabel}</div>
 </body>

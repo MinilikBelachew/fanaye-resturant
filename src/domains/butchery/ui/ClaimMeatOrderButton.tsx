@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { Beef, Check, X } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Beef, Check, Ticket, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import {
@@ -10,6 +10,7 @@ import {
     useListUnclaimedMeatOrdersQuery,
 } from "@/context/services/butcheryApi";
 import { formatEtb } from "@/lib/money";
+import { formatMeatTicketTime } from "./printButcherTicket";
 import { toast } from "@/lib/toast";
 
 export default function ClaimMeatOrderButton({
@@ -20,16 +21,26 @@ export default function ClaimMeatOrderButton({
     onClaimed?: () => void;
 }) {
     const t = useTranslations("waiter");
+    const labels = useTranslations("butchery");
     const { data: settings } = useGetButcherySettingsQuery();
     const enabled = settings?.butcheryEnabled ?? false;
 
     const [open, setOpen] = useState(false);
-    const { data: unclaimedRes, isFetching } = useListUnclaimedMeatOrdersQuery(
-        undefined,
-        { skip: !enabled, pollingInterval: 10000 },
-    );
+    const [page, setPage] = useState(1);
+    const { currentData: unclaimedRes, isFetching } =
+        useListUnclaimedMeatOrdersQuery(
+            { page, limit: 10 },
+            { skip: !enabled, pollingInterval: 10000 },
+        );
     const [claimOrder, { isLoading: claiming }] =
         useClaimMeatOrderToTableMutation();
+
+    const pages = unclaimedRes?.meta?.totalPages ?? 1;
+    const total = unclaimedRes?.meta?.total ?? unclaimedRes?.data.length ?? 0;
+    useEffect(() => {
+        if (!open) setPage(1);
+        else if (unclaimedRes && page > pages) setPage(pages);
+    }, [open, page, pages, unclaimedRes]);
 
     if (!enabled) return null;
 
@@ -62,27 +73,33 @@ export default function ClaimMeatOrderButton({
             >
                 <Beef className="size-3.5" />
                 <span>{t("attachButcherOrder")}</span>
-                {orders.length > 0 ? (
+                {total > 0 ? (
                     <span className="ml-0.5 rounded-full bg-rose-600 px-1.5 py-0.5 text-[10px] font-bold text-white leading-none">
-                        {orders.length}
+                        {total}
                     </span>
                 ) : null}
             </Button>
 
             {open ? (
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-background/80 backdrop-blur-sm p-4">
-                    <div className="w-full max-w-md rounded-2xl border border-border bg-card p-5 shadow-xl space-y-4">
+                    <div
+                        role="dialog"
+                        aria-modal="true"
+                        aria-label={t("attachButcherTitle")}
+                        className="flex max-h-[90dvh] w-full max-w-lg flex-col gap-4 rounded-2xl border border-border bg-card p-4 sm:p-5 shadow-xl"
+                    >
                         <div className="flex items-center justify-between">
                             <div className="flex items-center gap-2">
-                                <Beef className="size-4 text-rose-500" />
-                                <h3 className="text-sm font-bold text-foreground">
+                                <Beef className="size-5 text-rose-500" />
+                                <h3 className="text-base font-bold text-foreground">
                                     {t("attachButcherTitle")}
                                 </h3>
                             </div>
                             <button
                                 type="button"
                                 onClick={() => setOpen(false)}
-                                className="rounded-lg p-1 text-muted-foreground hover:text-foreground"
+                                aria-label="Close"
+                                className="rounded-lg p-2 text-muted-foreground hover:bg-muted hover:text-foreground"
                             >
                                 <X className="size-4" />
                             </button>
@@ -97,44 +114,140 @@ export default function ClaimMeatOrderButton({
                                 {t("attachButcherEmpty")}
                             </p>
                         ) : (
-                            <div className="space-y-2.5 max-h-80 overflow-y-auto pr-1">
+                            <div
+                                key={page}
+                                className="min-h-0 space-y-3 overflow-y-auto overscroll-contain"
+                            >
                                 {orders.map(ord => (
-                                    <div
+                                    <article
                                         key={ord.orderId}
-                                        className="rounded-xl border border-border/60 p-3 flex items-center justify-between gap-3"
+                                        className="overflow-hidden rounded-xl border border-border bg-card"
                                     >
-                                        <div className="space-y-1">
-                                            <div className="text-xs font-semibold text-foreground">
-                                                {ord.ticketNumbers &&
-                                                ord.ticketNumbers.length > 0
-                                                    ? `Ticket ${ord.ticketNumbers.join(", ")}`
-                                                    : ord.shortCode}{" "}
-                                                ·{" "}
-                                                {ord.items
-                                                    .map(i => i.itemName)
-                                                    .join(", ")}
+                                        <ul className="divide-y divide-border/60">
+                                            {ord.items.map(item => (
+                                                <li
+                                                    key={item.orderItemId}
+                                                    className="space-y-2 p-3.5"
+                                                >
+                                                    <div className="flex items-start justify-between gap-3">
+                                                        <div className="min-w-0 break-words">
+                                                            <h4 className="text-sm font-semibold text-foreground">
+                                                                {item.itemName}
+                                                            </h4>
+                                                            {item.specialInstruction && (
+                                                                <p className="mt-0.5 text-xs text-muted-foreground">
+                                                                    {
+                                                                        item.specialInstruction
+                                                                    }
+                                                                </p>
+                                                            )}
+                                                        </div>
+                                                        <span className="shrink-0 rounded-full bg-muted px-2 py-1 text-[11px] font-medium capitalize text-muted-foreground">
+                                                            {item.state
+                                                                .replaceAll(
+                                                                    "_",
+                                                                    " ",
+                                                                )
+                                                                .toLowerCase()}
+                                                        </span>
+                                                    </div>
+                                                    {item.ticketNumber !=
+                                                        null && (
+                                                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                                                            <div className="inline-flex items-center gap-2 rounded-lg border border-dashed border-orange-300 bg-orange-50 px-2.5 py-1 text-orange-900 dark:border-orange-700 dark:bg-orange-950/40 dark:text-orange-200">
+                                                                <Ticket
+                                                                    className="size-4"
+                                                                    aria-hidden="true"
+                                                                />
+                                                                <span className="text-xs font-semibold">
+                                                                    {labels(
+                                                                        "ticket",
+                                                                    )}
+                                                                </span>
+                                                                <strong className="border-l border-dashed border-orange-300 pl-2 text-lg leading-6 tabular-nums dark:border-orange-700">
+                                                                    {
+                                                                        item.ticketNumber
+                                                                    }
+                                                                </strong>
+                                                            </div>
+                                                            {item.ticketIssuedAt && (
+                                                                <time
+                                                                    dateTime={
+                                                                        item.ticketIssuedAt
+                                                                    }
+                                                                    className="text-xs tabular-nums text-muted-foreground"
+                                                                >
+                                                                    {formatMeatTicketTime(
+                                                                        item.ticketIssuedAt,
+                                                                    )}
+                                                                </time>
+                                                            )}
+                                                        </div>
+                                                    )}
+                                                </li>
+                                            ))}
+                                        </ul>
+                                        <footer className="flex items-center justify-between gap-3 border-t border-border/60 bg-muted/30 px-3.5 py-2.5">
+                                            <div className="min-w-0">
+                                                <div className="text-sm font-bold tabular-nums">
+                                                    {formatEtb(ord.totalAmount)}
+                                                </div>
+                                                <div className="truncate text-xs text-muted-foreground">
+                                                    {ord.createdByName}
+                                                    {!ord.items.some(
+                                                        item =>
+                                                            item.ticketNumber !=
+                                                            null,
+                                                    ) && (
+                                                        <>
+                                                            {" "}
+                                                            &middot;{" "}
+                                                            {ord.shortCode}
+                                                        </>
+                                                    )}
+                                                </div>
                                             </div>
-                                            <div className="text-[11px] text-muted-foreground">
-                                                {formatEtb(ord.totalAmount)} ·{" "}
-                                                {ord.createdByName} ·{" "}
-                                                {ord.items[0]?.state ??
-                                                    "QUEUED"}
-                                            </div>
-                                        </div>
-                                        <Button
-                                            type="button"
-                                            size="sm"
-                                            disabled={claiming}
-                                            onClick={() =>
-                                                void handleClaim(ord.orderId)
-                                            }
-                                            className="h-8 text-xs shrink-0"
-                                        >
-                                            <Check className="mr-1 size-3.5" />
-                                            {t("attachButcherLink")}
-                                        </Button>
-                                    </div>
+                                            <Button
+                                                type="button"
+                                                disabled={claiming}
+                                                onClick={() =>
+                                                    void handleClaim(
+                                                        ord.orderId,
+                                                    )
+                                                }
+                                                className="h-10 shrink-0 gap-1.5 rounded-xl px-4 text-sm"
+                                            >
+                                                <Check className="size-4" />
+                                                {t("attachButcherLink")}
+                                            </Button>
+                                        </footer>
+                                    </article>
                                 ))}
+                            </div>
+                        )}
+                        {pages > 1 && (
+                            <div className="flex items-center justify-between border-t border-border pt-3 text-xs">
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    disabled={page <= 1 || claiming}
+                                    onClick={() => setPage(page - 1)}
+                                >
+                                    Prev
+                                </Button>
+                                <span className="tabular-nums">
+                                    {page} / {pages}
+                                </span>
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    disabled={page >= pages || claiming}
+                                    onClick={() => setPage(page + 1)}
+                                >
+                                    Next
+                                </Button>
                             </div>
                         )}
                     </div>

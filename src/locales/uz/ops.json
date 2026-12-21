@@ -841,6 +841,8 @@
         "fieldStartsAt": "Starts",
         "fieldEndsAt": "Ends",
         "fieldStartDate": "Start date",
+        "ethiopianDay": "Efiopiya vaqti · {time} kunduz",
+        "ethiopianNight": "Efiopiya vaqti · {time} tun",
         "fieldStartTime": "Start time",
         "fieldEndDate": "End date",
         "fieldEndTime": "End time",

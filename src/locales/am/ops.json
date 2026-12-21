@@ -1412,6 +1412,8 @@
         "fieldStartsAt": "ይጀምራል",
         "fieldEndsAt": "ያበቃል",
         "fieldStartDate": "የመጀመሪያ ቀን",
+        "ethiopianDay": "የኢትዮጵያ ሰዓት · ቀን {time}",
+        "ethiopianNight": "የኢትዮጵያ ሰዓት · ሌሊት {time}",
         "fieldStartTime": "የመጀመሪያ ሰዓት",
         "fieldEndDate": "የመጨረሻ ቀን",
         "fieldEndTime": "የመጨረሻ ሰዓት",

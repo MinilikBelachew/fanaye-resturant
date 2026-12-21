@@ -345,6 +345,7 @@ export default function TimedPricingBoard() {
             <TimedPricingRuleSheet
                 open={open || Boolean(editing)}
                 rule={editing}
+                timeZone={preview?.timeZone}
                 onClose={() => {
                     setOpen(false);
                     setEditing(null);

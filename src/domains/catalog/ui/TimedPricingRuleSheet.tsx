@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useState } from "react";
 import { useTranslations } from "next-intl";
 import {
     useAdminMenuItemsQuery,
@@ -62,6 +62,23 @@ function mergeDateAndTime(
     return d.toISOString();
 }
 
+function initialWindow(now: Date, timeZone = "Africa/Addis_Ababa") {
+    const start = new Date(Math.floor(now.getTime() / 60000) * 60000);
+    const end = new Date(start.getTime() + 2 * 60 * 60000);
+    const clock = new Intl.DateTimeFormat("en-GB", {
+        timeZone,
+        hourCycle: "h23",
+        hour: "2-digit",
+        minute: "2-digit",
+    });
+    return {
+        startLocalTime: clock.format(start),
+        endLocalTime: clock.format(end),
+        startsAt: start.toISOString(),
+        endsAt: end.toISOString(),
+    };
+}
+
 const DAY_OPTIONS: ReadonlyArray<{ value: IsoWeekday; label: string }> = [
     { value: 1, label: "Mon" },
     { value: 2, label: "Tue" },
@@ -103,13 +120,27 @@ const ADJUSTMENT_LABEL_KEY: Record<
 export default function TimedPricingRuleSheet({
     open,
     rule,
+    timeZone,
     onClose,
 }: {
     open: boolean;
     rule?: MenuPriceRule | null;
+    timeZone?: string;
     onClose: () => void;
 }) {
     const t = useTranslations("managerTimedPricing");
+    const alternateLabel = useCallback(
+        (hm: string) => {
+            const [hour, minute] = hm.split(":");
+            const h = Number(hour);
+            const time = ((h + 6) % 12 || 12) + ":" + minute;
+            return t(h >= 6 && h < 18 ? "ethiopianDay" : "ethiopianNight", {
+                time,
+            });
+        },
+        [t],
+    );
+    const newWindow = useEffectEvent(() => initialWindow(new Date(), timeZone));
     const { data: meta } = useAdminMenuMetaQuery(undefined, { skip: !open });
     const { data: itemsRes } = useAdminMenuItemsQuery(undefined, {
         skip: !open,
@@ -129,7 +160,11 @@ export default function TimedPricingRuleSheet({
 
     useEffect(() => {
         if (!open) return;
-        setForm(rule ? menuPriceRuleToForm(rule) : EMPTY_FORM);
+        setForm(
+            rule
+                ? menuPriceRuleToForm(rule)
+                : { ...EMPTY_FORM, ...newWindow() },
+        );
         setPrices(
             Object.fromEntries(
                 rule?.scopeKind === "ITEMS"
@@ -223,6 +258,10 @@ export default function TimedPricingRuleSheet({
             }
         }
         const body = { ...form };
+        if (body.scheduleKind === "RECURRING") {
+            delete body.startsAt;
+            delete body.endsAt;
+        }
         if (perItem) {
             const ids = form.menuItemIds ?? [];
             if (
@@ -346,6 +385,7 @@ export default function TimedPricingRuleSheet({
                                 <div>
                                     <Label>{t("fieldStart")}</Label>
                                     <TwelveHourTimePicker
+                                        alternateLabel={alternateLabel}
                                         className="mt-1.5"
                                         value={form.startLocalTime ?? "16:00"}
                                         onChange={hm =>
@@ -359,6 +399,7 @@ export default function TimedPricingRuleSheet({
                                 <div>
                                     <Label>{t("fieldEnd")}</Label>
                                     <TwelveHourTimePicker
+                                        alternateLabel={alternateLabel}
                                         className="mt-1.5"
                                         value={form.endLocalTime ?? "18:00"}
                                         onChange={hm =>
@@ -393,6 +434,7 @@ export default function TimedPricingRuleSheet({
                             <div>
                                 <Label>{t("fieldStartTime")}</Label>
                                 <TwelveHourTimePicker
+                                    alternateLabel={alternateLabel}
                                     className="mt-1.5"
                                     value={isoToHm(form.startsAt) ?? "16:00"}
                                     onChange={hm =>
@@ -428,6 +470,7 @@ export default function TimedPricingRuleSheet({
                             <div>
                                 <Label>{t("fieldEndTime")}</Label>
                                 <TwelveHourTimePicker
+                                    alternateLabel={alternateLabel}
                                     className="mt-1.5"
                                     value={isoToHm(form.endsAt) ?? "18:00"}
                                     onChange={hm =>
