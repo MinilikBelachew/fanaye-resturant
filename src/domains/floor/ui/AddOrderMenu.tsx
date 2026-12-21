@@ -759,13 +759,7 @@ export default function AddOrderMenu({
                             </p>
                         </div>
                     ) : (
-                        <div
-                            className={cn(
-                                hideImages
-                                    ? "flex flex-col gap-1.5"
-                                    : "grid grid-cols-2 gap-2 sm:gap-2.5 md:grid-cols-3 md:gap-3 xl:grid-cols-4",
-                            )}
-                        >
+                        <div className="grid grid-cols-2 gap-2 sm:gap-2.5 md:grid-cols-3 md:gap-3 xl:grid-cols-4">
                             {filteredItems.map(item => {
                                 const count = counts.get(item.id) ?? 0;
                                 const hasCustom =
@@ -850,51 +844,6 @@ export default function AddOrderMenu({
                                     </div>
                                 );
 
-                                if (hideImages) {
-                                    return (
-                                        <article
-                                            key={item.id}
-                                            className={cn(
-                                                "flex items-center gap-2.5 rounded-xl border bg-card px-2.5 py-2 transition-all",
-                                                !item.available
-                                                    ? "border-hairline opacity-60 grayscale select-none"
-                                                    : inTicket
-                                                      ? "border-brand/60 bg-card shadow-xs ring-1 ring-brand/20"
-                                                      : "border-hairline hover:border-brand-border",
-                                            )}
-                                        >
-                                            <button
-                                                type="button"
-                                                className="min-w-0 flex-1 text-left"
-                                                onClick={() => selectItem(item)}
-                                                disabled={!item.available}
-                                            >
-                                                <div className="flex items-center gap-1.5">
-                                                    <h3 className="truncate text-[13px] font-semibold text-foreground">
-                                                        {item.name}
-                                                    </h3>
-                                                    <span className="hidden shrink-0 rounded-full bg-secondary px-1.5 py-0.5 text-[9px] font-medium text-slate-gray sm:inline">
-                                                        {item.category}
-                                                    </span>
-                                                    {!item.available ? (
-                                                        <span className="shrink-0 text-[10px] font-bold uppercase text-destructive">
-                                                            Sold out
-                                                        </span>
-                                                    ) : null}
-                                                </div>
-                                                {item.available &&
-                                                item.remainingQty != null ? (
-                                                    <p className="mt-0.5 text-[10px] font-semibold text-amber-700">
-                                                        {item.remainingQty} left
-                                                    </p>
-                                                ) : null}
-                                            </button>
-                                            {priceBlock}
-                                            {actionBlock}
-                                        </article>
-                                    );
-                                }
-
                                 return (
                                     <article
                                         key={item.id}
@@ -907,71 +856,93 @@ export default function AddOrderMenu({
                                                   : "border-hairline hover:border-brand-border hover:shadow-subtle",
                                         )}
                                     >
-                                        {/* Compact image on phone/tablet */}
-                                        <div
-                                            className="relative h-[88px] w-full cursor-pointer overflow-hidden bg-muted/40 sm:h-[100px] md:h-[112px] lg:aspect-[16/10] lg:h-auto"
-                                            onClick={() => selectItem(item)}
-                                        >
-                                            {item.image ? (
-                                                <img
-                                                    src={item.image}
-                                                    alt={item.name}
-                                                    loading="lazy"
-                                                    decoding="async"
-                                                    className="size-full object-cover transition-transform duration-300 group-hover:scale-105"
-                                                    onError={e => {
-                                                        (
-                                                            e.currentTarget as HTMLElement
-                                                        ).style.display =
-                                                            "none";
-                                                    }}
-                                                />
-                                            ) : (
-                                                <div className="flex size-full flex-col items-center justify-center bg-gradient-to-br from-secondary/60 to-accent/40 text-slate-gray">
-                                                    {item.category
-                                                        .toLowerCase()
-                                                        .includes("barista") ||
-                                                    item.category
-                                                        .toLowerCase()
-                                                        .includes("drink") ? (
-                                                        <Coffee className="size-6 opacity-60 sm:size-7" />
-                                                    ) : (
-                                                        <UtensilsCrossed className="size-6 opacity-60 sm:size-7" />
-                                                    )}
-                                                    <span className="mt-0.5 text-[9px] font-medium tracking-wide uppercase opacity-70 sm:text-[10px]">
+                                        {/* Compact image on phone/tablet — hidden when hideImages is on */}
+                                        {!hideImages ? (
+                                            <div
+                                                className="relative h-[88px] w-full cursor-pointer overflow-hidden bg-muted/40 sm:h-[100px] md:h-[112px] lg:aspect-[16/10] lg:h-auto"
+                                                onClick={() => selectItem(item)}
+                                            >
+                                                {item.image ? (
+                                                    <img
+                                                        src={item.image}
+                                                        alt={item.name}
+                                                        loading="lazy"
+                                                        decoding="async"
+                                                        className="size-full object-cover transition-transform duration-300 group-hover:scale-105"
+                                                        onError={e => {
+                                                            (
+                                                                e.currentTarget as HTMLElement
+                                                            ).style.display =
+                                                                "none";
+                                                        }}
+                                                    />
+                                                ) : (
+                                                    <div className="flex size-full flex-col items-center justify-center bg-gradient-to-br from-secondary/60 to-accent/40 text-slate-gray">
+                                                        {item.category
+                                                            .toLowerCase()
+                                                            .includes(
+                                                                "barista",
+                                                            ) ||
+                                                        item.category
+                                                            .toLowerCase()
+                                                            .includes(
+                                                                "drink",
+                                                            ) ? (
+                                                            <Coffee className="size-6 opacity-60 sm:size-7" />
+                                                        ) : (
+                                                            <UtensilsCrossed className="size-6 opacity-60 sm:size-7" />
+                                                        )}
+                                                        <span className="mt-0.5 text-[9px] font-medium tracking-wide uppercase opacity-70 sm:text-[10px]">
+                                                            {item.category}
+                                                        </span>
+                                                    </div>
+                                                )}
+
+                                                <div className="absolute top-1.5 left-1.5 flex max-w-[55%] items-center gap-1 rounded-full bg-black/60 px-1.5 py-0.5 text-[9px] font-semibold text-white/95 backdrop-blur-md sm:text-[10px]">
+                                                    <span className="truncate">
                                                         {item.category}
                                                     </span>
                                                 </div>
-                                            )}
 
-                                            <div className="absolute top-1.5 left-1.5 flex max-w-[55%] items-center gap-1 rounded-full bg-black/60 px-1.5 py-0.5 text-[9px] font-semibold text-white/95 backdrop-blur-md sm:text-[10px]">
-                                                <span className="truncate">
-                                                    {item.category}
-                                                </span>
+                                                {inTicket ? (
+                                                    <div className="absolute top-1.5 right-1.5 flex items-center gap-1 rounded-full bg-primary px-1.5 py-0.5 text-[9px] font-bold text-primary-foreground shadow-sm sm:text-[10px]">
+                                                        <span>
+                                                            {count} in order
+                                                        </span>
+                                                    </div>
+                                                ) : null}
+
+                                                {!item.available ? (
+                                                    <div className="absolute inset-0 flex items-center justify-center bg-black/60 font-bold text-destructive backdrop-blur-[2px]">
+                                                        <span className="rounded-full bg-destructive/20 px-2.5 py-0.5 text-[10px] tracking-wider uppercase text-white">
+                                                            Sold Out
+                                                        </span>
+                                                    </div>
+                                                ) : null}
                                             </div>
-
-                                            {inTicket ? (
-                                                <div className="absolute top-1.5 right-1.5 flex items-center gap-1 rounded-full bg-primary px-1.5 py-0.5 text-[9px] font-bold text-primary-foreground shadow-sm sm:text-[10px]">
-                                                    <span>
-                                                        {count} in order
-                                                    </span>
-                                                </div>
-                                            ) : null}
-
-                                            {!item.available ? (
-                                                <div className="absolute inset-0 flex items-center justify-center bg-black/60 font-bold text-destructive backdrop-blur-[2px]">
-                                                    <span className="rounded-full bg-destructive/20 px-2.5 py-0.5 text-[10px] tracking-wider uppercase text-white">
-                                                        Sold Out
-                                                    </span>
-                                                </div>
-                                            ) : null}
-                                        </div>
+                                        ) : null}
 
                                         <div className="flex flex-1 flex-col justify-between p-2 sm:p-2.5">
                                             <div
                                                 className="cursor-pointer"
                                                 onClick={() => selectItem(item)}
                                             >
+                                                {hideImages ? (
+                                                    <div className="mb-1.5 flex items-center justify-between gap-1.5">
+                                                        <span className="truncate rounded-full bg-secondary px-1.5 py-0.5 text-[9.5px] font-semibold text-slate-gray">
+                                                            {item.category}
+                                                        </span>
+                                                        {!item.available ? (
+                                                            <span className="shrink-0 rounded-full bg-destructive/15 px-1.5 py-0.5 text-[9.5px] font-bold tracking-wider uppercase text-destructive">
+                                                                Sold Out
+                                                            </span>
+                                                        ) : inTicket ? (
+                                                            <span className="shrink-0 rounded-full bg-primary px-1.5 py-0.5 text-[9.5px] font-bold text-primary-foreground">
+                                                                {count} in order
+                                                            </span>
+                                                        ) : null}
+                                                    </div>
+                                                ) : null}
                                                 <h3 className="truncate text-[12.5px] font-semibold text-foreground transition-colors group-hover:text-primary sm:text-[13px]">
                                                     {item.name}
                                                 </h3>
