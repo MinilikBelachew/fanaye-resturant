@@ -44,7 +44,15 @@ function invalidateForType(
     }
     if (type === "station.status.changed" || type === "floor.updated") {
         dispatch(
-            api.util.invalidateTags(["Station", "Menu", "Order", "Floor"]),
+            api.util.invalidateTags([
+                "Station",
+                "Menu",
+                "Order",
+                "Floor",
+                ...(type === "station.status.changed"
+                    ? (["Auth"] as const)
+                    : []),
+            ]),
         );
     }
     if (type === "menu.item.availability") {

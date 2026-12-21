@@ -245,7 +245,7 @@ export const stationsApi = api.injectEndpoints({
                         : {}),
                 },
             }),
-            invalidatesTags: ["Station", "Menu", "Order"],
+            invalidatesTags: ["Station", "Menu", "Order", "Auth"],
         }),
         deleteStation: builder.mutation<
             { success: boolean; message: string },

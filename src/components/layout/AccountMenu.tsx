@@ -23,7 +23,7 @@ import {
     getPostSignOutPath,
     performSignOut,
 } from "@/domains/identity/application/signOut";
-import { ROLE_LABELS } from "@/domains/identity/domain/role";
+import { isStationRole, ROLE_LABELS } from "@/domains/identity/domain/role";
 import { selectCurrentStaff } from "@/domains/ordering/application/selectors";
 import { useAppDispatch, useAppSelector } from "@/context/hooks";
 import { useUpdateMeMutation } from "@/context/services/authApi";
@@ -86,11 +86,18 @@ export default function AccountMenu({
         return () => document.removeEventListener("mousedown", onClick);
     }, []);
 
+    const sessionStationName = useAppSelector(
+        state => state.identity.session?.stationName,
+    );
+
     if (!staff) return null;
 
-    const roleLabel = tRoles.has(staff.role)
-        ? tRoles(staff.role)
-        : ROLE_LABELS[staff.role];
+    const roleLabel =
+        isStationRole(staff.role) && sessionStationName?.trim()
+            ? sessionStationName.trim()
+            : tRoles.has(staff.role)
+              ? tRoles(staff.role)
+              : ROLE_LABELS[staff.role];
 
     async function logOut() {
         if (signingOut) return;

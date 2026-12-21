@@ -632,10 +632,16 @@ export default function ResponsiveDeskShell({
         (pathname === "/super-admin" || pathname.endsWith("/super-admin"))
             ? "max-w-none"
             : APP_CONTENT_MAX_CLASS;
+    const sessionStationName = useAppSelector(
+        state => state.identity.session?.stationName,
+    );
     const roleKey = String(role ?? "").toLowerCase();
-    const roleLabel = tRoles.has(roleKey)
-        ? tRoles(roleKey)
-        : roleKey || String(role ?? "");
+    const roleLabel =
+        station && sessionStationName?.trim()
+            ? sessionStationName.trim()
+            : tRoles.has(roleKey)
+              ? tRoles(roleKey)
+              : roleKey || String(role ?? "");
 
     const [drawerOpen, setDrawerOpen] = useState(false);
 

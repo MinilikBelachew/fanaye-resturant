@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { useAppSelector } from "@/context/hooks";
-import { ROLE_LABELS } from "@/domains/identity/domain/role";
+import { isStationRole, ROLE_LABELS } from "@/domains/identity/domain/role";
 import { selectCurrentStaff } from "@/domains/ordering/application/selectors";
 import { cn } from "@/lib/utils";
 
@@ -12,14 +12,22 @@ export default function RoleSwitcher({
     compact?: boolean;
 }) {
     const current = useAppSelector(selectCurrentStaff);
+    const sessionStationName = useAppSelector(
+        state => state.identity.session?.stationName,
+    );
     const tRoles = useTranslations("roleLabels");
 
     if (!current) return null;
 
     const roleKey = current.role.toLowerCase();
-    const roleLabel = tRoles.has(roleKey)
-        ? tRoles(roleKey)
-        : (ROLE_LABELS[roleKey] ?? ROLE_LABELS[current.role] ?? current.role);
+    const roleLabel =
+        isStationRole(current.role) && sessionStationName?.trim()
+            ? sessionStationName.trim()
+            : tRoles.has(roleKey)
+              ? tRoles(roleKey)
+              : (ROLE_LABELS[roleKey] ??
+                ROLE_LABELS[current.role] ??
+                current.role);
 
     const initials =
         current.name

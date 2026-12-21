@@ -670,7 +670,7 @@ function StationQueueBoardInner({ role }: { role: StationRole }) {
             <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3">
                 <div className="min-w-0">
                     <p className="text-[11px] tracking-[0.08em] text-steel-gray uppercase sm:text-[12px]">
-                        {stationName ?? data?.stationName ?? "Queue"}
+                        {data?.stationName ?? stationName ?? "Queue"}
                     </p>
                     <h1 className="truncate text-[18px] font-normal sm:text-[22px]">
                         {status === "all"

@@ -148,6 +148,9 @@ function AppTopBarInner({ className }: { className?: string }) {
     const serviceMode = useAppSelector(
         state => state.identity.session?.serviceMode,
     );
+    const sessionStationName = useAppSelector(
+        state => state.identity.session?.stationName,
+    );
     const roomsEnabled = useAppSelector(
         state => state.identity.session?.roomsEnabled,
     );
@@ -217,7 +220,11 @@ function AppTopBarInner({ className }: { className?: string }) {
           : tTopBar("dashboard");
     const roleKey = staff?.role?.toLowerCase() ?? "";
     const roleContext =
-        staff && tRoles.has(roleKey) ? tRoles(roleKey) : (staff?.role ?? "");
+        staff && isStationRole(staff.role) && sessionStationName?.trim()
+            ? sessionStationName.trim()
+            : staff && tRoles.has(roleKey)
+              ? tRoles(roleKey)
+              : (staff?.role ?? "");
     const stationQueue =
         staff && isStationRole(staff.role) && pathname === home;
 

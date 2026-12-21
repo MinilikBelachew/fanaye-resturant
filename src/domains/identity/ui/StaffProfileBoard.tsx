@@ -9,7 +9,7 @@ import ThemeSwitcher from "@/components/theme/ThemeSwitcher";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useShowFloorTableImages } from "@/domains/floor/application/floorUiPrefs";
-import { ROLE_LABELS } from "@/domains/identity/domain/role";
+import { isStationRole, ROLE_LABELS } from "@/domains/identity/domain/role";
 import {
     getPostSignOutPath,
     performSignOut,
@@ -82,9 +82,12 @@ export default function StaffProfileBoard() {
     if (!staff) return null;
 
     const roleKey = staff.role as Parameters<typeof tRole>[0];
-    const roleLabel = tRole.has(roleKey)
-        ? tRole(roleKey)
-        : (ROLE_LABELS[staff.role] ?? staff.role);
+    const roleLabel =
+        isStationRole(staff.role) && session?.stationName?.trim()
+            ? session.stationName.trim()
+            : tRole.has(roleKey)
+              ? tRole(roleKey)
+              : (ROLE_LABELS[staff.role] ?? staff.role);
     const email = staff.email?.trim() || "—";
     const phone = staff.phone?.trim() || "—";
     const branch = session?.branchName?.trim() || t("thisBranch");
