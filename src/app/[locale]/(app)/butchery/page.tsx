@@ -209,14 +209,10 @@ export default function ButcheryPage() {
     function changeCart(update: (current: CartLine[]) => CartLine[]) {
         setCarts(prev => ({ ...prev, [channel]: update(prev[channel]) }));
     }
-    function addItem(item: ButcheryMenuItem) {
+    function toggleItem(item: ButcheryMenuItem) {
         changeCart(current =>
             current.some(line => line.item.id === item.id)
-                ? current.map(line =>
-                      line.item.id === item.id
-                          ? { ...line, quantity: line.quantity + 1 }
-                          : line,
-                  )
+                ? current.filter(line => line.item.id !== item.id)
                 : [...current, { item, quantity: 1, note: "" }],
         );
     }
@@ -777,7 +773,7 @@ export default function ButcheryPage() {
                                                         type="button"
                                                         disabled={busy}
                                                         onClick={() =>
-                                                            addItem(item)
+                                                            toggleItem(item)
                                                         }
                                                         className={cn(
                                                             "group text-left rounded-xl border bg-card overflow-hidden transition-all active:scale-[0.98]",
@@ -972,8 +968,14 @@ export default function ButcheryPage() {
                                                                                 busy
                                                                             }
                                                                             onClick={() =>
-                                                                                addItem(
-                                                                                    item,
+                                                                                changeLine(
+                                                                                    item.id,
+                                                                                    line => ({
+                                                                                        ...line,
+                                                                                        quantity:
+                                                                                            line.quantity +
+                                                                                            1,
+                                                                                    }),
                                                                                 )
                                                                             }
                                                                         >
