@@ -25,6 +25,9 @@ export default function WaiterMeatTicketsPage() {
             return (
                 num.includes(q) ||
                 t.tableDisplayName.toLowerCase().includes(q) ||
+                t.lines?.some(line =>
+                    line.itemName.toLowerCase().includes(q),
+                ) ||
                 t.itemName.toLowerCase().includes(q) ||
                 t.waiterName.toLowerCase().includes(q)
             );
@@ -90,16 +93,33 @@ export default function WaiterMeatTicketsPage() {
                                             {t.tableDisplayName}
                                         </span>
                                     </div>
-                                    <p className="text-[12px] text-foreground">
-                                        {t.quantity}× {t.itemName}
-                                    </p>
+                                    {(t.lines ?? [t]).map(line => (
+                                        <div
+                                            key={line.orderItemId}
+                                            className="text-xs text-foreground"
+                                        >
+                                            <span>
+                                                {line.quantity} &times;{" "}
+                                                {line.itemName}
+                                            </span>
+                                            {line.specialInstruction && (
+                                                <span>
+                                                    {" "}
+                                                    &middot;{" "}
+                                                    {line.specialInstruction}
+                                                </span>
+                                            )}
+                                            <span className="ml-2 text-[11px] text-muted-foreground">
+                                                {line.state.replaceAll(
+                                                    "_",
+                                                    " ",
+                                                )}
+                                            </span>
+                                        </div>
+                                    ))}
                                     <p className="text-[11px] text-muted-foreground">
-                                        Waiter: {t.waiterName}
-                                        {t.specialInstruction
-                                            ? ` · ${t.specialInstruction}`
-                                            : ""}
-                                        {` · ${formatMeatWaitLabel(t.confirmedAt)}`}
-                                        {` · ${t.state.replaceAll("_", " ")}`}
+                                        Waiter: {t.waiterName} &middot;{" "}
+                                        {formatMeatWaitLabel(t.confirmedAt)}
                                     </p>
                                 </div>
                             </div>

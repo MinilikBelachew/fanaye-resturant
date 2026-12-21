@@ -17,10 +17,19 @@ export type ButcheryMenuItem = {
 export type ButcheryTakeawaySale = {
     id: string;
     saleNumber: string;
+    items?: Array<{
+        menuItemId: string;
+        itemName: string;
+        quantity: number;
+        unitPrice: string;
+        note: string | null;
+    }> | null;
     menuItemId: string | null;
     itemName: string;
-    weightKg: number;
-    unitPricePerKg: number;
+    quantity: number | null;
+    unitPrice: number | null;
+    weightKg: number | null;
+    unitPricePerKg: number | null;
     totalAmount: number;
     currencyCode: string;
     paymentMethod: "CASH" | "TRANSFER";
@@ -47,6 +56,7 @@ export type ButcheryKitchenOrder = {
     items: Array<{
         orderItemId: string;
         itemName: string;
+        quantity: number;
         unitPrice: number;
         state: string;
         stationName: string;
@@ -68,6 +78,7 @@ export type UnclaimedMeatOrder = {
     items: Array<{
         orderItemId: string;
         itemName: string;
+        quantity: number;
         unitPrice: number;
         state: string;
         stationName: string;
@@ -95,6 +106,13 @@ export type TableMeatJob = {
 };
 
 export type WaiterMeatTicket = {
+    lines?: Array<{
+        orderItemId: string;
+        itemName: string;
+        quantity: number;
+        specialInstruction: string | null;
+        state: string;
+    }>;
     ticketNumber: number;
     issuedAt: string;
     printedAt?: string | null;
@@ -156,7 +174,6 @@ export const butcheryApi = api.injectEndpoints({
                 butcheryEnabled: boolean;
                 butcherTicketsEnabled?: boolean;
                 butcheryCategoryId?: string | null;
-                prepStyles?: string[];
                 categories?: Array<{ id: string; name: string }>;
                 approveOnlyMembershipIds?: string[];
                 butchers?: Array<{
@@ -185,7 +202,6 @@ export const butcheryApi = api.injectEndpoints({
                 butcheryEnabled: boolean;
                 butcherTicketsEnabled?: boolean;
                 butcheryCategoryId?: string | null;
-                prepStyles?: string[];
                 approveOnlyMembershipIds?: string[];
                 butchers?: Array<{ membershipId: string; name: string }>;
             },
@@ -194,7 +210,6 @@ export const butcheryApi = api.injectEndpoints({
                 butcheryEnabled?: boolean;
                 butcherTicketsEnabled?: boolean;
                 butcheryCategoryId?: string | null;
-                prepStyles?: string[];
                 approveOnlyMembershipIds?: string[];
             }
         >({
@@ -229,8 +244,11 @@ export const butcheryApi = api.injectEndpoints({
                 };
             },
             {
-                menuItemId: string;
-                weightKg: number;
+                items: Array<{
+                    menuItemId: string;
+                    quantity: number;
+                    note?: string;
+                }>;
                 paymentMethod: "CASH" | "TRANSFER";
                 transferChannel?: string;
                 transferReference?: string;
@@ -301,13 +319,11 @@ export const butcheryApi = api.injectEndpoints({
             },
             {
                 menuItemId?: string;
-                weightKg?: number;
-                prepStyle?: string;
+                quantity?: number;
                 note?: string;
                 items?: Array<{
                     menuItemId: string;
-                    weightKg: number;
-                    prepStyle?: string;
+                    quantity: number;
                     note?: string;
                 }>;
             }

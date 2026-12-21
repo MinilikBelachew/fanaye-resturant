@@ -1,12 +1,9 @@
 "use client";
 import { asApiError } from "@/lib/apiError";
 
-import { useState } from "react";
-import { ExternalLink, Plus, X } from "lucide-react";
+import { ExternalLink } from "lucide-react";
 import SettingsToggle from "@/components/custom/molecules/SettingsToggle";
-import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
 import {
     useGetButcherySettingsQuery,
     useUpdateButcherySettingsMutation,
@@ -29,10 +26,8 @@ export default function ButcherySettingsCard({
     const ticketsEnabled = data?.butcherTicketsEnabled ?? false;
     const selectedCategoryId = data?.butcheryCategoryId ?? "";
     const categories = data?.categories ?? [];
-    const prepStyles = data?.prepStyles ?? [];
     const butchers = data?.butchers ?? [];
     const approveOnlyIds = data?.approveOnlyMembershipIds ?? [];
-    const [newStyle, setNewStyle] = useState("");
 
     const handleToggle = async () => {
         try {
@@ -65,48 +60,6 @@ export default function ButcherySettingsCard({
             toast.error(
                 asApiError(err).data?.message ||
                     "Could not update butchery menu category.",
-            );
-        }
-    };
-
-    const handleAddStyle = async () => {
-        const trimmed = newStyle.trim();
-        if (!trimmed) return;
-        if (prepStyles.some(s => s.toLowerCase() === trimmed.toLowerCase())) {
-            setNewStyle("");
-            return;
-        }
-        try {
-            await updateButcherySettings({
-                branchId,
-                prepStyles: [...prepStyles, trimmed],
-            }).unwrap();
-            setNewStyle("");
-            toast.success("Preparation style added.");
-        } catch (err: unknown) {
-            toast.error(
-                asApiError(err).data?.message ||
-                    "Could not add preparation style.",
-            );
-        }
-    };
-
-    const handleRemoveStyle = async (style: string) => {
-        const next = prepStyles.filter(s => s !== style);
-        if (next.length === 0) {
-            toast.error("Keep at least one preparation style.");
-            return;
-        }
-        try {
-            await updateButcherySettings({
-                branchId,
-                prepStyles: next,
-            }).unwrap();
-            toast.success("Preparation style removed.");
-        } catch (err: unknown) {
-            toast.error(
-                asApiError(err).data?.message ||
-                    "Could not remove preparation style.",
             );
         }
     };
@@ -164,8 +117,8 @@ export default function ButcherySettingsCard({
                         Butchery &amp; Meat Counter
                     </h3>
                     <p className="max-w-2xl text-[12px] text-muted-foreground leading-relaxed">
-                        Sell meat by kg with butcher staff, takeaway approval,
-                        and dine-in kitchen dispatch.
+                        Sell menu portions with butcher staff, takeaway
+                        approval, and dine-in kitchen dispatch.
                     </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
@@ -232,58 +185,6 @@ export default function ButcherySettingsCard({
                                 </option>
                             ))}
                         </select>
-                    </div>
-
-                    <div className="space-y-2">
-                        <div>
-                            <div className="text-xs font-semibold text-foreground">
-                                Dine-In Preparation Styles
-                            </div>
-                            <p className="text-[11px] text-muted-foreground">
-                                Pre-created quick buttons for the Butcher when
-                                sending meat to the Kitchen (e.g. Tibs,
-                                Gashlight, Kurt).
-                            </p>
-                        </div>
-                        <div className="flex flex-wrap gap-1.5">
-                            {prepStyles.map(style => (
-                                <span
-                                    key={style}
-                                    className="inline-flex items-center gap-1 rounded-full border border-border bg-background px-2.5 py-1 text-xs font-medium text-foreground"
-                                >
-                                    <span>{style}</span>
-                                    <button
-                                        type="button"
-                                        disabled={isSaving}
-                                        onClick={() =>
-                                            void handleRemoveStyle(style)
-                                        }
-                                        className="text-muted-foreground hover:text-rose-600"
-                                    >
-                                        <X className="size-3" />
-                                    </button>
-                                </span>
-                            ))}
-                        </div>
-                        <div className="flex items-center gap-2 max-w-sm">
-                            <Input
-                                value={newStyle}
-                                onChange={e => setNewStyle(e.target.value)}
-                                placeholder="Add prep style (e.g. Shekla Tibs)"
-                                className="h-8 text-xs"
-                            />
-                            <Button
-                                type="button"
-                                size="sm"
-                                variant="outline"
-                                disabled={isSaving || !newStyle.trim()}
-                                onClick={() => void handleAddStyle()}
-                                className="h-8 text-xs shrink-0"
-                            >
-                                <Plus className="mr-1 size-3" />
-                                Add
-                            </Button>
-                        </div>
                     </div>
 
                     <div className="space-y-2">

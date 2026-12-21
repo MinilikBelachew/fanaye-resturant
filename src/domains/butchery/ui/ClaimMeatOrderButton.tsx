@@ -132,6 +132,15 @@ export default function ClaimMeatOrderButton({
                                                     <div className="flex items-start justify-between gap-3">
                                                         <div className="min-w-0 break-words">
                                                             <h4 className="text-sm font-semibold text-foreground">
+                                                                {item.quantity >
+                                                                    1 && (
+                                                                    <>
+                                                                        {
+                                                                            item.quantity
+                                                                        }{" "}
+                                                                        &times;{" "}
+                                                                    </>
+                                                                )}
                                                                 {item.itemName}
                                                             </h4>
                                                             {item.specialInstruction && (

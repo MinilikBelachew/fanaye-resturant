@@ -10,10 +10,9 @@ import {
     HandCoins,
     Plus,
     Printer,
-    Scale,
+    Minus,
     Search,
     ShoppingBag,
-    Split,
     Ticket,
     Trash2,
     XCircle,
@@ -57,14 +56,6 @@ import { paymentBankLabel } from "@/lib/paymentBanks";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 
-const QUICK_WEIGHTS = [
-    { label: "¼ kg", value: "0.25" },
-    { label: "½ kg", value: "0.5" },
-    { label: "1 kg", value: "1" },
-    { label: "1.5 kg", value: "1.5" },
-    { label: "2 kg", value: "2" },
-];
-
 function resolveItemImage(item: ButcheryMenuItem): string | undefined {
     return (
         filePublicUrl(item.imagePath) ||
@@ -99,11 +90,12 @@ export default function ButcheryPage() {
     }, [canSell, activeTab]);
     const [searchQuery, setSearchQuery] = useState("");
     const [selectedCategory, setSelectedCategory] = useState("ALL");
-    const [selectedMenuItemId, setSelectedMenuItemId] = useState("");
-    const [weightKg, setWeightKg] = useState("1");
-    const [splitRows, setSplitRows] = useState<
-        Array<{ id: string; prepStyle: string; weightKg: string }>
-    >([{ id: "row-1", prepStyle: "Tibs", weightKg: "1" }]);
+    type CartLine = { item: ButcheryMenuItem; quantity: number; note: string };
+    const [carts, setCarts] = useState<
+        Record<"kitchen" | "takeaway", CartLine[]>
+    >({ kitchen: [], takeaway: [] });
+    const channel = activeTab === "takeaway" ? "takeaway" : "kitchen";
+    const cart = carts[channel];
     const [paymentMethod, setPaymentMethod] = useState<"CASH" | "TRANSFER">(
         "CASH",
     );
@@ -112,21 +104,12 @@ export default function ButcheryPage() {
         referenceNumber: "",
         receiptImageUrl: "",
     });
-    const [note, setNote] = useState("");
     const [kitchenPage, setKitchenPage] = useState(1);
     const [recentOpen, setRecentOpen] = useState(false);
     const [ticketModalOpen, setTicketModalOpen] = useState(false);
     const [ticketModalTickets, setTicketModalTickets] = useState<
         ButcherTicketPreviewItem[]
     >([]);
-
-    const prepStyles = useMemo(
-        () =>
-            settings?.prepStyles && settings.prepStyles.length > 0
-                ? settings.prepStyles
-                : ["Tibs", "Gashlight", "Derek Tibs", "Kurt", "Kitfo"],
-        [settings?.prepStyles],
-    );
 
     const { data: menuRes } = useListButcheryMenuItemsQuery(undefined, {
         skip: !enabled,
@@ -215,85 +198,52 @@ export default function ButcheryPage() {
         });
     }, [menuItems, selectedCategory, searchQuery]);
 
-    const selectedItem = useMemo(
-        () => menuItems.find(i => i.id === selectedMenuItemId) ?? null,
-        [menuItems, selectedMenuItemId],
-    );
-
-    const parsedWeight = Number(weightKg) || 0;
-    const lineTotal = selectedItem
-        ? Math.round(selectedItem.price * parsedWeight * 100) / 100
-        : 0;
-
-    const splitSumKg = useMemo(
-        () =>
-            Math.round(
-                splitRows.reduce(
-                    (sum, r) => sum + (Number(r.weightKg) || 0),
-                    0,
-                ) * 1000,
-            ) / 1000,
-        [splitRows],
-    );
-
-    const remainingKg = useMemo(() => {
-        const rem = parsedWeight - splitSumKg;
-        return Math.round(rem * 1000) / 1000;
-    }, [parsedWeight, splitSumKg]);
-
-    const splitExceedsTotal = splitSumKg > parsedWeight + 0.001;
-
-    function handleSelectMenuItem(id: string) {
-        setSelectedMenuItemId(id);
-        if (typeof window !== "undefined" && window.innerWidth < 1024) {
-            setTimeout(() => {
-                panelRef.current?.scrollIntoView({
-                    behavior: "smooth",
-                    block: "nearest",
-                });
-            }, 60);
-        }
+    const busy = creatingKitchen || creatingTakeaway;
+    const portions = cart.reduce((sum, line) => sum + line.quantity, 0);
+    const total =
+        cart.reduce(
+            (sum, line) =>
+                sum + Math.round(line.item.price * 100) * line.quantity,
+            0,
+        ) / 100;
+    function changeCart(update: (current: CartLine[]) => CartLine[]) {
+        setCarts(prev => ({ ...prev, [channel]: update(prev[channel]) }));
     }
-
-    function handleTotalWeightChange(nextVal: string) {
-        setWeightKg(nextVal);
-        if (splitRows.length === 1) {
-            setSplitRows(prev => [{ ...prev[0], weightKg: nextVal }]);
-        }
+    function addItem(item: ButcheryMenuItem) {
+        changeCart(current =>
+            current.some(line => line.item.id === item.id)
+                ? current.map(line =>
+                      line.item.id === item.id
+                          ? { ...line, quantity: line.quantity + 1 }
+                          : line,
+                  )
+                : [...current, { item, quantity: 1, note: "" }],
+        );
     }
-
-    function handleAddSplitRow() {
-        const defaultStyle =
-            prepStyles.find(s => !splitRows.some(r => r.prepStyle === s)) ??
-            prepStyles[0] ??
-            "Tibs";
-        const suggestWeight = remainingKg > 0 ? String(remainingKg) : "0.5";
-        setSplitRows(prev => [
-            ...prev,
-            {
-                id: `${Date.now()}-${Math.random().toString(16).slice(2)}`,
-                prepStyle: defaultStyle,
-                weightKg: suggestWeight,
-            },
-        ]);
+    function changeLine(id: string, update: (line: CartLine) => CartLine) {
+        changeCart(current =>
+            current.map(line => (line.item.id === id ? update(line) : line)),
+        );
+    }
+    function orderItems() {
+        return cart.map(({ item, quantity, note }) => ({
+            menuItemId: item.id,
+            quantity,
+            note: note.trim() || undefined,
+        }));
     }
 
     async function handleCreateTakeaway(e: React.FormEvent) {
         e.preventDefault();
         if (takeawaySubmitLock.current || creatingTakeaway) return;
-        if (!selectedMenuItemId) {
+        if (!cart.length) {
             toast.error("Select a meat item from the menu.");
-            return;
-        }
-        if (parsedWeight <= 0) {
-            toast.error("Enter a valid weight in kg.");
             return;
         }
         takeawaySubmitLock.current = true;
         try {
             const res = await createTakeaway({
-                menuItemId: selectedMenuItemId,
-                weightKg: parsedWeight,
+                items: orderItems(),
                 paymentMethod,
                 transferChannel:
                     paymentMethod === "TRANSFER"
@@ -307,19 +257,17 @@ export default function ButcheryPage() {
                     paymentMethod === "TRANSFER"
                         ? transferCapture.receiptImageUrl.trim() || undefined
                         : undefined,
-                note: note.trim() || undefined,
             }).unwrap();
             toast.success(
                 `Takeaway ${res.data.saleNumber} recorded`,
                 "Waiting for 2nd butcher / manager approval.",
             );
-            setWeightKg("1");
+            changeCart(() => []);
             setTransferCapture({
                 bankProvider: transferCapture.bankProvider || "cbe",
                 referenceNumber: "",
                 receiptImageUrl: "",
             });
-            setNote("");
         } catch (err) {
             toast.fromUnknown(err, t("failedTakeaway"));
         } finally {
@@ -330,42 +278,14 @@ export default function ButcheryPage() {
     async function handleCreateKitchenOrder(e: React.FormEvent) {
         e.preventDefault();
         if (kitchenSubmitLock.current || creatingKitchen) return;
-        if (!selectedMenuItemId) {
+        if (!cart.length) {
             toast.error(t("selectMeat"));
             return;
         }
-        if (parsedWeight <= 0) {
-            toast.error(t("enterWeight"));
-            return;
-        }
-        if (splitExceedsTotal) {
-            toast.error(
-                t("splitExceeds", { sum: splitSumKg, total: parsedWeight }),
-            );
-            return;
-        }
-
-        const validRows = splitRows
-            .map(r => ({
-                prepStyle: r.prepStyle,
-                weightKg: Number(r.weightKg) || 0,
-            }))
-            .filter(r => r.weightKg > 0);
-
-        if (validRows.length === 0) {
-            toast.error(t("enterStyleWeight"));
-            return;
-        }
-
         kitchenSubmitLock.current = true;
         try {
             const res = await createKitchenOrder({
-                items: validRows.map(r => ({
-                    menuItemId: selectedMenuItemId,
-                    weightKg: r.weightKg,
-                    prepStyle: r.prepStyle || undefined,
-                    note: note.trim() || undefined,
-                })),
+                items: orderItems(),
             }).unwrap();
             const tickets = (res.data.tickets ?? []).map(tk => ({
                 orderItemId: tk.orderItemId,
@@ -382,15 +302,7 @@ export default function ButcheryPage() {
                 t("sentToStation", { station: res.data.stationName }),
                 t("ticketGiveSlip", { tickets: ticketLabel }),
             );
-            setWeightKg("1");
-            setSplitRows([
-                {
-                    id: `row-${Date.now()}`,
-                    prepStyle: prepStyles[0] || "Tibs",
-                    weightKg: "1",
-                },
-            ]);
-            setNote("");
+            changeCart(() => []);
         } catch (err) {
             toast.fromUnknown(err, t("failedKitchen"));
         } finally {
@@ -840,7 +752,7 @@ export default function ButcheryPage() {
                                 </div>
                             )}
 
-                            {/* Responsive Grid: Mobile stacks Menu -> Weigh Panel -> History; Tablet/Desktop puts Menu+History left (7 cols) & Weigh Panel right (5 cols) */}
+                            {/* Menu and cart */}
                             <div
                                 className={cn(
                                     "grid grid-cols-1 gap-4 sm:gap-5 items-start",
@@ -854,21 +766,22 @@ export default function ButcheryPage() {
                                             {filteredMenuItems.map(item => {
                                                 const img =
                                                     resolveItemImage(item);
-                                                const isSelected =
-                                                    selectedMenuItemId ===
-                                                    item.id;
+                                                const selected = cart.find(
+                                                    line =>
+                                                        line.item.id ===
+                                                        item.id,
+                                                );
                                                 return (
                                                     <button
                                                         key={item.id}
                                                         type="button"
+                                                        disabled={busy}
                                                         onClick={() =>
-                                                            handleSelectMenuItem(
-                                                                item.id,
-                                                            )
+                                                            addItem(item)
                                                         }
                                                         className={cn(
                                                             "group text-left rounded-xl border bg-card overflow-hidden transition-all active:scale-[0.98]",
-                                                            isSelected
+                                                            selected
                                                                 ? "border-primary ring-2 ring-primary/30"
                                                                 : "border-hairline hover:border-border",
                                                         )}
@@ -885,6 +798,13 @@ export default function ButcheryPage() {
                                                             ) : (
                                                                 <Beef className="size-6 text-muted-foreground/40" />
                                                             )}
+                                                            {selected && (
+                                                                <span className="absolute right-1.5 top-1.5 rounded-full bg-primary px-2 py-0.5 text-xs font-bold text-primary-foreground">
+                                                                    {
+                                                                        selected.quantity
+                                                                    }
+                                                                </span>
+                                                            )}
                                                         </div>
                                                         <div className="p-1.5 space-y-0.5">
                                                             <div className="text-[11px] font-semibold text-foreground line-clamp-1">
@@ -894,17 +814,37 @@ export default function ButcheryPage() {
                                                                 {formatEtb(
                                                                     item.price,
                                                                 )}
-                                                                /kg
                                                             </div>
                                                         </div>
                                                     </button>
                                                 );
                                             })}
                                         </div>
+                                        {cart.length > 0 && (
+                                            <Button
+                                                type="button"
+                                                variant="outline"
+                                                className="w-full justify-between lg:hidden"
+                                                onClick={() =>
+                                                    panelRef.current?.scrollIntoView(
+                                                        {
+                                                            behavior: "smooth",
+                                                            block: "start",
+                                                        },
+                                                    )
+                                                }
+                                            >
+                                                <span>
+                                                    {t("orderTotal")} (
+                                                    {portions})
+                                                </span>
+                                                {formatEtb(total)}
+                                            </Button>
+                                        )}
                                     </div>
                                 ) : null}
 
-                                {/* 2. Weigh / Split / Order Panel — sellers only */}
+                                {/* Order panel */}
                                 {canSell ? (
                                     <form
                                         ref={panelRef}
@@ -913,267 +853,204 @@ export default function ButcheryPage() {
                                                 ? handleCreateTakeaway
                                                 : handleCreateKitchenOrder
                                         }
-                                        className="lg:col-span-5 lg:row-span-2 order-2 lg:sticky lg:top-20 rounded-2xl border border-hairline bg-card p-3 sm:p-4 shadow-subtle space-y-3"
+                                        className="scroll-mt-20 lg:col-span-5 lg:row-span-2 order-2 lg:sticky lg:top-20 rounded-2xl border border-hairline bg-card p-3 sm:p-4 shadow-subtle space-y-3"
                                     >
                                         <div className="flex items-center justify-between gap-2">
                                             <div className="flex items-center gap-2">
-                                                <Scale className="size-4 text-rose-500" />
+                                                <Beef className="size-4 text-rose-500" />
                                                 <h2 className="text-sm font-bold text-foreground">
                                                     {activeTab === "takeaway"
                                                         ? t("takeawaySale")
                                                         : t("guestToKitchen")}
                                                 </h2>
                                             </div>
-                                            {selectedItem && (
+                                            {cart.length > 0 && (
                                                 <button
                                                     type="button"
+                                                    disabled={busy}
                                                     onClick={() =>
-                                                        setSelectedMenuItemId(
-                                                            "",
-                                                        )
+                                                        changeCart(() => [])
                                                     }
                                                     className="text-[11px] text-muted-foreground hover:text-foreground"
                                                 >
-                                                    {t("clear")}
+                                                    {t("clearCart")}
                                                 </button>
                                             )}
                                         </div>
 
-                                        {selectedItem ? (
-                                            <div className="rounded-xl border border-border/60 bg-muted/20 p-3 flex items-center justify-between gap-3">
-                                                <div>
-                                                    <div className="text-xs font-bold text-foreground">
-                                                        {selectedItem.name}
-                                                    </div>
-                                                    <div className="text-[11px] text-muted-foreground">
-                                                        {formatEtb(
-                                                            selectedItem.price,
-                                                        )}{" "}
-                                                        / kg
-                                                    </div>
-                                                </div>
-                                                <div className="text-right">
-                                                    <div className="text-[10px] uppercase tracking-wide text-muted-foreground">
-                                                        {t("thisLine")}
-                                                    </div>
-                                                    <div className="text-xs font-bold text-foreground">
-                                                        {formatEtb(lineTotal)}
-                                                    </div>
-                                                </div>
+                                        {cart.length ? (
+                                            <div className="max-h-[45dvh] space-y-2 overflow-y-auto">
+                                                {cart.map(
+                                                    ({
+                                                        item,
+                                                        quantity,
+                                                        note,
+                                                    }) => (
+                                                        <div
+                                                            key={item.id}
+                                                            className="space-y-2 rounded-xl border border-hairline p-3"
+                                                        >
+                                                            <div className="flex items-start justify-between gap-2 text-sm font-semibold">
+                                                                <span className="min-w-0 break-words">
+                                                                    {item.name}
+                                                                </span>
+                                                                <span className="shrink-0 tabular-nums">
+                                                                    {formatEtb(
+                                                                        (Math.round(
+                                                                            item.price *
+                                                                                100,
+                                                                        ) *
+                                                                            quantity) /
+                                                                            100,
+                                                                    )}
+                                                                </span>
+                                                            </div>
+                                                            <div className="flex flex-wrap items-center justify-between gap-2">
+                                                                <span className="text-xs text-muted-foreground">
+                                                                    {formatEtb(
+                                                                        item.price,
+                                                                    )}{" "}
+                                                                    &times;{" "}
+                                                                    {quantity}
+                                                                </span>
+                                                                <div className="flex items-center gap-1">
+                                                                    <div
+                                                                        role="group"
+                                                                        aria-label={
+                                                                            t(
+                                                                                "quantity",
+                                                                            ) +
+                                                                            " " +
+                                                                            item.name
+                                                                        }
+                                                                        className="flex items-center rounded-xl border border-hairline"
+                                                                    >
+                                                                        <Button
+                                                                            type="button"
+                                                                            variant="ghost"
+                                                                            size="icon"
+                                                                            aria-label={
+                                                                                item.name +
+                                                                                " -1"
+                                                                            }
+                                                                            disabled={
+                                                                                busy ||
+                                                                                quantity <=
+                                                                                    1
+                                                                            }
+                                                                            onClick={() =>
+                                                                                changeLine(
+                                                                                    item.id,
+                                                                                    line => ({
+                                                                                        ...line,
+                                                                                        quantity:
+                                                                                            Math.max(
+                                                                                                1,
+                                                                                                line.quantity -
+                                                                                                    1,
+                                                                                            ),
+                                                                                    }),
+                                                                                )
+                                                                            }
+                                                                        >
+                                                                            <Minus className="size-4" />
+                                                                        </Button>
+                                                                        <output className="min-w-8 text-center text-sm font-semibold tabular-nums">
+                                                                            {
+                                                                                quantity
+                                                                            }
+                                                                        </output>
+                                                                        <Button
+                                                                            type="button"
+                                                                            variant="ghost"
+                                                                            size="icon"
+                                                                            aria-label={
+                                                                                item.name +
+                                                                                " +1"
+                                                                            }
+                                                                            disabled={
+                                                                                busy
+                                                                            }
+                                                                            onClick={() =>
+                                                                                addItem(
+                                                                                    item,
+                                                                                )
+                                                                            }
+                                                                        >
+                                                                            <Plus className="size-4" />
+                                                                        </Button>
+                                                                    </div>
+                                                                    <Button
+                                                                        type="button"
+                                                                        variant="ghost"
+                                                                        size="icon"
+                                                                        aria-label={
+                                                                            t(
+                                                                                "removeItem",
+                                                                            ) +
+                                                                            " " +
+                                                                            item.name
+                                                                        }
+                                                                        disabled={
+                                                                            busy
+                                                                        }
+                                                                        onClick={() =>
+                                                                            changeCart(
+                                                                                lines =>
+                                                                                    lines.filter(
+                                                                                        line =>
+                                                                                            line
+                                                                                                .item
+                                                                                                .id !==
+                                                                                            item.id,
+                                                                                    ),
+                                                                            )
+                                                                        }
+                                                                    >
+                                                                        <Trash2 className="size-4 text-rose-500" />
+                                                                    </Button>
+                                                                </div>
+                                                            </div>
+                                                            <Input
+                                                                type="text"
+                                                                disabled={busy}
+                                                                aria-label={
+                                                                    item.name +
+                                                                    " " +
+                                                                    t(
+                                                                        "noteOptional",
+                                                                    )
+                                                                }
+                                                                value={note}
+                                                                placeholder={t(
+                                                                    channel ===
+                                                                        "kitchen"
+                                                                        ? "kitchenNote"
+                                                                        : "noteOptional",
+                                                                )}
+                                                                onChange={e => {
+                                                                    const value =
+                                                                        e.target
+                                                                            .value;
+                                                                    changeLine(
+                                                                        item.id,
+                                                                        line => ({
+                                                                            ...line,
+                                                                            note: value,
+                                                                        }),
+                                                                    );
+                                                                }}
+                                                                className="h-9 text-xs"
+                                                            />
+                                                        </div>
+                                                    ),
+                                                )}
                                             </div>
                                         ) : (
-                                            <div className="rounded-xl border border-dashed border-border p-2.5 text-center text-xs text-muted-foreground">
+                                            <div className="rounded-xl border border-dashed border-border p-3 text-center text-xs text-muted-foreground">
                                                 {t("tapMeatItem")}
                                             </div>
                                         )}
-
-                                        {/* 1. Total Weight at Top */}
-                                        <div className="space-y-2">
-                                            <div className="flex items-center justify-between">
-                                                <label className="text-xs font-medium text-foreground">
-                                                    {activeTab === "kitchen"
-                                                        ? t("totalOrderWeight")
-                                                        : t("weightKg")}
-                                                </label>
-                                                {activeTab === "kitchen" &&
-                                                selectedItem &&
-                                                parsedWeight > 0 ? (
-                                                    <span className="text-[11px] font-semibold text-foreground">
-                                                        {formatEtb(lineTotal)}
-                                                    </span>
-                                                ) : null}
-                                            </div>
-                                            <div className="grid grid-cols-5 gap-1.5">
-                                                {QUICK_WEIGHTS.map(w => (
-                                                    <button
-                                                        key={w.value}
-                                                        type="button"
-                                                        onClick={() =>
-                                                            handleTotalWeightChange(
-                                                                w.value,
-                                                            )
-                                                        }
-                                                        className={cn(
-                                                            "rounded-lg border py-2 text-[11px] font-semibold transition",
-                                                            weightKg === w.value
-                                                                ? "border-foreground bg-foreground text-background"
-                                                                : "border-border bg-background text-foreground hover:bg-muted",
-                                                        )}
-                                                    >
-                                                        {w.label}
-                                                    </button>
-                                                ))}
-                                            </div>
-                                            <Input
-                                                type="number"
-                                                step="0.05"
-                                                min="0.05"
-                                                value={weightKg}
-                                                onChange={e =>
-                                                    handleTotalWeightChange(
-                                                        e.target.value,
-                                                    )
-                                                }
-                                                className="h-9 text-xs"
-                                                placeholder="e.g. 1, 2, 3"
-                                            />
-                                        </div>
-
-                                        {/* 2. Direct Inline Split Rows (Inside / Kitchen) */}
-                                        {activeTab === "kitchen" && (
-                                            <div className="rounded-xl border border-border/70 bg-muted/20 p-3 space-y-2.5">
-                                                <div className="flex items-center justify-between gap-2">
-                                                    <span className="text-xs font-bold text-foreground flex items-center gap-1.5">
-                                                        <Split className="size-3.5 text-rose-500" />
-                                                        Split by Style
-                                                    </span>
-                                                    <span
-                                                        className={cn(
-                                                            "rounded-full px-2 py-0.5 text-[10px] font-bold",
-                                                            splitExceedsTotal
-                                                                ? "bg-rose-500/15 text-rose-600"
-                                                                : remainingKg ===
-                                                                    0
-                                                                  ? "bg-emerald-500/15 text-emerald-600"
-                                                                  : "bg-amber-500/15 text-amber-700 dark:text-amber-300",
-                                                        )}
-                                                    >
-                                                        {splitExceedsTotal
-                                                            ? `Over by ${Math.abs(remainingKg)} kg`
-                                                            : remainingKg === 0
-                                                              ? `${splitSumKg} / ${parsedWeight} kg`
-                                                              : `${remainingKg} kg left`}
-                                                    </span>
-                                                </div>
-
-                                                <div className="space-y-2">
-                                                    {splitRows.map(row => (
-                                                        <div
-                                                            key={row.id}
-                                                            className="flex items-center gap-2"
-                                                        >
-                                                            <select
-                                                                value={
-                                                                    row.prepStyle
-                                                                }
-                                                                onChange={e =>
-                                                                    setSplitRows(
-                                                                        prev =>
-                                                                            prev.map(
-                                                                                r =>
-                                                                                    r.id ===
-                                                                                    row.id
-                                                                                        ? {
-                                                                                              ...r,
-                                                                                              prepStyle:
-                                                                                                  e
-                                                                                                      .target
-                                                                                                      .value,
-                                                                                          }
-                                                                                        : r,
-                                                                            ),
-                                                                    )
-                                                                }
-                                                                className="h-9 flex-1 min-w-0 rounded-md border border-input bg-background px-2.5 text-xs font-medium"
-                                                            >
-                                                                {prepStyles.map(
-                                                                    style => (
-                                                                        <option
-                                                                            key={
-                                                                                style
-                                                                            }
-                                                                            value={
-                                                                                style
-                                                                            }
-                                                                        >
-                                                                            {
-                                                                                style
-                                                                            }
-                                                                        </option>
-                                                                    ),
-                                                                )}
-                                                            </select>
-
-                                                            <div className="relative w-24 shrink-0">
-                                                                <Input
-                                                                    type="number"
-                                                                    step="0.05"
-                                                                    min="0.05"
-                                                                    value={
-                                                                        row.weightKg
-                                                                    }
-                                                                    onChange={e =>
-                                                                        setSplitRows(
-                                                                            prev =>
-                                                                                prev.map(
-                                                                                    r =>
-                                                                                        r.id ===
-                                                                                        row.id
-                                                                                            ? {
-                                                                                                  ...r,
-                                                                                                  weightKg:
-                                                                                                      e
-                                                                                                          .target
-                                                                                                          .value,
-                                                                                              }
-                                                                                            : r,
-                                                                                ),
-                                                                        )
-                                                                    }
-                                                                    className="h-9 pr-7 text-xs"
-                                                                    placeholder="kg"
-                                                                />
-                                                                <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] text-muted-foreground">
-                                                                    kg
-                                                                </span>
-                                                            </div>
-
-                                                            {splitRows.length >
-                                                            1 ? (
-                                                                <button
-                                                                    type="button"
-                                                                    onClick={() =>
-                                                                        setSplitRows(
-                                                                            prev =>
-                                                                                prev.filter(
-                                                                                    r =>
-                                                                                        r.id !==
-                                                                                        row.id,
-                                                                                ),
-                                                                        )
-                                                                    }
-                                                                    className="p-1.5 text-muted-foreground hover:text-rose-600 shrink-0"
-                                                                >
-                                                                    <Trash2 className="size-3.5" />
-                                                                </button>
-                                                            ) : null}
-                                                        </div>
-                                                    ))}
-                                                </div>
-
-                                                {splitExceedsTotal ? (
-                                                    <p className="text-[11px] font-medium text-rose-600">
-                                                        {t("splitExceeds", {
-                                                            sum: splitSumKg,
-                                                            total: parsedWeight,
-                                                        })}
-                                                    </p>
-                                                ) : null}
-
-                                                <Button
-                                                    type="button"
-                                                    variant="outline"
-                                                    size="sm"
-                                                    disabled={remainingKg <= 0}
-                                                    onClick={handleAddSplitRow}
-                                                    className="w-full h-8 text-xs font-semibold"
-                                                >
-                                                    <Plus className="mr-1.5 size-3.5" />
-                                                    {t("addStyleSplit")}
-                                                </Button>
-                                            </div>
-                                        )}
-
                                         {/* Payment (Takeaway) */}
                                         {activeTab === "takeaway" && (
                                             <>
@@ -1229,44 +1106,12 @@ export default function ButcheryPage() {
                                             </>
                                         )}
 
-                                        <div className="space-y-1.5">
-                                            <label className="text-xs font-medium text-foreground">
-                                                {t("noteOptional")}
-                                            </label>
-                                            <Input
-                                                value={note}
-                                                onChange={e =>
-                                                    setNote(e.target.value)
-                                                }
-                                                placeholder={
-                                                    activeTab === "takeaway"
-                                                        ? t("noteTakeawayPh")
-                                                        : t("noteGuestPh")
-                                                }
-                                                className="h-9 text-xs"
-                                            />
-                                        </div>
-
-                                        {/* Step 3: Order Total + Submit */}
                                         <div className="rounded-xl bg-muted/50 border border-border/60 px-3.5 py-2.5 flex items-center justify-between">
                                             <div className="text-xs font-medium text-muted-foreground">
-                                                {activeTab === "kitchen"
-                                                    ? t("orderTotalKg", {
-                                                          kg: splitSumKg,
-                                                      })
-                                                    : t("orderTotal")}
+                                                {t("orderTotal")} ({portions})
                                             </div>
                                             <span className="text-base font-bold text-foreground">
-                                                {formatEtb(
-                                                    activeTab === "kitchen" &&
-                                                        selectedItem
-                                                        ? Math.round(
-                                                              selectedItem.price *
-                                                                  splitSumKg *
-                                                                  100,
-                                                          ) / 100
-                                                        : lineTotal,
-                                                )}
+                                                {formatEtb(total)}
                                             </span>
                                         </div>
 
@@ -1275,10 +1120,7 @@ export default function ButcheryPage() {
                                             disabled={
                                                 creatingTakeaway ||
                                                 creatingKitchen ||
-                                                !selectedItem ||
-                                                (activeTab === "kitchen" &&
-                                                    (splitExceedsTotal ||
-                                                        splitSumKg <= 0))
+                                                !cart.length
                                             }
                                             className="w-full h-10 text-xs font-semibold"
                                         >
@@ -1360,15 +1202,72 @@ export default function ButcheryPage() {
                                                                         <span>
                                                                             ·
                                                                         </span>
-                                                                        <span>
-                                                                            {
-                                                                                sale.weightKg
-                                                                            }{" "}
-                                                                            kg{" "}
-                                                                            {
-                                                                                sale.itemName
-                                                                            }
-                                                                        </span>
+                                                                        {sale
+                                                                            .items
+                                                                            ?.length ? (
+                                                                            <span className="grid gap-1">
+                                                                                {sale.items.map(
+                                                                                    (
+                                                                                        line,
+                                                                                        index,
+                                                                                    ) => (
+                                                                                        <span
+                                                                                            key={
+                                                                                                index
+                                                                                            }
+                                                                                        >
+                                                                                            {
+                                                                                                line.quantity
+                                                                                            }{" "}
+                                                                                            &times;{" "}
+                                                                                            {
+                                                                                                line.itemName
+                                                                                            }{" "}
+                                                                                            &middot;{" "}
+                                                                                            {formatEtb(
+                                                                                                Number(
+                                                                                                    line.unitPrice,
+                                                                                                ) *
+                                                                                                    line.quantity,
+                                                                                            )}
+                                                                                            {line.note && (
+                                                                                                <span className="font-normal">
+                                                                                                    {" "}
+                                                                                                    (
+                                                                                                    {
+                                                                                                        line.note
+                                                                                                    }
+
+                                                                                                    )
+                                                                                                </span>
+                                                                                            )}
+                                                                                        </span>
+                                                                                    ),
+                                                                                )}
+                                                                            </span>
+                                                                        ) : (
+                                                                            <span>
+                                                                                {sale.quantity !=
+                                                                                null ? (
+                                                                                    <>
+                                                                                        {
+                                                                                            sale.quantity
+                                                                                        }{" "}
+                                                                                        &times;{" "}
+                                                                                    </>
+                                                                                ) : (
+                                                                                    <>
+                                                                                        {
+                                                                                            sale.weightKg
+                                                                                        }{" "}
+                                                                                        kg{" "}
+                                                                                    </>
+                                                                                )}
+                                                                                {
+                                                                                    sale.itemName
+                                                                                }
+                                                                            </span>
+                                                                        )}
                                                                         <span
                                                                             className={cn(
                                                                                 "rounded-full px-2 py-0.5 text-[10px] font-semibold",
@@ -1626,6 +1525,15 @@ export default function ButcheryPage() {
                                                                                         </span>
                                                                                     ) : null}
                                                                                     <span className="font-medium text-foreground">
+                                                                                        {item.quantity >
+                                                                                            1 && (
+                                                                                            <>
+                                                                                                {
+                                                                                                    item.quantity
+                                                                                                }{" "}
+                                                                                                &times;{" "}
+                                                                                            </>
+                                                                                        )}
                                                                                         {
                                                                                             item.itemName
                                                                                         }
@@ -1637,7 +1545,9 @@ export default function ButcheryPage() {
                                                                                 <div className="flex items-center gap-2 text-muted-foreground">
                                                                                     <span className="font-medium text-foreground">
                                                                                         {formatEtb(
-                                                                                            item.unitPrice,
+                                                                                            item.unitPrice *
+                                                                                                (item.quantity ??
+                                                                                                    1),
                                                                                         )}
                                                                                     </span>
                                                                                     <span className="rounded bg-background px-1.5 py-0.5 text-[10px] font-semibold border border-border/50 text-foreground">
@@ -1647,35 +1557,43 @@ export default function ButcheryPage() {
                                                                                     </span>
                                                                                 </div>
                                                                             </div>
-                                                                            <Button
-                                                                                type="button"
-                                                                                size="sm"
-                                                                                variant="outline"
-                                                                                disabled={
-                                                                                    issuingTicket
-                                                                                }
-                                                                                onClick={
-                                                                                    openItem
-                                                                                }
-                                                                                className="h-8 shrink-0 text-xs gap-1 ml-auto"
-                                                                            >
-                                                                                {item.ticketNumber !=
-                                                                                null ? (
-                                                                                    <>
-                                                                                        <Eye className="size-3.5" />
-                                                                                        {t(
-                                                                                            "show",
-                                                                                        )}
-                                                                                    </>
-                                                                                ) : (
-                                                                                    <>
-                                                                                        <Ticket className="size-3.5" />
-                                                                                        {t(
-                                                                                            "ticket",
-                                                                                        )}
-                                                                                    </>
-                                                                                )}
-                                                                            </Button>
+                                                                            {(item.ticketNumber !=
+                                                                                null ||
+                                                                                !ord.items.some(
+                                                                                    i =>
+                                                                                        i.ticketNumber !=
+                                                                                        null,
+                                                                                )) && (
+                                                                                <Button
+                                                                                    type="button"
+                                                                                    size="sm"
+                                                                                    variant="outline"
+                                                                                    disabled={
+                                                                                        issuingTicket
+                                                                                    }
+                                                                                    onClick={
+                                                                                        openItem
+                                                                                    }
+                                                                                    className="h-8 shrink-0 text-xs gap-1 ml-auto"
+                                                                                >
+                                                                                    {item.ticketNumber !=
+                                                                                    null ? (
+                                                                                        <>
+                                                                                            <Eye className="size-3.5" />
+                                                                                            {t(
+                                                                                                "show",
+                                                                                            )}
+                                                                                        </>
+                                                                                    ) : (
+                                                                                        <>
+                                                                                            <Ticket className="size-3.5" />
+                                                                                            {t(
+                                                                                                "ticket",
+                                                                                            )}
+                                                                                        </>
+                                                                                    )}
+                                                                                </Button>
+                                                                            )}
                                                                         </div>
                                                                     );
                                                                 },
