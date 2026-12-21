@@ -1185,6 +1185,8 @@ export interface SystemMonitoringOverview {
             clients?: Array<{
                 id: string;
                 roleCode: string;
+                displayName?: string | null;
+                branchName?: string | null;
                 tenantId: string | null;
                 branchId: string | null;
                 stationId: string | null;

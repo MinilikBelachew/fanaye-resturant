@@ -782,6 +782,12 @@ export default function SuperAdminMonitoringPage() {
                                     >
                                         <div className="min-w-0">
                                             <div className="font-medium text-stone-800 dark:text-stone-100">
+                                                {client.displayName && (
+                                                    <>
+                                                        {client.displayName}{" "}
+                                                        &middot;{" "}
+                                                    </>
+                                                )}
                                                 {socketRoleLabel(
                                                     client.roleCode,
                                                 )}
@@ -791,9 +797,22 @@ export default function SuperAdminMonitoringPage() {
                                                 {formatOnlineFor(
                                                     client.connectedAt,
                                                 )}
-                                                {client.branchId
-                                                    ? ` · branch ${client.branchId.slice(0, 8)}`
-                                                    : ""}
+                                                {client.branchName ? (
+                                                    <>
+                                                        {" "}
+                                                        &middot;{" "}
+                                                        {client.branchName}
+                                                    </>
+                                                ) : client.branchId ? (
+                                                    <>
+                                                        {" "}
+                                                        &middot; Branch{" "}
+                                                        {client.branchId.slice(
+                                                            0,
+                                                            8,
+                                                        )}
+                                                    </>
+                                                ) : null}
                                             </div>
                                         </div>
                                         <span className="shrink-0 rounded-full bg-emerald-600 px-2 py-0.5 text-[11px] font-medium text-white">
