@@ -10,6 +10,7 @@ import {
 } from "@/context/services/menuApi";
 import type { CreateMenuPriceRuleBody } from "@/domains/catalog/domain/menuApi";
 import {
+    validAdjustment,
     isMenuPriceAdjustmentKind,
     isMenuPriceScopeKind,
     type IsoWeekday,
@@ -26,6 +27,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { formatToYmd, parseYmdToLocalDate } from "@/lib/ethiopian-calendar";
 import { toast } from "@/lib/toast";
+import ItemAdjustmentTable from "./ItemAdjustmentTable";
 import { cn } from "@/lib/utils";
 
 function pad2(n: number) {
@@ -119,8 +121,7 @@ export default function TimedPricingRuleSheet({
 
     const [form, setForm] = useState<CreateMenuPriceRuleBody>(EMPTY_FORM);
     const [prices, setPrices] = useState<Record<string, string>>({});
-    const perItem =
-        form.scopeKind === "ITEMS" && form.adjustmentKind === "FIXED_PRICE";
+    const perItem = form.scopeKind === "ITEMS";
     const categories = meta?.data.categories ?? [];
     const items = itemsRes?.data ?? [];
     const saving = creating || updating;
@@ -131,7 +132,7 @@ export default function TimedPricingRuleSheet({
         setForm(rule ? menuPriceRuleToForm(rule) : EMPTY_FORM);
         setPrices(
             Object.fromEntries(
-                rule?.adjustmentKind === "FIXED_PRICE"
+                rule?.scopeKind === "ITEMS"
                     ? rule.targets.flatMap(target =>
                           target.menuItemId
                               ? [
@@ -228,11 +229,17 @@ export default function TimedPricingRuleSheet({
                 !ids.length ||
                 ids.some(
                     id =>
-                        !/^\d+(?:\.\d{1,2})?$/.test(prices[id] ?? "") ||
-                        Number(prices[id]) > Number.MAX_SAFE_INTEGER / 100,
+                        !validAdjustment(prices[id] ?? "", form.adjustmentKind),
                 )
             ) {
-                toast.error(t("invalidItemPrice"));
+                toast.error(
+                    t(
+                        form.adjustmentKind.startsWith("PERCENT") &&
+                            ids.some(id => Number(prices[id]) > 100)
+                            ? "percentMax"
+                            : "invalidItemPrice",
+                    ),
+                );
                 return;
             }
             body.itemPrices = Object.fromEntries(
@@ -259,7 +266,7 @@ export default function TimedPricingRuleSheet({
     return (
         <div className="fixed inset-0 z-50 flex justify-end bg-black/40">
             <div className="absolute inset-0" onClick={onClose} aria-hidden />
-            <aside className="relative flex h-full w-full max-w-2xl flex-col border-l border-hairline bg-card shadow-xl animate-in slide-in-from-right duration-200">
+            <aside className="relative flex h-full w-full max-w-3xl flex-col border-l border-hairline bg-card shadow-xl animate-in slide-in-from-right duration-200">
                 <div className="border-b border-hairline px-5 py-4 sm:px-6">
                     <h2 className="text-[18px] font-semibold">
                         {editing ? t("editTitle") : t("createTitle")}
@@ -447,6 +454,7 @@ export default function TimedPricingRuleSheet({
                             onChange={e => {
                                 const value = e.target.value;
                                 if (!isMenuPriceAdjustmentKind(value)) return;
+                                setPrices({});
                                 setForm(s => ({
                                     ...s,
                                     adjustmentKind: value,
@@ -542,104 +550,19 @@ export default function TimedPricingRuleSheet({
                         </div>
                     ) : null}
 
-                    {form.scopeKind === "ITEMS" ? (
-                        <div className="max-h-80 overflow-y-auto rounded-lg border border-hairline">
-                            {perItem && (
-                                <div className="sticky top-0 z-10 grid grid-cols-[minmax(0,1fr)_24%_30%] items-center gap-2 bg-card p-2 text-xs font-semibold">
-                                    <span>{t("priceItem")}</span>
-                                    <span className="text-right">
-                                        {t("normalPrice")}
-                                    </span>
-                                    <span className="text-right">
-                                        {t("timedPrice")}
-                                    </span>
-                                </div>
-                            )}
-                            {items.map(item => {
-                                const checked =
-                                    form.menuItemIds?.includes(item.id) ??
-                                    false;
-                                return (
-                                    <div
-                                        key={item.id}
-                                        className={
-                                            perItem
-                                                ? "grid grid-cols-[minmax(0,1fr)_24%_30%] items-center gap-2 border-t border-hairline p-2 text-[13px]"
-                                                : "p-2 text-[13px]"
-                                        }
-                                    >
-                                        <label className="flex min-w-0 items-center gap-2">
-                                            <input
-                                                type="checkbox"
-                                                checked={checked}
-                                                onChange={() =>
-                                                    setForm(s => {
-                                                        const cur =
-                                                            s.menuItemIds ?? [];
-                                                        return {
-                                                            ...s,
-                                                            menuItemIds: checked
-                                                                ? cur.filter(
-                                                                      id =>
-                                                                          id !==
-                                                                          item.id,
-                                                                  )
-                                                                : [
-                                                                      ...cur,
-                                                                      item.id,
-                                                                  ],
-                                                        };
-                                                    })
-                                                }
-                                            />
-                                            <span className="min-w-0 break-words">
-                                                {item.name}
-                                            </span>
-                                        </label>
-                                        {perItem && (
-                                            <>
-                                                <span className="text-right tabular-nums">
-                                                    {item.price}{" "}
-                                                    <small>
-                                                        {item.currencyCode}
-                                                    </small>
-                                                </span>
-                                                <Input
-                                                    type="number"
-                                                    inputMode="decimal"
-                                                    min={0}
-                                                    step="0.01"
-                                                    disabled={!checked}
-                                                    required={checked}
-                                                    aria-label={
-                                                        item.name +
-                                                        " " +
-                                                        t("timedPrice")
-                                                    }
-                                                    className="min-w-0 text-right tabular-nums"
-                                                    value={
-                                                        checked
-                                                            ? (prices[
-                                                                  item.id
-                                                              ] ?? "")
-                                                            : ""
-                                                    }
-                                                    onChange={e => {
-                                                        const value =
-                                                            e.target.value;
-                                                        setPrices(prev => ({
-                                                            ...prev,
-                                                            [item.id]: value,
-                                                        }));
-                                                    }}
-                                                />
-                                            </>
-                                        )}
-                                    </div>
-                                );
-                            })}
-                        </div>
-                    ) : null}
+                    {perItem && (
+                        <ItemAdjustmentTable
+                            key={form.adjustmentKind}
+                            kind={form.adjustmentKind}
+                            items={items}
+                            ids={form.menuItemIds ?? []}
+                            onSelect={menuItemIds =>
+                                setForm(prev => ({ ...prev, menuItemIds }))
+                            }
+                            values={prices}
+                            onChange={setPrices}
+                        />
+                    )}
                 </div>
                 <div className="flex gap-2 border-t border-hairline px-5 py-4 sm:px-6">
                     <Button

@@ -194,3 +194,37 @@ export function normalizeMenuPriceRule(
         updatedAt: String(raw.updatedAt ?? ""),
     };
 }
+
+export function validAdjustment(value: string, kind: MenuPriceAdjustmentKind) {
+    return (
+        /^\d+(?:\.\d{1,2})?$/.test(value) &&
+        Number(value) <=
+            (kind.startsWith("PERCENT") ? 100 : Number.MAX_SAFE_INTEGER / 100)
+    );
+}
+
+// Calculate in hundredths, with the same half-up rounding as checkout.
+export function previewItemPrice(
+    price: string,
+    kind: MenuPriceAdjustmentKind,
+    value: string,
+) {
+    if (!validAdjustment(value, kind)) return null;
+    const cents = (raw: string) => {
+        const [whole, fraction = ""] = raw.split(".");
+        return BigInt(whole + fraction.padEnd(2, "0").slice(0, 2));
+    };
+    const base = cents(price);
+    const amount = cents(value);
+    const delta = kind.endsWith("_OFF") ? -amount : amount;
+    const adjusted =
+        kind === "FIXED_PRICE"
+            ? amount
+            : kind.startsWith("PERCENT")
+              ? (base * (BigInt(10000) + delta) + BigInt(5000)) / BigInt(10000)
+              : base + delta;
+    const digits = (adjusted < BigInt(0) ? BigInt(0) : adjusted)
+        .toString()
+        .padStart(3, "0");
+    return digits.slice(0, -2) + "." + digits.slice(-2);
+}
