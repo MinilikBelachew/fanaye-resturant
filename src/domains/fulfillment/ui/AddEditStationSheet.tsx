@@ -54,6 +54,8 @@ export default function AddEditStationSheet() {
         defaultValues: stationFormDefaults,
     });
 
+    const { dirtyFields } = form.formState;
+
     useEffect(() => {
         if (!isOpen) return;
         setConfirmDelete(false);
@@ -90,12 +92,18 @@ export default function AddEditStationSheet() {
             if (editingStation) {
                 await updateStation({
                     id: editingStation.id,
-                    name: values.name,
-                    code: values.code || undefined,
-                    avgPrepMin: values.avgPrepMin,
-                    workflowMode: values.workflowMode,
-                    directOrderEnabled: values.directOrderEnabled,
-                    enabled: values.enabled,
+                    ...(dirtyFields.name && { name: values.name }),
+                    ...(dirtyFields.code && { code: values.code || undefined }),
+                    ...(dirtyFields.avgPrepMin && {
+                        avgPrepMin: values.avgPrepMin,
+                    }),
+                    ...(dirtyFields.workflowMode && {
+                        workflowMode: values.workflowMode,
+                    }),
+                    ...(dirtyFields.directOrderEnabled && {
+                        directOrderEnabled: values.directOrderEnabled,
+                    }),
+                    ...(dirtyFields.enabled && { enabled: values.enabled }),
                 }).unwrap();
                 toast.success(t("toastUpdated"), values.name);
             } else {

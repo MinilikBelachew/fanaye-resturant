@@ -632,6 +632,8 @@ export type StationOwner = {
 };
 
 export type StationDetailResponse = {
+    workflowMode: "FULL_PREP" | "QUICK_SERVE";
+    directOrderEnabled: boolean;
     id: string;
     name: string;
     code?: string | null;

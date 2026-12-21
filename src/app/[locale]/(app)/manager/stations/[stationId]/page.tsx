@@ -157,7 +157,7 @@ export default function ManagerStationDetailPage({
 
     const rows = history?.data ?? [];
     const paginationMeta = history?.pagination;
-    const workflowMode = history?.workflowMode;
+    const workflowMode = detail?.workflowMode ?? history?.workflowMode;
     const missedClosedCount = history?.summary?.missedClosed ?? 0;
 
     const periodLabel = (id: StationHistoryPeriod) => {
@@ -523,6 +523,9 @@ export default function ManagerStationDetailPage({
                                         name: detail.name,
                                         code: detail.code,
                                         enabled: detail.enabled,
+                                        workflowMode: detail.workflowMode,
+                                        directOrderEnabled:
+                                            detail.directOrderEnabled,
                                         status: detail.status,
                                         avgPrepMin: detail.avgPrepMin,
                                         defaultDelayThresholdMinutes:
