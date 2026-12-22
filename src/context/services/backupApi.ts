@@ -52,6 +52,55 @@ export type BackupPreviewResponse = {
     isTenantMatch: boolean;
 };
 
+export type PlatformBackupInterval =
+    | "EVERY_6_HOURS"
+    | "TWICE_DAILY"
+    | "DAILY"
+    | "WEEKLY"
+    | "MANUAL";
+
+export type PlatformBackupHistoryItem = {
+    id: string;
+    fileName: string;
+    driveFileId?: string;
+    webViewLink?: string;
+    sizeBytes: number;
+    encrypted: boolean;
+    durationMs: number;
+    status: "SUCCESS" | "FAILED";
+    error?: string;
+    triggeredBy: "MANUAL" | "CRON";
+    createdAt: string;
+};
+
+export type PlatformDriveBackupStatus = {
+    oauthConfigured: boolean;
+    encryptionConfigured: boolean;
+    pgDumpAvailable: boolean;
+    redirectUri: string;
+    isRunning: boolean;
+    connected: boolean;
+    email: string | null;
+    displayName: string | null;
+    connectedAt: string | null;
+    folderId: string | null;
+    folderName: string;
+    folderUrl: string | null;
+    enabled: boolean;
+    interval: PlatformBackupInterval;
+    sendHour: number;
+    retentionCount: number;
+    encryptBackups: boolean;
+    telegramChatId: string;
+    lastBackupAt: string | null;
+    lastBackupStatus: "SUCCESS" | "FAILED" | "NEVER";
+    lastBackupError: string | null;
+    lastBackupFileName: string | null;
+    lastBackupSizeBytes: number | null;
+    lastBackupWebViewLink: string | null;
+    history: PlatformBackupHistoryItem[];
+};
+
 export type SuperAdminBackupOverview = {
     globalSettings: GlobalBackupSettings;
     botUsername: string;
@@ -162,6 +211,73 @@ export const backupApi = api.injectEndpoints({
             }),
             invalidatesTags: ["Backup"],
         }),
+        getPlatformDriveBackupStatus: builder.query<
+            PlatformDriveBackupStatus,
+            void
+        >({
+            query: () => "/backup/super-admin/gdrive/status",
+            providesTags: ["Backup"],
+        }),
+        getPlatformDriveAuthUrl: builder.mutation<
+            { url: string; redirectUri: string },
+            { locale?: string } | void
+        >({
+            query: arg => ({
+                url: "/backup/super-admin/gdrive/auth-url",
+                method: "GET",
+                params: arg?.locale ? { locale: arg.locale } : undefined,
+            }),
+        }),
+        updatePlatformDriveBackupSettings: builder.mutation<
+            PlatformDriveBackupStatus,
+            {
+                enabled?: boolean;
+                interval?: PlatformBackupInterval;
+                sendHour?: number;
+                retentionCount?: number;
+                encryptBackups?: boolean;
+                folderName?: string;
+                telegramChatId?: string;
+            }
+        >({
+            query: body => ({
+                url: "/backup/super-admin/gdrive/settings",
+                method: "POST",
+                body,
+            }),
+            invalidatesTags: ["Backup"],
+        }),
+        runPlatformDriveBackupNow: builder.mutation<
+            { success: boolean; backup: PlatformBackupHistoryItem },
+            void
+        >({
+            query: () => ({
+                url: "/backup/super-admin/gdrive/backup-now",
+                method: "POST",
+            }),
+            invalidatesTags: ["Backup"],
+        }),
+        disconnectPlatformDriveBackup: builder.mutation<
+            { success: boolean },
+            void
+        >({
+            query: () => ({
+                url: "/backup/super-admin/gdrive/disconnect",
+                method: "POST",
+            }),
+            invalidatesTags: ["Backup"],
+        }),
+        testPlatformDriveTelegram: builder.mutation<
+            { success: boolean; chatId: string; botUsername: string },
+            { telegramChatId?: string } | void
+        >({
+            query: body => ({
+                url: "/backup/super-admin/gdrive/test-telegram",
+                method: "POST",
+                body: body || {},
+            }),
+            invalidatesTags: ["Backup"],
+        }),
     }),
 });
 
@@ -175,4 +291,10 @@ export const {
     useUpdateGlobalBackupSettingsMutation,
     useTriggerBackupAllTenantsMutation,
     useSendBackupToTenantTelegramMutation,
+    useGetPlatformDriveBackupStatusQuery,
+    useGetPlatformDriveAuthUrlMutation,
+    useUpdatePlatformDriveBackupSettingsMutation,
+    useRunPlatformDriveBackupNowMutation,
+    useDisconnectPlatformDriveBackupMutation,
+    useTestPlatformDriveTelegramMutation,
 } = backupApi;

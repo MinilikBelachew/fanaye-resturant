@@ -97,7 +97,7 @@ export default function SuperAdminPage() {
                 </Link>
             </div>
 
-            <div className="relative z-[55] flex min-w-0 flex-col gap-2">
+            <div className="relative z-20 flex min-w-0 flex-col gap-2">
                 <div className="no-scrollbar scrollbar-none -mx-1 flex flex-nowrap items-center gap-1.5 overflow-x-auto px-1 pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:mx-0 md:flex-wrap md:overflow-visible md:px-0">
                     {PERIODS.map(id => {
                         const active = period === id;

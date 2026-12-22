@@ -1,7 +1,7 @@
 "use client";
 import { asApiError } from "@/lib/apiError";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import { useLocale } from "next-intl";
 import { RestorchSpinner } from "@/components/common/RestorchSpinner";
 import {
@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import DashboardFrame from "@/components/custom/organisms/DashboardFrame";
 import PageHeader from "@/components/custom/organisms/PageHeader";
+import PlatformDriveBackupCard from "@/components/backup/PlatformDriveBackupCard";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -266,6 +267,10 @@ export default function SuperAdminBackupsPage() {
                     </Button>
                 }
             />
+
+            <Suspense fallback={null}>
+                <PlatformDriveBackupCard />
+            </Suspense>
 
             {operationMsg && (
                 <div

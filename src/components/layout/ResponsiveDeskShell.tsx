@@ -753,7 +753,7 @@ export default function ResponsiveDeskShell({
 
             <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-white dark:bg-background">
                 {/* Non-Desktop Header (Tablets, iPads, Phones < xl) */}
-                <header className="shrink-0 border-b border-black/[0.08] bg-white dark:border-white/[0.1] dark:bg-card xl:hidden">
+                <header className="relative z-30 shrink-0 border-b border-black/[0.08] bg-white dark:border-white/[0.1] dark:bg-card xl:hidden">
                     <div
                         className={`mx-auto flex w-full ${contentMaxClass} flex-col gap-2 px-3 py-2 sm:gap-2.5 sm:px-4 md:px-6`}
                     >
@@ -779,7 +779,7 @@ export default function ResponsiveDeskShell({
                             </div>
 
                             {/* Right: essential tools only (locale/theme/logout live in drawer) */}
-                            <div className="flex max-w-[58%] shrink-0 items-center justify-end gap-1 overflow-x-auto [-ms-overflow-style:none] [scrollbar-width:none] sm:max-w-none sm:gap-1.5 [&::-webkit-scrollbar]:hidden">
+                            <div className="flex shrink-0 items-center justify-end gap-1 sm:gap-1.5">
                                 <ShiftTopBarPill />
                                 {stationQueueHome ? (
                                     <StationTopBarTools search={false} />
@@ -819,7 +819,7 @@ export default function ResponsiveDeskShell({
                 {/* Mobile / Tablet Full Navigation Drawer */}
                 {drawerOpen && (
                     <div
-                        className="fixed inset-0 z-50 flex animate-in fade-in duration-200"
+                        className="fixed inset-0 z-[70] flex animate-in fade-in duration-200"
                         role="dialog"
                         aria-modal="true"
                     >
@@ -867,7 +867,11 @@ export default function ResponsiveDeskShell({
                             {/* Drawer Footer with Branch Info and Sign Out */}
                             <div className="flex shrink-0 flex-col gap-2 border-t border-border/60 pt-3">
                                 <div className="flex items-center justify-between gap-2">
-                                    <BranchSwitcher compact showAlways />
+                                    <BranchSwitcher
+                                        compact
+                                        showAlways
+                                        placement="top-start"
+                                    />
                                     <div className="flex items-center gap-1">
                                         <LocaleSwitcher />
                                         <ThemeToggleButton />

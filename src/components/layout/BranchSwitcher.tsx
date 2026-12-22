@@ -16,9 +16,11 @@ import { toast } from "@/lib/toast";
 export default function BranchSwitcher({
     compact = false,
     showAlways = false,
+    placement = "bottom-end",
 }: {
     compact?: boolean;
     showAlways?: boolean;
+    placement?: "bottom-end" | "top-start";
 }) {
     const t = useTranslations("owner");
     const dispatch = useAppDispatch();
@@ -110,7 +112,14 @@ export default function BranchSwitcher({
                         aria-label={t("closeBranchMenu")}
                         onClick={() => setOpen(false)}
                     />
-                    <div className="absolute right-0 z-50 mt-1 min-w-[200px] overflow-hidden rounded-xl border border-hairline bg-card shadow-lg">
+                    <div
+                        className={cn(
+                            "absolute z-50 min-w-[200px] overflow-hidden rounded-xl border border-hairline bg-card shadow-lg",
+                            placement === "top-start"
+                                ? "bottom-full left-0 mb-1"
+                                : "right-0 mt-1",
+                        )}
+                    >
                         <p className="border-b border-hairline px-3 py-2 text-[10px] font-medium tracking-wide text-slate-gray uppercase">
                             {t("switchBranch")}
                         </p>
