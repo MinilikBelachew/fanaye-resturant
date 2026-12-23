@@ -1,58 +1,33 @@
 "use client";
 
-function validateStrongPassword(pass: string): string | null {
-    if (pass.length < 8) return "Password must be at least 8 characters long.";
-    if (!/[A-Z]/.test(pass))
-        return "Must include at least one uppercase letter (A-Z).";
-    if (!/[a-z]/.test(pass))
-        return "Must include at least one lowercase letter (a-z).";
-    if (!/[0-9]/.test(pass)) return "Must include at least one number (0-9).";
-    return null;
-}
-
-import { useEffect, useMemo, useState } from "react";
-import { RestorchSpinner } from "@/components/common/RestorchSpinner";
-import { createPortal } from "react-dom";
+import { useState } from "react";
 import {
     Building2,
-    ChevronRight,
-    Edit3,
-    Eye,
-    EyeOff,
     KeyRound,
     Lock,
-    MoreVertical,
     Plus,
     Search,
-    Trash2,
     UserPlus,
-    UtensilsCrossed,
-    X,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useAppDispatch } from "@/context/hooks";
-import { openAddStaff, openEditStaff } from "@/context/slices/identitySlice";
-import {
-    type AdminStaffQueryArg,
-    useAdminStaffQuery,
-    useDeleteAdminStaffMutation,
-    useResetAdminStaffPasswordMutation,
-    useResetAdminStaffPinMutation,
-} from "@/context/services/staffApi";
+import { openAddStaff } from "@/context/slices/identitySlice";
 import type { AdminStaffMember } from "@/domains/identity/domain/staffApi";
-import type { Staff } from "@/domains/identity/domain/staff";
-import type { Role } from "@/domains/identity/domain/role";
 import DashboardFrame from "@/components/custom/organisms/DashboardFrame";
 import PageHeader from "@/components/custom/organisms/PageHeader";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import dynamic from "next/dynamic";
 import AssignTablesSheet from "@/domains/identity/ui/scheduling/AssignTablesSheet";
 import { Link } from "@/i18n/navigation";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
-import { useListBranchesQuery } from "@/context/services/branchesApi";
+import { getAvatarSolidColor } from "@/domains/identity/ui/staff/staffMember";
+import { formatMemberShiftCoverages } from "./directory/formatMemberShiftCoverages";
+import { useStaffDirectory } from "./directory/useStaffDirectory";
+import { useStaffActions } from "./directory/useStaffActions";
+import StaffMemberOptionsMenu from "./directory/StaffMemberOptionsMenu";
+import StaffActionDialogs from "./directory/StaffActionDialogs";
 
 const AddEditStaffSheet = dynamic(() => import("../staff-sheet"), {
     ssr: false,
@@ -63,420 +38,42 @@ export type StaffDirectoryProps = {
     multiBranch?: boolean;
     eyebrow?: string;
 };
-
-const AVATAR_SOLID_PALETTES = [
-    "bg-emerald-600 text-white",
-    "bg-blue-600 text-white",
-    "bg-indigo-600 text-white",
-    "bg-violet-600 text-white",
-    "bg-teal-600 text-white",
-    "bg-rose-600 text-white",
-    "bg-cyan-700 text-white",
-    "bg-amber-600 text-white",
-    "bg-sky-600 text-white",
-];
-
-function getAvatarSolidColor(name: string): string {
-    if (!name) return AVATAR_SOLID_PALETTES[0];
-    let hash = 0;
-    for (let i = 0; i < name.length; i++) {
-        hash = name.charCodeAt(i) + ((hash << 5) - hash);
-    }
-    const index = Math.abs(hash) % AVATAR_SOLID_PALETTES.length;
-    return AVATAR_SOLID_PALETTES[index];
-}
-
-type FilterTab = "all" | "waiters" | "stations" | "management";
-
-type StaffTabLabelKey =
-    | "tabAllStaff"
-    | "tabWaitersTables"
-    | "tabStations"
-    | "tabManagement";
-
-function mapRoleCode(code: string): Role {
-    switch (code) {
-        case "OWNER_ADMIN":
-            return "owner";
-        case "MANAGER":
-            return "manager";
-        case "FNB_MANAGER":
-            return "fnb_manager";
-        case "SUPERVISOR":
-            return "supervisor";
-        case "STORE_MANAGER":
-            return "store_manager";
-        case "CASHIER":
-            return "cashier";
-        case "WAITER":
-            return "waiter";
-        case "DISPATCHER":
-            return "dispatcher";
-        case "DRIVER":
-            return "driver";
-        case "PURCHASER":
-            return "purchaser";
-        case "STATION_OPERATOR":
-            return "kitchen";
-        case "CHEF":
-            return "chef";
-        case "BUTCHER":
-            return "butcher";
-        default:
-            return "waiter";
-    }
-}
-
-function toLegacyStaff(member: AdminStaffMember): Staff {
-    return {
-        id: member.id,
-        name: member.name,
-        role: mapRoleCode(member.roleCode),
-        pinHint: member.hasPin ? "••••" : "",
-        phone: member.phone ?? undefined,
-        email: member.email ?? undefined,
-        active: member.active,
-        stationId: member.stationId ?? undefined,
-        workingDays: member.workingDays?.length
-            ? member.workingDays
-            : ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
-        assignedTableIds: member.shiftCoverages.flatMap(coverage =>
-            coverage.tables.map(table => table.tableId),
-        ),
-    };
-}
-
-function formatMemberShiftCoverages(
-    shiftCoverages: AdminStaffMember["shiftCoverages"],
-    roleCode: string,
-    stationName?: string | null,
-    labels?: {
-        cashRegister?: string;
-        noTablesAssigned?: string;
-        stationDuty?: string;
-        scheduledShift?: string;
-    },
-) {
-    const map = new Map<
-        string,
-        {
-            shiftDefinitionId: string;
-            shiftName: string;
-            startLocalTime: string;
-            endLocalTime: string;
-            byDay: Map<string, string[]>;
-            allTables: Set<string>;
-        }
-    >();
-
-    for (const cov of shiftCoverages) {
-        if (!map.has(cov.shiftDefinitionId)) {
-            map.set(cov.shiftDefinitionId, {
-                shiftDefinitionId: cov.shiftDefinitionId,
-                shiftName: cov.shiftName,
-                startLocalTime: cov.startLocalTime,
-                endLocalTime: cov.endLocalTime,
-                byDay: new Map(),
-                allTables: new Set(),
-            });
-        }
-        const item = map.get(cov.shiftDefinitionId)!;
-        const day = cov.dayCode || "Mon";
-        const tableNames = cov.tables.map(
-            tbl => tbl.displayNumber || tbl.displayName,
-        );
-        item.byDay.set(day, tableNames);
-        tableNames.forEach(t => item.allTables.add(t));
-    }
-
-    return Array.from(map.values()).map(item => {
-        const days = Array.from(item.byDay.keys());
-        const firstTables =
-            days.length > 0 ? (item.byDay.get(days[0]) ?? []).join(", ") : "";
-        const allSame = days.every(
-            d => (item.byDay.get(d) ?? []).join(", ") === firstTables,
-        );
-
-        let tablesSummary = "";
-        if (item.allTables.size === 0) {
-            if (roleCode === "CASHIER") {
-                tablesSummary = labels?.cashRegister || "Cash Register";
-            } else if (roleCode === "STATION_OPERATOR" || stationName) {
-                tablesSummary = stationName
-                    ? `${stationName} Station`
-                    : labels?.stationDuty || "Station Duty";
-            } else if (roleCode === "WAITER") {
-                tablesSummary =
-                    labels?.noTablesAssigned || "No tables assigned";
-            } else {
-                tablesSummary = labels?.scheduledShift || "Scheduled shift";
-            }
-        } else if (allSame) {
-            tablesSummary = firstTables;
-        } else {
-            tablesSummary = days
-                .filter(d => (item.byDay.get(d) ?? []).length > 0)
-                .map(d => `${d}: ${(item.byDay.get(d) ?? []).join(", ")}`)
-                .join(" · ");
-        }
-
-        return {
-            key: item.shiftDefinitionId,
-            shiftName: item.shiftName,
-            startLocalTime: item.startLocalTime.slice(0, 5),
-            endLocalTime: item.endLocalTime.slice(0, 5),
-            tablesSummary,
-        };
-    });
-}
-
-function StaffMemberOptionsMenu({
-    member,
-    basePath,
-    isWaiter,
-    isManagerOrOwner,
-    menuOpenMemberId,
-    setMenuOpenMemberId,
-    menuPos,
-    setMenuPos,
-    onAssign,
-    onPin,
-    onPassword,
-    onDelete,
-}: {
-    member: AdminStaffMember;
-    basePath: string;
-    isWaiter: boolean;
-    isManagerOrOwner: boolean;
-    menuOpenMemberId: string | null;
-    setMenuOpenMemberId: (id: string | null) => void;
-    menuPos: { top: number; left: number } | null;
-    setMenuPos: (pos: { top: number; left: number } | null) => void;
-    onAssign: (member: AdminStaffMember) => void;
-    onPin: (member: AdminStaffMember) => void;
-    onPassword: (member: AdminStaffMember) => void;
-    onDelete: (member: AdminStaffMember) => void;
-}) {
-    const t = useTranslations("managerStaff");
-    const tDetail = useTranslations("managerStaffDetail");
-    const dispatch = useAppDispatch();
-
-    return (
-        <>
-            <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={e => {
-                    e.stopPropagation();
-                    if (menuOpenMemberId === member.id) {
-                        setMenuOpenMemberId(null);
-                        setMenuPos(null);
-                        return;
-                    }
-                    const rect = (
-                        e.currentTarget as HTMLElement
-                    ).getBoundingClientRect();
-                    const menuW = 192;
-                    const menuH = 260;
-                    const left = Math.min(
-                        Math.max(8, rect.right - menuW),
-                        window.innerWidth - menuW - 8,
-                    );
-                    const openUp = rect.bottom + menuH > window.innerHeight - 8;
-                    const top = openUp
-                        ? Math.max(8, rect.top - menuH - 6)
-                        : rect.bottom + 6;
-                    setMenuPos({ top, left });
-                    setMenuOpenMemberId(member.id);
-                }}
-                className={cn(
-                    "size-8 p-0 rounded-lg text-slate-gray hover:text-foreground hover:bg-secondary transition-colors",
-                    menuOpenMemberId === member.id &&
-                        "bg-secondary text-foreground",
-                )}
-                title={t("staffOptions")}
-            >
-                <MoreVertical className="size-4" />
-            </Button>
-
-            {menuOpenMemberId === member.id &&
-            menuPos &&
-            typeof document !== "undefined"
-                ? createPortal(
-                      <>
-                          <div
-                              className="fixed inset-0 z-[200]"
-                              onClick={() => {
-                                  setMenuOpenMemberId(null);
-                                  setMenuPos(null);
-                              }}
-                          />
-                          <div
-                              className="fixed z-[210] w-48 rounded-xl border border-hairline bg-white p-1 shadow-xl animate-in fade-in zoom-in-95 dark:bg-card"
-                              style={{
-                                  top: menuPos.top,
-                                  left: menuPos.left,
-                              }}
-                          >
-                              <Link
-                                  href={`${basePath}/${member.id}`}
-                                  onClick={() => {
-                                      setMenuOpenMemberId(null);
-                                      setMenuPos(null);
-                                  }}
-                                  className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] font-medium text-foreground transition-colors hover:bg-secondary/70"
-                              >
-                                  <ChevronRight className="size-3.5 text-primary" />
-                                  <span>{tDetail("viewDetail")}</span>
-                              </Link>
-                              {isManagerOrOwner ? (
-                                  <button
-                                      type="button"
-                                      onClick={() => {
-                                          setMenuOpenMemberId(null);
-                                          setMenuPos(null);
-                                          onPassword(member);
-                                      }}
-                                      className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] font-medium text-foreground transition-colors hover:bg-secondary/70"
-                                  >
-                                      <Lock className="size-3.5 text-slate-gray" />
-                                      <span>{t("menuResetPassword")}</span>
-                                  </button>
-                              ) : (
-                                  <button
-                                      type="button"
-                                      onClick={() => {
-                                          setMenuOpenMemberId(null);
-                                          setMenuPos(null);
-                                          onPin(member);
-                                      }}
-                                      className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] font-medium text-foreground transition-colors hover:bg-secondary/70"
-                                  >
-                                      <KeyRound className="size-3.5 text-primary" />
-                                      <span>{t("menuChangePin")}</span>
-                                  </button>
-                              )}
-                              {isWaiter ? (
-                                  <button
-                                      type="button"
-                                      onClick={() => {
-                                          setMenuOpenMemberId(null);
-                                          setMenuPos(null);
-                                          onAssign(member);
-                                      }}
-                                      className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] font-medium text-foreground transition-colors hover:bg-secondary/70"
-                                  >
-                                      <UtensilsCrossed className="size-3.5 text-slate-gray" />
-                                      <span>{t("menuAssignTables")}</span>
-                                  </button>
-                              ) : null}
-                              <div className="my-1 border-t border-hairline" />
-                              <button
-                                  type="button"
-                                  onClick={() => {
-                                      setMenuOpenMemberId(null);
-                                      setMenuPos(null);
-                                      dispatch(
-                                          openEditStaff(toLegacyStaff(member)),
-                                      );
-                                  }}
-                                  className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] font-medium text-foreground transition-colors hover:bg-secondary/70"
-                              >
-                                  <Edit3 className="size-3.5 text-slate-gray" />
-                                  <span>{t("menuEditStaff")}</span>
-                              </button>
-                              <div className="my-1 border-t border-hairline" />
-                              <button
-                                  type="button"
-                                  onClick={() => {
-                                      setMenuOpenMemberId(null);
-                                      setMenuPos(null);
-                                      onDelete(member);
-                                  }}
-                                  className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] font-medium text-red-600 transition-colors hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/30"
-                              >
-                                  <Trash2 className="size-3.5 text-red-500" />
-                                  <span>{t("menuDeleteStaff")}</span>
-                              </button>
-                          </div>
-                      </>,
-                      document.body,
-                  )
-                : null}
-        </>
-    );
-}
-
 export default function StaffDirectory({
     basePath = "/manager/staff",
     multiBranch = false,
     eyebrow = "House",
 }: StaffDirectoryProps) {
     const t = useTranslations("managerStaff");
-    const tCommon = useTranslations("common");
     const dispatch = useAppDispatch();
-    const [branchFilter, setBranchFilter] = useState<"all" | string>(
-        multiBranch ? "all" : "session",
-    );
-    const { data: branchesData } = useListBranchesQuery(
-        multiBranch ? { activeOnly: true } : undefined,
-        { skip: !multiBranch },
-    );
-    const branches = branchesData?.data ?? [];
-    const [activeTab, setActiveTab] = useState<FilterTab>("all");
-    const [searchQuery, setSearchQuery] = useState("");
-    const [page, setPage] = useState(1);
-    const staffQueryArg = useMemo((): AdminStaffQueryArg => {
-        const base: AdminStaffQueryArg = {
-            page,
-            limit: 20,
-            search: searchQuery.trim() || undefined,
-            roleGroup:
-                activeTab === "all"
-                    ? undefined
-                    : (activeTab as AdminStaffQueryArg["roleGroup"]),
-        };
-        if (!multiBranch) return base;
-        if (branchFilter === "all") return { ...base, scope: "all" };
-        return { ...base, branchId: branchFilter };
-    }, [multiBranch, branchFilter, page, searchQuery, activeTab]);
-    const { data, isLoading, isError, refetch } = useAdminStaffQuery(
-        staffQueryArg,
-        { refetchOnMountOrArgChange: true },
-    );
-    const liveStaff = useMemo(() => data?.data ?? [], [data?.data]);
-    const shifts = data?.shifts ?? [];
-    const canRegister =
-        !multiBranch || (branchFilter !== "all" && Boolean(branchFilter));
-    const registerBranchId =
-        multiBranch && branchFilter !== "all" ? branchFilter : undefined;
-
-    const [resetPin, { isLoading: resettingPin }] =
-        useResetAdminStaffPinMutation();
-    const [resetPassword, { isLoading: resettingPassword }] =
-        useResetAdminStaffPasswordMutation();
-    const [deleteStaff, { isLoading: isDeletingStaff }] =
-        useDeleteAdminStaffMutation();
-
+    const {
+        branches,
+        branchFilter,
+        setBranchFilter,
+        activeTab,
+        setActiveTab,
+        searchQuery,
+        setSearchQuery,
+        page,
+        setPage,
+        isLoading,
+        isError,
+        refetch,
+        shifts,
+        canRegister,
+        registerBranchId,
+        filteredStaff,
+        pagination,
+        totalStaffCount,
+        waitersCount,
+        stationStaffCount,
+        allocatedTables,
+        filterTabs,
+    } = useStaffDirectory(multiBranch);
+    const actions = useStaffActions(refetch);
+    const { openPinModal, openPasswordModal, setDeleteTarget } = actions;
     const [assignWaiter, setAssignWaiter] = useState<AdminStaffMember | null>(
         null,
     );
-
-    // Modal state for PIN & Password resets & Deletion
-    const [pinTarget, setPinTarget] = useState<AdminStaffMember | null>(null);
-    const [pinValue, setPinValue] = useState("");
-    const [showPinValue, setShowPinValue] = useState(false);
-
-    const [passwordTarget, setPasswordTarget] =
-        useState<AdminStaffMember | null>(null);
-    const [passwordValue, setPasswordValue] = useState("");
-    const [showPasswordValue, setShowPasswordValue] = useState(false);
-
-    const [deleteTarget, setDeleteTarget] = useState<AdminStaffMember | null>(
-        null,
-    );
-
     const [menuOpenMemberId, setMenuOpenMemberId] = useState<string | null>(
         null,
     );
@@ -484,114 +81,9 @@ export default function StaffDirectory({
         top: number;
         left: number;
     } | null>(null);
-
-    useEffect(() => {
-        setPage(1);
-    }, [activeTab, searchQuery, branchFilter]);
-
-    const filteredStaff = liveStaff;
-    const pagination = data?.pagination;
-    const totalStaffCount = data?.counts?.total ?? liveStaff.length;
-    const waitersCount =
-        data?.counts?.waiters ??
-        liveStaff.filter(m => m.roleCode === "WAITER").length;
-    const stationStaffCount =
-        data?.counts?.stations ??
-        liveStaff.filter(m => m.roleCode === "STATION_OPERATOR").length;
-    const allocatedTables = new Set(
-        liveStaff.flatMap(member =>
-            member.shiftCoverages.flatMap(coverage =>
-                coverage.tables.map(table => table.tableId),
-            ),
-        ),
-    ).size;
-
     function openAssign(member: AdminStaffMember) {
         setAssignWaiter(member);
     }
-
-    async function handleSavePin() {
-        if (!pinTarget) return;
-        if (!/^\d{4}$/.test(pinValue.trim())) {
-            toast.error(t("listPinValidationError"));
-            return;
-        }
-
-        try {
-            await resetPin({
-                membershipId: pinTarget.id,
-                pin: pinValue.trim(),
-            }).unwrap();
-
-            toast.success(t("toastPinUpdated"), pinTarget.name);
-            setPinTarget(null);
-            setPinValue("");
-            void refetch();
-        } catch (err: unknown) {
-            const message =
-                (err as { data?: { message?: string } })?.data?.message ||
-                t("toastPinUpdateError");
-            toast.error(message);
-        }
-    }
-
-    async function handleSavePassword() {
-        if (!passwordTarget) return;
-        const trimmed = passwordValue.trim();
-        const strongErr = validateStrongPassword(trimmed);
-        if (strongErr) {
-            toast.error(strongErr);
-            return;
-        }
-
-        try {
-            await resetPassword({
-                membershipId: passwordTarget.id,
-                password: trimmed,
-            }).unwrap();
-
-            toast.success(t("toastPasswordUpdated"), passwordTarget.name);
-            setPasswordTarget(null);
-            setPasswordValue("");
-            void refetch();
-        } catch (err: unknown) {
-            const message =
-                (err as { data?: { message?: string } })?.data?.message ||
-                t("toastPasswordError");
-            toast.error(message);
-        }
-    }
-
-    async function handleDeleteStaff() {
-        if (!deleteTarget) return;
-        try {
-            await deleteStaff(deleteTarget.id).unwrap();
-            toast.success(t("toastStaffDeleted"), deleteTarget.name);
-            setDeleteTarget(null);
-            void refetch();
-        } catch (err: unknown) {
-            const message =
-                (err as { data?: { message?: string } })?.data?.message ||
-                t("toastStaffDeleteError");
-            toast.error(message);
-        }
-    }
-
-    const filterTabs = useMemo((): Array<
-        [FilterTab, StaffTabLabelKey, number]
-    > => {
-        return [
-            ["all", "tabAllStaff", totalStaffCount],
-            ["waiters", "tabWaitersTables", waitersCount],
-            ["stations", "tabStations", stationStaffCount],
-            [
-                "management",
-                "tabManagement",
-                totalStaffCount - waitersCount - stationStaffCount,
-            ],
-        ];
-    }, [totalStaffCount, waitersCount, stationStaffCount]);
-
     const shiftCoverageColumnLabel =
         activeTab === "waiters"
             ? t("colTablesByShift")
@@ -600,19 +92,6 @@ export default function StaffDirectory({
               : activeTab === "management"
                 ? t("colManagementShift")
                 : t("colShiftCoverage");
-
-    const openPinModal = (member: AdminStaffMember) => {
-        setPinTarget(member);
-        setPinValue("");
-        setShowPinValue(false);
-    };
-
-    const openPasswordModal = (member: AdminStaffMember) => {
-        setPasswordTarget(member);
-        setPasswordValue("");
-        setShowPasswordValue(false);
-    };
-
     const renderShiftCoverage = (
         member: AdminStaffMember,
         isWaiter: boolean,
@@ -1284,292 +763,7 @@ export default function StaffDirectory({
                 </>
             )}
 
-            {/* RESET PIN MODAL DIALOG */}
-            {pinTarget && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-[2px] p-4">
-                    <div
-                        className="fixed inset-0"
-                        onClick={() => setPinTarget(null)}
-                    />
-                    <div className="relative z-10 w-full max-w-sm rounded-[20px] border border-hairline bg-white dark:bg-card p-6 shadow-2xl animate-in fade-in zoom-in-95">
-                        <div className="flex items-center justify-between border-b border-hairline pb-3 mb-4">
-                            <div className="flex items-center gap-2">
-                                <div className="size-8 rounded-lg bg-primary-soft text-primary flex items-center justify-center">
-                                    <KeyRound className="size-4" />
-                                </div>
-                                <div>
-                                    <h3 className="font-bold text-[15px] text-foreground">
-                                        {t("changeStaffPinTitle")}
-                                    </h3>
-                                    <p className="text-[12px] text-slate-gray">
-                                        {pinTarget.name} ({pinTarget.roleLabel})
-                                    </p>
-                                </div>
-                            </div>
-                            <button
-                                type="button"
-                                onClick={() => setPinTarget(null)}
-                                className="size-7 rounded-full flex items-center justify-center text-slate-gray hover:bg-secondary"
-                            >
-                                <X className="size-4" />
-                            </button>
-                        </div>
-
-                        <div className="space-y-4 text-[13px]">
-                            <div className="space-y-1">
-                                <label className="font-medium text-foreground">
-                                    {t("newNumericPin")}
-                                </label>
-                                <p className="text-[11.5px] text-slate-gray">
-                                    {t("pinModalHint")}
-                                </p>
-                                <div className="relative mt-1">
-                                    <Input
-                                        type={
-                                            showPinValue ? "text" : "password"
-                                        }
-                                        maxLength={4}
-                                        autoComplete="new-password"
-                                        value={pinValue}
-                                        onChange={e =>
-                                            setPinValue(
-                                                e.target.value.replace(
-                                                    /\D/g,
-                                                    "",
-                                                ),
-                                            )
-                                        }
-                                        placeholder={t("pinModalPlaceholder")}
-                                        className="h-10 rounded-[10px] pr-10 font-mono tracking-wider text-[15px]"
-                                        autoFocus
-                                    />
-                                    <button
-                                        type="button"
-                                        onClick={() => setShowPinValue(v => !v)}
-                                        className="absolute right-3 top-2.5 z-10 flex size-5 cursor-pointer items-center justify-center text-slate-gray hover:text-foreground transition-colors"
-                                        title={
-                                            showPinValue
-                                                ? t("hidePin")
-                                                : t("showPin")
-                                        }
-                                    >
-                                        {showPinValue ? (
-                                            <EyeOff className="size-4" />
-                                        ) : (
-                                            <Eye className="size-4" />
-                                        )}
-                                    </button>
-                                </div>
-                            </div>
-
-                            <div className="flex items-center justify-end gap-2 pt-2">
-                                <Button
-                                    type="button"
-                                    variant="outline"
-                                    onClick={() => setPinTarget(null)}
-                                    className="h-9 rounded-xl text-[13px]"
-                                >
-                                    {tCommon("cancel")}
-                                </Button>
-                                <Button
-                                    type="button"
-                                    disabled={
-                                        resettingPin || pinValue.length < 4
-                                    }
-                                    onClick={() => void handleSavePin()}
-                                    className="h-9 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 text-[13px] font-semibold"
-                                >
-                                    {resettingPin
-                                        ? t("saving")
-                                        : t("updatePin")}
-                                </Button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            )}
-
-            {/* RESET PASSWORD MODAL DIALOG */}
-            {passwordTarget && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-[2px] p-4">
-                    <div
-                        className="fixed inset-0"
-                        onClick={() => setPasswordTarget(null)}
-                    />
-                    <div className="relative z-10 w-full max-w-sm rounded-[20px] border border-hairline bg-white dark:bg-card p-6 shadow-2xl animate-in fade-in zoom-in-95">
-                        <div className="flex items-center justify-between border-b border-hairline pb-3 mb-4">
-                            <div className="flex items-center gap-2">
-                                <div className="size-8 rounded-lg bg-secondary text-foreground flex items-center justify-center border border-border/60">
-                                    <Lock className="size-4" />
-                                </div>
-                                <div>
-                                    <h3 className="font-bold text-[15px] text-foreground">
-                                        {t("resetWebPasswordTitle")}
-                                    </h3>
-                                    <p className="text-[12px] text-slate-gray">
-                                        {passwordTarget.name} (
-                                        {passwordTarget.roleLabel})
-                                    </p>
-                                </div>
-                            </div>
-                            <button
-                                type="button"
-                                onClick={() => setPasswordTarget(null)}
-                                className="size-7 rounded-full flex items-center justify-center text-slate-gray hover:bg-secondary"
-                            >
-                                <X className="size-4" />
-                            </button>
-                        </div>
-
-                        <div className="space-y-4 text-[13px]">
-                            <div className="space-y-1">
-                                <label className="font-medium text-foreground">
-                                    {t("newPasswordLabel")}
-                                </label>
-                                <p className="text-[11.5px] text-slate-gray">
-                                    {t("passwordModalHint")} — Must be at least
-                                    8 characters with uppercase, lowercase, and
-                                    numbers.
-                                </p>
-                                <div className="relative mt-1">
-                                    <Input
-                                        type={
-                                            showPasswordValue
-                                                ? "text"
-                                                : "password"
-                                        }
-                                        value={passwordValue}
-                                        onChange={e =>
-                                            setPasswordValue(e.target.value)
-                                        }
-                                        placeholder={t(
-                                            "passwordModalPlaceholder",
-                                        )}
-                                        className="h-10 rounded-[10px] pr-10"
-                                        autoFocus
-                                    />
-                                    <button
-                                        type="button"
-                                        onClick={() =>
-                                            setShowPasswordValue(v => !v)
-                                        }
-                                        className="absolute right-3 top-2.5 z-10 flex size-5 cursor-pointer items-center justify-center text-slate-gray hover:text-foreground transition-colors"
-                                        title={
-                                            showPasswordValue
-                                                ? t("hidePassword")
-                                                : t("showPassword")
-                                        }
-                                    >
-                                        {showPasswordValue ? (
-                                            <EyeOff className="size-4" />
-                                        ) : (
-                                            <Eye className="size-4" />
-                                        )}
-                                    </button>
-                                </div>
-                            </div>
-
-                            <div className="flex items-center justify-end gap-2 pt-2">
-                                <Button
-                                    type="button"
-                                    variant="outline"
-                                    onClick={() => setPasswordTarget(null)}
-                                    className="h-9 rounded-xl text-[13px]"
-                                >
-                                    {tCommon("cancel")}
-                                </Button>
-                                <Button
-                                    type="button"
-                                    disabled={
-                                        resettingPassword ||
-                                        passwordValue.length < 8
-                                    }
-                                    onClick={() => void handleSavePassword()}
-                                    className="h-9 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 text-[13px] font-semibold"
-                                >
-                                    {resettingPassword
-                                        ? t("saving")
-                                        : t("updatePassword")}
-                                </Button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            )}
-
-            {/* DELETE STAFF CONFIRMATION MODAL */}
-            {deleteTarget && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-[2px] p-4 animate-in fade-in">
-                    <div
-                        className="fixed inset-0"
-                        onClick={() =>
-                            !isDeletingStaff && setDeleteTarget(null)
-                        }
-                    />
-                    <div className="relative z-10 w-full max-w-sm rounded-[20px] border border-hairline bg-white dark:bg-card p-6 shadow-2xl animate-in zoom-in-95">
-                        <div className="flex items-start gap-3 mb-4">
-                            <div className="size-10 rounded-full bg-red-100 dark:bg-red-950/60 text-red-600 dark:text-red-400 flex items-center justify-center shrink-0">
-                                <Trash2 className="size-5" />
-                            </div>
-                            <div className="flex-1">
-                                <h3 className="font-bold text-[16px] text-foreground">
-                                    {t("deleteStaffTitle")}
-                                </h3>
-                                <p className="text-[12px] text-slate-gray mt-0.5">
-                                    {deleteTarget.name} (
-                                    {deleteTarget.roleLabel})
-                                </p>
-                            </div>
-                            <button
-                                type="button"
-                                disabled={isDeletingStaff}
-                                onClick={() => setDeleteTarget(null)}
-                                className="size-7 rounded-full flex items-center justify-center text-slate-gray hover:bg-secondary"
-                            >
-                                <X className="size-4" />
-                            </button>
-                        </div>
-
-                        <p className="text-[13px] text-slate-gray leading-relaxed mb-6">
-                            {t("deleteStaffConfirmMsg", {
-                                name: deleteTarget.name,
-                            })}
-                        </p>
-
-                        <div className="flex items-center justify-end gap-2.5">
-                            <Button
-                                type="button"
-                                variant="outline"
-                                disabled={isDeletingStaff}
-                                onClick={() => setDeleteTarget(null)}
-                                className="h-9 rounded-xl text-[13px]"
-                            >
-                                {tCommon("cancel")}
-                            </Button>
-                            <Button
-                                type="button"
-                                variant="destructive"
-                                disabled={isDeletingStaff}
-                                onClick={() => void handleDeleteStaff()}
-                                className="h-9 rounded-xl bg-red-600 hover:bg-red-700 text-white text-[13px] font-semibold gap-1.5 shadow-sm"
-                            >
-                                {isDeletingStaff ? (
-                                    <>
-                                        <RestorchSpinner className="size-3.5 " />
-                                        <span>{t("deleting")}</span>
-                                    </>
-                                ) : (
-                                    <>
-                                        <Trash2 className="size-3.5" />
-                                        <span>{t("deleteStaffButton")}</span>
-                                    </>
-                                )}
-                            </Button>
-                        </div>
-                    </div>
-                </div>
-            )}
-
+            <StaffActionDialogs actions={actions} />
             <AddEditStaffSheet />
             <AssignTablesSheet
                 isOpen={Boolean(assignWaiter)}
