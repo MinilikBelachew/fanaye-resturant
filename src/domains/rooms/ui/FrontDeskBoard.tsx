@@ -9,7 +9,6 @@ import {
     History,
     LogIn,
     Plus,
-    Receipt,
     Sparkles,
 } from "lucide-react";
 import {
@@ -25,24 +24,14 @@ import {
 } from "@/context/services/roomsApi";
 import DashboardFrame from "@/components/custom/organisms/DashboardFrame";
 import PageHeader from "@/components/custom/organisms/PageHeader";
-import DataTable, {
-    type DataTableColumn,
-} from "@/components/custom/organisms/DataTable";
 import { Link, usePathname } from "@/i18n/navigation";
-import { formatEtb } from "@/lib/money";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import { useAppSelector } from "@/context/hooks";
 import { type CalendarMode } from "@/lib/ethiopian-calendar";
-import {
-    formatRoomType,
-    PaymentStatusBadge,
-    StayStatusBadge,
-} from "./RoomPaymentFields";
 import BookingSheet from "./BookingSheet";
 import { todayYmd } from "./bookingDates";
 import StayFolioSheet from "./StayFolioSheet";
-import { fmtShortDate } from "./front-desk/formatStay";
 import { roomBoardStatus, type RoomBoardFilter } from "./front-desk/roomStatus";
 import CheckInReservationModal from "./front-desk/CheckInReservationModal";
 import CheckOutModal from "./front-desk/CheckOutModal";
@@ -51,6 +40,7 @@ import RoomBoard from "./front-desk/RoomBoard";
 import InHouseStays from "./front-desk/InHouseStays";
 import Reservations from "./front-desk/Reservations";
 import CleaningQueue from "./front-desk/CleaningQueue";
+import StayHistoryTable from "./front-desk/StayHistoryTable";
 
 // ── Main Front Desk Board ────────────────────────────────────────────────────
 type DeskTab = "rooms" | "in_house" | "reservations" | "cleaning" | "history";
@@ -215,91 +205,6 @@ export default function FrontDeskBoard() {
         }
         openBooking("checkin", room.id);
     }
-
-    const historyColumns = useMemo<DataTableColumn<RoomStay>[]>(
-        () => [
-            {
-                id: "guest",
-                header: "Room / Guest",
-                sortValue: r => r.roomNumber,
-                cell: r => (
-                    <div>
-                        <p className="text-[13px] font-semibold">
-                            Room {r.roomNumber} · {r.guestName}
-                        </p>
-                        <p className="text-[11px] text-slate-gray">
-                            {r.reservationCode || formatRoomType(r.roomType)}
-                            {r.guestPhone ? ` · ${r.guestPhone}` : ""}
-                        </p>
-                    </div>
-                ),
-            },
-            {
-                id: "dates",
-                header: "Dates",
-                sortValue: r => r.checkInAt,
-                cell: r => (
-                    <span className="text-[12px] text-slate-gray">
-                        {fmtShortDate(r.checkInAt)} →{" "}
-                        {fmtShortDate(r.checkedOutAt || r.plannedCheckOutAt)} (
-                        {r.stayMode === "DAY_USE"
-                            ? `${Math.max(1, r.hours || 1)}h Day-Use`
-                            : `${r.nights}n`}
-                        )
-                    </span>
-                ),
-            },
-            {
-                id: "status",
-                header: "Status",
-                sortValue: r => r.status,
-                cell: r => <StayStatusBadge status={r.status} />,
-            },
-            {
-                id: "totals",
-                header: "Total / Paid",
-                sortValue: r => r.totalDue,
-                cell: r => (
-                    <div className="text-[12px] tabular-nums">
-                        <p className="font-semibold">{formatEtb(r.totalDue)}</p>
-                        <p className="text-[11px] text-emerald-700 dark:text-emerald-400">
-                            Paid {formatEtb(r.amountPaid)}
-                        </p>
-                    </div>
-                ),
-            },
-            {
-                id: "payment",
-                header: "Payment",
-                cell: r => (
-                    <PaymentStatusBadge
-                        status={r.paymentStatus}
-                        balanceRemaining={r.balanceRemaining}
-                    />
-                ),
-            },
-            {
-                id: "actions",
-                header: "",
-                cell: r => (
-                    <div className="flex justify-end">
-                        <button
-                            type="button"
-                            onClick={e => {
-                                e.stopPropagation();
-                                setFolioStayId(r.id);
-                            }}
-                            className="inline-flex h-7 items-center gap-1 rounded-lg border border-hairline px-2.5 text-[11px] font-medium hover:bg-secondary"
-                        >
-                            <Receipt className="size-3" />
-                            Folio / Receipt
-                        </button>
-                    </div>
-                ),
-            },
-        ],
-        [],
-    );
 
     const requestCheckOutById = (stayId: string) => {
         const found = inHouse.find(s => s.id === stayId);
@@ -503,33 +408,16 @@ export default function FrontDeskBoard() {
                 />
             )}
 
-            {/* TAB 4: HISTORY */}
             {tab === "history" && (
-                <DataTable
-                    columns={historyColumns}
-                    data={history}
-                    rowKey={r => r.id}
-                    loading={loadingHistory}
-                    empty="No completed stays or past reservations yet."
-                    searchPlaceholder="Search past guests, room, reservation code…"
-                    searchQuery={historySearch}
-                    onSearchChange={value => {
-                        setHistorySearch(value);
-                        setHistoryPage(1);
-                    }}
-                    serverSide
-                    pagination={{
-                        page: historyRes?.pagination?.page ?? historyPage,
-                        totalPages: Math.max(
-                            historyRes?.pagination?.totalPages ?? 1,
-                            1,
-                        ),
-                        total: historyRes?.pagination?.total ?? history.length,
-                        limit: historyRes?.pagination?.limit ?? 20,
-                        onPageChange: setHistoryPage,
-                    }}
-                    showColumnToggle={false}
-                    onRowClick={row => setFolioStayId(row.id)}
+                <StayHistoryTable
+                    history={history}
+                    pagination={historyRes?.pagination}
+                    loadingHistory={loadingHistory}
+                    historyPage={historyPage}
+                    historySearch={historySearch}
+                    setHistoryPage={setHistoryPage}
+                    setHistorySearch={setHistorySearch}
+                    setFolioStayId={setFolioStayId}
                 />
             )}
         </DashboardFrame>
