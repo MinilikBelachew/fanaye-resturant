@@ -3,22 +3,16 @@
 import { useState, useMemo } from "react";
 import { RestorchSpinner } from "@/components/common/RestorchSpinner";
 import {
-    AlertTriangle,
     BarChart3,
     BedDouble,
     Calendar,
     CalendarPlus,
-    CheckCircle2,
-    Clock,
-    Coffee,
     History,
     LogIn,
-    LogOut,
     Phone,
     Plus,
     Receipt,
     Sparkles,
-    UtensilsCrossed,
 } from "lucide-react";
 import {
     useCancelRoomStayMutation,
@@ -41,10 +35,7 @@ import { formatEtb } from "@/lib/money";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import { useAppSelector } from "@/context/hooks";
-import {
-    getEthiopianDateDetails,
-    type CalendarMode,
-} from "@/lib/ethiopian-calendar";
+import { type CalendarMode } from "@/lib/ethiopian-calendar";
 import {
     formatRoomType,
     PaymentStatusBadge,
@@ -63,24 +54,7 @@ import CheckInReservationModal from "./front-desk/CheckInReservationModal";
 import CheckOutModal from "./front-desk/CheckOutModal";
 import FrontDeskStats from "./front-desk/FrontDeskStats";
 import RoomBoard from "./front-desk/RoomBoard";
-
-function EthAlias({
-    isoDate,
-    mode,
-}: {
-    isoDate: string | null | undefined;
-    mode: CalendarMode;
-}) {
-    if (!isoDate || mode !== "ETHIOPIAN") return null;
-    const d = new Date(isoDate);
-    if (isNaN(d.getTime())) return null;
-    const eth = getEthiopianDateDetails(d);
-    return (
-        <span className="ml-1 text-[10px] text-amber-600 dark:text-amber-400">
-            ({eth.formattedEn})
-        </span>
-    );
-}
+import InHouseStays from "./front-desk/InHouseStays";
 
 // ── Main Front Desk Board ────────────────────────────────────────────────────
 type DeskTab = "rooms" | "in_house" | "reservations" | "cleaning" | "history";
@@ -501,252 +475,17 @@ export default function FrontDeskBoard() {
                 />
             )}
 
-            {/* TAB 1: IN HOUSE */}
-            {tab === "in_house" &&
-                (loadingInHouse ? (
-                    <div className="flex min-h-[160px] items-center justify-center gap-2 text-[13px] text-slate-gray">
-                        <RestorchSpinner className="size-4" />
-                        Loading in-house guests…
-                    </div>
-                ) : inHouse.length === 0 ? (
-                    <div className="flex min-h-[190px] flex-col items-center justify-center rounded-2xl border border-dashed border-hairline bg-card text-center">
-                        <BedDouble className="size-8 text-slate-gray/40" />
-                        <p className="mt-3 text-[14px] font-semibold">
-                            No guests in house
-                        </p>
-                        <p className="mt-1 text-[13px] text-slate-gray">
-                            Check in a walk-in guest or convert an upcoming
-                            reservation.
-                        </p>
-                    </div>
-                ) : (
-                    <div className="space-y-2.5">
-                        {inHouse.map(stay => {
-                            const isDayUseStay = stay.stayMode === "DAY_USE";
-                            const isTimeOverdue =
-                                isDayUseStay &&
-                                Boolean(stay.plannedCheckOutAt) &&
-                                new Date(stay.plannedCheckOutAt).getTime() <
-                                    Date.now();
-                            return (
-                                <div
-                                    key={stay.id}
-                                    className="flex flex-col gap-3 rounded-2xl border border-hairline bg-card p-4 transition-colors hover:border-foreground/20 lg:flex-row lg:items-center lg:justify-between"
-                                >
-                                    <div className="flex items-start gap-3">
-                                        <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand">
-                                            {isDayUseStay ? (
-                                                <Clock className="size-4" />
-                                            ) : (
-                                                <BedDouble className="size-4" />
-                                            )}
-                                        </div>
-                                        <div className="space-y-1">
-                                            <div className="flex flex-wrap items-center gap-2">
-                                                <p className="text-[14px] font-semibold">
-                                                    Room {stay.roomNumber}
-                                                </p>
-                                                <span className="text-[13px] font-medium">
-                                                    {stay.guestName}
-                                                </span>
-                                                {isDayUseStay && (
-                                                    <span className="inline-flex items-center gap-1 rounded-full bg-sky-50 px-2 py-0.5 text-[11px] font-medium text-sky-700 dark:bg-sky-950/40 dark:text-sky-300">
-                                                        <Clock className="size-3" />
-                                                        Day-Use · Until{" "}
-                                                        {fmtShortTime(
-                                                            stay.plannedCheckOutAt,
-                                                        )}{" "}
-                                                        (
-                                                        {Math.max(
-                                                            1,
-                                                            stay.hours || 1,
-                                                        )}
-                                                        h)
-                                                    </span>
-                                                )}
-                                                {isTimeOverdue && (
-                                                    <span className="inline-flex items-center gap-1 rounded-full bg-rose-50 px-2 py-0.5 text-[11px] font-semibold text-rose-700 dark:bg-rose-950/40 dark:text-rose-400">
-                                                        <AlertTriangle className="size-3" />
-                                                        Overdue
-                                                    </span>
-                                                )}
-                                                <PaymentStatusBadge
-                                                    status={stay.paymentStatus}
-                                                    balanceRemaining={
-                                                        stay.balanceRemaining
-                                                    }
-                                                />
-                                                {stay.mealPlan ===
-                                                    "BREAKFAST" && (
-                                                    <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-700 dark:bg-amber-950/40 dark:text-amber-400">
-                                                        <Coffee className="size-3" />
-                                                        Breakfast
-                                                    </span>
-                                                )}
-                                                {stay.openSessionId && (
-                                                    <span className="inline-flex items-center gap-1 rounded-full bg-orange-100 px-2 py-0.5 text-[10px] font-semibold text-orange-700 dark:bg-orange-950/40 dark:text-orange-300">
-                                                        <UtensilsCrossed className="size-3" />
-                                                        Food order:{" "}
-                                                        {stay.openSessionStatus}
-                                                    </span>
-                                                )}
-                                            </div>
-                                            <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-[12px] text-slate-gray">
-                                                <span>
-                                                    {formatRoomType(
-                                                        stay.roomType,
-                                                    )}{" "}
-                                                    · {formatRateSummary(stay)}
-                                                </span>
-                                                {stay.guestPhone && (
-                                                    <span className="inline-flex items-center gap-1">
-                                                        <Phone className="size-3" />
-                                                        {stay.guestPhone}
-                                                    </span>
-                                                )}
-                                                <span>
-                                                    {stay.adults} adult
-                                                    {stay.adults === 1
-                                                        ? ""
-                                                        : "s"}
-                                                    {stay.kids
-                                                        ? `, ${stay.kids} kid${stay.kids === 1 ? "" : "s"}`
-                                                        : ""}
-                                                </span>
-                                                <span>
-                                                    {isDayUseStay ? (
-                                                        <>
-                                                            {fmtShortDate(
-                                                                stay.checkInAt,
-                                                            )}{" "}
-                                                            <EthAlias
-                                                                isoDate={
-                                                                    stay.checkInAt
-                                                                }
-                                                                mode={
-                                                                    calendarMode
-                                                                }
-                                                            />{" "}
-                                                            {fmtShortTime(
-                                                                stay.checkInAt,
-                                                            )}{" "}
-                                                            →{" "}
-                                                            {fmtShortTime(
-                                                                stay.plannedCheckOutAt,
-                                                            )}
-                                                        </>
-                                                    ) : (
-                                                        <>
-                                                            {fmtShortDate(
-                                                                stay.checkInAt,
-                                                            )}
-                                                            <EthAlias
-                                                                isoDate={
-                                                                    stay.checkInAt
-                                                                }
-                                                                mode={
-                                                                    calendarMode
-                                                                }
-                                                            />{" "}
-                                                            →{" "}
-                                                            {fmtShortDate(
-                                                                stay.plannedCheckOutAt,
-                                                            )}
-                                                            <EthAlias
-                                                                isoDate={
-                                                                    stay.plannedCheckOutAt
-                                                                }
-                                                                mode={
-                                                                    calendarMode
-                                                                }
-                                                            />
-                                                        </>
-                                                    )}
-                                                </span>
-                                            </div>
-                                            <div className="flex flex-wrap gap-x-4 text-[12px] tabular-nums">
-                                                <span>
-                                                    Total:{" "}
-                                                    <strong className="text-foreground">
-                                                        {formatEtb(
-                                                            stay.totalDue,
-                                                        )}
-                                                    </strong>
-                                                </span>
-                                                <span className="text-emerald-700 dark:text-emerald-400">
-                                                    Paid:{" "}
-                                                    <strong>
-                                                        {formatEtb(
-                                                            stay.amountPaid,
-                                                        )}
-                                                    </strong>
-                                                </span>
-                                                {stay.balanceRemaining >
-                                                    0.01 && (
-                                                    <span className="text-rose-600 dark:text-rose-400">
-                                                        Balance:{" "}
-                                                        <strong>
-                                                            {formatEtb(
-                                                                stay.balanceRemaining,
-                                                            )}
-                                                        </strong>
-                                                    </span>
-                                                )}
-                                                {stay.foodChargesTotal > 0 && (
-                                                    <span className="text-slate-gray">
-                                                        (incl.{" "}
-                                                        {formatEtb(
-                                                            stay.foodChargesTotal,
-                                                        )}{" "}
-                                                        food)
-                                                    </span>
-                                                )}
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    <div className="flex flex-wrap items-center gap-2 lg:shrink-0">
-                                        {stay.mealPlan === "BREAKFAST" && (
-                                            <button
-                                                type="button"
-                                                disabled={redeeming}
-                                                onClick={() =>
-                                                    void handleRedeemBreakfast(
-                                                        stay,
-                                                    )
-                                                }
-                                                className="inline-flex h-8 items-center gap-1 rounded-xl border border-hairline bg-card px-2.5 text-[12px] font-medium hover:bg-secondary disabled:opacity-50"
-                                            >
-                                                <CheckCircle2 className="size-3.5 text-brand" />
-                                                Breakfast
-                                            </button>
-                                        )}
-                                        <button
-                                            type="button"
-                                            onClick={() =>
-                                                setFolioStayId(stay.id)
-                                            }
-                                            className="inline-flex h-8 items-center gap-1.5 rounded-xl border border-hairline bg-card px-3 text-[12px] font-semibold hover:bg-secondary"
-                                        >
-                                            <Receipt className="size-3.5 text-brand" />
-                                            Folio & Pay
-                                        </button>
-                                        <button
-                                            type="button"
-                                            onClick={() =>
-                                                setCheckOutStayObj(stay)
-                                            }
-                                            className="inline-flex h-8 items-center gap-1.5 rounded-xl bg-foreground px-3 text-[12px] font-semibold text-background hover:bg-foreground/90"
-                                        >
-                                            <LogOut className="size-3.5" />
-                                            Check out
-                                        </button>
-                                    </div>
-                                </div>
-                            );
-                        })}
-                    </div>
-                ))}
+            {tab === "in_house" && (
+                <InHouseStays
+                    loadingInHouse={loadingInHouse}
+                    inHouse={inHouse}
+                    calendarMode={calendarMode}
+                    redeeming={redeeming}
+                    handleRedeemBreakfast={handleRedeemBreakfast}
+                    setFolioStayId={setFolioStayId}
+                    setCheckOutStayObj={setCheckOutStayObj}
+                />
+            )}
 
             {/* TAB 2: ADVANCE RESERVATIONS */}
             {tab === "reservations" &&
