@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { test, after } from "node:test";
 import { createRequire } from "node:module";
-import { readFileSync, existsSync } from "node:fs";
-import { Window } from "happy-dom";
-import ts from "typescript";
 
+import { Window } from "happy-dom";
+
+import { load, source } from "./identity-test-utils.mjs";
 const window = new Window();
 Object.assign(globalThis, {
     window,
@@ -20,44 +20,6 @@ const { createRoot } = require("react-dom/client");
 const { act, createElement: h } = require("react");
 const rhf = require("react-hook-form");
 const noop = () => null;
-const source = new URL("../src/", import.meta.url);
-const code = new Map();
-function load(file, mocks, cache = new Map()) {
-    const path = [".ts", ".tsx", "/index.ts"]
-        .map(ext => new URL(file.href + ext))
-        .find(existsSync);
-    assert.ok(path, "Missing module " + file);
-    if (cache.has(path.href)) return cache.get(path.href);
-    if (!code.has(path.href))
-        code.set(
-            path.href,
-            ts.transpileModule(readFileSync(path, "utf8"), {
-                fileName: path.pathname,
-                compilerOptions: {
-                    jsx: ts.JsxEmit.ReactJSX,
-                    module: ts.ModuleKind.CommonJS,
-                    target: ts.ScriptTarget.ES2022,
-                    esModuleInterop: true,
-                },
-            }).outputText,
-        );
-    const exports = {};
-    cache.set(path.href, exports);
-    function resolve(id) {
-        if (id in mocks) return mocks[id];
-        if (id.startsWith(".") || id.startsWith("@/"))
-            return load(
-                id.startsWith("@/")
-                    ? new URL(id.slice(2), source)
-                    : new URL(id, path),
-                mocks,
-                cache,
-            );
-        return require(id);
-    }
-    new Function("exports", "require", code.get(path.href))(exports, resolve);
-    return exports;
-}
 const memberId = "a1111111-1111-4111-8111-111111111111";
 const person = {
     id: memberId,
