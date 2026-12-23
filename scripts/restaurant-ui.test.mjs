@@ -6,6 +6,7 @@ import { load, source } from "./identity-test-utils.mjs";
 const window = new Window();
 Object.assign(globalThis, {
     window,
+    File: window.File,
     document: window.document,
     HTMLElement: window.HTMLElement,
     localStorage: window.localStorage,
@@ -130,7 +131,10 @@ async function mount(t, index, props = {}, settings = {}) {
         },
     );
     const mocks = {
-        "next-intl": { useLocale: () => "en", useTranslations: () => k => k },
+        "next-intl": {
+            useLocale: () => "en",
+            useTranslations: () => Object.assign(k => k, { has: () => true }),
+        },
         "next/image": noop,
         "@/context/hooks": { useAppSelector: pick => pick(state) },
         "@/domains/ordering/application/selectors": {
@@ -153,6 +157,7 @@ async function mount(t, index, props = {}, settings = {}) {
         },
         "@/domains/ordering/application/mapWaiterMenu": {
             toCatalogMenuItem: i => i,
+            lineTotal: (price, qty) => Number(price) * qty,
         },
         "@/domains/floor/application/groupFloor": { tableNumber: () => 1 },
         "@/components/common/GoldenClocheLogo": { GoldenClocheLogo: noop },
@@ -181,7 +186,12 @@ async function mount(t, index, props = {}, settings = {}) {
         "@/lib/ids": { createId: () => "line" },
         "@/lib/ethiopian-calendar": { formatDateRangeLabel: () => "Today" },
         "@/lib/toast": {
-            toast: { success: noop, error: noop, fromUnknown: noop },
+            toast: {
+                info: noop,
+                success: noop,
+                error: noop,
+                fromUnknown: noop,
+            },
         },
         "@/lib/utils": { cn: (...v) => v.filter(Boolean).join(" ") },
     };
@@ -223,6 +233,12 @@ async function mount(t, index, props = {}, settings = {}) {
         "domains/floor/ui/ManagerDiningTableCard",
     ])
         mocks["@/" + n] = new Proxy({}, { get: () => noop });
+    mocks["@/domains/payments/ui/CameraCapture"] = ({ onCapture }) =>
+        h(
+            "button",
+            { onClick: () => onCapture("data:image/jpeg;base64,AA==") },
+            "Simulate capture",
+        );
     const page = load(new URL("domains/" + paths[index], source), mocks);
     const Screen = page[settings.template || "default"];
     const el = document.createElement("div");
@@ -381,4 +397,170 @@ test("cash oversight keeps ten second polling and changes tabs without mutations
     await m.click("Drops");
     await m.click("Waiters");
     assert.deepEqual(m.events, []);
+});
+
+test("floor creation sends a single named location", async t => {
+    const m = await mount(t, 2);
+    const input = m.el.querySelector('input[placeholder="placePlaceholder"]');
+    await act(async () => {
+        Object.getOwnPropertyDescriptor(
+            window.HTMLInputElement.prototype,
+            "value",
+        ).set.call(input, "Terrace");
+        input.dispatchEvent(new window.Event("input", { bubbles: true }));
+    });
+    await m.click("addPlace");
+    assert.deepEqual(m.events, [
+        ["useCreateTableLocationMutation", { name: "Terrace", isVip: false }],
+    ]);
+});
+test("order failure retains the draft without closing the menu", async t => {
+    const m = await mount(
+        t,
+        3,
+        { tableSessionId: "t", expectedVersion: 3 },
+        { fail: true },
+    );
+    await m.click("add");
+    await m.click("sendToStationsDetail");
+    assert.equal(m.events.length, 1);
+    assert.match(m.el.textContent, /Could not send/);
+    assert.ok(m.find("sendToStationsDetail"));
+});
+test("station does not request a bill after failed order creation", async t => {
+    const m = await mount(t, 4, { role: "barista" }, { fail: true });
+    await m.click("chairShort");
+    await m.click("Coffee");
+    await m.click("placeAndRequestBill");
+    assert.deepEqual(
+        m.events.map(e => e[0]),
+        ["useCreateStationDirectOrderMutation"],
+    );
+});
+for (const generate of [true, false])
+    test(
+        "waiter bill permission " +
+            generate +
+            " uses the current session version",
+        async t => {
+            const m = await mount(
+                t,
+                5,
+                { tableId: "table" },
+                {
+                    session: { waiterCanGenerateBill: generate },
+                    table: {
+                        sessionStatus: "ACTIVE_ORDER",
+                        tableSessionId: "s",
+                        version: 3,
+                    },
+                    data: {
+                        useTableSessionOrdersQuery: {
+                            data: [
+                                {
+                                    orderId: "order",
+                                    confirmedAt: "2026-01-01T00:00:00Z",
+                                    items: [
+                                        {
+                                            orderItemId: "l",
+                                            state: "SERVED",
+                                            itemName: "Coffee",
+                                            unitPrice: "25",
+                                            quantity: 1,
+                                            modifiers: [],
+                                        },
+                                    ],
+                                },
+                            ],
+                        },
+                    },
+                },
+            );
+            await m.click(generate ? "generateBill" : "requestBill");
+            assert.deepEqual(m.events, [
+                [
+                    generate
+                        ? "useGenerateTableBillMutation"
+                        : "useRequestBillMutation",
+                    { tableSessionId: "s", expectedTableSessionVersion: 3 },
+                ],
+            ]);
+        },
+    );
+test("partial cash and unsuccessful payments do not close the bill", async t => {
+    for (const opts of [
+        { result: { remainingAmount: "10" } },
+        { fail: true },
+    ]) {
+        let done = 0;
+        const m = await mount(
+            t,
+            6,
+            { bill, tableSessionId: "ts", onSuccess: () => done++ },
+            opts,
+        );
+        await m.click("collectCash");
+        assert.equal(done, 0);
+        assert.equal(m.events.length, 1);
+    }
+});
+test("receipt capture extracts the bank reference and settles against the same bill version", async t => {
+    const m = await mount(
+        t,
+        6,
+        { bill, tableSessionId: "ts" },
+        {
+            result: {
+                reference: "FT1234567",
+                bankProvider: "cbe",
+                file: { id: "receipt" },
+            },
+        },
+    );
+    await m.click("scanReceipt");
+    await m.click("Simulate capture");
+    assert.deepEqual(
+        m.events.map(e => e[0]),
+        [
+            "useExtractReceiptMutation",
+            "useUploadReceiptMutation",
+            "usePayTransferMutation",
+        ],
+    );
+    const payload = m.events[2][1];
+    assert.equal(payload.reference, "FT1234567");
+    assert.equal(payload.amount, "100.00");
+    assert.equal(payload.expectedBillVersion, 4);
+    assert.equal(payload.fileId, "receipt");
+});
+test("cash dispute needs explicit confirmation and uses its dispute identifier", async t => {
+    const m = await mount(
+        t,
+        7,
+        { isOwner: true },
+        {
+            data: {
+                useGetCashCustodyOverviewQuery: {
+                    recentDrops: [
+                        {
+                            id: "drop",
+                            disputeId: "dispute",
+                            status: "DISPUTED",
+                            waiterName: "Sam",
+                            cashierName: "Tina",
+                            branchName: "North",
+                            declaredAmount: "100",
+                            countedAmount: "95",
+                        },
+                    ],
+                },
+            },
+        },
+    );
+    await m.click("Drops");
+    await m.click("Resolve Dispute");
+    assert.equal(m.events.length, 0);
+    await m.click("Confirm Resolution");
+    assert.equal(m.events[0][1].disputeId, "dispute");
+    assert.equal(m.events[0][1].resolution, "ACCEPT_COUNTED");
 });
