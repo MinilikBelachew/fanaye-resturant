@@ -1,362 +1,75 @@
 "use client";
 
-import { usePollingOptions } from "@/domains/notifications/application/useRealtimePollMs";
-import { useMemo, useState } from "react";
+import type { WaiterTableDetailProps } from "./table-detail/useTableSession";
 import {
-    AlertTriangle,
     ArrowLeft,
     ArrowLeftRight,
-    BellRing,
-    CheckCircle2,
     ChefHat,
-    Clock,
     MapPin,
     Plus,
     QrCode,
     Receipt,
-    Tag,
     User,
     UserRoundCog,
     Users,
-    UtensilsCrossed,
 } from "lucide-react";
-import { useAppSelector } from "@/context/hooks";
-import {
-    useCancelBillRequestMutation,
-    useGenerateTableBillMutation,
-    useRequestBillMutation,
-    useSessionBillQuery,
-} from "@/context/services/billingApi";
-import { useGetChefSettingsQuery } from "@/context/services/stationsApi";
-import {
-    useCloseTableSessionMutation,
-    useStartTableSessionMutation,
-    useWaiterTablesQuery,
-} from "@/context/services/floorApi";
-import {
-    useTableSessionOrdersQuery,
-    useSendToKitchenMutation,
-} from "@/context/services/ordersApi";
 import { tableNumber } from "@/domains/floor/application/groupFloor";
 import AddOrderMenu from "@/domains/floor/ui/AddOrderMenu";
 import ClaimMeatOrderButton from "@/domains/butchery/ui/ClaimMeatOrderButton";
-import WaiterMarkServedButton from "@/domains/floor/ui/WaiterMarkServedButton";
-import WaiterOrderItemActions from "@/domains/floor/ui/WaiterOrderItemActions";
 import WaiterSessionActionsSheet from "@/domains/floor/ui/WaiterSessionActionsSheet";
-import { parseServingGroup } from "@/domains/fulfillment/application/servingGroup";
-import { lineTotal } from "@/domains/ordering/application/mapWaiterMenu";
 import WaiterPaymentPanel from "@/domains/payments/ui/WaiterPaymentPanel";
 import { CashierReceiptModal } from "@/domains/payments/ui/CashierReceiptModal";
-import { selectCurrentStaff } from "@/domains/ordering/application/selectors";
 import { Button } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
 import { formatEtb } from "@/lib/money";
-import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
-import { useTranslations } from "next-intl";
 import { TableDetailSkeleton } from "@/components/custom/molecules/Skeletons";
+import { useTableSession } from "./table-detail/useTableSession";
+import TableTickets from "./table-detail/TableTickets";
 
 const ORDERABLE = new Set(["OPEN", "ACTIVE_ORDER", "ATTENTION_REQUIRED"]);
 const REQUESTABLE = new Set(["OPEN", "ACTIVE_ORDER", "ATTENTION_REQUIRED"]);
-
-function itemStateInfo(
-    state: string,
-    tWaiter?: (key: string) => string,
-    delayed?: boolean,
-) {
-    if (state === "CANNOT_PREPARE") {
-        return {
-            label: "Cannot prepare",
-            icon: <AlertTriangle className="size-3 text-destructive" />,
-            badgeClass:
-                "bg-destructive-soft text-destructive border-destructive-border font-bold",
-        };
-    }
-    if (
-        delayed &&
-        state !== "READY" &&
-        state !== "SERVED" &&
-        state !== "CANCELLED" &&
-        state !== "VOIDED"
-    ) {
-        return {
-            label: `Overdue · ${state === "QUEUED" ? (tWaiter ? tWaiter("queued") : "Queued") : tWaiter ? tWaiter("cooking") : "Cooking"}`,
-            icon: (
-                <AlertTriangle className="size-3 text-destructive animate-pulse" />
-            ),
-            badgeClass:
-                "bg-destructive-soft text-destructive border-destructive-border font-bold",
-        };
-    }
-    if (state === "CONFIRMED") {
-        return {
-            label: tWaiter
-                ? tWaiter("needsSendToKitchen")
-                : "Needs send to stations",
-            icon: <ChefHat className="size-3 text-amber-500 animate-pulse" />,
-            badgeClass:
-                "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/40 font-bold",
-        };
-    }
-    if (state === "READY") {
-        return {
-            label: tWaiter ? tWaiter("readyToServe") : "Ready to serve",
-            icon: (
-                <BellRing className="size-3 animate-bounce text-emerald-500" />
-            ),
-            badgeClass:
-                "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30",
-        };
-    }
-    if (state === "IN_PREPARATION" || state === "COOKING") {
-        return {
-            label: tWaiter ? tWaiter("cooking") : "Cooking in station",
-            icon: <ChefHat className="size-3 text-amber-500" />,
-            badgeClass:
-                "bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30",
-        };
-    }
-    if (state === "QUEUED") {
-        return {
-            label: tWaiter ? tWaiter("queued") : "Queued",
-            icon: <Clock className="size-3 text-sky-500" />,
-            badgeClass:
-                "bg-sky-500/15 text-sky-600 dark:text-sky-400 border-sky-500/30",
-        };
-    }
-    if (state === "SERVED") {
-        return {
-            label: tWaiter ? tWaiter("served") : "Served",
-            icon: <CheckCircle2 className="size-3 text-slate-gray" />,
-            badgeClass: "bg-secondary text-slate-gray border-hairline",
-        };
-    }
-    return {
-        label: state.replaceAll("_", " "),
-        icon: <Clock className="size-3 text-slate-gray" />,
-        badgeClass: "bg-secondary text-slate-gray border-hairline",
-    };
-}
-
 function sessionLabel(status: string | null | undefined) {
     if (!status) return "OPEN";
     return status.replaceAll("_", " ");
 }
-
-export default function WaiterTableDetail({ tableId }: { tableId: string }) {
-    const authSession = useAppSelector(state => state.identity.session);
-    const rosterMode = authSession?.waiterFloorMode === "ROSTER";
-    const clockedIn = Boolean(authSession?.shiftSessionId);
-    const canWorkFloor = rosterMode || clockedIn;
-    const sessionWaiterCanGenerateBill = useAppSelector(
-        state => state.identity.session?.waiterCanGenerateBill,
-    );
-    const { data: branchSettings } = useGetChefSettingsQuery(undefined, {
-        pollingInterval: 30_000,
-    });
-    const waiterCanGenerateBill = Boolean(
-        branchSettings?.waiterCanGenerateBill ?? sessionWaiterCanGenerateBill,
-    );
-    const polling = usePollingOptions("live");
-    const { data, isLoading, isError } = useWaiterTablesQuery("all", polling);
-    const [startSession, { isLoading: starting }] =
-        useStartTableSessionMutation();
-    const [closeSession, { isLoading: closing }] =
-        useCloseTableSessionMutation();
-    const [requestBill, { isLoading: requesting }] = useRequestBillMutation();
-    const [generateTableBill, { isLoading: generatingBill }] =
-        useGenerateTableBillMutation();
-    const [cancelBillRequest, { isLoading: cancelling }] =
-        useCancelBillRequestMutation();
-    const [sendToKitchen, { isLoading: isSendingToKitchen }] =
-        useSendToKitchenMutation();
-    const tWaiter = useTranslations("waiter");
-    const tCommon = useTranslations("common");
-    const staff = useAppSelector(selectCurrentStaff);
-    const [error, setError] = useState("");
-    const [menuOpen, setMenuOpen] = useState(false);
-    const [receiptModalOpen, setReceiptModalOpen] = useState(false);
-    const [sessionAction, setSessionAction] = useState<
-        null | "move" | "change-waiter"
-    >(null);
-
-    const table = data?.data.find(entry => entry.tableId === tableId);
-    const sessionId = table?.tableSessionId ?? "";
-    const { data: orders } = useTableSessionOrdersQuery(sessionId, {
-        skip: !sessionId,
-        ...polling,
-    });
-    const { data: billing, refetch: refetchBilling } = useSessionBillQuery(
-        sessionId,
-        { skip: !sessionId, ...polling },
-    );
-    const tickets = useMemo(() => orders?.data ?? [], [orders?.data]);
-    const allItemCount = useMemo(
-        () => tickets.reduce((sum, order) => sum + order.items.length, 0),
-        [tickets],
-    );
-    const chargeableItems = useMemo(
-        () =>
-            tickets.flatMap(order =>
-                order.items.filter(
-                    item =>
-                        item.state !== "CANCELLED" &&
-                        item.state !== "VOIDED" &&
-                        item.state !== "CANNOT_PREPARE",
-                ),
-            ),
-        [tickets],
-    );
-    const itemCount = chargeableItems.length;
-    const sessionStatus =
-        billing?.tableSession.status ?? table?.sessionStatus ?? null;
-    const sessionVersion = billing?.tableSession.version ?? table?.version ?? 1;
-    const bill = billing?.bill ?? null;
-    const pendingRequest =
-        billing?.billRequest?.status === "PENDING" ? billing.billRequest : null;
-
-    // Running tab: exclude cancelled/voided; bill total wins once generated
-    const runningTotal = useMemo(() => {
-        if (bill?.total) return Number(bill.total);
-        return chargeableItems.reduce(
-            (sum, item) =>
-                sum + lineTotal(item.unitPrice, item.quantity, item.modifiers),
-            0,
-        );
-    }, [bill, chargeableItems]);
-
-    const pendingKitchenCount = useMemo(() => {
-        return tickets.reduce(
-            (sum, order) =>
-                sum + order.items.filter(i => i.state === "CONFIRMED").length,
-            0,
-        );
-    }, [tickets]);
-
-    async function onSendToKitchen(orderId?: string) {
-        if (!sessionId) return;
-        setError("");
-        try {
-            const res = await sendToKitchen({
-                tableSessionId: sessionId,
-                orderId,
-            }).unwrap();
-            toast.success(
-                tWaiter("sentToKitchenToast"),
-                res.message || tWaiter("itemsDispatched"),
-            );
-        } catch (err) {
-            const message = tWaiter("couldNotSendKitchen");
-            setError(message);
-            toast.fromUnknown(err, message);
-        }
-    }
-
-    async function takeTable() {
-        setError("");
-        if (!canWorkFloor) {
-            const message = tWaiter("clockInBeforeTable");
-            setError(message);
-            toast.error(message);
-            return;
-        }
-        try {
-            await startSession({ tableId }).unwrap();
-            toast.success(tWaiter("tableTaken"));
-        } catch (err) {
-            const message = tWaiter("couldNotTakeTable");
-            setError(message);
-            toast.fromUnknown(err, message);
-        }
-    }
-
-    async function releaseTable() {
-        if (!table?.tableSessionId) return;
-        setError("");
-        try {
-            await closeSession({
-                tableSessionId: table.tableSessionId,
-                expectedVersion: sessionVersion,
-            }).unwrap();
-            toast.success(tWaiter("tableClosedToast"));
-        } catch (err) {
-            if (err && typeof err === "object" && "data" in err) {
-                const code = (err as { data?: { code?: string } }).data?.code;
-                if (code === "TABLE_CLOSE_BLOCKED") {
-                    const message = tWaiter("finishPaymentBeforeClose");
-                    setError(message);
-                    toast.error(message);
-                    return;
-                }
-            }
-            const message = tWaiter("couldNotCloseTable");
-            setError(message);
-            toast.fromUnknown(err, message);
-        }
-    }
-
-    async function onRequestOrGenerateBill() {
-        if (!table?.tableSessionId) return;
-        const tableSessionId = table.tableSessionId;
-        setError("");
-        const runMutation = (version: number) =>
-            waiterCanGenerateBill
-                ? generateTableBill({
-                      tableSessionId,
-                      expectedTableSessionVersion: version,
-                  }).unwrap()
-                : requestBill({
-                      tableSessionId,
-                      expectedTableSessionVersion: version,
-                  }).unwrap();
-        const successTitle = waiterCanGenerateBill
-            ? tWaiter("billGeneratedToast")
-            : tWaiter("billRequestedToast");
-        const successDesc = waiterCanGenerateBill
-            ? tWaiter("collectPaymentNow")
-            : tWaiter("cashierNotified");
-        const failMsg = waiterCanGenerateBill
-            ? tWaiter("couldNotGenerateBill")
-            : tWaiter("couldNotRequestBill");
-
-        try {
-            await runMutation(sessionVersion);
-            toast.success(successTitle, successDesc);
-        } catch (err) {
-            const status = (err as { status?: number })?.status;
-            if (status === 409) {
-                try {
-                    const fresh = await refetchBilling().unwrap();
-                    await runMutation(fresh.tableSession.version);
-                    toast.success(successTitle, successDesc);
-                    return;
-                } catch (retryErr) {
-                    setError(failMsg);
-                    toast.fromUnknown(retryErr, failMsg);
-                    return;
-                }
-            }
-            setError(failMsg);
-            toast.fromUnknown(err, failMsg);
-        }
-    }
-
-    async function onResumeOrdering() {
-        if (!table?.tableSessionId || !pendingRequest) return;
-        setError("");
-        try {
-            await cancelBillRequest({
-                billRequestId: pendingRequest.billRequestId,
-                tableSessionId: table.tableSessionId,
-            }).unwrap();
-            toast.success(tWaiter("orderingResumed"));
-        } catch (err) {
-            const message = tWaiter("couldNotResumeOrdering");
-            setError(message);
-            toast.fromUnknown(err, message);
-        }
-    }
-
+export default function WaiterTableDetail(props: WaiterTableDetailProps) {
+    const session = useTableSession(props);
+    const {
+        canWorkFloor,
+        waiterCanGenerateBill,
+        isLoading,
+        isError,
+        starting,
+        closing,
+        requesting,
+        generatingBill,
+        cancelling,
+        isSendingToKitchen,
+        tWaiter,
+        tCommon,
+        staff,
+        error,
+        menuOpen,
+        setMenuOpen,
+        receiptModalOpen,
+        setReceiptModalOpen,
+        sessionAction,
+        setSessionAction,
+        table,
+        itemCount,
+        sessionStatus,
+        sessionVersion,
+        bill,
+        pendingRequest,
+        runningTotal,
+        pendingKitchenCount,
+        onSendToKitchen,
+        takeTable,
+        releaseTable,
+        onRequestOrGenerateBill,
+        onResumeOrdering,
+    } = session;
     if (isLoading) {
         return <TableDetailSkeleton />;
     }
@@ -617,290 +330,11 @@ export default function WaiterTableDetail({ tableId }: { tableId: string }) {
             {occupied && table.mine ? (
                 <div className="grid grid-cols-1 gap-3 md:grid-cols-12 md:gap-6">
                     {/* LEFT COLUMN: LIVE TICKETS (7 or 8 cols on desktop) */}
-                    <div className="space-y-2.5 sm:space-y-4 md:col-span-7 lg:col-span-7 xl:col-span-8">
-                        <div className="flex items-center justify-between gap-2">
-                            <div className="min-w-0">
-                                <h2 className="text-[13px] font-bold text-foreground sm:text-[15px]">
-                                    {tWaiter("kitchenTickets")}
-                                </h2>
-                                <p className="text-[11px] text-muted-foreground sm:text-[12px]">
-                                    {allItemCount}{" "}
-                                    {allItemCount === 1
-                                        ? tCommon.has("item")
-                                            ? tCommon("item")
-                                            : "item"
-                                        : tCommon("items")}
-                                </p>
-                            </div>
-                            {canOrder && tickets.length > 0 ? (
-                                <Button
-                                    variant="outline"
-                                    size="sm"
-                                    onClick={() => setMenuOpen(true)}
-                                    className="h-8 gap-1.5 rounded-full border-hairline text-xs font-semibold hover:border-primary-border hover:text-primary transition-all"
-                                >
-                                    <Plus className="size-3.5 text-primary" />
-                                    <span>{tWaiter("addMore")}</span>
-                                </Button>
-                            ) : null}
-                        </div>
-
-                        {tickets.length > 0 ? (
-                            <div className="space-y-2 sm:space-y-3">
-                                {tickets.map((order, orderIndex) => (
-                                    <div
-                                        key={order.orderId}
-                                        className="overflow-hidden rounded-[12px] border border-hairline bg-card shadow-subtle sm:rounded-[16px]"
-                                    >
-                                        {/* Ticket Header */}
-                                        <div className="flex items-center justify-between gap-2 border-b border-hairline bg-secondary/30 px-2.5 py-1.5 text-[11px] sm:px-3.5 sm:py-2 sm:text-[12.5px]">
-                                            <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
-                                                <Clock className="size-3 shrink-0 text-slate-gray sm:size-3.5" />
-                                                <span className="truncate font-medium text-foreground">
-                                                    {tWaiter("ticket")} #
-                                                    {orderIndex + 1}
-                                                </span>
-                                                <span className="shrink-0 text-slate-gray">
-                                                    ·{" "}
-                                                    {new Date(
-                                                        order.confirmedAt,
-                                                    ).toLocaleTimeString([], {
-                                                        hour: "2-digit",
-                                                        minute: "2-digit",
-                                                    })}
-                                                </span>
-                                            </div>
-                                            <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-                                                {order.items.some(
-                                                    i =>
-                                                        i.state === "CONFIRMED",
-                                                ) && table.mine ? (
-                                                    <Button
-                                                        size="sm"
-                                                        onClick={() =>
-                                                            onSendToKitchen(
-                                                                order.orderId,
-                                                            )
-                                                        }
-                                                        disabled={
-                                                            isSendingToKitchen
-                                                        }
-                                                        className="h-6 gap-1 rounded-full bg-amber-600 px-2 text-[10.5px] font-bold text-white shadow-xs hover:bg-amber-700 sm:px-2.5 sm:text-[11px]"
-                                                    >
-                                                        <ChefHat className="size-3" />
-                                                        <span>
-                                                            {tWaiter(
-                                                                "sendToKitchen",
-                                                            )}
-                                                        </span>
-                                                    </Button>
-                                                ) : null}
-                                                <span className="rounded-full bg-secondary px-1.5 py-0.5 text-[10px] font-semibold text-slate-gray sm:px-2 sm:text-[11px]">
-                                                    {order.items.length}{" "}
-                                                    {tCommon("items")}
-                                                </span>
-                                            </div>
-                                        </div>
-
-                                        {/* Ticket Line Items */}
-                                        <div className="divide-y divide-hairline/60">
-                                            {order.items.map(item => {
-                                                const stateInfo = itemStateInfo(
-                                                    item.state,
-                                                    tWaiter,
-                                                    (
-                                                        item as {
-                                                            delayed?: boolean;
-                                                        }
-                                                    ).delayed,
-                                                );
-                                                const {
-                                                    trayLabel,
-                                                    isSharedTray,
-                                                    cleanInstruction,
-                                                } = parseServingGroup(
-                                                    item.specialInstruction,
-                                                );
-                                                const extras = [
-                                                    item.modifiers
-                                                        .map(
-                                                            entry => entry.name,
-                                                        )
-                                                        .join(" · "),
-                                                    cleanInstruction,
-                                                ]
-                                                    .filter(Boolean)
-                                                    .join(" · ");
-
-                                                return (
-                                                    <div
-                                                        key={item.orderItemId}
-                                                        className="space-y-1.5 px-2.5 py-2 sm:space-y-2 sm:px-3.5 sm:py-2.5"
-                                                    >
-                                                        <div className="flex items-start justify-between gap-2">
-                                                            <div className="min-w-0 flex-1">
-                                                                <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-                                                                    <span className="flex size-4 shrink-0 items-center justify-center rounded bg-brand-soft text-[10.5px] font-semibold text-brand sm:size-5 sm:text-[11px]">
-                                                                        {
-                                                                            item.quantity
-                                                                        }
-                                                                        ×
-                                                                    </span>
-                                                                    <span className="text-[13px] font-medium text-foreground sm:text-[14px]">
-                                                                        {
-                                                                            item.itemName
-                                                                        }
-                                                                    </span>
-                                                                    {isSharedTray ? (
-                                                                        <span className="inline-flex items-center gap-1 rounded border border-amber-500/40 bg-amber-500/20 px-1.5 py-0.2 text-[9.5px] font-bold tracking-wider text-amber-950 uppercase dark:text-amber-200">
-                                                                            🍱{" "}
-                                                                            {
-                                                                                trayLabel
-                                                                            }
-                                                                        </span>
-                                                                    ) : (
-                                                                        <span className="inline-flex items-center gap-1 rounded border border-hairline bg-secondary px-1.5 py-0.2 text-[9px] font-medium tracking-wider text-slate-gray uppercase">
-                                                                            🍽️
-                                                                            Separate
-                                                                        </span>
-                                                                    )}
-                                                                </div>
-
-                                                                <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] sm:gap-2 sm:text-[12px]">
-                                                                    <span className="inline-flex items-center gap-1 rounded-md bg-secondary px-1.5 py-0.5 font-medium text-slate-gray sm:px-2">
-                                                                        {
-                                                                            item.stationName
-                                                                        }
-                                                                    </span>
-
-                                                                    <span
-                                                                        className={cn(
-                                                                            "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-semibold sm:px-2.5",
-                                                                            stateInfo.badgeClass,
-                                                                        )}
-                                                                    >
-                                                                        {
-                                                                            stateInfo.icon
-                                                                        }
-                                                                        <span>
-                                                                            {
-                                                                                stateInfo.label
-                                                                            }
-                                                                        </span>
-                                                                    </span>
-
-                                                                    {extras ? (
-                                                                        <span className="inline-flex items-center gap-1 rounded-md bg-amber-500/10 px-1.5 py-0.5 font-medium text-amber-700 dark:text-amber-300 sm:px-2">
-                                                                            <Tag className="size-3" />
-                                                                            {
-                                                                                extras
-                                                                            }
-                                                                        </span>
-                                                                    ) : null}
-                                                                </div>
-                                                            </div>
-
-                                                            <div className="flex shrink-0 flex-col items-end gap-1">
-                                                                <span
-                                                                    className={cn(
-                                                                        "text-[12.5px] font-semibold sm:text-[14px]",
-                                                                        item.state ===
-                                                                            "CANNOT_PREPARE" ||
-                                                                            item.state ===
-                                                                                "CANCELLED" ||
-                                                                            item.state ===
-                                                                                "VOIDED"
-                                                                            ? "text-muted-foreground line-through"
-                                                                            : "text-foreground",
-                                                                    )}
-                                                                >
-                                                                    {formatEtb(
-                                                                        lineTotal(
-                                                                            item.unitPrice,
-                                                                            item.quantity,
-                                                                            item.modifiers,
-                                                                        ),
-                                                                    )}
-                                                                </span>
-                                                                <div className="flex items-center gap-1.5">
-                                                                    {item.state ===
-                                                                        "CONFIRMED" &&
-                                                                    table.mine ? (
-                                                                        <Button
-                                                                            size="sm"
-                                                                            onClick={() =>
-                                                                                onSendToKitchen(
-                                                                                    order.orderId,
-                                                                                )
-                                                                            }
-                                                                            disabled={
-                                                                                isSendingToKitchen
-                                                                            }
-                                                                            className="h-6 gap-1 rounded-full bg-amber-600 px-2 text-[10.5px] font-bold text-white shadow-xs hover:bg-amber-700"
-                                                                        >
-                                                                            <ChefHat className="size-3" />
-                                                                            <span>
-                                                                                {tWaiter(
-                                                                                    "sendToKitchen",
-                                                                                )}
-                                                                            </span>
-                                                                        </Button>
-                                                                    ) : null}
-                                                                    {table.tableSessionId ? (
-                                                                        <WaiterMarkServedButton
-                                                                            item={
-                                                                                item
-                                                                            }
-                                                                            tableSessionId={
-                                                                                table.tableSessionId
-                                                                            }
-                                                                        />
-                                                                    ) : null}
-                                                                </div>
-                                                            </div>
-                                                        </div>
-
-                                                        {table.tableSessionId ? (
-                                                            <WaiterOrderItemActions
-                                                                item={item}
-                                                                tableSessionId={
-                                                                    table.tableSessionId
-                                                                }
-                                                                className="pt-0.5"
-                                                            />
-                                                        ) : null}
-                                                    </div>
-                                                );
-                                            })}
-                                        </div>
-                                    </div>
-                                ))}
-                            </div>
-                        ) : (
-                            <div className="relative flex flex-col items-center justify-center gap-2 overflow-hidden rounded-[14px] border border-dashed border-hairline bg-card/60 px-3 py-4 text-center text-slate-gray sm:gap-2.5 sm:rounded-[18px] sm:px-5 sm:py-5">
-                                <div className="flex size-9 items-center justify-center rounded-xl border border-primary-border bg-primary-soft text-primary shadow-xs sm:size-10">
-                                    <UtensilsCrossed className="size-4" />
-                                </div>
-                                <div className="max-w-sm space-y-0.5">
-                                    <p className="text-[13px] font-bold text-foreground sm:text-[14px]">
-                                        {tWaiter("noOrders")}
-                                    </p>
-                                    <p className="text-[11px] leading-snug text-muted-foreground sm:text-[12px]">
-                                        {tWaiter("openMenuToOrder")}
-                                    </p>
-                                </div>
-                                {canOrder ? (
-                                    <Button
-                                        onClick={() => setMenuOpen(true)}
-                                        className="h-8 gap-1.5 rounded-xl bg-primary px-3.5 text-[12px] font-semibold text-primary-foreground shadow-sm shadow-primary/20 transition-all hover:bg-primary-deep active:scale-95 sm:h-9 sm:px-4 sm:text-[12.5px]"
-                                    >
-                                        <Plus className="size-3.5" />
-                                        <span>{tWaiter("addFirstOrder")}</span>
-                                    </Button>
-                                ) : null}
-                            </div>
-                        )}
-                    </div>
+                    <TableTickets
+                        session={session}
+                        table={table}
+                        canOrder={canOrder}
+                    />
 
                     {/* RIGHT COLUMN: TABLE TAB & ACTIONS (5 or 4 cols on desktop) */}
                     <div className="space-y-2.5 sm:space-y-4 md:col-span-5 lg:col-span-5 xl:col-span-4">
