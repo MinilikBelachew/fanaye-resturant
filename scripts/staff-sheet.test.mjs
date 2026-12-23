@@ -94,6 +94,7 @@ async function mount(
     t,
     {
         edit = null,
+        pending = false,
         session = {},
         role = "cashier",
         confirm = false,
@@ -115,7 +116,7 @@ async function mount(
     const events = [],
         errors = [],
         floorQueries = [];
-    let data = { data: edit ? [edit] : [], shifts: templates };
+    let data = { data: edit && !pending ? [edit] : [], shifts: templates };
     const mutation = name => () => [
         args => ({
             unwrap: async () => {
@@ -228,7 +229,7 @@ async function mount(
         "@/lib/utils": { cn: (...values) => values.filter(Boolean).join(" ") },
     };
     const Sheet = load(
-        new URL("domains/identity/ui/AddEditStaffSheet", source),
+        new URL("domains/identity/ui/staff-sheet", source),
         mocks,
     ).default;
     const el = document.createElement("div");
@@ -395,4 +396,46 @@ test("server validation keeps form open", async t => {
         ["create"],
     );
     assert.ok(m.form.getFieldState("email").error);
+});
+
+test("late profile data cannot replace a dirty edit", async t => {
+    const m = await mount(t, { edit: person, pending: true });
+    await m.set({ name: "Edited" });
+    await m.refresh([person]);
+    assert.equal(m.form.getValues("name"), "Edited");
+});
+test("photo upload and removal update the form without saving the account", async t => {
+    const m = await mount(t);
+    const input = m.el.querySelector("input[type=file]");
+    Object.defineProperty(input, "files", {
+        value: [
+            new window.File(["photo"], "avatar.jpg", { type: "image/jpeg" }),
+        ],
+    });
+    await act(async () => {
+        input.dispatchEvent(new window.Event("change", { bubbles: true }));
+    });
+    assert.equal(m.form.getValues("photoId"), "photo");
+    await m.click("removePhoto");
+    assert.ok(!m.form.getValues("photoId"));
+    assert.deepEqual(
+        m.events.map(e => e[0]),
+        ["upload"],
+    );
+});
+test("floor polling stops after leaving the waiter role", async t => {
+    const m = await mount(t, { role: "waiter" });
+    await m.set({ role: "cashier" });
+    const { options } = m.floorQueries.at(-1);
+    assert.equal(options.skip, true);
+    assert.equal(options.pollingInterval, 0);
+});
+test("accepting a table takeover saves its assignment", async t => {
+    const m = await mount(t, { role: "waiter", confirm: true });
+    await m.click("taken");
+    await m.submit();
+    assert.deepEqual(
+        m.events.filter(e => e[0] === "coverage").flatMap(e => e[1].tableIds),
+        ["taken"],
+    );
 });
