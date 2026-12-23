@@ -1,5 +1,6 @@
 "use client";
 
+import { usePollingOptions } from "@/domains/notifications/application/useRealtimePollMs";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
     Beef,
@@ -116,11 +117,9 @@ export default function ButcheryPage() {
     });
     const menuItems = useMemo(() => menuRes?.data ?? [], [menuRes?.data]);
 
+    const polling = usePollingOptions("live");
     const { data: meatJobsRes, isLoading: loadingMeatJobs } =
-        useListTableMeatJobsQuery(undefined, {
-            skip: !enabled,
-            pollingInterval: 8000,
-        });
+        useListTableMeatJobsQuery(undefined, { skip: !enabled, ...polling });
     const meatJobs = useMemo(
         () => meatJobsRes?.data ?? [],
         [meatJobsRes?.data],
@@ -129,7 +128,7 @@ export default function ButcheryPage() {
     const { data: takeawayRes, isLoading: loadingTakeaway } =
         useListTakeawayMeatSalesQuery(undefined, {
             skip: !enabled,
-            pollingInterval: 10000,
+            ...polling,
         });
     const takeawaySales = useMemo(
         () => takeawayRes?.data ?? [],
@@ -139,10 +138,7 @@ export default function ButcheryPage() {
     const { currentData: kitchenRes, isFetching: fetchingKitchen } =
         useListButcheryKitchenOrdersQuery(
             { page: kitchenPage, limit: 10 },
-            {
-                skip: !enabled,
-                pollingInterval: 10000,
-            },
+            { skip: !enabled, ...polling },
         );
     const loadingKitchen = fetchingKitchen && !kitchenRes;
     const totalKitchenPages = kitchenRes?.meta?.totalPages;

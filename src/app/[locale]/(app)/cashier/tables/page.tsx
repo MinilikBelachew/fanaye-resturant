@@ -1,5 +1,6 @@
 "use client";
 
+import { usePollingOptions } from "@/domains/notifications/application/useRealtimePollMs";
 import { useEffect, useState } from "react";
 import { useLocale } from "next-intl";
 import {
@@ -15,7 +16,6 @@ import {
 import DashboardFrame from "@/components/custom/organisms/DashboardFrame";
 import PageHeader from "@/components/custom/organisms/PageHeader";
 import { useCashierLiveTablesQuery } from "@/context/services/billingApi";
-import { useRealtimePollMs } from "@/domains/notifications/application/useRealtimePollMs";
 import type { CashierLiveTable } from "@/domains/billing/domain/billingApi";
 import { filePublicUrl } from "@/domains/catalog/application/menuImages";
 
@@ -53,19 +53,14 @@ export default function CashierLiveTablesPage() {
         }, 300);
         return () => clearTimeout(timer);
     }, [search]);
-    const pollMs = useRealtimePollMs(12_000);
+    const polling = usePollingOptions("live");
     const {
         currentData: data,
         isFetching,
         refetch,
     } = useCashierLiveTablesQuery(
         { page, limit: 25, q: term, filter },
-        {
-            skipPollingIfUnfocused: true,
-            pollingInterval: pollMs,
-            refetchOnFocus: true,
-            refetchOnReconnect: true,
-        },
+        polling,
     );
 
     const filteredRows = data?.data ?? [];

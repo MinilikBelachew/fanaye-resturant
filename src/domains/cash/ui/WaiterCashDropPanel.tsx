@@ -1,5 +1,6 @@
 "use client";
 
+import { usePollingOptions } from "@/domains/notifications/application/useRealtimePollMs";
 import { useState } from "react";
 import {
     useInitiateCashDropMutation,
@@ -21,20 +22,13 @@ export default function WaiterCashDropPanel() {
     const rosterMode = useAppSelector(
         state => state.identity.session?.waiterFloorMode === "ROSTER",
     );
+    const polling = usePollingOptions("live");
     const {
         data: summary,
         isLoading,
         isError,
-    } = useWaiterCashSummaryQuery(undefined, {
-        pollingInterval: 5000,
-        skipPollingIfUnfocused: true,
-        refetchOnFocus: true,
-    });
-    const { data: dropsData } = useWaiterCashDropsQuery(undefined, {
-        pollingInterval: 5000,
-        skipPollingIfUnfocused: true,
-        refetchOnFocus: true,
-    });
+    } = useWaiterCashSummaryQuery(undefined, polling);
+    const { data: dropsData } = useWaiterCashDropsQuery(undefined, polling);
     const [initiate, { isLoading: dropping }] = useInitiateCashDropMutation();
     const undropped = Number(summary?.undroppedCash ?? 0);
     const [amount, setAmount] = useState("");

@@ -1,4 +1,5 @@
 "use client";
+import { usePollingOptions } from "@/domains/notifications/application/useRealtimePollMs";
 import { useIngredientLookup } from "../board/useInventoryLookup";
 
 import { useCallback, useMemo, useState } from "react";
@@ -88,9 +89,10 @@ export function StoreStationQueuePanel({
     const [expandedReqId, setExpandedReqId] = useState<string | null>(null);
     const [view, setView] = useState<StationView>(readStationView);
 
+    const polling = usePollingOptions("live");
     const { data, isLoading } = useGetStoreStationQueueQuery(
         locationId ? { locationId } : undefined,
-        { pollingInterval: 15000 },
+        polling,
     );
     const queue = data?.data;
     const backStoreId = queue?.backStore?.id || locationId;

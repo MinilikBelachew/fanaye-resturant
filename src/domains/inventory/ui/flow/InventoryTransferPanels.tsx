@@ -1,4 +1,5 @@
 "use client";
+import { usePollingOptions } from "@/domains/notifications/application/useRealtimePollMs";
 import { useDriverLookup } from "../board/useInventoryLookup";
 import { InventoryPager } from "../board/InventoryPager";
 import { useStockLookup } from "../board/useInventoryLookup";
@@ -510,17 +511,21 @@ export function OutgoingTransfersPanel() {
     const t = useTranslations("inventory");
     const [page, setPage] = useState(1);
     const [statusFilter, setStatusFilter] = useState<string>("ALL");
-    const { data, isLoading } = useListInventoryTransfersQuery({
-        page,
-        limit: 25,
-        status:
-            statusFilter === "ALL"
-                ? undefined
-                : statusFilter === "REJECTED"
-                  ? "DECLINED"
-                  : statusFilter,
-        direction: "outgoing",
-    });
+    const polling = usePollingOptions("live");
+    const { data, isLoading } = useListInventoryTransfersQuery(
+        {
+            page,
+            limit: 25,
+            status:
+                statusFilter === "ALL"
+                    ? undefined
+                    : statusFilter === "REJECTED"
+                      ? "DECLINED"
+                      : statusFilter,
+            direction: "outgoing",
+        },
+        polling,
+    );
     const transfers = useMemo(() => data?.data ?? [], [data]);
 
     const driverLookup = useDriverLookup();
@@ -1021,11 +1026,15 @@ export function OutgoingTransfersPanel() {
 
 export function IncomingTransfersPanel() {
     const t = useTranslations("inventory");
-    const { data, isLoading } = useListInventoryTransfersQuery({
-        page: 1,
-        limit: 50,
-        direction: "incoming",
-    });
+    const polling = usePollingOptions("live");
+    const { data, isLoading } = useListInventoryTransfersQuery(
+        {
+            page: 1,
+            limit: 50,
+            direction: "incoming",
+        },
+        polling,
+    );
     const [acceptTransfer, accepting] = useAcceptInventoryTransferMutation();
     const [rejectTransfer, rejecting] = useRejectInventoryTransferMutation();
     const [markDriverArrived, markingArrived] = useMarkDriverArrivedMutation();

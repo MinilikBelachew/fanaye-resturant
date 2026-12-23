@@ -1,5 +1,6 @@
 "use client";
 
+import { usePollingOptions } from "@/domains/notifications/application/useRealtimePollMs";
 import { useMemo, useState } from "react";
 import {
     AlertCircle,
@@ -43,7 +44,6 @@ import {
     sumPayments,
     todayYmd,
 } from "@/domains/payments/application/cashierMoney";
-import { useRealtimePollMs } from "@/domains/notifications/application/useRealtimePollMs";
 import { paymentBankLabel } from "@/lib/paymentBanks";
 
 export default function CashierHomeStats() {
@@ -55,8 +55,8 @@ export default function CashierHomeStats() {
     const [selectedDate, setSelectedDate] = useState(todayYmd);
     const rangeFrom = shiftYmd(selectedDate, -6);
     const isToday = selectedDate === todayYmd();
-    const pollMs = useRealtimePollMs(15_000);
 
+    const polling = usePollingOptions("live");
     const {
         currentData: buckets,
         isLoading: paymentsLoading,
@@ -64,34 +64,16 @@ export default function CashierHomeStats() {
         isError,
     } = useCashierPaymentStatsQuery(
         { from: rangeFrom, to: selectedDate },
-        {
-            skipPollingIfUnfocused: true,
-            refetchOnFocus: true,
-            pollingInterval: pollMs,
-        },
+        polling,
     );
     const { data: billsRes, isLoading: billsLoading } =
-        useCashierBillRequestsQuery(undefined, {
-            skipPollingIfUnfocused: true,
-            refetchOnFocus: true,
-            pollingInterval: pollMs,
-            skip: isBakery,
-        });
+        useCashierBillRequestsQuery(undefined, { skip: isBakery, ...polling });
     const { data: dropsRes, isLoading: dropsLoading } =
         useCashierCashDropsQuery(
             { status: "ALL" },
-            {
-                skipPollingIfUnfocused: true,
-                refetchOnFocus: true,
-                pollingInterval: pollMs,
-                skip: isBakery,
-            },
+            { skip: isBakery, ...polling },
         );
-    const { data: currentShift } = useCurrentShiftQuery(undefined, {
-        skipPollingIfUnfocused: true,
-        refetchOnFocus: true,
-        pollingInterval: pollMs || 20_000,
-    });
+    const { data: currentShift } = useCurrentShiftQuery(undefined, polling);
 
     const weekPayments = useMemo(() => buckets ?? [], [buckets]);
     const dayPayments = useMemo(

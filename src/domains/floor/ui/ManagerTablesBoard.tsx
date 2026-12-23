@@ -1,5 +1,6 @@
 "use client";
 
+import { usePollingOptions } from "@/domains/notifications/application/useRealtimePollMs";
 import { useEffect, useMemo, useState } from "react";
 import { LayoutGrid, Table2, User } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -19,7 +20,11 @@ export default function ManagerTablesBoard() {
     const router = useRouter();
     const pathname = usePathname();
     const basePath = pathname.startsWith("/owner/") ? "/owner" : "/manager";
-    const { data, isLoading, isError } = useFloorTablesQuery();
+    const polling = usePollingOptions("live");
+    const { data, isLoading, isError } = useFloorTablesQuery(
+        undefined,
+        polling,
+    );
     const tables = useMemo(() => data?.data ?? [], [data?.data]);
     const locations = data?.locations ?? [];
 

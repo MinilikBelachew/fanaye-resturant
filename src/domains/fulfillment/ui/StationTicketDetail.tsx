@@ -1,5 +1,6 @@
 "use client";
 
+import { usePollingOptions } from "@/domains/notifications/application/useRealtimePollMs";
 import { useState } from "react";
 import { useAppSelector } from "@/context/hooks";
 import {
@@ -30,13 +31,15 @@ export default function StationTicketDetail({
     const stationId = useAppSelector(
         state => state.identity.session?.stationId,
     );
+    const polling = usePollingOptions("live");
     const {
         data: ticket,
         isLoading,
         isError,
-    } = useStationOrderItemQuery(itemId, { skip: !itemId });
+    } = useStationOrderItemQuery(itemId, { skip: !itemId, ...polling });
     const { data: queue } = useStationQueueQuery(stationId ?? "", {
         skip: !stationId,
+        ...polling,
     });
     const workflowMode = queue?.workflowMode ?? "FULL_PREP";
     const home = homePathForRole(role);

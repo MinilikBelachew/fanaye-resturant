@@ -1,5 +1,6 @@
 "use client";
 
+import { usePollingOptions } from "@/domains/notifications/application/useRealtimePollMs";
 import { useEffect, useMemo, useState } from "react";
 import {
     Activity,
@@ -128,6 +129,7 @@ export default function TenantActivityBoard({
     });
     const tenants = tenantsRes?.data ?? [];
 
+    const polling = usePollingOptions("live");
     const {
         data: activity,
         isLoading,
@@ -147,11 +149,9 @@ export default function TenantActivityBoard({
             movementLimit: movementPageSize,
             movementSearch: debouncedSearch.trim() || undefined,
         },
-        {
-            pollingInterval: 15_000,
-            skipPollingIfUnfocused: true,
-            refetchOnFocus: true,
-        },
+        activeSection === "tables"
+            ? polling
+            : { refetchOnMountOrArgChange: true },
     );
 
     const { impersonate, isStarting: isImpersonating } = useImpersonation();

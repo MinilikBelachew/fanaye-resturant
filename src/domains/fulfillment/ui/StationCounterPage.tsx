@@ -1,5 +1,6 @@
 "use client";
 
+import { usePollingOptions } from "@/domains/notifications/application/useRealtimePollMs";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import {
@@ -42,7 +43,6 @@ import {
 import WaiterCashDropPanel from "@/domains/cash/ui/WaiterCashDropPanel";
 import WaiterPaymentsPanel from "@/domains/payments/ui/WaiterPaymentsPanel";
 import WaiterPaymentPanel from "@/domains/payments/ui/WaiterPaymentPanel";
-import { useRealtimePollMs } from "@/domains/notifications/application/useRealtimePollMs";
 import { formatEtb } from "@/lib/money";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
@@ -114,7 +114,7 @@ export default function StationCounterPage({ role }: { role: StationRole }) {
         );
     }, [sessionStationId, role, stations]);
 
-    const pollMs = useRealtimePollMs(12_000);
+    const polling = usePollingOptions("live");
     const {
         data: ctx,
         isLoading,
@@ -122,9 +122,7 @@ export default function StationCounterPage({ role }: { role: StationRole }) {
         refetch,
     } = useGetStationDirectContextQuery(stationId ?? "", {
         skip: !stationId,
-        pollingInterval: pollMs,
-        refetchOnFocus: true,
-        refetchOnReconnect: true,
+        ...polling,
     });
     const { data: cashSummary } = useWaiterCashSummaryQuery(undefined, {
         skip: !ctx?.station.directOrderEnabled || !ctx?.callerShiftSessionId,

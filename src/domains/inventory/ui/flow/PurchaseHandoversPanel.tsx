@@ -1,5 +1,6 @@
 "use client";
 
+import { usePollingOptions } from "@/domains/notifications/application/useRealtimePollMs";
 import { useCallback, useMemo, useState } from "react";
 import {
     CheckCircle2,
@@ -110,6 +111,7 @@ export function PurchaseHandoversPanel({
         syncParams({ hq: next });
     }
 
+    const polling = usePollingOptions("live");
     const { data, isLoading } = useListPurchaseHandoversQuery(
         {
             status: statusFilter,
@@ -117,7 +119,7 @@ export function PurchaseHandoversPanel({
             ...(searchQuery.trim() ? { q: searchQuery.trim() } : {}),
             limit: 50,
         },
-        { pollingInterval: 15000 },
+        polling,
     );
 
     const [acceptHandover, { isLoading: isAccepting }] =

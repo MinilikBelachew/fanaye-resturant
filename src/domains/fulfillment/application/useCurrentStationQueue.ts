@@ -1,5 +1,6 @@
 "use client";
 
+import { usePollingOptions } from "@/domains/notifications/application/useRealtimePollMs";
 import { useMemo } from "react";
 import { useAppSelector } from "@/context/hooks";
 import {
@@ -7,7 +8,6 @@ import {
     useStationQueueQuery,
 } from "@/context/services/stationsApi";
 import { stationQueueCounts } from "@/domains/fulfillment/domain/stationTicket";
-import { useRealtimePollMs } from "@/domains/notifications/application/useRealtimePollMs";
 import type { StationRole } from "@/domains/identity/domain/role";
 
 export function useCurrentStationQueue(
@@ -40,13 +40,10 @@ export function useCurrentStationQueue(
         return matched?.id ?? null;
     }, [sessionStationId, role, stations]);
 
-    const pollMs = useRealtimePollMs(12_000);
+    const polling = usePollingOptions("live");
     const query = useStationQueueQuery(stationId ?? "", {
         skip: !enabled || !stationId,
-        // Socket invalidates instantly; poll only as backup when disconnected.
-        pollingInterval: pollMs,
-        refetchOnFocus: true,
-        refetchOnReconnect: true,
+        ...polling,
     });
     const tickets = query.data?.data ?? [];
 

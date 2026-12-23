@@ -893,6 +893,7 @@ export const superAdminApi = api.injectEndpoints({
             TenantActivityResponse,
             TenantActivityQuery | void
         >({
+            providesTags: ["TenantActivity"],
             query: params => ({
                 url: "/super-admin/activity",
                 method: "GET",

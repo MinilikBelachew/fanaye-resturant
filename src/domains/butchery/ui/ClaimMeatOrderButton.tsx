@@ -1,5 +1,6 @@
 "use client";
 
+import { usePollingOptions } from "@/domains/notifications/application/useRealtimePollMs";
 import { useEffect, useState } from "react";
 import { Beef, Check, Ticket, X } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -27,10 +28,11 @@ export default function ClaimMeatOrderButton({
 
     const [open, setOpen] = useState(false);
     const [page, setPage] = useState(1);
+    const polling = usePollingOptions("live");
     const { currentData: unclaimedRes, isFetching } =
         useListUnclaimedMeatOrdersQuery(
             { page, limit: 10 },
-            { skip: !enabled, pollingInterval: 10000 },
+            { skip: !enabled, ...polling },
         );
     const [claimOrder, { isLoading: claiming }] =
         useClaimMeatOrderToTableMutation();

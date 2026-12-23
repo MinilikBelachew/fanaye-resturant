@@ -1,5 +1,6 @@
 "use client";
 
+import { usePollingOptions } from "@/domains/notifications/application/useRealtimePollMs";
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import {
@@ -201,16 +202,12 @@ function WaiterAppContent() {
         }
     };
 
+    const polling = usePollingOptions("live");
     const {
         data: tablesRes,
         isFetching: loadingTables,
         refetch: refetchTables,
-    } = useFloorTablesQuery(undefined, {
-        skip: !isLoggedIn,
-        pollingInterval: 10_000,
-        skipPollingIfUnfocused: true,
-        refetchOnFocus: true,
-    });
+    } = useFloorTablesQuery(undefined, { skip: !isLoggedIn, ...polling });
 
     const activeTables = useMemo(() => {
         const list = tablesRes?.data ?? [];
@@ -224,9 +221,7 @@ function WaiterAppContent() {
         refetch: refetchBill,
     } = useSessionBillQuery(selectedSessionId, {
         skip: !isLoggedIn || !selectedSessionId,
-        pollingInterval: 8_000,
-        skipPollingIfUnfocused: true,
-        refetchOnFocus: true,
+        ...polling,
     });
 
     const bill = billData?.bill ?? null;

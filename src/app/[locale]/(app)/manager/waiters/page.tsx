@@ -72,9 +72,7 @@ export default function ManagerWaitersPage() {
 
     const { data, isLoading, isFetching, isError, refetch } =
         useWaiterPerformanceQuery(queryParams, {
-            pollingInterval: 20_000,
-            skipPollingIfUnfocused: true,
-            refetchOnFocus: true,
+            refetchOnMountOrArgChange: true,
         });
 
     const periods: Array<{ id: WaiterPeriod; label: string }> = [

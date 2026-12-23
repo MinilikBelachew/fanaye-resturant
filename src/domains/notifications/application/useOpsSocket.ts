@@ -31,6 +31,7 @@ function invalidateForType(
         type === "ticket.queued" ||
         type === "ticket.unacknowledged" ||
         type === "ticket.updated" ||
+        type === "ticket.stale" ||
         type === "branch.rush_mode.toggled"
     ) {
         dispatch(
@@ -70,11 +71,13 @@ function invalidateForType(
         type === "approval.requested" ||
         type === "bill.request.created" ||
         type === "bill.ready" ||
-        type === "payment.settled" ||
         type.startsWith("payment.")
     ) {
         dispatch(
             api.util.invalidateTags([
+                ...(type.startsWith("approval.")
+                    ? (["Approvals"] as const)
+                    : []),
                 "Bill",
                 "OutsideOrders",
                 "Finance",
@@ -90,7 +93,7 @@ function invalidateForType(
     if (type.startsWith("cash_drop")) {
         dispatch(api.util.invalidateTags(["Cash", "Notifications"]));
     }
-    if (type.startsWith("approval") || type === "production.exception") {
+    if (type === "production.exception") {
         dispatch(
             api.util.invalidateTags([
                 "Approvals",
@@ -105,6 +108,25 @@ function invalidateForType(
     }
     if (type.startsWith("leave.")) {
         dispatch(api.util.invalidateTags(["Floor", "Notifications"]));
+    }
+    if (type.startsWith("outside_order.")) {
+        dispatch(
+            api.util.invalidateTags([
+                "OutsideOrders",
+                "Floor",
+                "Bill",
+                "Notifications",
+            ]),
+        );
+    }
+    if (type.startsWith("material.issue.")) {
+        dispatch(
+            api.util.invalidateTags([
+                "Materials",
+                "OutsideOrders",
+                "Notifications",
+            ]),
+        );
     }
     if (type.startsWith("inventory.")) {
         dispatch(api.util.invalidateTags(["Inventory", "Notifications"]));
@@ -164,19 +186,27 @@ export function useOpsSocket() {
             transports: ["websocket", "polling"],
             reconnection: true,
             reconnectionDelay: 1200,
-            reconnectionAttempts: 20,
+            reconnectionDelayMax: 10_000,
         });
         socketRef.current = socket;
 
         let hadDisconnected = false;
 
-        socket.on("connect", () => {
+        // Wait until the server has authenticated us and joined our rooms.
+        socket.on("ops.connected", () => {
             dispatch(setConnected(true));
             if (hadDisconnected) {
                 hadDisconnected = false;
                 dispatch(
                     api.util.invalidateTags([
                         "Station",
+                        "Shift",
+                        "TenantActivity",
+                        "Rooms",
+                        "OutsideOrders",
+                        "Inventory",
+                        "Materials",
+                        "Butchery",
                         "Floor",
                         "Order",
                         "Bill",
@@ -196,6 +226,9 @@ export function useOpsSocket() {
             dispatch(setConnected(false));
         });
 
+        socket.on("ops.inventory.changed", () => {
+            dispatch(api.util.invalidateTags(["Inventory"]));
+        });
         socket.on("ops.notification", (raw: OpsNotification) => {
             const key = raw.id ?? `${raw.type}:${raw.createdAt}:${raw.title}`;
             if (seenRef.current.has(key)) return;

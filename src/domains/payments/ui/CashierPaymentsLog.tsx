@@ -1,5 +1,6 @@
 "use client";
 
+import { usePollingOptions } from "@/domains/notifications/application/useRealtimePollMs";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { RestorchSpinner } from "@/components/common/RestorchSpinner";
 import {
@@ -25,7 +26,6 @@ import { FileDown, LayoutGrid, Receipt, Table2, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { CashierPaymentsSkeleton } from "@/components/custom/molecules/Skeletons";
 import { useAppSelector } from "@/context/hooks";
-import { useRealtimePollMs } from "@/domains/notifications/application/useRealtimePollMs";
 
 type ViewMode = "table" | "cards";
 type DatePreset = "today" | "yesterday" | "7d" | "custom";
@@ -66,7 +66,6 @@ export default function CashierPaymentsLog() {
         }, 300);
         return () => clearTimeout(timer);
     }, [search]);
-    const pollMs = useRealtimePollMs(12_000);
 
     const { from, to } = useMemo(() => {
         if (preset === "today") {
@@ -96,7 +95,8 @@ export default function CashierPaymentsLog() {
         !sort && anchor?.page === page && anchor.scope === scope
             ? anchor.id
             : undefined;
-    const { data, currentData, isLoading, isError, isFetching } =
+    const polling = usePollingOptions("live");
+    const { data, currentData, isLoading, isError, isFetching, refetch } =
         useCashierPaymentsQuery(
             {
                 from,
@@ -110,9 +110,11 @@ export default function CashierPaymentsLog() {
                 dir: sort?.dir,
             },
             {
-                skipPollingIfUnfocused: true,
-                refetchOnFocus: true,
-                pollingInterval: pollMs,
+                ...polling,
+                pollingInterval:
+                    from <= localYmd(0) && to >= localYmd(0)
+                        ? polling.pollingInterval
+                        : 0,
             },
         );
     const [triggerGetBill] = useLazyGetBillQuery();
@@ -382,6 +384,14 @@ export default function CashierPaymentsLog() {
     };
     const filterBar = (
         <div className="flex flex-wrap items-center gap-2">
+            <button
+                type="button"
+                className="text-sm font-medium text-brand disabled:opacity-50"
+                disabled={isFetching}
+                onClick={() => void refetch()}
+            >
+                {tCommon("refresh")}
+            </button>
             <Input
                 type="search"
                 className="w-52"

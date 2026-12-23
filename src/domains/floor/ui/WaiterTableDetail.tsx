@@ -1,5 +1,6 @@
 "use client";
 
+import { usePollingOptions } from "@/domains/notifications/application/useRealtimePollMs";
 import { useMemo, useState } from "react";
 import {
     AlertTriangle,
@@ -27,7 +28,6 @@ import {
     useSessionBillQuery,
 } from "@/context/services/billingApi";
 import { useGetChefSettingsQuery } from "@/context/services/stationsApi";
-import { useRealtimePollMs } from "@/domains/notifications/application/useRealtimePollMs";
 import {
     useCloseTableSessionMutation,
     useStartTableSessionMutation,
@@ -157,10 +157,8 @@ export default function WaiterTableDetail({ tableId }: { tableId: string }) {
     const waiterCanGenerateBill = Boolean(
         branchSettings?.waiterCanGenerateBill ?? sessionWaiterCanGenerateBill,
     );
-    const pollMs = useRealtimePollMs(12_000);
-    const { data, isLoading, isError } = useWaiterTablesQuery("all", {
-        pollingInterval: pollMs,
-    });
+    const polling = usePollingOptions("live");
+    const { data, isLoading, isError } = useWaiterTablesQuery("all", polling);
     const [startSession, { isLoading: starting }] =
         useStartTableSessionMutation();
     const [closeSession, { isLoading: closing }] =
@@ -186,14 +184,11 @@ export default function WaiterTableDetail({ tableId }: { tableId: string }) {
     const sessionId = table?.tableSessionId ?? "";
     const { data: orders } = useTableSessionOrdersQuery(sessionId, {
         skip: !sessionId,
-        pollingInterval: pollMs,
+        ...polling,
     });
     const { data: billing, refetch: refetchBilling } = useSessionBillQuery(
         sessionId,
-        {
-            skip: !sessionId,
-            pollingInterval: pollMs,
-        },
+        { skip: !sessionId, ...polling },
     );
     const tickets = useMemo(() => orders?.data ?? [], [orders?.data]);
     const allItemCount = useMemo(

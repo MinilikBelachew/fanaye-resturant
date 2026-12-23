@@ -1,4 +1,5 @@
 "use client";
+import { usePollingOptions } from "@/domains/notifications/application/useRealtimePollMs";
 import { asApiError } from "@/lib/apiError";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -40,7 +41,6 @@ import { useCurrentShiftQuery } from "@/context/services/shiftsApi";
 import { checkShiftExpiry } from "@/domains/identity/domain/shift";
 import { useTranslations } from "next-intl";
 import { CashierBillsSkeleton } from "@/components/custom/molecules/Skeletons";
-import { useRealtimePollMs } from "@/domains/notifications/application/useRealtimePollMs";
 
 type ViewMode = "table" | "cards";
 type TabMode = "requests" | "awaiting";
@@ -61,35 +61,21 @@ export default function CashierBillRequests() {
     const [page, setPage] = useState(1);
     const [awaitingPage, setAwaitingPage] = useState(1);
     const PAGE_SIZE = 10;
-    const pollMs = useRealtimePollMs(6_000);
 
+    const polling = usePollingOptions("live");
     const {
         data: requestsData,
         isLoading: requestsLoading,
         isError: requestsError,
-    } = useCashierBillRequestsQuery(undefined, {
-        skipPollingIfUnfocused: true,
-        pollingInterval: pollMs,
-        refetchOnFocus: true,
-        refetchOnReconnect: true,
-    });
+    } = useCashierBillRequestsQuery(undefined, polling);
 
     const {
         data: activeBillsData,
         isLoading: activeBillsLoading,
         isError: activeBillsError,
-    } = useCashierActiveBillsQuery(undefined, {
-        skipPollingIfUnfocused: true,
-        pollingInterval: pollMs,
-        refetchOnFocus: true,
-        refetchOnReconnect: true,
-    });
+    } = useCashierActiveBillsQuery(undefined, polling);
 
-    const { data: currentShift } = useCurrentShiftQuery(undefined, {
-        skipPollingIfUnfocused: true,
-        pollingInterval: pollMs || 15_000,
-        refetchOnFocus: true,
-    });
+    const { data: currentShift } = useCurrentShiftQuery(undefined, polling);
 
     const shiftExpiry = useMemo(
         () => checkShiftExpiry(currentShift?.shiftSession),

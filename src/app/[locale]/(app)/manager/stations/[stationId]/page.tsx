@@ -1,5 +1,6 @@
 "use client";
 
+import { usePollingOptions } from "@/domains/notifications/application/useRealtimePollMs";
 import { use, useCallback, useMemo, useState } from "react";
 import { RestorchSpinner } from "@/components/common/RestorchSpinner";
 import {
@@ -66,8 +67,6 @@ const STATE_FILTERS = [
 
 const ACTIVE_STATES = new Set(["QUEUED", "ACKNOWLEDGED", "IN_PREPARATION"]);
 
-const POLL_MS = 8000;
-
 function stateTone(
     state: string,
 ): "secondary" | "warning" | "success" | "danger" {
@@ -133,13 +132,14 @@ export default function ManagerStationDetailPage({
         return { ...base, period };
     }, [stationId, searchQuery, stateFilter, page, period, fromDate, toDate]);
 
+    const polling = usePollingOptions("live");
     const {
         data: detail,
         isLoading: detailLoading,
         isError: detailError,
         refetch: refetchDetail,
         isFetching: detailFetching,
-    } = useStationDetailQuery(stationId, { pollingInterval: POLL_MS });
+    } = useStationDetailQuery(stationId, polling);
 
     const {
         data: history,
@@ -147,7 +147,9 @@ export default function ManagerStationDetailPage({
         isError: historyError,
         refetch: refetchHistory,
         isFetching: historyFetching,
-    } = useStationHistoryQuery(historyArgs, { pollingInterval: POLL_MS });
+    } = useStationHistoryQuery(historyArgs, {
+        refetchOnMountOrArgChange: true,
+    });
 
     const [updateStation, { isLoading: isToggling }] =
         useUpdateStationMutation();

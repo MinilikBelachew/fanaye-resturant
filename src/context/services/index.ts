@@ -109,6 +109,7 @@ export const api = createApi({
     tagTypes: [
         "Auth",
         "Shift",
+        "TenantActivity",
         "Floor",
         "Menu",
         "Order",

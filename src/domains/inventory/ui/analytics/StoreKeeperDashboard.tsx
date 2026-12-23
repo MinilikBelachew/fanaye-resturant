@@ -1,5 +1,6 @@
 "use client";
 
+import { usePollingOptions } from "@/domains/notifications/application/useRealtimePollMs";
 import { useMemo, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import {
@@ -29,7 +30,6 @@ import {
 import DashboardFrame from "@/components/custom/organisms/DashboardFrame";
 import PageHeader from "@/components/custom/organisms/PageHeader";
 import { RestorchSpinner } from "@/components/common/RestorchSpinner";
-import { useRealtimePollMs } from "@/domains/notifications/application/useRealtimePollMs";
 import {
     useGetBranchAnalyticsQuery,
     useGetCentralAnalyticsQuery,
@@ -139,7 +139,6 @@ function statusTone(status: string) {
 
 export default function StoreKeeperDashboard() {
     const t = useTranslations("inventory");
-    const pollMs = useRealtimePollMs(15_000);
     const showMoney = useCanSeeInventoryMoney();
     const [rangeState, setRangeState] = useState<AnalyticsRangeState>({
         preset: "week",
@@ -178,6 +177,8 @@ export default function StoreKeeperDashboard() {
         locationsRes?.meta?.stationInventoryEnabled,
     );
 
+    const polling = usePollingOptions("inventory");
+    const livePolling = usePollingOptions("live");
     const balancesRes = useListInventoryBalancesQuery(
         {
             page: 1,
@@ -185,16 +186,7 @@ export default function StoreKeeperDashboard() {
             lowStock: "true",
             ...(locationId ? { locationId } : {}),
         },
-        { skip: !locationId },
-    );
-
-    const summaryRes = useListInventoryBalancesQuery(
-        {
-            page: 1,
-            limit: 1,
-            ...(locationId ? { locationId } : {}),
-        },
-        { skip: !locationId },
+        { skip: !locationId, ...polling },
     );
 
     const healthBalancesRes = useListInventoryBalancesQuery(
@@ -203,7 +195,7 @@ export default function StoreKeeperDashboard() {
             limit: 300,
             ...(locationId ? { locationId } : {}),
         },
-        { skip: !locationId },
+        { skip: !locationId, ...polling },
     );
 
     const pendingHandoversRes = useListPurchaseHandoversQuery(
@@ -212,7 +204,7 @@ export default function StoreKeeperDashboard() {
             limit: 6,
             ...(locationId ? { locationId } : {}),
         },
-        { skip: !locationId, pollingInterval: pollMs },
+        { skip: !locationId, ...livePolling },
     );
 
     const stationQueueRes = useGetStoreStationQueueQuery(
@@ -222,13 +214,13 @@ export default function StoreKeeperDashboard() {
                 isMainWarehouseStorekeeper ||
                 !stationInventoryEnabled ||
                 !locationId,
-            pollingInterval: pollMs,
+            ...livePolling,
         },
     );
 
     const branchSupplyRes = useListSupplyRequestsQuery(
         { page: 1, limit: 6, direction: "pending" },
-        { skip: !isNetwork || !isMainWarehouseStorekeeper },
+        { skip: !isNetwork || !isMainWarehouseStorekeeper, ...livePolling },
     );
 
     const branchAnalyticsRes = useGetBranchAnalyticsQuery(analyticsQuery, {
@@ -244,7 +236,7 @@ export default function StoreKeeperDashboard() {
         [conversionsRes.data?.data],
     );
 
-    const summary = summaryRes.data?.summary;
+    const summary = healthBalancesRes.data?.summary;
     const lowStockItems = balancesRes.data?.data ?? [];
     const pendingHandovers = useMemo(
         () => pendingHandoversRes.data?.data ?? [],

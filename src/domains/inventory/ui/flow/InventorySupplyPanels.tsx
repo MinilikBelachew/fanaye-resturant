@@ -1,4 +1,5 @@
 "use client";
+import { usePollingOptions } from "@/domains/notifications/application/useRealtimePollMs";
 import { useIngredientLookup } from "../board/useInventoryLookup";
 
 import { useMemo, useState } from "react";
@@ -265,12 +266,16 @@ export function PendingSupplyPanel() {
         "ALL" | "SUBMITTED" | "APPROVED" | "PREPARING"
     >("ALL");
 
-    const { data, isLoading } = useListSupplyRequestsQuery({
-        page: 1,
-        limit: 50,
-        direction: "pending",
-        status: statusFilter === "ALL" ? undefined : statusFilter,
-    });
+    const polling = usePollingOptions("live");
+    const { data, isLoading } = useListSupplyRequestsQuery(
+        {
+            page: 1,
+            limit: 50,
+            direction: "pending",
+            status: statusFilter === "ALL" ? undefined : statusFilter,
+        },
+        polling,
+    );
 
     const [approve, approving] = useApproveSupplyRequestMutation();
     const [startPreparing, preparing] =
@@ -565,11 +570,15 @@ export function PendingSupplyPanel() {
 
 export function MySupplyRequestsPanel() {
     const t = useTranslations("inventory");
-    const { data, isLoading } = useListSupplyRequestsQuery({
-        page: 1,
-        limit: 50,
-        direction: "mine",
-    });
+    const polling = usePollingOptions("live");
+    const { data, isLoading } = useListSupplyRequestsQuery(
+        {
+            page: 1,
+            limit: 50,
+            direction: "mine",
+        },
+        polling,
+    );
     const requests = data?.data ?? [];
     const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
 

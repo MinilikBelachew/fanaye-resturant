@@ -1,5 +1,6 @@
 "use client";
 
+import { usePollingOptions } from "@/domains/notifications/application/useRealtimePollMs";
 import { use, useMemo, useState } from "react";
 import {
     ArrowLeft,
@@ -33,8 +34,6 @@ import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 
 const PERIODS: TableVisitHistoryPeriod[] = ["today", "week", "month", "custom"];
-
-const POLL_MS = 8000;
 
 export default function ManagerTableDetailPage({
     params,
@@ -72,20 +71,23 @@ export default function ManagerTableDetailPage({
         return { ...base, period };
     }, [tableId, searchQuery, page, period, fromDate, toDate]);
 
+    const polling = usePollingOptions("live");
     const {
         data: detail,
         isLoading,
         isError,
         isFetching,
         refetch,
-    } = useTableDetailQuery(tableId, { pollingInterval: POLL_MS });
+    } = useTableDetailQuery(tableId, polling);
 
     const {
         data: history,
         isLoading: historyLoading,
         isError: historyError,
         refetch: refetchHistory,
-    } = useTableVisitHistoryQuery(historyArgs, { pollingInterval: POLL_MS });
+    } = useTableVisitHistoryQuery(historyArgs, {
+        refetchOnMountOrArgChange: true,
+    });
 
     const rows = history?.data ?? [];
     const paginationMeta = history?.pagination;

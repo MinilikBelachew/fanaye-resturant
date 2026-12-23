@@ -1,5 +1,6 @@
 "use client";
 
+import { usePollingOptions } from "@/domains/notifications/application/useRealtimePollMs";
 import { useMemo, useState } from "react";
 import { Search, Ticket } from "lucide-react";
 import { Input } from "@/components/ui/input";
@@ -8,11 +9,10 @@ import { formatMeatWaitLabel } from "@/domains/butchery/ui/printButcherTicket";
 import { cn } from "@/lib/utils";
 
 export default function WaiterMeatTicketsPage() {
+    const polling = usePollingOptions("live");
     const { data, isLoading, isError } = useListWaiterMeatTicketsQuery(
         undefined,
-        {
-            pollingInterval: 10000,
-        },
+        polling,
     );
     const tickets = useMemo(() => data?.data ?? [], [data?.data]);
     const [query, setQuery] = useState("");

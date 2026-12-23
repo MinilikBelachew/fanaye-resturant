@@ -1,5 +1,6 @@
 "use client";
 
+import { usePollingOptions } from "@/domains/notifications/application/useRealtimePollMs";
 import { useEffect, useState } from "react";
 import { useLocale } from "next-intl";
 import { RestorchSpinner } from "@/components/common/RestorchSpinner";
@@ -87,18 +88,22 @@ export default function OutsideOrdersBoard({
     const [isCreateOpen, setIsCreateOpen] = useState(false);
     const [selectedOrderId, setSelectedOrderId] = useState<string | null>(null);
 
+    const polling = usePollingOptions("live");
     const {
         currentData: listRes,
         isLoading,
         isError,
         refetch,
         isFetching,
-    } = useListOutsideOrdersQuery({
-        page,
-        limit: ORDERS_PER_PAGE,
-        tab,
-        search: search.trim() || undefined,
-    });
+    } = useListOutsideOrdersQuery(
+        {
+            page,
+            limit: ORDERS_PER_PAGE,
+            tab,
+            search: search.trim() || undefined,
+        },
+        tab === "closed" ? { refetchOnMountOrArgChange: true } : polling,
+    );
     const paginatedOrders = listRes?.data ?? [];
     const stats = listRes?.stats ?? {
         active: 0,

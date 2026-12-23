@@ -1,5 +1,6 @@
 "use client";
 
+import { usePollingOptions } from "@/domains/notifications/application/useRealtimePollMs";
 import { useEffect, useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, Radio, RefreshCw } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -8,7 +9,6 @@ import { Button } from "@/components/ui/button";
 import DashboardFrame from "@/components/custom/organisms/DashboardFrame";
 import PageHeader from "@/components/custom/organisms/PageHeader";
 import { useCashierPaymentsQuery } from "@/context/services/billingApi";
-import { useRealtimePollMs } from "@/domains/notifications/application/useRealtimePollMs";
 import { useAppSelector } from "@/context/hooks";
 import { useRouter } from "@/i18n/navigation";
 import { formatEtb } from "@/lib/money";
@@ -25,10 +25,10 @@ export default function CashierClosedPage() {
         useAppSelector(state => state.identity.session?.serviceMode) ===
         "BAKERY";
     const [page, setPage] = useState(1);
-    const pollMs = useRealtimePollMs(15_000);
+    const polling = usePollingOptions("live");
     const { data, isLoading, isFetching, isError } = useCashierPaymentsQuery(
         { page, limit: PAGE_SIZE },
-        { pollingInterval: pollMs, refetchOnFocus: true },
+        polling,
     );
     const logged = useMemo(() => data?.data ?? [], [data?.data]);
     const pagination = data?.pagination;

@@ -1,5 +1,6 @@
 "use client";
 
+import { usePollingOptions } from "@/domains/notifications/application/useRealtimePollMs";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import {
@@ -204,14 +205,12 @@ export default function CashierCashDropsQueue() {
     const [selectedDropForReceipt, setSelectedDropForReceipt] =
         useState<CashDrop | null>(null);
 
+    const polling = usePollingOptions("live");
     const {
         data: pendingData,
         isError: pendingError,
         refetch: refetchPending,
-    } = useCashierCashDropsQuery(
-        { status: "INITIATED,DISPUTED" },
-        { pollingInterval: 4000, refetchOnFocus: true },
-    );
+    } = useCashierCashDropsQuery({ status: "INITIATED,DISPUTED" }, polling);
 
     const historyStatusParam = statusFilter === "ALL" ? "ALL" : statusFilter;
     const {
@@ -227,7 +226,7 @@ export default function CashierCashDropsQueue() {
             page,
             limit: 25,
         },
-        { pollingInterval: 6000, refetchOnFocus: true },
+        polling,
     );
 
     const pendingFromQueue = pendingData?.data ?? [];

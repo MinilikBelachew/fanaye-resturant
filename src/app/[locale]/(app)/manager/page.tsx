@@ -42,11 +42,13 @@ import {
 import { useTranslations } from "next-intl";
 import DualCalendarDatePicker from "@/components/custom/molecules/DualCalendarDatePicker";
 import { KpiStatsSkeleton } from "@/components/custom/molecules/Skeletons";
-import { useRealtimePollMs } from "@/domains/notifications/application/useRealtimePollMs";
+import {
+    useRealtimePollMs,
+    usePollingOptions,
+} from "@/domains/notifications/application/useRealtimePollMs";
 import { cn } from "@/lib/utils";
 
 const POLL_DASH_FALLBACK = 20_000;
-const POLL_FLOOR_FALLBACK = 15_000;
 const POLL_AUDIT_FALLBACK = 30_000;
 
 const PERIODS: ManagerDashboardPeriod[] = [
@@ -124,7 +126,6 @@ export default function ManagerPage() {
     }, [period, fromDate, toDate]);
 
     const dashPoll = useRealtimePollMs(POLL_DASH_FALLBACK);
-    const floorPoll = useRealtimePollMs(POLL_FLOOR_FALLBACK);
     const auditPoll = useRealtimePollMs(POLL_AUDIT_FALLBACK);
     const { data, isLoading, isFetching, error } = useGetManagerDashboardQuery(
         queryArg,
@@ -134,9 +135,8 @@ export default function ManagerPage() {
         { page: 1, limit: 8 },
         { pollingInterval: auditPoll },
     );
-    const { data: floor } = useFloorTablesQuery(undefined, {
-        pollingInterval: floorPoll,
-    });
+    const polling = usePollingOptions("live");
+    const { data: floor } = useFloorTablesQuery(undefined, polling);
     const dash = data?.data;
     const kpis = dash?.kpis;
     const isToday = (dash?.period ?? period) === "today";

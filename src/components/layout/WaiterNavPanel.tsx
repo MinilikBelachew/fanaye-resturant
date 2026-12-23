@@ -1,5 +1,6 @@
 "use client";
 
+import { usePollingOptions } from "@/domains/notifications/application/useRealtimePollMs";
 import { LogOut } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useAppDispatch, useAppSelector } from "@/context/hooks";
@@ -35,12 +36,10 @@ export default function WaiterNavPanel({
     const router = useRouter();
     const dispatch = useAppDispatch();
     const tTopBar = useTranslations("topbar");
-    const connected = useAppSelector(state => state.notifications.connected);
+    const polling = usePollingOptions("live");
     const { data: floor } = useWaiterTablesQuery("my", {
         skip: !staff,
-        pollingInterval: connected ? 10_000 : 5000,
-        skipPollingIfUnfocused: true,
-        refetchOnFocus: true,
+        ...polling,
     });
     const readyCount =
         floor?.data.reduce((sum, table) => sum + table.readyItemCount, 0) ?? 0;

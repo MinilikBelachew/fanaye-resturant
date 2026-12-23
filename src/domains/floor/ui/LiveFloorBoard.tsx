@@ -1,5 +1,6 @@
 "use client";
 
+import { usePollingOptions } from "@/domains/notifications/application/useRealtimePollMs";
 import { useState } from "react";
 import {
     BellRing,
@@ -39,9 +40,8 @@ export default function LiveFloorBoard() {
         : "/manager/live";
 
     const [view, setView] = useState<LiveView>("cards");
-    const { data, isLoading } = useFloorTablesQuery(undefined, {
-        pollingInterval: 8000,
-    });
+    const polling = usePollingOptions("live");
+    const { data, isLoading } = useFloorTablesQuery(undefined, polling);
 
     const tables = data?.data ?? [];
     const locations = data?.locations ?? [];

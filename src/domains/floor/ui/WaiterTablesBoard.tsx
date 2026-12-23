@@ -1,5 +1,6 @@
 "use client";
 
+import { usePollingOptions } from "@/domains/notifications/application/useRealtimePollMs";
 import { useMemo, useState } from "react";
 import {
     AlertCircle,
@@ -39,14 +40,8 @@ export default function WaiterTablesBoard({
     const rosterMode = session?.waiterFloorMode === "ROSTER";
     const clockedIn = Boolean(session?.shiftSessionId);
     const canWorkFloor = rosterMode || clockedIn;
-    const socketConnected = useAppSelector(
-        state => state.notifications.connected,
-    );
-    const { data, isLoading, isError } = useWaiterTablesQuery("all", {
-        pollingInterval: socketConnected ? 0 : 4000,
-        skipPollingIfUnfocused: true,
-        refetchOnFocus: true,
-    });
+    const polling = usePollingOptions("live");
+    const { data, isLoading, isError } = useWaiterTablesQuery("all", polling);
     const [startSession] = useStartTableSessionMutation();
     const [busyId, setBusyId] = useState<string | null>(null);
     const [error, setError] = useState("");

@@ -1,5 +1,6 @@
 "use client";
 
+import { usePollingOptions } from "@/domains/notifications/application/useRealtimePollMs";
 import { useMemo, useState } from "react";
 import {
     ArrowLeft,
@@ -40,7 +41,11 @@ export default function WaiterRoomDetail({
     const rosterMode = authSession?.waiterFloorMode === "ROSTER";
     const clockedIn = Boolean(authSession?.shiftSessionId);
     const canWorkFloor = rosterMode || clockedIn;
-    const { data: roomsRes, refetch: refetchRooms } = useMyRoomsQuery();
+    const polling = usePollingOptions("live");
+    const { data: roomsRes, refetch: refetchRooms } = useMyRoomsQuery(
+        undefined,
+        polling,
+    );
     const room = useMemo(
         () => roomsRes?.data?.find(r => r.hotelRoomId === hotelRoomId) ?? null,
         [roomsRes?.data, hotelRoomId],
@@ -49,11 +54,13 @@ export default function WaiterRoomDetail({
     const { data: ordersRes, refetch: refetchOrders } =
         useRoomSessionOrdersQuery(roomSessionId ?? "", {
             skip: !roomSessionId,
+            ...polling,
         });
     const { data: billRes, refetch: refetchBill } = useRoomSessionBillQuery(
         roomSessionId ?? "",
         {
             skip: !roomSessionId,
+            ...polling,
         },
     );
     const [openSession] = useOpenRoomSessionMutation();

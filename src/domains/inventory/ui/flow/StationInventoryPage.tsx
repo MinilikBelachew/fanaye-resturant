@@ -1,5 +1,6 @@
 "use client";
 
+import { usePollingOptions } from "@/domains/notifications/application/useRealtimePollMs";
 import { useMemo, useState } from "react";
 import {
     Boxes,
@@ -62,9 +63,10 @@ export default function StationInventoryPage() {
     const [rejectingId, setRejectingId] = useState<string | null>(null);
     const [rejectReason, setRejectReason] = useState("");
 
+    const polling = usePollingOptions("live");
     const { data, isLoading, isFetching, refetch } = useGetMyStationStockQuery(
         undefined,
-        { pollingInterval: 12000 },
+        polling,
     );
     const { data: convRes } = useListInventoryUnitConversionsQuery();
     const conversions = useMemo(() => convRes?.data ?? [], [convRes?.data]);

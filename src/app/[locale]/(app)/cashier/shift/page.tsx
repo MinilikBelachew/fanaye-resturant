@@ -1,5 +1,6 @@
 "use client";
 
+import { usePollingOptions } from "@/domains/notifications/application/useRealtimePollMs";
 import {
     ArrowRight,
     ArrowRightLeft,
@@ -120,12 +121,10 @@ export default function CashierShiftPage() {
         skip: !hasSession || !clockedIn,
         pollingInterval: 8000,
     });
+    const polling = usePollingOptions("live");
     const { data: drops } = useCashierCashDropsQuery(
         { status: "INITIATED" },
-        {
-            skip: !hasSession || !clockedIn,
-            pollingInterval: 8000,
-        },
+        { skip: !hasSession || !clockedIn, ...polling },
     );
 
     const session = shift?.shiftSession ?? null;

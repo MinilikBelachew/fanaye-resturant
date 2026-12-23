@@ -201,10 +201,11 @@ function ManagerReportsContent() {
     const activeLoading = section === "fb" ? isFbLoading : isLoading;
     const activeFetching = section === "fb" ? isFbFetching : isFetching;
     const activeError = section === "fb" ? isFbError : isError;
-    const { data: butcheryCashRes } = useGetButcheryCashSummaryQuery(
-        isCustomRange ? { from: fromDate, to: toDate } : undefined,
-        { skip: isFnbManager, pollingInterval: 20_000 },
-    );
+    const { data: butcheryCashRes, refetch: refreshCash } =
+        useGetButcheryCashSummaryQuery(
+            isCustomRange ? { from: fromDate, to: toDate } : undefined,
+            { skip: isFnbManager },
+        );
     const pendingButcheryCash =
         butcheryCashRes?.data?.enabled &&
         (butcheryCashRes.data.drawer.pendingHandoverTotal ?? 0) > 0.01
@@ -212,6 +213,7 @@ function ManagerReportsContent() {
             : 0;
 
     const handleRefresh = () => {
+        if (!isFnbManager) void refreshCash();
         if (section === "fb") refetchFb();
         else refetch();
     };

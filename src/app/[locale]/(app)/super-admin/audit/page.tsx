@@ -145,11 +145,7 @@ export default function PlatformAuditPage() {
                 startDate,
                 endDate,
             },
-            {
-                pollingInterval: 15000,
-                skipPollingIfUnfocused: true,
-                refetchOnFocus: true,
-            },
+            { refetchOnMountOrArgChange: true },
         );
 
     const events = data?.data ?? [];

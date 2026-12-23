@@ -1,5 +1,6 @@
 "use client";
 
+import { usePollingOptions } from "@/domains/notifications/application/useRealtimePollMs";
 import {
     ArrowRightLeft,
     Calendar,
@@ -139,17 +140,14 @@ export default function WaiterShiftPage() {
     const [clockOut, { isLoading: clockingOut }] = useClockOutMutation();
     const [actionError, setActionError] = useState("");
     const [openHandover, setOpenHandover] = useState(false);
+    const polling = usePollingOptions("live");
     const { data: floor } = useWaiterTablesQuery("my", {
         skip: !staff || rosterMode,
-        pollingInterval: 5000,
-        skipPollingIfUnfocused: true,
-        refetchOnFocus: true,
+        ...polling,
     });
     const { data: cashSummary } = useWaiterCashSummaryQuery(undefined, {
         skip: !staff || !hasSession || rosterMode,
-        pollingInterval: 5000,
-        skipPollingIfUnfocused: true,
-        refetchOnFocus: true,
+        ...polling,
     });
     const myTables = useMemo(() => floor?.data ?? [], [floor?.data]);
     const cashOnHand = Number(cashSummary?.undroppedCash ?? 0);

@@ -1,5 +1,6 @@
 "use client";
 
+import { usePollingOptions } from "@/domains/notifications/application/useRealtimePollMs";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import {
@@ -30,10 +31,9 @@ import { cn } from "@/lib/utils";
 export default function DriverPortalBoard() {
     const t = useTranslations("inventory.drivers");
     const staff = useAppSelector(selectCurrentStaff);
+    const polling = usePollingOptions("live");
     const { data, isLoading, isFetching, refetch } =
-        useGetMyDriverTransfersQuery(undefined, {
-            pollingInterval: 12000,
-        });
+        useGetMyDriverTransfersQuery(undefined, polling);
 
     const [startTrip, { isLoading: isStarting }] = useStartDriverTripMutation();
     const [markArrived, { isLoading: isArriving }] =

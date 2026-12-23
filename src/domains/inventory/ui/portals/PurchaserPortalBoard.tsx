@@ -1,4 +1,5 @@
 "use client";
+import { usePollingOptions } from "@/domains/notifications/application/useRealtimePollMs";
 import { useVendorLookup } from "../board/useInventoryLookup";
 import { useIngredientLookup } from "../board/useInventoryLookup";
 import { InventoryPager } from "../board/InventoryPager";
@@ -23,7 +24,6 @@ import {
 import { useTranslations } from "next-intl";
 import { RestorchSpinner } from "@/components/common/RestorchSpinner";
 import { useConfirmModal } from "@/components/custom/molecules/ConfirmModal";
-import { useRealtimePollMs } from "@/domains/notifications/application/useRealtimePollMs";
 import {
     useCancelPurchaseHandoverMutation,
     useCreatePurchaseHandoverMutation,
@@ -69,7 +69,6 @@ function makeLine(item?: InventoryIngredient): PurchaseLine {
 
 export default function PurchaserPortalBoard() {
     const t = useTranslations("purchaser");
-    const pollMs = useRealtimePollMs(15_000);
     const { confirm: askConfirm, dialog: confirmDialog } = useConfirmModal();
     const [mainTab, setMainTab] = useState<MainTab>("purchases");
     const [statusFilter, setStatusFilter] = useState<StatusFilter>("ALL");
@@ -81,6 +80,7 @@ export default function PurchaserPortalBoard() {
         null,
     );
 
+    const polling = usePollingOptions("live");
     const {
         data: handoversRes,
         isLoading,
@@ -92,11 +92,11 @@ export default function PurchaserPortalBoard() {
             ...(searchQuery.trim() ? { q: searchQuery.trim() } : {}),
             limit: 50,
         },
-        { pollingInterval: pollMs },
+        polling,
     );
     const { data: allCountsRes } = useListPurchaseHandoversQuery(
         { status: "ALL", limit: 1 },
-        { pollingInterval: pollMs },
+        polling,
     );
 
     const { data: locationsRes } = useListInventoryLocationsQuery();

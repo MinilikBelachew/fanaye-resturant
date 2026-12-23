@@ -1,5 +1,6 @@
 "use client";
 
+import { usePollingOptions } from "@/domains/notifications/application/useRealtimePollMs";
 import { useMemo } from "react";
 import {
     ArrowLeft,
@@ -95,20 +96,19 @@ export default function LiveTableDetail({
     const tCommon = useTranslations("common");
     const tLive = useTranslations("liveTable");
 
-    const { data, isLoading, isError } = useFloorTablesQuery(undefined, {
-        pollingInterval: 8000,
-    });
+    const polling = usePollingOptions("live");
+    const { data, isLoading, isError } = useFloorTablesQuery(
+        undefined,
+        polling,
+    );
     const table = data?.data.find(e => e.tableId === tableId);
     const sessionId = table?.tableSessionId ?? "";
 
     const { data: orders, isFetching: ordersFetching } =
-        useTableSessionOrdersQuery(sessionId, {
-            skip: !sessionId,
-            pollingInterval: 5000,
-        });
+        useTableSessionOrdersQuery(sessionId, { skip: !sessionId, ...polling });
     const { data: billing } = useSessionBillQuery(sessionId, {
         skip: !sessionId,
-        pollingInterval: 5000,
+        ...polling,
     });
 
     const items = useMemo(() => {

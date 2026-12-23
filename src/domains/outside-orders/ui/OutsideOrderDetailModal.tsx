@@ -1,4 +1,5 @@
 "use client";
+import { usePollingOptions } from "@/domains/notifications/application/useRealtimePollMs";
 import { parseQty } from "@/lib/parseQty";
 import { asApiError } from "@/lib/apiError";
 
@@ -48,16 +49,19 @@ export default function OutsideOrderDetailModal({
     onClose: () => void;
 }) {
     const isAm = useLocale() === "am";
+    const polling = usePollingOptions("live");
     const {
         data: orderRes,
         isLoading,
         refetch,
-    } = useGetOutsideOrderQuery(outsideOrderId);
+    } = useGetOutsideOrderQuery(outsideOrderId, polling);
     const order = orderRes?.data;
 
     const [closeOrder, { isLoading: closing }] = useCloseOutsideOrderMutation();
-    const { data: billRes, refetch: refetchBill } =
-        useOutsideOrderBillQuery(outsideOrderId);
+    const { data: billRes, refetch: refetchBill } = useOutsideOrderBillQuery(
+        outsideOrderId,
+        polling,
+    );
     const [requestBill, { isLoading: requestingBill }] =
         useRequestOutsideOrderBillMutation();
     const [generateOutsideBill, { isLoading: generatingBill }] =

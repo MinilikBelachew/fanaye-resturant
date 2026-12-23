@@ -1,5 +1,6 @@
 "use client";
 
+import { pollingOptions } from "./pollingPolicy";
 import { useAppSelector } from "@/context/hooks";
 
 /**
@@ -9,4 +10,9 @@ import { useAppSelector } from "@/context/hooks";
 export function useRealtimePollMs(fallbackMs = 12_000): number {
     const connected = useAppSelector(state => state.notifications.connected);
     return connected ? 0 : fallbackMs;
+}
+
+export function usePollingOptions(mode: "live" | "inventory") {
+    const connected = useAppSelector(state => state.notifications.connected);
+    return pollingOptions(connected, mode);
 }

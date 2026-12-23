@@ -1,4 +1,5 @@
 "use client";
+import { usePollingOptions } from "@/domains/notifications/application/useRealtimePollMs";
 import { useIngredientLookup } from "./useInventoryLookup";
 
 import dynamic from "next/dynamic";
@@ -62,7 +63,6 @@ import {
 } from "@/domains/inventory/application/inventoryMoneyVisibility";
 import { formatEtb, formatQty } from "@/lib/money";
 import { useAppAbility } from "@/domains/identity/domain/ability";
-import { useRealtimePollMs } from "@/domains/notifications/application/useRealtimePollMs";
 import UnderlineTabs from "@/components/custom/molecules/UnderlineTabs";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
@@ -256,7 +256,6 @@ export default function InventoryBoard({
     initialTab,
 }: { initialTab?: Tab } = {}) {
     const t = useTranslations("inventory");
-    const pollMs = useRealtimePollMs(15_000);
     const router = useRouter();
     const pathname = usePathname();
     const staff = useAppSelector(selectCurrentStaff);
@@ -793,14 +792,20 @@ export default function InventoryBoard({
         ],
     );
 
+    const polling = usePollingOptions("inventory");
+    const livePolling = usePollingOptions("live");
     const balances = useListInventoryBalancesQuery(listParams, {
         skip: tab !== "stock",
+        ...polling,
     });
-    const tabCounts = useListInventoryBalancesQuery({
-        page: 1,
-        limit: 1,
-        ...(locationId ? { locationId } : {}),
-    });
+    const tabCounts = useListInventoryBalancesQuery(
+        {
+            page: 1,
+            limit: 1,
+            ...(locationId ? { locationId } : {}),
+        },
+        polling,
+    );
     const ingredientCount = useListInventoryIngredientsQuery({
         page: 1,
         limit: 1,
@@ -863,7 +868,10 @@ export default function InventoryBoard({
     });
     const pendingSupply = useListSupplyRequestsQuery(
         { page: 1, limit: 1, direction: "pending" },
-        { skip: !isNetwork || !canOperateCentral || !canTransfer },
+        {
+            skip: !isNetwork || !canOperateCentral || !canTransfer,
+            ...livePolling,
+        },
     );
     const pendingSupplyCount = pendingSupply.data?.meta?.total ?? 0;
 
@@ -873,12 +881,7 @@ export default function InventoryBoard({
             limit: 1,
             ...(locationId ? { locationId } : {}),
         },
-        {
-            skip: !canReceiveStock,
-            skipPollingIfUnfocused: true,
-            refetchOnFocus: true,
-            pollingInterval: pollMs,
-        },
+        { skip: !canReceiveStock, ...livePolling },
     );
     const pendingHandoversCount =
         pendingHandoversQuery.data?.meta?.pendingCount ?? 0;
@@ -890,9 +893,7 @@ export default function InventoryBoard({
         locationId ? { locationId } : undefined,
         {
             skip: !canViewStationFlow || !stationInventoryEnabled,
-            skipPollingIfUnfocused: true,
-            refetchOnFocus: true,
-            pollingInterval: pollMs,
+            ...livePolling,
         },
     );
     const pendingStationRequestsCount =

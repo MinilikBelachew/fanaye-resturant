@@ -39,8 +39,6 @@ import { Link, usePathname } from "@/i18n/navigation";
 import { formatEtb } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
-const POLL_MS = 15000;
-
 export default function ManagerWaiterDetailPage({
     params,
 }: {
@@ -105,7 +103,7 @@ export default function ManagerWaiterDetailPage({
         isError,
         isFetching,
         refetch,
-    } = useWaiterDetailQuery(queryParams, { pollingInterval: POLL_MS });
+    } = useWaiterDetailQuery(queryParams, { refetchOnMountOrArgChange: true });
 
     const {
         data: orders,
@@ -125,7 +123,7 @@ export default function ManagerWaiterDetailPage({
             page,
             limit,
         },
-        { pollingInterval: POLL_MS },
+        { refetchOnMountOrArgChange: true },
     );
 
     const rows = orders?.data ?? [];

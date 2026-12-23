@@ -1,5 +1,6 @@
 "use client";
 
+import { usePollingOptions } from "@/domains/notifications/application/useRealtimePollMs";
 import { useMemo, useState } from "react";
 import {
     ArrowLeft,
@@ -22,7 +23,6 @@ import {
 import AddOrderMenu from "@/domains/floor/ui/AddOrderMenu";
 import WaiterPaymentPanel from "@/domains/payments/ui/WaiterPaymentPanel";
 import { selectCurrentStaff } from "@/domains/ordering/application/selectors";
-import { useRealtimePollMs } from "@/domains/notifications/application/useRealtimePollMs";
 import { Button } from "@/components/ui/button";
 import { Link, useRouter } from "@/i18n/navigation";
 import { formatEtb } from "@/lib/money";
@@ -80,19 +80,16 @@ export default function DispatcherCallDetail({
     const membershipId = useAppSelector(
         state => state.identity.session?.staffMembershipId,
     );
-    const pollMs = useRealtimePollMs(12_000);
+    const polling = usePollingOptions("live");
     const {
         data: orderRes,
         isLoading,
         isError,
         refetch,
-    } = useGetOutsideOrderQuery(outsideOrderId, { pollingInterval: pollMs });
+    } = useGetOutsideOrderQuery(outsideOrderId, polling);
     const { data: billData, refetch: refetchBill } = useOutsideOrderBillQuery(
         outsideOrderId,
-        {
-            skip: !orderRes?.data,
-            pollingInterval: pollMs,
-        },
+        { skip: !orderRes?.data, ...polling },
     );
     const [closeOrder, { isLoading: closing }] = useCloseOutsideOrderMutation();
     const [requestBill, { isLoading: requesting }] =

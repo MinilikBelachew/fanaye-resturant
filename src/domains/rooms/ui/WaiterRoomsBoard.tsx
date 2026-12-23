@@ -1,5 +1,6 @@
 "use client";
 
+import { usePollingOptions } from "@/domains/notifications/application/useRealtimePollMs";
 import { useMemo, useState } from "react";
 import { BedDouble } from "lucide-react";
 import {
@@ -16,7 +17,8 @@ export default function WaiterRoomsBoard() {
     const rosterMode = session?.waiterFloorMode === "ROSTER";
     const clockedIn = Boolean(session?.shiftSessionId);
     const canWorkFloor = rosterMode || clockedIn;
-    const { data, isLoading, isError } = useMyRoomsQuery();
+    const polling = usePollingOptions("live");
+    const { data, isLoading, isError } = useMyRoomsQuery(undefined, polling);
     const [openSession, { isLoading: opening }] = useOpenRoomSessionMutation();
     const [busyId, setBusyId] = useState<string | null>(null);
     const router = useRouter();

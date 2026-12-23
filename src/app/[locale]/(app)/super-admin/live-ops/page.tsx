@@ -1,5 +1,6 @@
 "use client";
 
+import { usePollingOptions } from "@/domains/notifications/application/useRealtimePollMs";
 import { useState } from "react";
 import { Radio } from "lucide-react";
 import { RestorchSpinner } from "@/components/common/RestorchSpinner";
@@ -14,16 +15,10 @@ import { useGetSuperAdminLiveOpsQuery } from "@/context/services/superAdminApi";
 export default function LiveOpsPage() {
     const isAm = useLocale() === "am";
     const t = useTranslations("superAdmin");
+    const polling = usePollingOptions("live");
     const [page, setPage] = useState(1);
     const { data, isLoading, isFetching, error, refetch } =
-        useGetSuperAdminLiveOpsQuery(
-            { page, limit: 20 },
-            {
-                pollingInterval: 10_000,
-                skipPollingIfUnfocused: true,
-                refetchOnFocus: true,
-            },
-        );
+        useGetSuperAdminLiveOpsQuery({ page, limit: 20 }, polling);
     const summary = data?.summary;
     const branches = data?.branches ?? [];
     const pagination = data?.pagination;

@@ -1,5 +1,6 @@
 "use client";
 
+import { usePollingOptions } from "@/domains/notifications/application/useRealtimePollMs";
 import { useEffect, useMemo, useState } from "react";
 import { CalendarDays, RefreshCw } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
@@ -12,7 +13,6 @@ import { Button } from "@/components/ui/button";
 import { useAppSelector } from "@/context/hooks";
 import { useDispatcherUnpaidBillsQuery } from "@/context/services/floorApi";
 import type { DispatcherUnpaidBill } from "@/domains/floor/domain/floorApi";
-import { useRealtimePollMs } from "@/domains/notifications/application/useRealtimePollMs";
 import { Link, useRouter } from "@/i18n/navigation";
 import {
     type CalendarMode,
@@ -61,7 +61,6 @@ export default function DispatcherUnpaidBillsPage() {
         to?: string;
     }>({});
     const [calendarMode, setCalendarMode] = useState<CalendarMode>("ETHIOPIAN");
-    const pollMs = useRealtimePollMs(12_000);
 
     useEffect(() => {
         setCalendarMode(getSavedCalendarMode());
@@ -94,13 +93,11 @@ export default function DispatcherUnpaidBillsPage() {
 
     const rangeLabel = formatDateRangeLabel(from, to, calendarMode, isAm);
 
+    const polling = usePollingOptions("live");
     const { data, isLoading, isError, isFetching, refetch } =
         useDispatcherUnpaidBillsQuery(
             { from, to },
-            {
-                pollingInterval: pollMs,
-                skip: !clockedIn,
-            },
+            { skip: !clockedIn, ...polling },
         );
 
     const unpaid = data?.data ?? [];

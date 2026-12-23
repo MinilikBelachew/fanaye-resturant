@@ -12,7 +12,10 @@ import {
     useCurrentShiftQuery,
 } from "@/context/services/shiftsApi";
 import { selectCurrentStaff } from "@/domains/ordering/application/selectors";
-import { useRealtimePollMs } from "@/domains/notifications/application/useRealtimePollMs";
+import {
+    useRealtimePollMs,
+    usePollingOptions,
+} from "@/domains/notifications/application/useRealtimePollMs";
 import CashierHandoverModal from "@/domains/payments/ui/CashierHandoverModal";
 import WaiterHandoverModal from "@/domains/ordering/ui/WaiterHandoverModal";
 import {
@@ -50,11 +53,12 @@ export default function ShiftTopBarPill() {
         !(staff?.role === "waiter" && rosterMode) &&
         !hideStationClock;
     const hasSession = useAppSelector(state => Boolean(state.identity.session));
+    const polling = usePollingOptions("live");
     const pollMs = useRealtimePollMs(15_000);
     const { data: shift, isFetching } = useCurrentShiftQuery(undefined, {
         skip: !hasSession || !usesClock,
         pollingInterval: pollMs || 30_000,
-        skipPollingIfUnfocused: true,
+        skipPollingIfUnfocused: staff?.role !== "cashier",
         refetchOnFocus: true,
     });
     const [clockIn, { isLoading: clockingIn }] = useClockInMutation();
@@ -78,15 +82,11 @@ export default function ShiftTopBarPill() {
 
     const { data: floor } = useWaiterTablesQuery("my", {
         skip: !isWaiter || !clockedIn,
-        pollingInterval: pollMs || 20_000,
-        skipPollingIfUnfocused: true,
-        refetchOnFocus: true,
+        ...polling,
     });
     const { data: cashSummary } = useWaiterCashSummaryQuery(undefined, {
         skip: !isWaiter || !clockedIn,
-        pollingInterval: pollMs || 20_000,
-        skipPollingIfUnfocused: true,
-        refetchOnFocus: true,
+        ...polling,
     });
     const { data: recon } = useReconciliationPreviewQuery(undefined, {
         skip: !isCashier || !clockedIn || !openHandover,

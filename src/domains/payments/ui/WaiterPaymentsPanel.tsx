@@ -1,5 +1,6 @@
 "use client";
 
+import { usePollingOptions } from "@/domains/notifications/application/useRealtimePollMs";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { CalendarDays, RefreshCw, Wallet } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
@@ -12,7 +13,6 @@ import { useAppSelector } from "@/context/hooks";
 import { useWaiterPaymentsQuery } from "@/context/services/billingApi";
 import { useWaiterCashSummaryQuery } from "@/context/services/cashApi";
 import type { CashierPaymentLogItem } from "@/domains/billing/domain/billingApi";
-import { useRealtimePollMs } from "@/domains/notifications/application/useRealtimePollMs";
 import { Link } from "@/i18n/navigation";
 import {
     type CalendarMode,
@@ -70,7 +70,6 @@ export default function WaiterPaymentsPanel({
     const [calendarMode, setCalendarMode] = useState<CalendarMode>("ETHIOPIAN");
     const [page, setPage] = useState(1);
     const PAGE_SIZE = 15;
-    const pollMs = useRealtimePollMs(12_000);
 
     useEffect(() => {
         setCalendarMode(getSavedCalendarMode());
@@ -103,17 +102,15 @@ export default function WaiterPaymentsPanel({
 
     const rangeLabel = formatDateRangeLabel(from, to, calendarMode, isAm);
 
+    const polling = usePollingOptions("live");
     const { data, isLoading, isError, isFetching, refetch } =
         useWaiterPaymentsQuery(
             { from, to, page, limit: PAGE_SIZE },
-            {
-                skip: !paymentsEnabled,
-                pollingInterval: pollMs,
-            },
+            { skip: !paymentsEnabled, ...polling },
         );
     const { data: cashSummary } = useWaiterCashSummaryQuery(undefined, {
         skip: !paymentsEnabled,
-        pollingInterval: pollMs,
+        ...polling,
     });
 
     const payments = data?.data ?? [];

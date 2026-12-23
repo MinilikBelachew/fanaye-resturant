@@ -39,6 +39,7 @@ export function ReceiveHistoryView({
     onOpenReceiveSheet,
     showMoney = true,
 }: ReceiveHistoryViewProps) {
+    const tCommon = useTranslations("common");
     const t = useTranslations("inventory");
     const [page, setPage] = useState(1);
     const [searchQuery, setSearchQuery] = useState("");
@@ -53,6 +54,7 @@ export function ReceiveHistoryView({
         data: ledgerRes,
         isLoading,
         isFetching,
+        refetch,
     } = useListInventoryLedgerQuery(
         {
             page,
@@ -61,7 +63,7 @@ export function ReceiveHistoryView({
             ...(locationId ? { locationId } : {}),
             q: searchQuery.trim() || undefined,
         },
-        { pollingInterval: 15000 },
+        { refetchOnMountOrArgChange: true },
     );
 
     const entries = useMemo(() => ledgerRes?.data ?? [], [ledgerRes?.data]);
@@ -168,6 +170,14 @@ export function ReceiveHistoryView({
                 barClassName="mx-0 px-0 sm:mx-0 sm:px-0"
                 endSlot={
                     <div className="flex w-full min-w-0 flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
+                        <button
+                            type="button"
+                            className="text-sm font-medium text-brand disabled:opacity-50"
+                            disabled={isFetching}
+                            onClick={() => void refetch()}
+                        >
+                            {tCommon("refresh")}
+                        </button>
                         <div className="relative w-full min-w-0 sm:min-w-[220px] sm:w-auto">
                             <Search className="absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-slate-gray" />
                             <input
