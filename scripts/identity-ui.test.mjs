@@ -302,3 +302,79 @@ test("failed assignment stays open", async t => {
         ["update", "error"],
     );
 });
+
+test("older working-day records reopen on the first shift and preserve day-specific tables", async t => {
+    const member = {
+        ...waiter,
+        dayShifts: [],
+        workingDays: ["monday", " WED "],
+        shiftCoverages: [
+            {
+                shiftDefinitionId: "am",
+                dayCode: "Monday",
+                tables: [{ tableId: "monday-only" }],
+            },
+            { shiftDefinitionId: "am", tables: [{ tableId: "default" }] },
+        ],
+    };
+    const m = await mount(t, assignment, { props: { waiter: member } });
+    await m.click("Save for");
+    const body = m.events[0][1].body;
+    assert.deepEqual(body.dayShifts, [
+        { dayCode: "Mon", shiftDefinitionId: "am" },
+        { dayCode: "Wed", shiftDefinitionId: "am" },
+    ]);
+    assert.deepEqual(
+        body.tableCoverages.find(c => c.dayCode === "Mon").tableIds,
+        ["monday-only"],
+    );
+    assert.deepEqual(
+        body.tableCoverages.find(c => c.dayCode === "Wed").tableIds,
+        ["default"],
+    );
+});
+test("reopening a roster recovers tables recorded on a secondary shift", async t => {
+    const member = {
+        ...waiter,
+        dayShifts: [],
+        workingDays: [],
+        shiftCoverages: [
+            {
+                shiftDefinitionId: "pm",
+                dayCode: "Fri",
+                tables: [{ tableId: "backup" }],
+            },
+        ],
+    };
+    const m = await mount(t, assignment, {
+        roster: true,
+        props: { waiter: member },
+    });
+    await m.click("Save days");
+    const body = m.events[0][1].body;
+    assert.deepEqual(body.dayShifts, [
+        { dayCode: "Fri", shiftDefinitionId: "am" },
+    ]);
+    assert.deepEqual(
+        body.tableCoverages
+            .filter(c => c.tableIds.includes("backup"))
+            .map(c => c.shiftDefinitionId)
+            .sort(),
+        ["am", "pm"],
+    );
+});
+test("the directory keeps its extended edit roles while other staff views use the existing fallback", () => {
+    const { directoryEditStaff, toLegacyStaff } = load(
+        new URL("domains/identity/ui/staff/staffMember", source),
+        {},
+    );
+    for (const roleCode of ["FNB_MANAGER", "CHEF", "SUPERVISOR", "BUTCHER"]) {
+        const member = { ...waiter, roleCode };
+        assert.equal(directoryEditStaff(member).role, roleCode.toLowerCase());
+        assert.equal(toLegacyStaff(member).role, "waiter");
+    }
+    assert.equal(
+        toLegacyStaff({ ...waiter, roleCode: "STATION_OPERATOR" }).role,
+        "kitchen",
+    );
+});
