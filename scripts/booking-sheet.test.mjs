@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { Window } from "happy-dom";
 import ts from "typescript";
+import * as bookingDates from "../src/domains/rooms/ui/bookingDates.ts";
 
 const require = createRequire(import.meta.url);
 const window = new Window();
@@ -18,23 +19,20 @@ const { createRoot } = require("react-dom/client");
 
 // Compile only local TSX. Keep the real component, hooks and payment conversion,
 // substituting the API boundary and unrelated design-system controls.
-function load(name, mocks, extra = "") {
+function load(name, mocks) {
     const file = new URL(
         "../src/domains/rooms/ui/" + name + ".tsx",
         import.meta.url,
     );
-    const { outputText } = ts.transpileModule(
-        readFileSync(file, "utf8") + extra,
-        {
-            fileName: file.pathname,
-            compilerOptions: {
-                jsx: ts.JsxEmit.ReactJSX,
-                module: ts.ModuleKind.CommonJS,
-                target: ts.ScriptTarget.ES2022,
-                esModuleInterop: true,
-            },
+    const { outputText } = ts.transpileModule(readFileSync(file, "utf8"), {
+        fileName: file.pathname,
+        compilerOptions: {
+            jsx: ts.JsxEmit.ReactJSX,
+            module: ts.ModuleKind.CommonJS,
+            target: ts.ScriptTarget.ES2022,
+            esModuleInterop: true,
         },
-    );
+    });
     const exports = {};
     const resolve = id => {
         if (id in mocks) return mocks[id];
@@ -121,19 +119,9 @@ async function mount(t, mode = "checkin", overrides = {}) {
             SelectValue: noop,
         },
         "./RoomPaymentFields": { ...payments, RoomPaymentFields: noop },
-        "@/components/custom/organisms/DashboardFrame": noop,
-        "@/components/custom/organisms/PageHeader": noop,
-        "@/components/custom/organisms/DataTable": noop,
-        "@/i18n/navigation": {},
-        "@/context/hooks": {},
-        "@/lib/ethiopian-calendar": {},
-        "./StayFolioSheet": noop,
+        "./bookingDates": bookingDates,
     };
-    const { BookingSheet } = load(
-        "FrontDeskBoard",
-        mocks,
-        "\nexport { BookingSheet };",
-    );
+    const { default: BookingSheet } = load("BookingSheet", mocks);
     const container = document.createElement("div");
     document.body.append(container);
     const root = createRoot(container);
