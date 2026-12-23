@@ -1,4 +1,7 @@
 "use client";
+import { useDriverLookup } from "../board/useInventoryLookup";
+import { InventoryPager } from "../board/InventoryPager";
+import { useStockLookup } from "../board/useInventoryLookup";
 
 import { useMemo, useState } from "react";
 import { RestorchSpinner } from "@/components/common/RestorchSpinner";
@@ -7,8 +10,6 @@ import {
     useAcceptInventoryTransferMutation,
     useCreateInventoryTransferMutation,
     useDispatchTransferMutation,
-    useDriverOptionsQuery,
-    useListInventoryBalancesQuery,
     useListInventoryLocationsQuery,
     useListInventoryTransfersQuery,
     useListInventoryUnitConversionsQuery,
@@ -55,12 +56,8 @@ export function SendTransferPanel() {
     const main = locations.find(l => l.type === "MAIN_WAREHOUSE");
     const branchStores = locations.filter(l => l.type === "BRANCH_STORE");
 
-    const { data: mainStock } = useListInventoryBalancesQuery(
-        { page: 1, limit: 100, locationId: main?.id },
-        { skip: !main?.id },
-    );
-
-    const { data: driversRes } = useDriverOptionsQuery(undefined);
+    const { data: mainStock, controls } = useStockLookup(main?.id);
+    const driverLookup = useDriverLookup();
     const { data: conversionsRes } = useListInventoryUnitConversionsQuery();
     const conversionRows = useMemo(
         () =>
@@ -73,10 +70,7 @@ export function SendTransferPanel() {
                 })),
         [conversionsRes?.data],
     );
-    const activeDrivers = useMemo(
-        () => (driversRes?.data ?? []).filter(d => d.status === "ACTIVE"),
-        [driversRes?.data],
-    );
+    const activeDrivers = driverLookup.rows;
 
     const [createTransfer, sendingSingle] =
         useCreateInventoryTransferMutation();
@@ -266,7 +260,10 @@ export function SendTransferPanel() {
             <DriverManagementModal
                 open={driverModalOpen}
                 onClose={() => setDriverModalOpen(false)}
-                onSelectDriver={d => setSelectedDriverId(d.id)}
+                onSelectDriver={d => {
+                    driverLookup.pin(d);
+                    setSelectedDriverId(d.id);
+                }}
             />
 
             {/* Fleet Driver Manager trigger */}
@@ -277,7 +274,7 @@ export function SendTransferPanel() {
                     className="flex items-center gap-1.5 rounded-xl border border-hairline bg-background px-3 py-1.5 text-xs font-medium text-foreground hover:border-amber-500/40 hover:bg-surface-ivory transition-colors"
                 >
                     <Truck className="size-3.5 text-amber-600" />
-                    Fleet & Drivers ({activeDrivers.length})
+                    Fleet & Drivers ({driverLookup.total})
                 </button>
             </div>
 
@@ -331,6 +328,7 @@ export function SendTransferPanel() {
                         <label className="block text-[11px] font-medium text-slate-gray mb-1">
                             Transit Driver *
                         </label>
+                        {driverLookup.controls}
                         {activeDrivers.length > 0 ? (
                             <div className="flex items-center gap-2">
                                 <div className="flex-1">
@@ -341,7 +339,10 @@ export function SendTransferPanel() {
                                             value: d.id,
                                             label: `${d.displayName}${d.licencePlate ? ` (${d.licencePlate})` : ""}`,
                                         }))}
-                                        onChange={setSelectedDriverId}
+                                        onChange={id => {
+                                            driverLookup.choose(id);
+                                            setSelectedDriverId(id);
+                                        }}
                                         error={
                                             triedDirectSubmit &&
                                             !selectedDriverId
@@ -387,6 +388,7 @@ export function SendTransferPanel() {
                             {t("fieldItemsToSend")} *
                         </label>
                         <InventoryMultiSelect
+                            lookupControls={controls}
                             placeholder={t("selectInputsPlaceholder")}
                             searchPlaceholder={t("searchInputsPlaceholder")}
                             emptyLabel={t("emptyInputOptions")}
@@ -506,18 +508,23 @@ export function SendTransferPanel() {
 
 export function OutgoingTransfersPanel() {
     const t = useTranslations("inventory");
+    const [page, setPage] = useState(1);
+    const [statusFilter, setStatusFilter] = useState<string>("ALL");
     const { data, isLoading } = useListInventoryTransfersQuery({
-        page: 1,
-        limit: 100,
+        page,
+        limit: 25,
+        status:
+            statusFilter === "ALL"
+                ? undefined
+                : statusFilter === "REJECTED"
+                  ? "DECLINED"
+                  : statusFilter,
         direction: "outgoing",
     });
     const transfers = useMemo(() => data?.data ?? [], [data]);
 
-    const { data: driversRes } = useDriverOptionsQuery(undefined);
-    const activeDrivers = useMemo(
-        () => (driversRes?.data ?? []).filter(d => d.status === "ACTIVE"),
-        [driversRes?.data],
-    );
+    const driverLookup = useDriverLookup();
+    const activeDrivers = driverLookup.rows;
 
     const [dispatchTransfer, { isLoading: isDispatching }] =
         useDispatchTransferMutation();
@@ -530,20 +537,11 @@ export function OutgoingTransfersPanel() {
     const [cancelReason, setCancelReason] = useState("");
     const [modalDriverId, setModalDriverId] = useState("");
     const [modalDriverNote, setModalDriverNote] = useState("");
-    const [statusFilter, setStatusFilter] = useState<string>("ALL");
+
     const [outgoingDriverModalOpen, setOutgoingDriverModalOpen] =
         useState(false);
 
-    const filteredTransfers = useMemo(() => {
-        if (statusFilter === "ALL") return transfers;
-        if (statusFilter === "REJECTED") {
-            return transfers.filter(
-                t => t.status === "REJECTED" || t.status === "CANCELLED",
-            );
-        }
-        return transfers.filter(t => t.status === statusFilter);
-    }, [transfers, statusFilter]);
-
+    const filteredTransfers = transfers;
     async function handleCancelTransfer(e: React.FormEvent) {
         e.preventDefault();
         if (!cancelModalTransfer) return;
@@ -598,7 +596,7 @@ export function OutgoingTransfersPanel() {
         );
     }
 
-    if (transfers.length === 0) {
+    if (transfers.length === 0 && page === 1 && statusFilter === "ALL") {
         return (
             <p className="rounded-2xl border border-hairline px-4 py-8 text-center text-[13px] text-slate-gray">
                 {t("emptyOutgoing")}
@@ -727,12 +725,14 @@ export function OutgoingTransfersPanel() {
                                 <label className="block text-xs font-medium text-slate-gray mb-1">
                                     Select Active Driver *
                                 </label>
+                                {driverLookup.controls}
                                 <select
                                     required
                                     value={modalDriverId}
-                                    onChange={e =>
-                                        setModalDriverId(e.target.value)
-                                    }
+                                    onChange={e => {
+                                        driverLookup.choose(e.target.value);
+                                        setModalDriverId(e.target.value);
+                                    }}
                                     className="h-10 w-full rounded-xl border border-hairline bg-background px-3 text-xs"
                                 >
                                     <option value="">Choose a driver...</option>
@@ -791,6 +791,12 @@ export function OutgoingTransfersPanel() {
                 </div>
             )}
 
+            <InventoryPager
+                page={page}
+                pages={data?.meta.totalPages ?? 1}
+                setPage={setPage}
+            />
+            {!transfers.length && <p>{t("emptyOutgoing")}</p>}
             {/* Filter Badges and Fleet Manager trigger */}
             <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-1.5">
@@ -803,7 +809,10 @@ export function OutgoingTransfersPanel() {
                     ].map(f => (
                         <button
                             key={f.key}
-                            onClick={() => setStatusFilter(f.key)}
+                            onClick={() => {
+                                setPage(1);
+                                setStatusFilter(f.key);
+                            }}
                             className={`rounded-xl px-3 py-1.5 text-xs font-medium transition-colors ${
                                 statusFilter === f.key
                                     ? "bg-amber-600 text-white shadow-sm"
@@ -821,14 +830,17 @@ export function OutgoingTransfersPanel() {
                     className="flex items-center gap-1.5 rounded-xl border border-hairline bg-surface-card px-3 py-1.5 text-xs font-medium text-foreground hover:border-amber-500/40 hover:bg-surface-ivory transition-colors"
                 >
                     <Truck className="size-3.5 text-amber-600" />
-                    Fleet & Drivers ({activeDrivers.length})
+                    Fleet & Drivers ({driverLookup.total})
                 </button>
             </div>
 
             <DriverManagementModal
                 open={outgoingDriverModalOpen}
                 onClose={() => setOutgoingDriverModalOpen(false)}
-                onSelectDriver={d => setModalDriverId(d.id)}
+                onSelectDriver={d => {
+                    driverLookup.pin(d);
+                    setModalDriverId(d.id);
+                }}
             />
 
             {/* Transfers Table / Cards */}

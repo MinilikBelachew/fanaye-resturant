@@ -119,6 +119,9 @@ export interface TenantActivityQuery {
     startDate?: string;
     endDate?: string;
     movementType?: string;
+    tablePage?: number;
+    tableFilter?: string;
+    tableLimit?: number;
     movementPage?: number;
     movementLimit?: number;
     movementSearch?: string;

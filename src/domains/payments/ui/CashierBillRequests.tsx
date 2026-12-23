@@ -68,6 +68,7 @@ export default function CashierBillRequests() {
         isLoading: requestsLoading,
         isError: requestsError,
     } = useCashierBillRequestsQuery(undefined, {
+        skipPollingIfUnfocused: true,
         pollingInterval: pollMs,
         refetchOnFocus: true,
         refetchOnReconnect: true,
@@ -78,12 +79,14 @@ export default function CashierBillRequests() {
         isLoading: activeBillsLoading,
         isError: activeBillsError,
     } = useCashierActiveBillsQuery(undefined, {
+        skipPollingIfUnfocused: true,
         pollingInterval: pollMs,
         refetchOnFocus: true,
         refetchOnReconnect: true,
     });
 
     const { data: currentShift } = useCurrentShiftQuery(undefined, {
+        skipPollingIfUnfocused: true,
         pollingInterval: pollMs || 15_000,
         refetchOnFocus: true,
     });

@@ -407,6 +407,17 @@ export const billingApi = api.injectEndpoints({
                 { type: "Bill", id: arg.tableSessionId },
             ],
         }),
+        cashierPaymentStats: builder.query<
+            import("@/domains/payments/application/cashierMoney").PaymentBucket[],
+            { from: string; to: string }
+        >({
+            query: params => ({
+                url: "/cashier/payment-stats",
+                method: "GET",
+                params,
+            }),
+            providesTags: ["Bill"],
+        }),
         cashierPayments: builder.query<
             {
                 data: CashierPaymentLogItem[];
@@ -421,17 +432,22 @@ export const billingApi = api.injectEndpoints({
                     totalPages: number;
                 };
             },
-            { from?: string; to?: string; page?: number; limit?: number } | void
+            {
+                from?: string;
+                to?: string;
+                page?: number;
+                limit?: number;
+                q?: string;
+                after?: string;
+                method?: string;
+                sort?: string;
+                dir?: string;
+            } | void
         >({
             query: arg => ({
                 url: "/cashier/payments",
                 method: "GET",
-                params: {
-                    ...(arg?.from ? { from: arg.from } : {}),
-                    ...(arg?.to ? { to: arg.to } : {}),
-                    ...(arg?.page ? { page: arg.page } : {}),
-                    ...(arg?.limit ? { limit: arg.limit } : {}),
-                },
+                params: arg || undefined,
             }),
             providesTags: ["Bill"],
         }),
@@ -556,7 +572,12 @@ export const billingApi = api.injectEndpoints({
                     totalPages: number;
                 };
             },
-            { page?: number; limit?: number } | void
+            {
+                page?: number;
+                limit?: number;
+                q?: string;
+                filter?: string;
+            } | void
         >({
             query: arg => ({
                 url: "/cashier/live-tables",
@@ -580,6 +601,7 @@ export const {
     useGenerateBillMutation,
     usePayCashMutation,
     usePayTransferMutation,
+    useCashierPaymentStatsQuery,
     useCashierPaymentsQuery,
     useWaiterPaymentsQuery,
     useCashierPaymentDetailQuery,

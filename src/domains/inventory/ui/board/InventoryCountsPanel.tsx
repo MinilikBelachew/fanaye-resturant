@@ -31,11 +31,7 @@ type CountRow = {
     lineCount: number;
 };
 
-export type CountScope =
-    | "ALL"
-    | "WITH_STOCK"
-    | "STATION_RECIPES"
-    | "SELECTED";
+export type CountScope = "ALL" | "WITH_STOCK" | "STATION_RECIPES" | "SELECTED";
 
 type IngredientOption = {
     id: string;
@@ -61,6 +57,7 @@ type Props = {
     isStationStore: boolean;
     countScope: CountScope;
     setCountScope: (scope: CountScope) => void;
+    lookupControls: React.ReactNode;
     ingredientOptions: IngredientOption[];
     selectedIngredientIds: string[];
     setSelectedIngredientIds: Dispatch<SetStateAction<string[]>>;
@@ -84,6 +81,7 @@ export default function InventoryCountsPanel({
     isStationStore,
     countScope,
     setCountScope,
+    lookupControls,
     ingredientOptions,
     selectedIngredientIds,
     setSelectedIngredientIds,
@@ -136,6 +134,7 @@ export default function InventoryCountsPanel({
                         </div>
                         {countScope === "SELECTED" ? (
                             <div className="max-h-48 space-y-1 overflow-y-auto rounded-xl border border-hairline p-2">
+                                {lookupControls}
                                 {ingredientOptions.length === 0 ? (
                                     <p className="px-2 py-3 text-[12px] text-slate-gray">
                                         {t("countScopeNoItems")}

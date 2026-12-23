@@ -22,7 +22,7 @@ import {
 } from "@/components/custom/organisms/Charts";
 import {
     useCashierBillRequestsQuery,
-    useCashierPaymentsQuery,
+    useCashierPaymentStatsQuery,
 } from "@/context/services/billingApi";
 import { useCurrentShiftQuery } from "@/context/services/shiftsApi";
 import { checkShiftExpiry } from "@/domains/identity/domain/shift";
@@ -57,49 +57,46 @@ export default function CashierHomeStats() {
     const isToday = selectedDate === todayYmd();
     const pollMs = useRealtimePollMs(15_000);
 
-    // Day-scoped query: KPI totals come from API aggregates (full day), not a
-    // paginated page. Previously we summed only the first page (default 15),
-    // which under-reported Logged today vs Reconciliation Bills Grand Total.
     const {
-        data: dayPaymentsRes,
-        isLoading: dayPaymentsLoading,
-        isFetching: dayFetching,
-        isError: dayError,
-    } = useCashierPaymentsQuery(
-        { from: selectedDate, to: selectedDate, limit: 200 },
-        { pollingInterval: pollMs },
-    );
-    // Week window for trend / movement charts only.
-    const {
-        data: weekPaymentsRes,
-        isLoading: weekPaymentsLoading,
-        isFetching: weekFetching,
-        isError: weekError,
-    } = useCashierPaymentsQuery(
-        { from: rangeFrom, to: selectedDate, limit: 200 },
-        { pollingInterval: pollMs },
+        currentData: buckets,
+        isLoading: paymentsLoading,
+        isFetching,
+        isError,
+    } = useCashierPaymentStatsQuery(
+        { from: rangeFrom, to: selectedDate },
+        {
+            skipPollingIfUnfocused: true,
+            refetchOnFocus: true,
+            pollingInterval: pollMs,
+        },
     );
     const { data: billsRes, isLoading: billsLoading } =
         useCashierBillRequestsQuery(undefined, {
+            skipPollingIfUnfocused: true,
+            refetchOnFocus: true,
             pollingInterval: pollMs,
             skip: isBakery,
         });
     const { data: dropsRes, isLoading: dropsLoading } =
         useCashierCashDropsQuery(
             { status: "ALL" },
-            { pollingInterval: pollMs, skip: isBakery },
+            {
+                skipPollingIfUnfocused: true,
+                refetchOnFocus: true,
+                pollingInterval: pollMs,
+                skip: isBakery,
+            },
         );
     const { data: currentShift } = useCurrentShiftQuery(undefined, {
+        skipPollingIfUnfocused: true,
+        refetchOnFocus: true,
         pollingInterval: pollMs || 20_000,
     });
 
+    const weekPayments = useMemo(() => buckets ?? [], [buckets]);
     const dayPayments = useMemo(
-        () => dayPaymentsRes?.data ?? [],
-        [dayPaymentsRes?.data],
-    );
-    const weekPayments = useMemo(
-        () => weekPaymentsRes?.data ?? [],
-        [weekPaymentsRes?.data],
+        () => weekPayments.filter(p => p.businessDate === selectedDate),
+        [weekPayments, selectedDate],
     );
     const bills = useMemo(
         () => (isToday ? (billsRes?.data ?? []) : []),
@@ -119,27 +116,7 @@ export default function CashierHomeStats() {
     );
 
     const rowTotals = useMemo(() => sumPayments(dayPayments), [dayPayments]);
-    // Prefer server aggregates so KPIs are not capped by page size.
-    const totals = useMemo(() => {
-        const total = Number(dayPaymentsRes?.totalCollected);
-        const cash = Number(dayPaymentsRes?.totalCash);
-        const digital = Number(dayPaymentsRes?.totalTransfer);
-        const count = dayPaymentsRes?.pagination?.total;
-        if (
-            Number.isFinite(total) &&
-            Number.isFinite(cash) &&
-            Number.isFinite(digital)
-        ) {
-            return {
-                ...rowTotals,
-                total,
-                cash,
-                digital,
-                count: Number.isFinite(count) ? Number(count) : rowTotals.count,
-            };
-        }
-        return rowTotals;
-    }, [dayPaymentsRes, rowTotals]);
+    const totals = rowTotals;
     const channels = useMemo(
         () => buildPaymentChannels(dayPayments),
         [dayPayments],
@@ -197,11 +174,9 @@ export default function CashierHomeStats() {
         [currentShift?.shiftSession],
     );
 
-    const isFetching = dayFetching || weekFetching;
-    const isError = dayError || weekError;
     const loading =
-        dayPaymentsLoading ||
-        weekPaymentsLoading ||
+        paymentsLoading ||
+        (!buckets && isFetching) ||
         (!isBakery && billsLoading) ||
         (!isBakery && dropsLoading);
     const yesterday = shiftYmd(todayYmd(), -1);

@@ -156,6 +156,8 @@ export const marketPricesApi = api.injectEndpoints({
         }),
         listPublicMarketHistory: build.query<
             {
+                page: number;
+                totalPages: number;
                 entries: Array<{
                     id: string;
                     itemId: string;
@@ -177,6 +179,7 @@ export const marketPricesApi = api.injectEndpoints({
                 };
             },
             {
+                page?: number;
                 dateFrom?: string;
                 dateTo?: string;
                 itemId?: string;

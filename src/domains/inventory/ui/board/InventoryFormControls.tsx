@@ -86,6 +86,7 @@ export function InventoryMultiSelect({
     options,
     selectedIds,
     onToggle,
+    lookupControls,
     error,
 }: {
     placeholder: string;
@@ -95,6 +96,7 @@ export function InventoryMultiSelect({
     options: SelectOption[];
     selectedIds: Set<string>;
     onToggle: (value: string) => void;
+    lookupControls?: React.ReactNode;
     error?: string;
 }) {
     const [open, setOpen] = useState(false);
@@ -162,16 +164,18 @@ export function InventoryMultiSelect({
 
             {open ? (
                 <div className="absolute z-40 mt-1.5 w-full overflow-hidden rounded-xl border border-hairline bg-card shadow-lg">
-                    <div className="flex items-center gap-2 border-b border-hairline px-3 py-2">
-                        <Search className="size-3.5 shrink-0 text-slate-gray" />
-                        <input
-                            autoFocus
-                            value={q}
-                            onChange={e => setQ(e.target.value)}
-                            placeholder={searchPlaceholder}
-                            className="h-8 w-full bg-transparent text-[13px] outline-none placeholder:text-slate-gray"
-                        />
-                    </div>
+                    {lookupControls ?? (
+                        <div className="flex items-center gap-2 border-b border-hairline px-3 py-2">
+                            <Search className="size-3.5 shrink-0 text-slate-gray" />
+                            <input
+                                autoFocus
+                                value={q}
+                                onChange={e => setQ(e.target.value)}
+                                placeholder={searchPlaceholder}
+                                className="h-8 w-full bg-transparent text-[13px] outline-none placeholder:text-slate-gray"
+                            />
+                        </div>
+                    )}
                     <ul className="max-h-56 overflow-y-auto p-1">
                         {filtered.map(opt => {
                             const checked = selectedIds.has(opt.value);

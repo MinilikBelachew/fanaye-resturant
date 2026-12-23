@@ -1,4 +1,5 @@
 "use client";
+import { useLookupPage } from "../board/useInventoryLookup";
 
 import { useState } from "react";
 import { RestorchSpinner } from "@/components/common/RestorchSpinner";
@@ -17,7 +18,7 @@ import { useTranslations } from "next-intl";
 import {
     useCreateVendorMutation,
     useDeleteVendorMutation,
-    useVendorOptionsQuery,
+    useListVendorsQuery,
     useUpdateVendorMutation,
     useGetInventoryNetworkStatusQuery,
     useListInventoryLocationsQuery,
@@ -61,7 +62,8 @@ export function VendorManagerSheet({
     const { data: branchesRes } = useListBranchesQuery();
     const branches = branchesRes?.data ?? [];
 
-    const { data: vendorsRes, isLoading } = useVendorOptionsQuery(undefined, {
+    const { params, controls } = useLookupPage();
+    const { currentData: vendorsRes, isLoading } = useListVendorsQuery(params, {
         skip: !open,
     });
     const vendors = vendorsRes?.data ?? [];
@@ -406,6 +408,7 @@ export function VendorManagerSheet({
 
                 {/* Vendor list */}
                 <div className="app-scroll flex-1 overflow-y-auto p-6">
+                    {controls(vendorsRes?.meta.totalPages, isLoading)}
                     {isLoading ? (
                         <div className="flex items-center justify-center gap-2 py-10 text-[13px] text-slate-gray">
                             <RestorchSpinner className="size-4 " />

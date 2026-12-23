@@ -43,7 +43,17 @@ export function paymentChannel(
     return paymentChannelKey(payment);
 }
 
-export function sumPayments(payments: CashierPaymentLogItem[]) {
+export type PaymentBucket = Pick<
+    CashierPaymentLogItem,
+    | "businessDate"
+    | "method"
+    | "amount"
+    | "transferChannel"
+    | "bankProvider"
+    | "settledAt"
+> & { count: number };
+type Collection = PaymentBucket | CashierPaymentLogItem;
+export function sumPayments(payments: Collection[]) {
     let total = 0;
     let cash = 0;
     const byChannel: Record<string, number> = {};
@@ -66,12 +76,15 @@ export function sumPayments(payments: CashierPaymentLogItem[]) {
         other,
         digital,
         byChannel,
-        count: payments.length,
+        count: payments.reduce(
+            (sum, p) => sum + ("count" in p ? p.count : 1),
+            0,
+        ),
     };
 }
 
 export function buildPaymentChannels(
-    payments: CashierPaymentLogItem[],
+    payments: Collection[],
     labelByKey?: Map<string, string> | Record<string, string>,
 ): PaymentChannelBreakdownItem[] {
     const sums = sumPayments(payments);
@@ -111,9 +124,12 @@ export function buildPaymentChannels(
     }));
 }
 
-function paymentTime(payment: CashierPaymentLogItem): Date | null {
+function paymentTime(payment: Collection): Date | null {
     const raw =
-        payment.settledAt || payment.collectedAt || payment.verifiedAt || null;
+        payment.settledAt ||
+        ("collectedAt" in payment
+            ? payment.collectedAt || payment.verifiedAt
+            : null);
     if (!raw) return null;
     const date = new Date(raw);
     return Number.isNaN(date.getTime()) ? null : date;
@@ -136,9 +152,7 @@ export function shiftYmd(ymd: string, days: number) {
     return localDayKey(date);
 }
 
-export function paymentBusinessDay(
-    payment: CashierPaymentLogItem,
-): string | null {
+export function paymentBusinessDay(payment: Collection): string | null {
     if (payment.businessDate) return payment.businessDate.slice(0, 10);
     const time = paymentTime(payment);
     return time ? localDayKey(time) : null;
@@ -149,7 +163,7 @@ export function paymentsOnDay(payments: CashierPaymentLogItem[], ymd: string) {
 }
 
 export function buildHourlyCollections(
-    payments: CashierPaymentLogItem[],
+    payments: Collection[],
 ): HourlySalesPoint[] {
     const buckets = Array.from({ length: 24 }, (_, hour) => ({
         hour: `${String(hour).padStart(2, "0")}:00`,
@@ -165,7 +179,7 @@ export function buildHourlyCollections(
 }
 
 export function buildDailyCollectionsTrend(
-    payments: CashierPaymentLogItem[],
+    payments: Collection[],
     days = 7,
     endYmd = todayYmd(),
 ): RevenueVsCollectionsPoint[] {
@@ -201,7 +215,7 @@ export function buildDailyCollectionsTrend(
 }
 
 export function buildWeeklyCashMovement(
-    payments: CashierPaymentLogItem[],
+    payments: Collection[],
     cashDrops: CashDrop[],
     days = 7,
     endYmd = todayYmd(),

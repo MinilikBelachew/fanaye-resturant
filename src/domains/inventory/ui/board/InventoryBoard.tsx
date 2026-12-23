@@ -1,4 +1,5 @@
 "use client";
+import { useIngredientLookup } from "./useInventoryLookup";
 
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState } from "react";
@@ -473,9 +474,10 @@ export default function InventoryBoard({
             return;
         }
         if (!locationId || !stillValid) {
-            const nextId = canOperateCentral && mainLocation
-                ? mainLocation.id
-                : branchStores[0]?.id ?? locations[0].id;
+            const nextId =
+                canOperateCentral && mainLocation
+                    ? mainLocation.id
+                    : (branchStores[0]?.id ?? locations[0].id);
             setLocationId(nextId);
             applyDefaultScope(nextId);
         }
@@ -811,9 +813,9 @@ export default function InventoryBoard({
             tab !== "yield" &&
             tab !== "counts",
     });
-    const countIngredientPicker = useListInventoryIngredientsQuery(
-        { page: 1, limit: 100 },
-        { skip: tab !== "counts" || !canCountStock },
+    const countIngredientPicker = useIngredientLookup(
+        locationId,
+        tab !== "counts" || !canCountStock || countScope !== "SELECTED",
     );
     const { data: yieldTestsRes, isLoading: yieldTestsLoading } =
         useListYieldTestsQuery(
@@ -824,9 +826,25 @@ export default function InventoryBoard({
             },
             { skip: tab !== "yield" },
         );
-    const ledger = useListInventoryLedgerQuery(listParams, {
-        skip: tab !== "ledger",
-    });
+    const [ledgerAnchor, setLedgerAnchor] = useState<{
+        page: number;
+        scope: string;
+        id: string;
+    }>();
+    const ledgerScope = JSON.stringify({ ...listParams, page: undefined });
+    const ledger = useListInventoryLedgerQuery(
+        {
+            ...listParams,
+            after:
+                ledgerAnchor?.page === page &&
+                ledgerAnchor.scope === ledgerScope
+                    ? ledgerAnchor.id
+                    : undefined,
+        },
+        {
+            skip: tab !== "ledger",
+        },
+    );
     const ledgerCount = useListInventoryLedgerQuery({
         page: 1,
         limit: 1,
@@ -855,7 +873,12 @@ export default function InventoryBoard({
             limit: 1,
             ...(locationId ? { locationId } : {}),
         },
-        { skip: !canReceiveStock, pollingInterval: pollMs },
+        {
+            skip: !canReceiveStock,
+            skipPollingIfUnfocused: true,
+            refetchOnFocus: true,
+            pollingInterval: pollMs,
+        },
     );
     const pendingHandoversCount =
         pendingHandoversQuery.data?.meta?.pendingCount ?? 0;
@@ -867,6 +890,8 @@ export default function InventoryBoard({
         locationId ? { locationId } : undefined,
         {
             skip: !canViewStationFlow || !stationInventoryEnabled,
+            skipPollingIfUnfocused: true,
+            refetchOnFocus: true,
             pollingInterval: pollMs,
         },
     );
@@ -2112,129 +2137,132 @@ export default function InventoryBoard({
                 tab !== "materials" &&
                 (tab === "stock" || tab === "ingredients") && (
                     <div className="space-y-3">
-                    <div className="flex flex-wrap items-center gap-2">
-                        {(
-                            [
-                                ...(selectedLocation?.type === "STATION_STORE"
-                                    ? (["STATION_RECIPES"] as const)
-                                    : []),
-                                "WITH_STOCK",
-                                "ALL",
-                            ] as const
-                        ).map(scope => (
-                            <button
-                                key={scope}
-                                type="button"
-                                onClick={() => {
-                                    setItemScope(scope);
-                                    setPage(1);
-                                }}
-                                className={
-                                    itemScope === scope
-                                        ? "rounded-xl bg-brand px-3 py-2 text-[12px] font-semibold text-white"
-                                        : "rounded-xl border border-hairline px-3 py-2 text-[12px] font-medium text-foreground"
-                                }
-                            >
-                                {t(`countScope_${scope}`)}
-                            </button>
-                        ))}
-                    </div>
-                    <div className="flex flex-wrap items-center gap-3">
-                        <input
-                            value={q}
-                            onChange={e => resetPageOnSearch(e.target.value)}
-                            placeholder={t("searchPlaceholder")}
-                            className="h-10 w-full max-w-xs rounded-xl border border-hairline bg-background px-3 text-[13px]"
-                        />
-
-                        <div className="hidden items-center gap-2 md:flex">
-                            <div className="min-w-[14rem]">
-                                <InventoryNiceSelect
-                                    value={selectedCategoryId || "__all__"}
-                                    placeholder={t("allCategories")}
-                                    options={[
-                                        {
-                                            value: "__all__",
-                                            label: t("allCategories"),
-                                        },
-                                        ...dbCategories.map(c => ({
-                                            value: c.id,
-                                            label: c.amharicName
-                                                ? `${c.name} (${c.amharicName})`
-                                                : c.name,
-                                        })),
-                                    ]}
-                                    onChange={v => {
-                                        setSelectedCategoryId(
-                                            v === "__all__" ? "" : v,
-                                        );
+                        <div className="flex flex-wrap items-center gap-2">
+                            {(
+                                [
+                                    ...(selectedLocation?.type ===
+                                    "STATION_STORE"
+                                        ? (["STATION_RECIPES"] as const)
+                                        : []),
+                                    "WITH_STOCK",
+                                    "ALL",
+                                ] as const
+                            ).map(scope => (
+                                <button
+                                    key={scope}
+                                    type="button"
+                                    onClick={() => {
+                                        setItemScope(scope);
                                         setPage(1);
                                     }}
-                                />
-                            </div>
-                            <button
-                                type="button"
-                                onClick={() => goToTab("categories")}
-                                className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-hairline bg-card px-3 text-[13px] font-medium text-slate-gray transition-colors hover:bg-secondary hover:text-foreground"
-                            >
-                                <Tag className="size-3.5 text-amber-600" />
-                                <span>{t("tabs.categories")}</span>
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => goToTab("units")}
-                                className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-hairline bg-card px-3 text-[13px] font-medium text-slate-gray transition-colors hover:bg-secondary hover:text-foreground"
-                            >
-                                <Ruler className="size-3.5 text-amber-600" />
-                                <span>{t("tabs.units")}</span>
-                            </button>
-                            {canManageVendors && (
-                                <button
-                                    type="button"
-                                    onClick={() => goToTab("vendors")}
-                                    className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-hairline bg-card px-3 text-[13px] font-medium text-slate-gray transition-colors hover:bg-secondary hover:text-foreground"
+                                    className={
+                                        itemScope === scope
+                                            ? "rounded-xl bg-brand px-3 py-2 text-[12px] font-semibold text-white"
+                                            : "rounded-xl border border-hairline px-3 py-2 text-[12px] font-medium text-foreground"
+                                    }
                                 >
-                                    <Store className="size-3.5 text-amber-600" />
-                                    <span>{t("tabs.vendors")}</span>
+                                    {t(`countScope_${scope}`)}
                                 </button>
-                            )}
-                            {canOperateCentral && canManageInventory && (
-                                <button
-                                    type="button"
-                                    onClick={() => goToTab("drivers")}
-                                    className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-hairline bg-card px-3 text-[13px] font-medium text-slate-gray transition-colors hover:bg-secondary hover:text-foreground"
-                                >
-                                    <Truck className="size-3.5 text-amber-600" />
-                                    <span>{t("tabs.drivers")}</span>
-                                </button>
-                            )}
+                            ))}
                         </div>
+                        <div className="flex flex-wrap items-center gap-3">
+                            <input
+                                value={q}
+                                onChange={e =>
+                                    resetPageOnSearch(e.target.value)
+                                }
+                                placeholder={t("searchPlaceholder")}
+                                className="h-10 w-full max-w-xs rounded-xl border border-hairline bg-background px-3 text-[13px]"
+                            />
 
-                        {tab === "ingredients" && canCreateItem ? (
-                            <button
-                                type="button"
-                                onClick={() => setAddItemSheetOpen(true)}
-                                className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-brand px-3 text-[13px] font-medium text-white shadow-none transition-colors hover:opacity-90"
-                            >
-                                <Plus className="size-3.5" />
-                                <span>{t("addIngredient")}</span>
-                            </button>
-                        ) : null}
+                            <div className="hidden items-center gap-2 md:flex">
+                                <div className="min-w-[14rem]">
+                                    <InventoryNiceSelect
+                                        value={selectedCategoryId || "__all__"}
+                                        placeholder={t("allCategories")}
+                                        options={[
+                                            {
+                                                value: "__all__",
+                                                label: t("allCategories"),
+                                            },
+                                            ...dbCategories.map(c => ({
+                                                value: c.id,
+                                                label: c.amharicName
+                                                    ? `${c.name} (${c.amharicName})`
+                                                    : c.name,
+                                            })),
+                                        ]}
+                                        onChange={v => {
+                                            setSelectedCategoryId(
+                                                v === "__all__" ? "" : v,
+                                            );
+                                            setPage(1);
+                                        }}
+                                    />
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={() => goToTab("categories")}
+                                    className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-hairline bg-card px-3 text-[13px] font-medium text-slate-gray transition-colors hover:bg-secondary hover:text-foreground"
+                                >
+                                    <Tag className="size-3.5 text-amber-600" />
+                                    <span>{t("tabs.categories")}</span>
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => goToTab("units")}
+                                    className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-hairline bg-card px-3 text-[13px] font-medium text-slate-gray transition-colors hover:bg-secondary hover:text-foreground"
+                                >
+                                    <Ruler className="size-3.5 text-amber-600" />
+                                    <span>{t("tabs.units")}</span>
+                                </button>
+                                {canManageVendors && (
+                                    <button
+                                        type="button"
+                                        onClick={() => goToTab("vendors")}
+                                        className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-hairline bg-card px-3 text-[13px] font-medium text-slate-gray transition-colors hover:bg-secondary hover:text-foreground"
+                                    >
+                                        <Store className="size-3.5 text-amber-600" />
+                                        <span>{t("tabs.vendors")}</span>
+                                    </button>
+                                )}
+                                {canOperateCentral && canManageInventory && (
+                                    <button
+                                        type="button"
+                                        onClick={() => goToTab("drivers")}
+                                        className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-hairline bg-card px-3 text-[13px] font-medium text-slate-gray transition-colors hover:bg-secondary hover:text-foreground"
+                                    >
+                                        <Truck className="size-3.5 text-amber-600" />
+                                        <span>{t("tabs.drivers")}</span>
+                                    </button>
+                                )}
+                            </div>
 
-                        {tab === "stock" ? (
-                            <label className="flex items-center gap-2 text-[13px]">
-                                <input
-                                    type="checkbox"
-                                    checked={lowStockOnly}
-                                    onChange={e => {
-                                        setLowStockOnly(e.target.checked);
-                                        setPage(1);
-                                    }}
-                                />
-                                {t("lowStockOnly")}
-                            </label>
-                        ) : null}
-                    </div>
+                            {tab === "ingredients" && canCreateItem ? (
+                                <button
+                                    type="button"
+                                    onClick={() => setAddItemSheetOpen(true)}
+                                    className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-brand px-3 text-[13px] font-medium text-white shadow-none transition-colors hover:opacity-90"
+                                >
+                                    <Plus className="size-3.5" />
+                                    <span>{t("addIngredient")}</span>
+                                </button>
+                            ) : null}
+
+                            {tab === "stock" ? (
+                                <label className="flex items-center gap-2 text-[13px]">
+                                    <input
+                                        type="checkbox"
+                                        checked={lowStockOnly}
+                                        onChange={e => {
+                                            setLowStockOnly(e.target.checked);
+                                            setPage(1);
+                                        }}
+                                    />
+                                    {t("lowStockOnly")}
+                                </label>
+                            ) : null}
+                        </div>
                     </div>
                 )}
 
@@ -2288,7 +2316,6 @@ export default function InventoryBoard({
                         onClose={() => setReceiveSheetOpen(false)}
                         locationId={locationId}
                         stockTargetName={stockTargetName}
-                        ingredients={ingredientOptions}
                         onSuccess={() => {
                             /* Cache auto-invalidated via invalidatesTags: ["Inventory"] on the mutation */
                         }}
@@ -2368,14 +2395,11 @@ export default function InventoryBoard({
                     postingIsLoading={posting.isLoading}
                     onSaveCountLines={onSaveCountLines}
                     onPostCount={onPostCount}
-                    isStationStore={
-                        selectedLocation?.type === "STATION_STORE"
-                    }
+                    isStationStore={selectedLocation?.type === "STATION_STORE"}
                     countScope={countScope}
                     setCountScope={setCountScope}
-                    ingredientOptions={(
-                        countIngredientPicker.data?.data ?? []
-                    ).map(i => ({
+                    lookupControls={countIngredientPicker.controls}
+                    ingredientOptions={countIngredientPicker.rows.map(i => ({
                         id: i.id,
                         name: i.name,
                         unit: i.unit,
@@ -2478,8 +2502,23 @@ export default function InventoryBoard({
                         </button>
                         <button
                             type="button"
-                            disabled={page >= Math.max(1, meta.totalPages)}
-                            onClick={() => setPage(p => p + 1)}
+                            disabled={
+                                page >= Math.max(1, meta.totalPages) ||
+                                (tab === "ledger" && ledger.isFetching)
+                            }
+                            onClick={() => {
+                                const id = ledger.currentData?.data.at(-1)?.id;
+                                setLedgerAnchor(
+                                    tab === "ledger" && id
+                                        ? {
+                                              id,
+                                              page: page + 1,
+                                              scope: ledgerScope,
+                                          }
+                                        : undefined,
+                                );
+                                setPage(p => p + 1);
+                            }}
                             className="rounded-md border border-hairline px-3 py-1.5 shadow-none disabled:opacity-40"
                         >
                             {t("next")}

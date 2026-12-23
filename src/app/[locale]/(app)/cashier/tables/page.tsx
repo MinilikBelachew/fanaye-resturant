@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useLocale } from "next-intl";
 import {
     AlertTriangle,
@@ -45,32 +45,34 @@ export default function CashierLiveTablesPage() {
     const [page, setPage] = useState(1);
     const [selected, setSelected] = useState<CashierLiveTable | null>(null);
 
+    const [term, setTerm] = useState("");
+    useEffect(() => {
+        const timer = setTimeout(() => {
+            setTerm(search.trim());
+            setPage(1);
+        }, 300);
+        return () => clearTimeout(timer);
+    }, [search]);
     const pollMs = useRealtimePollMs(12_000);
-    const { data, isFetching, refetch } = useCashierLiveTablesQuery(
-        { page, limit: 25 },
+    const {
+        currentData: data,
+        isFetching,
+        refetch,
+    } = useCashierLiveTablesQuery(
+        { page, limit: 25, q: term, filter },
         {
+            skipPollingIfUnfocused: true,
             pollingInterval: pollMs,
             refetchOnFocus: true,
             refetchOnReconnect: true,
         },
     );
 
-    const filteredRows = useMemo(() => {
-        const rows = data?.data ?? [];
-        const term = search.trim().toLowerCase();
-        return rows.filter(row => {
-            if (filter !== "ALL" && row.crossCheckStatus !== filter) {
-                return false;
-            }
-            if (!term) return true;
-            return (
-                row.tableDisplayName.toLowerCase().includes(term) ||
-                row.waiterName.toLowerCase().includes(term) ||
-                row.locationName.toLowerCase().includes(term) ||
-                (row.bill?.billNumber ?? "").toLowerCase().includes(term)
-            );
-        });
-    }, [data, filter, search]);
+    const filteredRows = data?.data ?? [];
+    const totalPages = data?.meta?.totalPages;
+    useEffect(() => {
+        if (totalPages && page > totalPages) setPage(totalPages);
+    }, [page, totalPages]);
 
     const summary = data?.summary;
 
@@ -193,7 +195,10 @@ export default function CashierLiveTablesPage() {
                         <button
                             key={tab.id}
                             type="button"
-                            onClick={() => setFilter(tab.id)}
+                            onClick={() => {
+                                setFilter(tab.id);
+                                setPage(1);
+                            }}
                             className={`rounded-lg px-3 py-1.5 text-xs font-medium transition ${
                                 filter === tab.id
                                     ? "bg-stone-900 text-white dark:bg-stone-100 dark:text-stone-900"

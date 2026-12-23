@@ -1,4 +1,3 @@
-import { pagedLookup } from "./pagedLookup";
 import { api } from "./index";
 
 export interface InventoryUnit {
@@ -499,6 +498,7 @@ export interface InventoryPageMeta {
 }
 
 export interface InventoryListParams {
+    after?: string;
     page?: number;
     limit?: number;
     q?: string;
@@ -1509,22 +1509,6 @@ export const inventoryApi = api.injectEndpoints({
             }),
             invalidatesTags: ["Inventory"],
         }),
-        driverOptions: builder.query<{ data: InventoryDriver[] }, void>({
-            queryFn: (_, __, ___, fetchPage) =>
-                pagedLookup<{ data: InventoryDriver[] }>(
-                    fetchPage,
-                    "/inventory/drivers",
-                ),
-            providesTags: ["Inventory"],
-        }),
-        vendorOptions: builder.query<{ data: InventoryVendor[] }, void>({
-            queryFn: (_, __, ___, fetchPage) =>
-                pagedLookup<{ data: InventoryVendor[] }>(
-                    fetchPage,
-                    "/inventory/vendors",
-                ),
-            providesTags: ["Inventory"],
-        }),
         listDrivers: builder.query<
             { data: InventoryDriver[]; meta: InventoryPageMeta },
             InventoryListParams | void
@@ -1681,6 +1665,12 @@ export const inventoryApi = api.injectEndpoints({
         listInventoryMaterials: builder.query<
             {
                 data: InventoryMaterial[];
+                summary: {
+                    totalItems: number;
+                    totalOnHand: number;
+                    totalIssued: number;
+                    totalLost: number;
+                };
                 meta: {
                     total: number;
                     page: number;
@@ -1953,8 +1943,7 @@ export const {
     useGetInventoryCountQuery,
     useUpdateInventoryCountLinesMutation,
     usePostInventoryCountMutation,
-    useDriverOptionsQuery,
-    useVendorOptionsQuery,
+
     useListDriversQuery,
     useCreateDriverMutation,
     useUpdateDriverMutation,

@@ -10,6 +10,7 @@ import {
 import type { Bill } from "@/domains/billing/domain/billingApi";
 import DataTable, {
     type DataTableColumn,
+    type SortState,
 } from "@/components/custom/organisms/DataTable";
 import { CashierReceiptModal } from "@/domains/payments/ui/CashierReceiptModal";
 import { Button } from "@/components/ui/button";
@@ -53,7 +54,18 @@ export default function CashierPaymentsLog() {
     const [customFrom, setCustomFrom] = useState(() => localYmd(-7));
     const [customTo, setCustomTo] = useState(() => localYmd(0));
     const [page, setPage] = useState(1);
-    const PAGE_SIZE = 15;
+    const PAGE_SIZE = 25;
+    const [sort, setSort] = useState<SortState>(null);
+    const [method, setMethod] = useState("");
+    const [search, setSearch] = useState("");
+    const [q, setQuery] = useState("");
+    useEffect(() => {
+        const timer = setTimeout(() => {
+            setQuery(search.trim());
+            setPage(1);
+        }, 300);
+        return () => clearTimeout(timer);
+    }, [search]);
     const pollMs = useRealtimePollMs(12_000);
 
     const { from, to } = useMemo(() => {
@@ -74,10 +86,35 @@ export default function CashierPaymentsLog() {
         };
     }, [preset, customFrom, customTo]);
 
-    const { data, isLoading, isError, isFetching } = useCashierPaymentsQuery(
-        { from, to, page, limit: PAGE_SIZE },
-        { pollingInterval: pollMs },
-    );
+    const [anchor, setAnchor] = useState<{
+        page: number;
+        scope: string;
+        id: string;
+    }>();
+    const scope = JSON.stringify([from, to, q, method]);
+    const after =
+        !sort && anchor?.page === page && anchor.scope === scope
+            ? anchor.id
+            : undefined;
+    const { data, currentData, isLoading, isError, isFetching } =
+        useCashierPaymentsQuery(
+            {
+                from,
+                to,
+                page,
+                limit: PAGE_SIZE,
+                q,
+                after,
+                method,
+                sort: sort?.id,
+                dir: sort?.dir,
+            },
+            {
+                skipPollingIfUnfocused: true,
+                refetchOnFocus: true,
+                pollingInterval: pollMs,
+            },
+        );
     const [triggerGetBill] = useLazyGetBillQuery();
     const [setVerifiedAmount, { isLoading: savingVerified }] =
         useSetPaymentVerifiedAmountMutation();
@@ -334,8 +371,40 @@ export default function CashierPaymentsLog() {
         tCommon,
     ]);
 
+    const changePage = (next: number) => {
+        const id = currentData?.data.at(-1)?.paymentId;
+        setAnchor(
+            !sort && next === page + 1 && id
+                ? { page: next, id, scope }
+                : undefined,
+        );
+        setPage(next);
+    };
     const filterBar = (
         <div className="flex flex-wrap items-center gap-2">
+            <Input
+                type="search"
+                className="w-52"
+                value={search}
+                onChange={e => setSearch(e.target.value)}
+                aria-label={isAm ? "ፈልግ" : "Search payments"}
+                placeholder={
+                    isAm ? "ደረሰኝ፣ ጠረጴዛ፣ አስተናጋጅ" : "Bill, table or waiter"
+                }
+            />
+            <select
+                className="rounded-lg border bg-card p-2 text-sm"
+                aria-label={isAm ? "የክፍያ ዘዴ" : "Payment method"}
+                value={method}
+                onChange={e => {
+                    setMethod(e.target.value);
+                    setPage(1);
+                }}
+            >
+                <option value="">{isAm ? "ሁሉም" : "All methods"}</option>
+                <option value="CASH">{tCashier("cash")}</option>
+                <option value="DIGITAL">{tCashier("transfer")}</option>
+            </select>
             {(
                 [
                     {
@@ -514,6 +583,12 @@ export default function CashierPaymentsLog() {
                     <DataTable
                         columns={columns}
                         data={pagePayments}
+                        serverSide
+                        serverSort={sort}
+                        onServerSort={value => {
+                            setSort(value);
+                            setPage(1);
+                        }}
                         rowKey={row => row.paymentId}
                         empty={tCashier("noPayments")}
                         searchPlaceholder={null}
@@ -523,7 +598,7 @@ export default function CashierPaymentsLog() {
                             page,
                             totalPages,
                             total: totalCount,
-                            onPageChange: setPage,
+                            onPageChange: changePage,
                         }}
                     />
                 ) : (
@@ -624,6 +699,29 @@ export default function CashierPaymentsLog() {
                 )}
             </div>
 
+            {view !== "table" && totalPages > 1 && (
+                <div className="flex items-center justify-end gap-3 text-sm">
+                    <Button
+                        type="button"
+                        variant="outline"
+                        disabled={page <= 1 || isFetching}
+                        onClick={() => changePage(page - 1)}
+                    >
+                        {isAm ? "ቀዳሚ" : "Previous"}
+                    </Button>
+                    <span>
+                        {page} / {totalPages}
+                    </span>
+                    <Button
+                        type="button"
+                        variant="outline"
+                        disabled={page >= totalPages || isFetching}
+                        onClick={() => changePage(page + 1)}
+                    >
+                        {isAm ? "ቀጣይ" : "Next"}
+                    </Button>
+                </div>
+            )}
             <CashierReceiptModal
                 open={Boolean(activeReceipt)}
                 onOpenChange={open => !open && setActiveReceipt(null)}

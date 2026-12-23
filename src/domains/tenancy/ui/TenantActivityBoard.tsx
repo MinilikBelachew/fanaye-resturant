@@ -140,6 +140,9 @@ export default function TenantActivityBoard({
             startDate,
             endDate,
             movementType: movementCategory,
+            tablePage: tablesPage,
+            tableLimit: tablesPerPage,
+            tableFilter,
             movementPage,
             movementLimit: movementPageSize,
             movementSearch: debouncedSearch.trim() || undefined,
@@ -183,24 +186,24 @@ export default function TenantActivityBoard({
         [activity?.movements],
     );
 
-    const filteredTables = useMemo(() => {
-        if (tableFilter === "occupied") {
-            return allTables.filter(t => t.isOccupied);
-        }
-        if (tableFilter === "available") {
-            return allTables.filter(t => !t.isOccupied);
-        }
-        return allTables;
-    }, [allTables, tableFilter]);
-
+    const totalTables = summary?.totalTablesCount ?? 0;
+    const occupied = summary?.activeTablesCount ?? 0;
+    const available = Math.max(0, totalTables - occupied);
+    const filteredCount =
+        tableFilter === "occupied"
+            ? occupied
+            : tableFilter === "available"
+              ? available
+              : totalTables;
     const totalTablePages = Math.max(
         1,
-        Math.ceil(filteredTables.length / tablesPerPage),
+        Math.ceil(filteredCount / tablesPerPage),
     );
-    const paginatedTables = useMemo(() => {
-        const start = (tablesPage - 1) * tablesPerPage;
-        return filteredTables.slice(start, start + tablesPerPage);
-    }, [filteredTables, tablesPage, tablesPerPage]);
+    const paginatedTables = allTables;
+    useEffect(() => {
+        if (summary && tablesPage > totalTablePages)
+            setTablesPage(totalTablePages);
+    }, [summary, tablesPage, totalTablePages]);
 
     const totalMovements =
         activity?.movementPagination?.total ?? movements.length;
@@ -831,23 +834,19 @@ export default function TenantActivityBoard({
                                     {
                                         id: "all",
                                         label: t("tableFilterAll", {
-                                            count: allTables.length,
+                                            count: totalTables,
                                         }),
                                     },
                                     {
                                         id: "occupied",
                                         label: t("tableFilterOccupied", {
-                                            count: allTables.filter(
-                                                tbl => tbl.isOccupied,
-                                            ).length,
+                                            count: occupied,
                                         }),
                                     },
                                     {
                                         id: "available",
                                         label: t("tableFilterAvailable", {
-                                            count: allTables.filter(
-                                                tbl => !tbl.isOccupied,
-                                            ).length,
+                                            count: available,
                                         }),
                                     },
                                 ] as const
@@ -872,7 +871,7 @@ export default function TenantActivityBoard({
                         </div>
                     </div>
 
-                    {filteredTables.length === 0 ? (
+                    {filteredCount === 0 ? (
                         <div className="rounded-2xl border border-hairline bg-card p-8 text-center text-[13px] text-slate-gray">
                             {t("noTablesMatch")}
                         </div>
@@ -1002,9 +1001,9 @@ export default function TenantActivityBoard({
                                                 1,
                                             end: Math.min(
                                                 tablesPage * tablesPerPage,
-                                                filteredTables.length,
+                                                filteredCount,
                                             ),
-                                            total: filteredTables.length,
+                                            total: filteredCount,
                                         })}
                                     </span>
                                     <div className="flex items-center gap-1.5">

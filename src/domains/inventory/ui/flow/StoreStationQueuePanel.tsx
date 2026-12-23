@@ -1,4 +1,5 @@
 "use client";
+import { useIngredientLookup } from "../board/useInventoryLookup";
 
 import { useCallback, useMemo, useState } from "react";
 import {
@@ -22,7 +23,6 @@ import DataTable, {
 } from "@/components/custom/organisms/DataTable";
 import {
     useGetStoreStationQueueQuery,
-    useListInventoryIngredientsQuery,
     useListInventoryUnitConversionsQuery,
     useRejectStationRequestMutation,
     useSendStationRequestMutation,
@@ -95,11 +95,11 @@ export function StoreStationQueuePanel({
     const queue = data?.data;
     const backStoreId = queue?.backStore?.id || locationId;
 
-    const { data: ingRes } = useListInventoryIngredientsQuery({
-        page: 1,
-        limit: 100,
-        ...(backStoreId ? { locationId: backStoreId } : {}),
-    });
+    const {
+        rows: ingredients,
+        remember,
+        controls,
+    } = useIngredientLookup(backStoreId, !directOpen);
     const { data: convRes } = useListInventoryUnitConversionsQuery();
 
     const [sendRequest, { isLoading: isSendingReq }] =
@@ -113,7 +113,7 @@ export function StoreStationQueuePanel({
     const pendingRequests = queue?.pendingRequests ?? [];
     const rejectedRequests = queue?.rejectedRequests ?? [];
     const sentTransfers = queue?.sentTransfers ?? [];
-    const ingredients = useMemo(() => ingRes?.data ?? [], [ingRes?.data]);
+
     const conversions = useMemo(() => convRes?.data ?? [], [convRes?.data]);
     const backStoreBalances = useMemo(() => {
         const map: Record<string, number> = {
@@ -202,6 +202,7 @@ export function StoreStationQueuePanel({
     }
 
     function handleDirectIngChange(lineId: string, ingId: string) {
+        remember(ingId);
         const found = ingredients.find(i => i.id === ingId);
         setDirectLines(prev =>
             prev.map(l =>
@@ -915,6 +916,7 @@ export function StoreStationQueuePanel({
                                 </div>
 
                                 <div className="space-y-2.5">
+                                    {controls}
                                     {directLines.map(line => {
                                         const selected = ingredients.find(
                                             i => i.id === line.ingredientId,

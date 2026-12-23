@@ -1,4 +1,5 @@
 "use client";
+import { useLookupPage } from "../board/useInventoryLookup";
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
@@ -6,7 +7,7 @@ import { RestorchSpinner } from "@/components/common/RestorchSpinner";
 import { Check, Pencil, Phone, Plus, Truck, Users, X } from "lucide-react";
 import {
     useCreateDriverMutation,
-    useDriverOptionsQuery,
+    useListDriversQuery,
     useUpdateDriverMutation,
     type InventoryDriver,
 } from "@/context/services/inventoryApi";
@@ -32,7 +33,10 @@ export function DriverManagementModal({
         : pathname.startsWith("/manager")
           ? "/manager/staff"
           : null;
-    const { data: driversRes, isLoading } = useDriverOptionsQuery(undefined);
+    const { params, controls } = useLookupPage();
+    const { currentData: driversRes, isLoading } = useListDriversQuery(params, {
+        skip: !open,
+    });
     const drivers = driversRes?.data ?? [];
 
     const [createDriver, { isLoading: isCreating }] = useCreateDriverMutation();
@@ -308,6 +312,7 @@ export function DriverManagementModal({
 
                 {/* Driver List */}
                 <div className="flex-1 overflow-y-auto pr-1">
+                    {controls(driversRes?.meta.totalPages, isLoading)}
                     {isLoading ? (
                         <div className="flex items-center justify-center py-10 text-xs text-slate-gray">
                             <RestorchSpinner className="mr-2 size-4 " />

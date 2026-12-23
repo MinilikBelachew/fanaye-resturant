@@ -1,4 +1,5 @@
 "use client";
+import { InventoryPager } from "../board/InventoryPager";
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { RestorchSpinner } from "@/components/common/RestorchSpinner";
@@ -184,14 +185,16 @@ export function InventoryMaterialsPanel() {
         useState<InventoryMaterial | null>(null);
     const [isArchiving, setIsArchiving] = useState(false);
 
+    const [page, setPage] = useState(1);
     const queryArgs = useMemo(
         () => ({
             category: selectedCategory || undefined,
             q: searchQuery.trim() || undefined,
-            limit: 100,
+            page,
+            limit: 25,
             branchId: branchId || undefined,
         }),
-        [selectedCategory, searchQuery, branchId],
+        [selectedCategory, searchQuery, branchId, page],
     );
 
     const { data, isLoading, isFetching, refetch } =
@@ -217,18 +220,12 @@ export function InventoryMaterialsPanel() {
 
     const materials = useMemo(() => data?.data ?? [], [data?.data]);
 
-    const stats = useMemo(() => {
-        const totalItems = materials.length;
-        let totalOnHand = 0;
-        let totalIssued = 0;
-        let totalLost = 0;
-        for (const m of materials) {
-            totalOnHand += Number(m.onHandQty) || 0;
-            totalIssued += Number(m.issuedQty) || 0;
-            totalLost += Number(m.lostQty) || 0;
-        }
-        return { totalItems, totalOnHand, totalIssued, totalLost };
-    }, [materials]);
+    const stats = data?.summary ?? {
+        totalItems: 0,
+        totalOnHand: 0,
+        totalIssued: 0,
+        totalLost: 0,
+    };
 
     return (
         <div className="space-y-4">
@@ -288,7 +285,10 @@ export function InventoryMaterialsPanel() {
                     </span>
                     <select
                         value={selectedCategory}
-                        onChange={e => setSelectedCategory(e.target.value)}
+                        onChange={e => {
+                            setPage(1);
+                            setSelectedCategory(e.target.value);
+                        }}
                         className="h-9 min-w-[11rem] rounded-md border border-hairline bg-background px-2 text-[13px] text-foreground shadow-none outline-none focus:border-amber-500"
                     >
                         {CATEGORIES.map(cat => (
@@ -315,13 +315,19 @@ export function InventoryMaterialsPanel() {
                             type="text"
                             placeholder={t("searchPlaceholder")}
                             value={searchQuery}
-                            onChange={e => setSearchQuery(e.target.value)}
+                            onChange={e => {
+                                setPage(1);
+                                setSearchQuery(e.target.value);
+                            }}
                             className="h-9 w-full rounded-md border border-hairline bg-background pl-8 pr-8 text-[13px] text-foreground shadow-none outline-none focus:border-amber-500"
                         />
                         {searchQuery ? (
                             <button
                                 type="button"
-                                onClick={() => setSearchQuery("")}
+                                onClick={() => {
+                                    setPage(1);
+                                    setSearchQuery("");
+                                }}
                                 className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-gray hover:text-foreground"
                             >
                                 <X className="size-3.5" />
@@ -554,6 +560,11 @@ export function InventoryMaterialsPanel() {
                 </div>
             )}
 
+            <InventoryPager
+                page={page}
+                pages={Math.ceil((data?.meta.total ?? 0) / 25)}
+                setPage={setPage}
+            />
             {/* Add Material Modal */}
             {isAddOpen && (
                 <MaterialFormModal

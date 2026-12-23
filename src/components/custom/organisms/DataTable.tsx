@@ -47,7 +47,7 @@ export interface DataTablePagination {
     onPageChange: (page: number) => void;
 }
 
-type SortState = { id: string; dir: "asc" | "desc" } | null;
+export type SortState = { id: string; dir: "asc" | "desc" } | null;
 
 export default function DataTable<T>({
     columns,
@@ -63,6 +63,8 @@ export default function DataTable<T>({
     headerActions,
     pagination,
     serverSide = false,
+    serverSort,
+    onServerSort,
     showColumnToggle = true,
     rowClassName,
     onRowClick,
@@ -82,6 +84,8 @@ export default function DataTable<T>({
     headerActions?: ReactNode;
     pagination?: DataTablePagination;
     serverSide?: boolean;
+    serverSort?: SortState;
+    onServerSort?: (value: SortState) => void;
     showColumnToggle?: boolean;
     rowClassName?: (row: T) => string | undefined;
     onRowClick?: (row: T) => void;
@@ -91,7 +95,8 @@ export default function DataTable<T>({
     const isControlledSearch = searchQuery !== undefined;
     const query = isControlledSearch ? searchQuery : internalQuery;
 
-    const [sort, setSort] = useState<SortState>(null);
+    const [localSort, setSort] = useState<SortState>(null);
+    const sort = onServerSort ? serverSort : localSort;
     const [hidden, setHidden] = useState<Record<string, boolean>>(() =>
         Object.fromEntries(
             columns
@@ -190,11 +195,14 @@ export default function DataTable<T>({
 
     function toggleSort(column: DataTableColumn<T>) {
         if (!column.sortValue) return;
-        setSort(current => {
-            if (current?.id !== column.id) return { id: column.id, dir: "asc" };
-            if (current.dir === "asc") return { id: column.id, dir: "desc" };
-            return null;
-        });
+        const next: SortState =
+            sort?.id !== column.id
+                ? { id: column.id, dir: "asc" }
+                : sort.dir === "asc"
+                  ? { id: column.id, dir: "desc" }
+                  : null;
+        if (onServerSort) onServerSort(next);
+        else setSort(next);
     }
 
     function toggleColumn(id: string) {
@@ -373,7 +381,9 @@ export default function DataTable<T>({
                     <TableHeader className="bg-muted [&_tr]:hover:bg-muted">
                         <TableRow className="border-hairline hover:bg-muted">
                             {visibleColumns.map(column => {
-                                const sortable = Boolean(column.sortValue);
+                                const sortable =
+                                    Boolean(column.sortValue) &&
+                                    (!serverSide || Boolean(onServerSort));
                                 const active = sort?.id === column.id;
                                 return (
                                     <TableHead

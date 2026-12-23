@@ -1,4 +1,5 @@
 "use client";
+import { useIngredientLookup } from "../board/useInventoryLookup";
 
 import { useMemo, useState } from "react";
 import { RestorchSpinner } from "@/components/common/RestorchSpinner";
@@ -6,7 +7,6 @@ import { useTranslations } from "next-intl";
 import {
     useApproveSupplyRequestMutation,
     useCreateSupplyRequestMutation,
-    useListInventoryIngredientsQuery,
     useListSupplyRequestsQuery,
     useRejectSupplyRequestMutation,
     useStartPreparingSupplyRequestMutation,
@@ -48,11 +48,7 @@ type SupplyLine = {
 
 export function RequestSupplyPanel() {
     const t = useTranslations("inventory");
-    const { data: ingredientsRes } = useListInventoryIngredientsQuery({
-        page: 1,
-        limit: 100,
-    });
-    const catalog = ingredientsRes?.data ?? [];
+    const { rows: catalog, controls } = useIngredientLookup();
     const [createRequest, creating] = useCreateSupplyRequestMutation();
 
     const [note, setNote] = useState("");
@@ -172,6 +168,7 @@ export function RequestSupplyPanel() {
                     {t("fieldItemsToRequest")}
                 </span>
                 <InventoryMultiSelect
+                    lookupControls={controls}
                     placeholder={t("selectInputsPlaceholder")}
                     searchPlaceholder={t("searchInputsPlaceholder")}
                     emptyLabel={t("emptyInputOptions")}

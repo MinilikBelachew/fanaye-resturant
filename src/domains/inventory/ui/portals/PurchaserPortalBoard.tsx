@@ -1,4 +1,7 @@
 "use client";
+import { useVendorLookup } from "../board/useInventoryLookup";
+import { useIngredientLookup } from "../board/useInventoryLookup";
+import { InventoryPager } from "../board/InventoryPager";
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import {
@@ -29,7 +32,6 @@ import {
     useListInventoryIngredientsQuery,
     useListInventoryLocationsQuery,
     useListPurchaseHandoversQuery,
-    useVendorOptionsQuery,
     type InventoryIngredient,
 } from "@/context/services/inventoryApi";
 import { useUploadMenuImageMutation } from "@/context/services/menuApi";
@@ -98,7 +100,7 @@ export default function PurchaserPortalBoard() {
     );
 
     const { data: locationsRes } = useListInventoryLocationsQuery();
-    const { data: vendorsRes } = useVendorOptionsQuery(undefined);
+    const vendorLookup = useVendorLookup(!sheetOpen);
     const { data: categoriesRes } = useListInventoryCategoriesQuery();
 
     const locations = useMemo(
@@ -106,8 +108,8 @@ export default function PurchaserPortalBoard() {
         [locationsRes?.data],
     );
     const activeVendors = useMemo(
-        () => (vendorsRes?.data ?? []).filter(v => v.status === "ACTIVE"),
-        [vendorsRes?.data],
+        () => vendorLookup.rows.filter(v => v.status === "ACTIVE"),
+        [vendorLookup.rows],
     );
     const categories = categoriesRes?.data ?? [];
 
@@ -119,33 +121,24 @@ export default function PurchaserPortalBoard() {
         }
     }, [locations, selectedLocationId]);
 
-    // Fetch already-created catalog items cleanly within backend @Max(100) limit
+    const [catalogPage, setCatalogPage] = useState(1);
     const {
         data: ingredientsRes,
         isLoading: ingredientsLoading,
         refetch: refetchIngredients,
     } = useListInventoryIngredientsQuery({
-        page: 1,
-        limit: 100,
-        ...(selectedLocationId ? { locationId: selectedLocationId } : {}),
+        page: catalogPage,
+        limit: 25,
+        q: catalogSearch.trim() || undefined,
+        categoryId: catalogCategoryId || undefined,
+        locationId: selectedLocationId || undefined,
     });
-    const ingredients = useMemo(
-        () => ingredientsRes?.data ?? [],
-        [ingredientsRes?.data],
-    );
-
-    const filteredCatalogItems = useMemo(() => {
-        const q = catalogSearch.trim().toLowerCase();
-        return ingredients.filter(item => {
-            if (catalogCategoryId && item.categoryId !== catalogCategoryId) {
-                return false;
-            }
-            if (q && !item.name.toLowerCase().includes(q)) {
-                return false;
-            }
-            return true;
-        });
-    }, [ingredients, catalogSearch, catalogCategoryId]);
+    const filteredCatalogItems = ingredientsRes?.data ?? [];
+    const {
+        rows: ingredients,
+        controls,
+        remember,
+    } = useIngredientLookup(selectedLocationId || undefined, !sheetOpen);
 
     // Form state inside New Buy side sheet
     const [vendorId, setVendorId] = useState("");
@@ -236,6 +229,7 @@ export default function PurchaserPortalBoard() {
                 phone: vendorForm.phone.trim() || undefined,
             }).unwrap();
             if (res?.data?.id) {
+                vendorLookup.pin(res.data);
                 setVendorId(res.data.id);
             }
             setVendorFormOpen(false);
@@ -268,6 +262,7 @@ export default function PurchaserPortalBoard() {
     }
 
     function handleIngredientChange(lineId: string, ingId: string) {
+        remember(ingId);
         const item = ingredients.find(i => i.id === ingId);
         setLines(prev =>
             prev.map(l =>
@@ -433,7 +428,7 @@ export default function PurchaserPortalBoard() {
                                 : "bg-secondary text-slate-gray",
                         )}
                     >
-                        {ingredients.length}
+                        {ingredientsRes?.meta.total ?? 0}
                     </span>
                 </button>
             </div>
@@ -743,9 +738,10 @@ export default function PurchaserPortalBoard() {
                                 <Search className="pointer-events-none absolute top-2.5 left-3 size-4 text-slate-gray" />
                                 <input
                                     value={catalogSearch}
-                                    onChange={e =>
-                                        setCatalogSearch(e.target.value)
-                                    }
+                                    onChange={e => {
+                                        setCatalogPage(1);
+                                        setCatalogSearch(e.target.value);
+                                    }}
                                     placeholder={t("catalogSearchPlaceholder")}
                                     className="h-9 w-full rounded-xl border border-hairline bg-background pl-9 pr-3 text-[13px]"
                                 />
@@ -766,16 +762,22 @@ export default function PurchaserPortalBoard() {
                                                 : c.name,
                                         })),
                                     ]}
-                                    onChange={v =>
+                                    onChange={v => {
+                                        setCatalogPage(1);
                                         setCatalogCategoryId(
                                             v === "__all__" ? "" : v,
-                                        )
-                                    }
+                                        );
+                                    }}
                                 />
                             </div>
                         </div>
                     </div>
 
+                    <InventoryPager
+                        page={catalogPage}
+                        pages={ingredientsRes?.meta.totalPages ?? 1}
+                        setPage={setCatalogPage}
+                    />
                     {ingredientsLoading ? (
                         <div className="flex items-center justify-center rounded-2xl border border-hairline bg-card py-14">
                             <RestorchSpinner className="size-6" />
@@ -996,27 +998,37 @@ export default function PurchaserPortalBoard() {
                                             </div>
                                         </div>
                                     ) : (
-                                        <InventoryNiceSelect
-                                            value={vendorId || "__none__"}
-                                            placeholder={t("vendorPlaceholder")}
-                                            options={[
-                                                {
-                                                    value: "__none__",
-                                                    label: t("vendorWalkIn"),
-                                                },
-                                                ...activeVendors.map(v => ({
-                                                    value: v.id,
-                                                    label: v.phone
-                                                        ? `${v.name} (${v.phone})`
-                                                        : v.name,
-                                                })),
-                                            ]}
-                                            onChange={v =>
-                                                setVendorId(
-                                                    v === "__none__" ? "" : v,
-                                                )
-                                            }
-                                        />
+                                        <>
+                                            {vendorLookup.controls}
+                                            <InventoryNiceSelect
+                                                value={vendorId || "__none__"}
+                                                placeholder={t(
+                                                    "vendorPlaceholder",
+                                                )}
+                                                options={[
+                                                    {
+                                                        value: "__none__",
+                                                        label: t(
+                                                            "vendorWalkIn",
+                                                        ),
+                                                    },
+                                                    ...activeVendors.map(v => ({
+                                                        value: v.id,
+                                                        label: v.phone
+                                                            ? `${v.name} (${v.phone})`
+                                                            : v.name,
+                                                    })),
+                                                ]}
+                                                onChange={v => {
+                                                    vendorLookup.choose(v);
+                                                    setVendorId(
+                                                        v === "__none__"
+                                                            ? ""
+                                                            : v,
+                                                    );
+                                                }}
+                                            />
+                                        </>
                                     )}
                                 </div>
 
@@ -1042,6 +1054,7 @@ export default function PurchaserPortalBoard() {
                                     </div>
 
                                     <div className="space-y-2.5">
+                                        {controls}
                                         {lines.map((line, index) => {
                                             const selectedIng =
                                                 ingredients.find(

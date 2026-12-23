@@ -10,7 +10,6 @@ import {
     ImagePlus,
     Plus,
     Save,
-    Search,
     Trash2,
     Upload,
     UtensilsCrossed,
@@ -31,7 +30,7 @@ import {
     useGetAdminQrMenuConfigQuery,
     useUpdateAdminQrMenuConfigMutation,
 } from "@/context/services/qrMenuApi";
-import { useListInventoryIngredientsQuery } from "@/context/services/inventoryApi";
+import { useIngredientLookup } from "@/domains/inventory/ui/board/useInventoryLookup";
 import { UnitPicker } from "@/domains/inventory/ui/materials/UnitPicker";
 import { useGetStationsQuery } from "@/context/services/stationsApi";
 import {
@@ -168,17 +167,12 @@ export default function AddMenuItemSheet({
     });
     const [updateQrConfig] = useUpdateAdminQrMenuConfigMutation();
 
-    const { data: inventoryIngredients } = useListInventoryIngredientsQuery(
-        { page: 1, limit: 100, status: "ACTIVE" },
-        { skip: !isOpen },
-    );
-
+    const {
+        rows: ingredientOptions,
+        controls: ingredientControls,
+        remember,
+    } = useIngredientLookup(undefined, !isOpen);
     const libraryGroups = libraryData?.data ?? [];
-    const ingredientOptions = useMemo(
-        () => inventoryIngredients?.data ?? [],
-        [inventoryIngredients?.data],
-    );
-
     const stations = useMemo(() => {
         if (dbStations && dbStations.length > 0) {
             return dbStations
@@ -253,7 +247,7 @@ export default function AddMenuItemSheet({
             unit: string;
         }>
     >([]);
-    const [recipeSearch, setRecipeSearch] = useState("");
+
     const [recipePickerOpen, setRecipePickerOpen] = useState(false);
     const [newGroupName, setNewGroupName] = useState("");
     const [newGroupKind, setNewGroupKind] =
@@ -283,14 +277,7 @@ export default function AddMenuItemSheet({
         return categories;
     }, [categories, category]);
 
-    const filteredRecipeIngredients = useMemo(() => {
-        const q = recipeSearch.trim().toLowerCase();
-        if (!q) return ingredientOptions;
-        return ingredientOptions.filter(ing =>
-            ing.name.toLowerCase().includes(q),
-        );
-    }, [ingredientOptions, recipeSearch]);
-
+    const filteredRecipeIngredients = ingredientOptions;
     useEffect(() => {
         if (!isOpen) return;
         const defaultStationId =
@@ -346,7 +333,7 @@ export default function AddMenuItemSheet({
         setOptionName("");
         setOptionDelta("0");
         setTargetGroupId(null);
-        setRecipeSearch("");
+
         setRecipePickerOpen(false);
     }, [initialItem, isOpen, stations, metaData]);
 
@@ -584,6 +571,7 @@ export default function AddMenuItemSheet({
     }
 
     function toggleRecipeIngredient(ingredientId: string, unit: string) {
+        remember(ingredientId);
         setRecipeLines(rows => {
             if (rows.some(r => r.ingredientId === ingredientId)) {
                 return rows.filter(r => r.ingredientId !== ingredientId);
@@ -1522,15 +1510,7 @@ export default function AddMenuItemSheet({
                             {recipePickerOpen ? (
                                 <div className="overflow-hidden rounded-[12px] border border-hairline bg-card">
                                     <div className="relative border-b border-hairline">
-                                        <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-slate-gray" />
-                                        <input
-                                            value={recipeSearch}
-                                            onChange={e =>
-                                                setRecipeSearch(e.target.value)
-                                            }
-                                            placeholder={t("searchIngredients")}
-                                            className="h-9 w-full bg-transparent pr-2.5 pl-8 text-[12px] outline-none"
-                                        />
+                                        {ingredientControls}
                                     </div>
                                     <div className="max-h-56 overflow-y-auto p-1.5">
                                         {filteredRecipeIngredients.length ===
@@ -1629,6 +1609,11 @@ export default function AddMenuItemSheet({
                                             >
                                                 <span className="min-w-[8rem] flex-1 truncate text-[12px] font-medium">
                                                     {ingredient?.name ??
+                                                        initialItem?.recipeLines?.find(
+                                                            i =>
+                                                                i.ingredientId ===
+                                                                line.ingredientId,
+                                                        )?.ingredientName ??
                                                         "Ingredient"}
                                                 </span>
                                                 <input

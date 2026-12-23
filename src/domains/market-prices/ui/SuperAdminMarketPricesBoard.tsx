@@ -85,6 +85,39 @@ function getPresetDates(preset: DatePreset): { from?: string; to?: string } {
     return {};
 }
 
+function PageControls({
+    page,
+    pages,
+    setPage,
+    label,
+}: {
+    page: number;
+    pages: number;
+    setPage: (p: number) => void;
+    label: string;
+}) {
+    if (page === 1 && pages <= 1) return null;
+    return (
+        <div className="flex items-center justify-end gap-3 text-sm">
+            <button
+                type="button"
+                disabled={page === 1}
+                onClick={() => setPage(page - 1)}
+            >
+                Previous
+            </button>
+            {label} {page} / {pages}
+            <button
+                type="button"
+                disabled={page >= pages}
+                onClick={() => setPage(page + 1)}
+            >
+                Next
+            </button>
+        </div>
+    );
+}
+
 export default function SuperAdminMarketPricesBoard() {
     const locale = useLocale();
     const t = useTranslations("marketPrices");
@@ -102,6 +135,8 @@ export default function SuperAdminMarketPricesBoard() {
     const [customDateTo, setCustomDateTo] = useState(() =>
         formatYmd(new Date()),
     );
+    const [itemPage, setItemPage] = useState(1);
+    const [historyPage, setHistoryPage] = useState(1);
     const [historyItemId, setHistoryItemId] = useState("ALL");
     const [historyMarketplaceId, setHistoryMarketplaceId] = useState("ALL");
 
@@ -145,7 +180,8 @@ export default function SuperAdminMarketPricesBoard() {
     });
     const { data: itemsData, isLoading: isLoadingItems } =
         useListAdminMarketItemsQuery({
-            limit: 100,
+            page: itemPage,
+            limit: 50,
             search: search.trim() || undefined,
             categoryId: categoryId === "ALL" ? undefined : categoryId,
             includeInactive: true,
@@ -169,7 +205,8 @@ export default function SuperAdminMarketPricesBoard() {
                     historyMarketplaceId === "ALL"
                         ? undefined
                         : historyMarketplaceId,
-                limit: 200,
+                page: historyPage,
+                limit: 25,
             },
             { skip: tab !== "history" },
         );
@@ -284,7 +321,13 @@ export default function SuperAdminMarketPricesBoard() {
                     price: e.price,
                 })),
             }).unwrap();
-            setPriceDrafts({});
+            setPriceDrafts(prev => {
+                const next = { ...prev };
+                for (const entry of dirtyEntries)
+                    if (Number(next[entry.key]) === entry.price)
+                        delete next[entry.key];
+                return next;
+            });
             toast.success(
                 `Saved ${dirtyEntries.length} market ${dirtyEntries.length === 1 ? "price" : "prices"}.`,
             );
@@ -520,7 +563,7 @@ export default function SuperAdminMarketPricesBoard() {
                             }`}
                         >
                             <ShoppingBasket className="h-4 w-4" />
-                            Items ({items.length})
+                            Items ({itemsData?.total ?? 0})
                         </button>
                     ) : null}
 
@@ -579,6 +622,14 @@ export default function SuperAdminMarketPricesBoard() {
             </div>
 
             {/* Search, Category & Market Filter for Prices / Items */}
+            {(tab === "prices" || tab === "items" || tab === "history") && (
+                <PageControls
+                    page={itemPage}
+                    pages={itemsData?.totalPages ?? 1}
+                    setPage={setItemPage}
+                    label="Items"
+                />
+            )}
             {(tab === "prices" || tab === "items") && (
                 <div className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4 lg:flex-row lg:items-center lg:justify-between">
                     <div className="grid flex-1 grid-cols-1 gap-3 sm:grid-cols-3">
@@ -587,14 +638,20 @@ export default function SuperAdminMarketPricesBoard() {
                             <input
                                 type="text"
                                 value={search}
-                                onChange={e => setSearch(e.target.value)}
+                                onChange={e => {
+                                    setItemPage(1);
+                                    setSearch(e.target.value);
+                                }}
                                 placeholder="Search items..."
                                 className="w-full rounded-xl border border-border bg-background py-2 pr-3 pl-9 text-sm text-foreground outline-none focus:border-primary"
                             />
                         </div>
                         <select
                             value={categoryId}
-                            onChange={e => setCategoryId(e.target.value)}
+                            onChange={e => {
+                                setItemPage(1);
+                                setCategoryId(e.target.value);
+                            }}
                             className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground"
                         >
                             <option value="ALL">All Categories</option>
@@ -636,7 +693,7 @@ export default function SuperAdminMarketPricesBoard() {
                                 {isBulkSaving
                                     ? "Saving..."
                                     : dirtyEntries.length > 0
-                                      ? `Save All Changed (${dirtyEntries.length})`
+                                      ? `Save This Page (${dirtyEntries.length})`
                                       : "All Prices Saved"}
                             </span>
                         </button>
@@ -662,7 +719,7 @@ export default function SuperAdminMarketPricesBoard() {
                             <span>
                                 Edit any prices below and click{" "}
                                 <strong className="text-foreground">
-                                    Save All Changed
+                                    Save This Page
                                 </strong>{" "}
                                 (or press{" "}
                                 <kbd className="rounded border border-border bg-background px-1.5 py-0.5 font-mono text-[10px]">
@@ -927,7 +984,10 @@ export default function SuperAdminMarketPricesBoard() {
                                     <button
                                         key={p.id}
                                         type="button"
-                                        onClick={() => setDatePreset(p.id)}
+                                        onClick={() => {
+                                            setHistoryPage(1);
+                                            setDatePreset(p.id);
+                                        }}
                                         className={`rounded-full px-3 py-1 text-xs font-medium transition ${
                                             datePreset === p.id
                                                 ? "bg-primary text-primary-foreground"
@@ -950,11 +1010,12 @@ export default function SuperAdminMarketPricesBoard() {
                                         <input
                                             type="date"
                                             value={customDateFrom}
-                                            onChange={e =>
+                                            onChange={e => {
+                                                setHistoryPage(1);
                                                 setCustomDateFrom(
                                                     e.target.value,
-                                                )
-                                            }
+                                                );
+                                            }}
                                             className="w-full rounded-xl border border-border bg-background px-3 py-2 text-xs text-foreground"
                                         />
                                     </div>
@@ -965,9 +1026,10 @@ export default function SuperAdminMarketPricesBoard() {
                                         <input
                                             type="date"
                                             value={customDateTo}
-                                            onChange={e =>
-                                                setCustomDateTo(e.target.value)
-                                            }
+                                            onChange={e => {
+                                                setHistoryPage(1);
+                                                setCustomDateTo(e.target.value);
+                                            }}
                                             className="w-full rounded-xl border border-border bg-background px-3 py-2 text-xs text-foreground"
                                         />
                                     </div>
@@ -980,9 +1042,10 @@ export default function SuperAdminMarketPricesBoard() {
                                 </label>
                                 <select
                                     value={historyItemId}
-                                    onChange={e =>
-                                        setHistoryItemId(e.target.value)
-                                    }
+                                    onChange={e => {
+                                        setHistoryPage(1);
+                                        setHistoryItemId(e.target.value);
+                                    }}
                                     className="w-full rounded-xl border border-border bg-background px-3 py-2 text-xs text-foreground"
                                 >
                                     <option value="ALL">All Items</option>
@@ -1000,9 +1063,10 @@ export default function SuperAdminMarketPricesBoard() {
                                 </label>
                                 <select
                                     value={historyMarketplaceId}
-                                    onChange={e =>
-                                        setHistoryMarketplaceId(e.target.value)
-                                    }
+                                    onChange={e => {
+                                        setHistoryPage(1);
+                                        setHistoryMarketplaceId(e.target.value);
+                                    }}
                                     className="w-full rounded-xl border border-border bg-background px-3 py-2 text-xs text-foreground"
                                 >
                                     <option value="ALL">All Markets</option>
@@ -1017,6 +1081,12 @@ export default function SuperAdminMarketPricesBoard() {
                     </div>
 
                     {/* Summary Strip */}
+                    <PageControls
+                        page={historyPage}
+                        pages={historyData?.totalPages ?? 1}
+                        setPage={setHistoryPage}
+                        label="History"
+                    />
                     {historyData?.summary ? (
                         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                             <div className="rounded-2xl border border-border bg-card p-3.5">

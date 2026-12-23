@@ -1,4 +1,6 @@
 "use client";
+import { useVendorLookup } from "../board/useInventoryLookup";
+import { useIngredientLookup } from "../board/useInventoryLookup";
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { RestorchSpinner } from "@/components/common/RestorchSpinner";
@@ -15,9 +17,7 @@ import {
 } from "lucide-react";
 import {
     useCreateVendorMutation,
-    useListInventoryIngredientsQuery,
     useListInventoryLocationsQuery,
-    useVendorOptionsQuery,
     useReceiveInventoryStockBatchMutation,
 } from "@/context/services/inventoryApi";
 import { useUploadMenuImageMutation } from "@/context/services/menuApi";
@@ -33,14 +33,6 @@ export interface ReceiveStockSheetProps {
     stockTargetName?: string;
     /** When false, hide unit cost / ETB (storekeeper qty-only). */
     showMoney?: boolean;
-    ingredients?: Array<{
-        id: string;
-        name: string;
-        unit: string;
-        unitCost?: number;
-        imageUrl?: string | null;
-        itemKind?: string;
-    }>;
     onSuccess?: () => void;
 }
 
@@ -68,7 +60,6 @@ export function ReceiveStockSheet({
     locationId,
     stockTargetName,
     showMoney = true,
-    ingredients,
     onSuccess,
 }: ReceiveStockSheetProps) {
     const t = useTranslations("inventory");
@@ -85,36 +76,26 @@ export function ReceiveStockSheet({
         l => l.id === targetLocationId,
     );
 
-    const fallbackQuery = useListInventoryIngredientsQuery(
-        { page: 1, limit: 100 },
-        { skip: !open || (ingredients != null && ingredients.length > 0) },
-    );
-    const resolvedIngredients = useMemo(() => {
-        if (ingredients && ingredients.length > 0) return ingredients;
-        return (fallbackQuery.data?.data ?? []).map(i => ({
-            id: i.id,
-            name: i.name,
-            unit: i.unit,
-            unitCost: i.unitCost,
-            imageUrl: i.imageUrl,
-            itemKind: i.itemKind,
-        }));
-    }, [ingredients, fallbackQuery.data]);
-
+    const {
+        rows: resolvedIngredients,
+        remember,
+        controls,
+    } = useIngredientLookup(targetLocationId, !open);
     const fileInputId = useId();
     const fileInputRef = useRef<HTMLInputElement | null>(null);
     const isSubmittingRef = useRef(false);
 
     // Vendors
-    const { data: vendorsRes } = useVendorOptionsQuery(undefined, {
-        skip: !open,
-    });
+    const vendorLookup = useVendorLookup(
+        !open,
+        targetLocation?.type === "MAIN_WAREHOUSE"
+            ? { scope: "CENTRAL" }
+            : { branchId: targetLocation?.branchId ?? undefined },
+    );
     const [createVendor, { isLoading: isCreatingVendor }] =
         useCreateVendorMutation();
     const activeVendors = useMemo(() => {
-        const list = (vendorsRes?.data ?? []).filter(
-            v => v.status === "ACTIVE",
-        );
+        const list = vendorLookup.rows.filter(v => v.status === "ACTIVE");
         if (!targetLocation) return list;
         if (targetLocation.type === "MAIN_WAREHOUSE") {
             // Main Warehouse only receives from Company-Wide / Central vendors
@@ -124,7 +105,7 @@ export function ReceiveStockSheet({
         return list.filter(
             v => !v.branchId || v.branchId === targetLocation.branchId,
         );
-    }, [vendorsRes?.data, targetLocation]);
+    }, [vendorLookup.rows, targetLocation]);
 
     // Header-level state
     const [vendorId, setVendorId] = useState("");
@@ -204,6 +185,7 @@ export function ReceiveStockSheet({
     }
 
     function handleIngredientChange(lineId: string, ingId: string) {
+        remember(ingId);
         const item = resolvedIngredients.find(i => i.id === ingId);
         setLines(prev =>
             prev.map(l =>
@@ -312,6 +294,7 @@ export function ReceiveStockSheet({
             }).unwrap();
             const created = res?.data ?? res;
             if (created?.id) {
+                vendorLookup.pin(res.data);
                 setVendorId(created.id);
             }
             setVendorFormOpen(false);
@@ -370,6 +353,7 @@ export function ReceiveStockSheet({
                             <label className="text-[12px] font-semibold text-foreground">
                                 {t("fieldVendorOptional")}
                             </label>
+                            {vendorLookup.controls}
                             <InventoryNiceSelect
                                 value={vendorId}
                                 placeholder={t("chooseVendor")}
@@ -384,7 +368,10 @@ export function ReceiveStockSheet({
                                               : t("vendorsTypeOther")
                                     }`,
                                 }))}
-                                onChange={setVendorId}
+                                onChange={id => {
+                                    vendorLookup.choose(id);
+                                    setVendorId(id);
+                                }}
                             />
                             {selectedVendor ? (
                                 <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-gray">
@@ -682,6 +669,7 @@ export function ReceiveStockSheet({
                                 </span>
                             </div>
 
+                            {controls}
                             {lines.map((line, idx) => {
                                 const selectedIng =
                                     resolvedIngredients.find(

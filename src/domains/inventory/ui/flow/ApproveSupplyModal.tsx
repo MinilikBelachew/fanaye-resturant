@@ -1,11 +1,11 @@
 "use client";
+import { useDriverLookup } from "../board/useInventoryLookup";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { RestorchSpinner } from "@/components/common/RestorchSpinner";
 import { useTranslations } from "next-intl";
 import {
     useDispatchSupplyRequestMutation,
-    useDriverOptionsQuery,
     type InventorySupplyRequest,
 } from "@/context/services/inventoryApi";
 import { useGetTenantSiteQuery } from "@/context/services/siteApi";
@@ -37,16 +37,14 @@ export function ApproveSupplyModal({
 }: ApproveSupplyModalProps) {
     const t = useTranslations("inventory");
     const tCommon = useTranslations("common");
-    const { data: driversRes, isLoading: driversLoading } =
-        useDriverOptionsQuery(undefined);
+    const driverLookup = useDriverLookup(!open);
+    const driversLoading = driverLookup.isLoading;
+    const pinDriver = driverLookup.pin;
     const { data: siteRes } = useGetTenantSiteQuery();
     const [dispatchSupply, { isLoading: isApproving }] =
         useDispatchSupplyRequestMutation();
 
-    const activeDrivers = useMemo(
-        () => (driversRes?.data ?? []).filter(d => d.status === "ACTIVE"),
-        [driversRes?.data],
-    );
+    const activeDrivers = driverLookup.rows;
     const requireDriver = siteRes?.data?.requireDriverForDispatch ?? false;
 
     const [deliveryMode, setDeliveryMode] = useState<"driver" | "direct">(
@@ -59,10 +57,11 @@ export function ApproveSupplyModal({
 
     // Pre-select first active driver if available
     useEffect(() => {
-        if (!selectedDriverId && activeDrivers.length > 0) {
+        if (open && !selectedDriverId && activeDrivers.length > 0) {
+            pinDriver(activeDrivers[0]);
             setSelectedDriverId(activeDrivers[0].id);
         }
-    }, [activeDrivers, selectedDriverId]);
+    }, [activeDrivers, selectedDriverId, open, pinDriver]);
 
     // Reset fields on modal open
     useEffect(() => {
@@ -256,6 +255,7 @@ export function ApproveSupplyModal({
                                     </button>
                                 </div>
 
+                                {driverLookup.controls}
                                 {driversLoading ? (
                                     <div className="flex items-center gap-2 py-2 text-xs text-slate-gray">
                                         <RestorchSpinner className="size-3.5 " />
@@ -286,11 +286,14 @@ export function ApproveSupplyModal({
                                     <div className="space-y-2">
                                         <select
                                             value={selectedDriverId}
-                                            onChange={e =>
+                                            onChange={e => {
+                                                driverLookup.choose(
+                                                    e.target.value,
+                                                );
                                                 setSelectedDriverId(
                                                     e.target.value,
-                                                )
-                                            }
+                                                );
+                                            }}
                                             className="w-full rounded-xl border border-hairline bg-surface-card px-3 py-2 text-xs font-medium text-foreground focus:border-brand focus:outline-none"
                                         >
                                             {activeDrivers.map(driver => (
@@ -455,6 +458,7 @@ export function ApproveSupplyModal({
                 open={isDriverModalOpen}
                 onClose={() => setIsDriverModalOpen(false)}
                 onSelectDriver={d => {
+                    driverLookup.pin(d);
                     setSelectedDriverId(d.id);
                     setIsDriverModalOpen(false);
                 }}

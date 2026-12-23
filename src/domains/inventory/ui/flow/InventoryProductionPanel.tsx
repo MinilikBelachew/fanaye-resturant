@@ -1,11 +1,13 @@
 "use client";
+import {
+    useIngredientLookup,
+    useStockLookup,
+} from "../board/useInventoryLookup";
 
 import { useMemo, useState } from "react";
 import { RestorchSpinner } from "@/components/common/RestorchSpinner";
 import { useTranslations } from "next-intl";
 import {
-    useListInventoryBalancesQuery,
-    useListInventoryIngredientsQuery,
     useListInventoryUnitConversionsQuery,
     useListProductionBatchesQuery,
     usePostProductionBatchMutation,
@@ -41,14 +43,9 @@ export default function InventoryProductionPanel({
 }) {
     const t = useTranslations("inventory");
 
-    const { data: stockRes } = useListInventoryBalancesQuery(
-        { page: 1, limit: 100, locationId },
-        { skip: !locationId },
-    );
-    const { data: ingredientsRes } = useListInventoryIngredientsQuery({
-        page: 1,
-        limit: 100,
-    });
+    const { data: stockRes, controls: stockControls } =
+        useStockLookup(locationId);
+    const { rows: catalog, controls, remember } = useIngredientLookup();
     const { data: batchesRes, isLoading: loadingBatches } =
         useListProductionBatchesQuery(
             { page: 1, limit: 20, locationId: locationId || undefined },
@@ -69,7 +66,7 @@ export default function InventoryProductionPanel({
     const [postBatch, posting] = usePostProductionBatchMutation();
 
     const stockRows = stockRes?.data ?? [];
-    const catalog = ingredientsRes?.data ?? [];
+
     const batches = batchesRes?.data ?? [];
 
     const [outputIngredientId, setOutputIngredientId] = useState("");
@@ -316,6 +313,7 @@ export default function InventoryProductionPanel({
                         <span className="font-medium text-slate-gray">
                             {t("fieldOutput")}
                         </span>
+                        {controls}
                         <InventoryNiceSelect
                             value={outputIngredientId}
                             placeholder={t("selectIngredient")}
@@ -328,6 +326,7 @@ export default function InventoryProductionPanel({
                                 }`,
                             }))}
                             onChange={v => {
+                                remember(v);
                                 setOutputIngredientId(v);
                                 const ing = catalog.find(i => i.id === v);
                                 setOutputUnit(ing?.unit ?? "");
@@ -425,6 +424,7 @@ export default function InventoryProductionPanel({
                             {t("fieldInputs")}
                         </p>
                         <InventoryMultiSelect
+                            lookupControls={stockControls}
                             placeholder={t("selectInputsPlaceholder")}
                             searchPlaceholder={t("searchInputsPlaceholder")}
                             emptyLabel={t("emptyInputOptions")}
