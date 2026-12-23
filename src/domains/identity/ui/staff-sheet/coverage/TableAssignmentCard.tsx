@@ -1,4 +1,4 @@
-import DiningTableVisualCard from "@/domains/identity/ui/DiningTableVisualCard";
+import DiningTableVisualCard from "@/domains/identity/ui/scheduling/DiningTableVisualCard";
 import type {
     StaffWaiterCoveragePanelProps,
     ShiftFloorLocation,

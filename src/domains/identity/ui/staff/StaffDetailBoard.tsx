@@ -56,12 +56,12 @@ import type { AdminStaffMember } from "@/domains/identity/domain/staffApi";
 import type { Staff } from "@/domains/identity/domain/staff";
 import type { Role } from "@/domains/identity/domain/role";
 import dynamic from "next/dynamic";
-import AssignTablesSheet from "@/domains/identity/ui/AssignTablesSheet";
+import AssignTablesSheet from "@/domains/identity/ui/scheduling/AssignTablesSheet";
 import { Link } from "@/i18n/navigation";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 
-const AddEditStaffSheet = dynamic(() => import("./staff-sheet"), {
+const AddEditStaffSheet = dynamic(() => import("../staff-sheet"), {
     ssr: false,
 });
 

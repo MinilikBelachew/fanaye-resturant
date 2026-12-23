@@ -3,7 +3,7 @@
 import { useLocale } from "next-intl";
 import DashboardFrame from "@/components/custom/organisms/DashboardFrame";
 import PageHeader from "@/components/custom/organisms/PageHeader";
-import OwnerBackupSection from "@/domains/identity/ui/OwnerBackupSection";
+import OwnerBackupSection from "@/domains/identity/ui/system-settings/OwnerBackupSection";
 
 export default function OwnerBackupPage() {
     const isAm = useLocale() === "am";

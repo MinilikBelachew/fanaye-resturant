@@ -16,7 +16,7 @@ import { useGetTenantSiteQuery } from "@/context/services/siteApi";
 import { useGetChefSettingsQuery } from "@/context/services/stationsApi";
 import { isStationRole } from "@/domains/identity/domain/role";
 import { useCurrentStationQueue } from "@/domains/fulfillment/application/useCurrentStationQueue";
-import RoleSwitcher from "@/domains/identity/ui/RoleSwitcher";
+import RoleSwitcher from "@/domains/identity/ui/session/RoleSwitcher";
 import { selectCurrentStaff } from "@/domains/ordering/application/selectors";
 import { Link, useRouter } from "@/i18n/navigation";
 import { RestorchLogo } from "@/components/common/RestorchLogo";

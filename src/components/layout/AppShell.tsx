@@ -17,7 +17,7 @@ import WaiterShell from "@/components/layout/WaiterShell";
 import { SidebarUiProvider } from "@/components/layout/SidebarUi";
 import { RestorchLoader } from "@/components/common/RestorchLoader";
 import SingleTabGuard from "@/components/pwa/SingleTabGuard";
-import ImpersonationBanner from "@/domains/identity/ui/ImpersonationBanner";
+import ImpersonationBanner from "@/domains/identity/ui/session/ImpersonationBanner";
 import { selectCurrentStaff } from "@/domains/ordering/application/selectors";
 import { usePathname, useRouter } from "@/i18n/navigation";
 

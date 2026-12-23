@@ -1,6 +1,6 @@
 "use client";
 
-import MyLeaveBoard from "@/domains/identity/ui/MyLeaveBoard";
+import MyLeaveBoard from "@/domains/identity/ui/hr/leave/MyLeaveBoard";
 
 export default function KitchenLeavePage() {
     return <MyLeaveBoard />;

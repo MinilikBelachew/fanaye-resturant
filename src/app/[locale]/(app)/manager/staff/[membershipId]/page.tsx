@@ -1,6 +1,6 @@
 "use client";
 
-import StaffDetailBoard from "@/domains/identity/ui/StaffDetailBoard";
+import StaffDetailBoard from "@/domains/identity/ui/staff/StaffDetailBoard";
 
 export default function ManagerStaffDetailPage({
     params,

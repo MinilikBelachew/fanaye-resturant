@@ -209,7 +209,7 @@ async function mount(
                 },
             }),
         },
-        "@/domains/identity/ui/DiningTableVisualCard": ({
+        "@/domains/identity/ui/scheduling/DiningTableVisualCard": ({
             tableId,
             onToggle,
             selected,

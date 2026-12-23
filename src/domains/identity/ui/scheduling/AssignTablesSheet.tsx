@@ -56,7 +56,7 @@ import {
     type ShiftDefinitionFormValues,
 } from "@/lib/validators/floor";
 import { cn } from "@/lib/utils";
-import DiningTableVisualCard from "@/domains/identity/ui/DiningTableVisualCard";
+import DiningTableVisualCard from "@/domains/identity/ui/scheduling/DiningTableVisualCard";
 import { formatEthiopianLocalTime } from "@/lib/ethiopian-calendar";
 import { useAppSelector } from "@/context/hooks";
 import { useGetChefSettingsQuery } from "@/context/services/stationsApi";

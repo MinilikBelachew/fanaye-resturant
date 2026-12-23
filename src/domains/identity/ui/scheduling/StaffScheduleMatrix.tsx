@@ -53,7 +53,7 @@ import dynamic from "next/dynamic";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 
-const AddEditStaffSheet = dynamic(() => import("./staff-sheet"), {
+const AddEditStaffSheet = dynamic(() => import("../staff-sheet"), {
     ssr: false,
 });
 

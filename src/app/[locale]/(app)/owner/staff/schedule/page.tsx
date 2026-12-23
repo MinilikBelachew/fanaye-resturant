@@ -1,6 +1,6 @@
 "use client";
 
-import StaffScheduleMatrix from "@/domains/identity/ui/StaffScheduleMatrix";
+import StaffScheduleMatrix from "@/domains/identity/ui/scheduling/StaffScheduleMatrix";
 
 export default function OwnerStaffSchedulePage() {
     return (

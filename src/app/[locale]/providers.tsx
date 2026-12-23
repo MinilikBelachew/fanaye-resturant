@@ -3,7 +3,7 @@ import { store } from "@/context/store";
 import { IndexType } from "@/interfaces/index.interface";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
 import { Toaster } from "@/components/ui/sonner";
-import SessionHydrator from "@/domains/identity/ui/SessionHydrator";
+import SessionHydrator from "@/domains/identity/ui/session/SessionHydrator";
 import { Provider } from "react-redux";
 
 const Providers = ({ children }: IndexType) => {

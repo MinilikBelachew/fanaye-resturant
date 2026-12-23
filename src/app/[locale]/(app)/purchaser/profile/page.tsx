@@ -1,6 +1,6 @@
 "use client";
 
-import StaffProfileBoard from "@/domains/identity/ui/StaffProfileBoard";
+import StaffProfileBoard from "@/domains/identity/ui/staff/StaffProfileBoard";
 
 export default function PurchaserProfilePage() {
     return <StaffProfileBoard />;

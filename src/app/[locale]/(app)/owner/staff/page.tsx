@@ -1,6 +1,6 @@
 "use client";
 
-import StaffDirectory from "@/domains/identity/ui/LazyStaffDirectory";
+import StaffDirectory from "@/domains/identity/ui/staff/LazyStaffDirectory";
 
 export default function OwnerStaffPage() {
     return (

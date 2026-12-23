@@ -48,13 +48,13 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import dynamic from "next/dynamic";
-import AssignTablesSheet from "@/domains/identity/ui/AssignTablesSheet";
+import AssignTablesSheet from "@/domains/identity/ui/scheduling/AssignTablesSheet";
 import { Link } from "@/i18n/navigation";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import { useListBranchesQuery } from "@/context/services/branchesApi";
 
-const AddEditStaffSheet = dynamic(() => import("./staff-sheet"), {
+const AddEditStaffSheet = dynamic(() => import("../staff-sheet"), {
     ssr: false,
 });
 

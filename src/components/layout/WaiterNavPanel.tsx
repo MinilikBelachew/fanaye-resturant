@@ -11,7 +11,7 @@ import {
 } from "@/domains/identity/application/signOut";
 import SidebarNav from "@/components/layout/SidebarNav";
 import { navForRole } from "@/domains/identity/application/nav";
-import RoleSwitcher from "@/domains/identity/ui/RoleSwitcher";
+import RoleSwitcher from "@/domains/identity/ui/session/RoleSwitcher";
 import { RestorchLogo } from "@/components/common/RestorchLogo";
 import { selectCurrentStaff } from "@/domains/ordering/application/selectors";
 import { useRouter } from "@/i18n/navigation";

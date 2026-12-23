@@ -36,7 +36,7 @@ import ChefAssignmentSettingsCard from "@/domains/fulfillment/ui/ChefAssignmentS
 import StationInventorySettingsCard from "@/domains/fulfillment/ui/StationInventorySettingsCard";
 import KitchenSoundSettingsCard from "@/domains/fulfillment/ui/KitchenSoundSettingsCard";
 import WaiterBillSettingsCard from "@/domains/payments/ui/WaiterBillSettingsCard";
-import RoleAccessSettingsPanel from "@/domains/identity/ui/RoleAccessSettingsPanel";
+import RoleAccessSettingsPanel from "@/domains/identity/ui/permissions/RoleAccessSettingsPanel";
 import WaiterFloorModeSettingsCard from "@/domains/floor/ui/WaiterFloorModeSettingsCard";
 import PaymentBanksSettingsCard from "@/domains/payments/ui/PaymentBanksSettingsCard";
 import ButcherySettingsCard from "@/domains/butchery/ui/ButcherySettingsCard";
@@ -58,9 +58,9 @@ import {
 import { toast } from "@/lib/toast";
 import { buildPublicSiteUrl } from "@/lib/publicSiteUrl";
 import { cn } from "@/lib/utils";
-import OwnerBackupSection from "@/domains/identity/ui/OwnerBackupSection";
-import TerminalConnectSection from "@/domains/identity/ui/TerminalConnectSection";
-import CloudSyncSection from "@/domains/identity/ui/CloudSyncSection";
+import OwnerBackupSection from "@/domains/identity/ui/system-settings/OwnerBackupSection";
+import TerminalConnectSection from "@/domains/identity/ui/system-settings/TerminalConnectSection";
+import CloudSyncSection from "@/domains/identity/ui/system-settings/CloudSyncSection";
 
 function slugify(value: string) {
     return value

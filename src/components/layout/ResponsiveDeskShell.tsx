@@ -21,7 +21,7 @@ import { useGetTenantSiteQuery } from "@/context/services/siteApi";
 import { useGetChefSettingsQuery } from "@/context/services/stationsApi";
 import { homePathForRole } from "@/domains/identity/application/homePath";
 import { isStationRole, type Role } from "@/domains/identity/domain/role";
-import RoleSwitcher from "@/domains/identity/ui/RoleSwitcher";
+import RoleSwitcher from "@/domains/identity/ui/session/RoleSwitcher";
 import { selectCurrentStaff } from "@/domains/ordering/application/selectors";
 import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import {

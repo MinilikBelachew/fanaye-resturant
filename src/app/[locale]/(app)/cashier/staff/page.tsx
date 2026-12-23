@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { useRouter } from "@/i18n/navigation";
 import { useGetChefSettingsQuery } from "@/context/services/stationsApi";
-import StaffDirectory from "@/domains/identity/ui/LazyStaffDirectory";
+import StaffDirectory from "@/domains/identity/ui/staff/LazyStaffDirectory";
 import { RestorchLoader } from "@/components/common/RestorchLoader";
 
 export default function CashierStaffAssignPage() {
