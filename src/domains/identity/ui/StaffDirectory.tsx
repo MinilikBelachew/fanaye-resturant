@@ -54,7 +54,7 @@ import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import { useListBranchesQuery } from "@/context/services/branchesApi";
 
-const AddEditStaffSheet = dynamic(() => import("./AddEditStaffSheet"), {
+const AddEditStaffSheet = dynamic(() => import("./staff-sheet"), {
     ssr: false,
 });
 

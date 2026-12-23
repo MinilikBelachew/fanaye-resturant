@@ -61,7 +61,7 @@ import { Link } from "@/i18n/navigation";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 
-const AddEditStaffSheet = dynamic(() => import("./AddEditStaffSheet"), {
+const AddEditStaffSheet = dynamic(() => import("./staff-sheet"), {
     ssr: false,
 });
 

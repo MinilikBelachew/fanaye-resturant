@@ -1,11 +1,42 @@
-import {CalendarOff,Copy,RotateCcw} from "lucide-react";
-import {Button} from "@/components/ui/button";
-import type {StaffWaiterCoveragePanelProps} from "../types/staffSheet.types";
+import { CalendarOff, Copy, RotateCcw } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import type { StaffWaiterCoveragePanelProps } from "../types/staffSheet.types";
 import CoverageSummary from "./CoverageSummary";
 import TableRangeSelector from "./TableRangeSelector";
 import LocationTableGroup from "./LocationTableGroup";
 
-export default function WaiterCoveragePanel({dayIsOn,coverageDayCode,rosterMode,handleEnableRosterDay,primaryShiftId,selectedShift,handleCopyDayToAllDays,selectFreeTables,handleClearDayTables,shiftFloor,t,assignmentStats,assignedTableIds,nameValue,setExpandedPlaceIds,rangeLocationId,setRangeLocationId,rangeFrom,setRangeFrom,rangeTo,setRangeTo,selectByPositionRange,floorError,expandedPlaceIds,togglePlaceExpanded,clearTablesInLocation,placeRange,setPlaceRange,editingMembershipId,handleToggleTable}:StaffWaiterCoveragePanelProps){
+export default function WaiterCoveragePanel({
+    dayIsOn,
+    coverageDayCode,
+    rosterMode,
+    handleEnableRosterDay,
+    primaryShiftId,
+    selectedShift,
+    handleCopyDayToAllDays,
+    selectFreeTables,
+    handleClearDayTables,
+    shiftFloor,
+    t,
+    assignmentStats,
+    assignedTableIds,
+    nameValue,
+    setExpandedPlaceIds,
+    rangeLocationId,
+    setRangeLocationId,
+    rangeFrom,
+    setRangeFrom,
+    rangeTo,
+    setRangeTo,
+    selectByPositionRange,
+    floorError,
+    expandedPlaceIds,
+    togglePlaceExpanded,
+    clearTablesInLocation,
+    placeRange,
+    setPlaceRange,
+    editingMembershipId,
+    handleToggleTable,
+}: StaffWaiterCoveragePanelProps) {
     return (
         <>
             {!dayIsOn ? (
@@ -82,10 +113,26 @@ export default function WaiterCoveragePanel({dayIsOn,coverageDayCode,rosterMode,
                     </div>
 
                     {/* Summary across all places */}
-<CoverageSummary shiftFloor={shiftFloor} t={t} assignmentStats={assignmentStats} assignedTableIds={assignedTableIds} nameValue={nameValue} setExpandedPlaceIds={setExpandedPlaceIds}/>
+                    <CoverageSummary
+                        shiftFloor={shiftFloor}
+                        t={t}
+                        assignmentStats={assignmentStats}
+                        assignedTableIds={assignedTableIds}
+                        nameValue={nameValue}
+                        setExpandedPlaceIds={setExpandedPlaceIds}
+                    />
 
                     {/* Position range: 1 = first in that place’s list (any label). */}
-<TableRangeSelector shiftFloor={shiftFloor} rangeLocationId={rangeLocationId} setRangeLocationId={setRangeLocationId} rangeFrom={rangeFrom} setRangeFrom={setRangeFrom} rangeTo={rangeTo} setRangeTo={setRangeTo} selectByPositionRange={selectByPositionRange}/>
+                    <TableRangeSelector
+                        shiftFloor={shiftFloor}
+                        rangeLocationId={rangeLocationId}
+                        setRangeLocationId={setRangeLocationId}
+                        rangeFrom={rangeFrom}
+                        setRangeFrom={setRangeFrom}
+                        rangeTo={rangeTo}
+                        setRangeTo={setRangeTo}
+                        selectByPositionRange={selectByPositionRange}
+                    />
 
                     {floorError ? (
                         <p className="py-1 text-[12px] text-destructive">
@@ -95,7 +142,27 @@ export default function WaiterCoveragePanel({dayIsOn,coverageDayCode,rosterMode,
 
                     {shiftFloor ? (
                         <div className="space-y-3 pt-1">
-{shiftFloor.locations.map(location=><LocationTableGroup key={location.id} location={location} selectFreeTables={selectFreeTables} assignedTableIds={assignedTableIds} nameValue={nameValue} selectByPositionRange={selectByPositionRange} expandedPlaceIds={expandedPlaceIds} togglePlaceExpanded={togglePlaceExpanded} clearTablesInLocation={clearTablesInLocation} placeRange={placeRange} setPlaceRange={setPlaceRange} editingMembershipId={editingMembershipId} handleToggleTable={handleToggleTable}/>) }
+                            {shiftFloor.locations.map(location => (
+                                <LocationTableGroup
+                                    key={location.id}
+                                    location={location}
+                                    selectFreeTables={selectFreeTables}
+                                    assignedTableIds={assignedTableIds}
+                                    nameValue={nameValue}
+                                    selectByPositionRange={
+                                        selectByPositionRange
+                                    }
+                                    expandedPlaceIds={expandedPlaceIds}
+                                    togglePlaceExpanded={togglePlaceExpanded}
+                                    clearTablesInLocation={
+                                        clearTablesInLocation
+                                    }
+                                    placeRange={placeRange}
+                                    setPlaceRange={setPlaceRange}
+                                    editingMembershipId={editingMembershipId}
+                                    handleToggleTable={handleToggleTable}
+                                />
+                            ))}
                             <div className="flex flex-wrap gap-3 pt-1 text-[11px] text-slate-gray">
                                 <span className="inline-flex items-center gap-1.5">
                                     <span className="size-2.5 rounded-sm border border-hairline bg-card" />
