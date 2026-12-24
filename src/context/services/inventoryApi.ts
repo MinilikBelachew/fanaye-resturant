@@ -1684,7 +1684,7 @@ export const inventoryApi = api.injectEndpoints({
                 url: "/inventory/materials",
                 params: params ?? {},
             }),
-            providesTags: ["Inventory"],
+            providesTags: ["Inventory", "Materials"],
         }),
         createInventoryMaterial: builder.mutation<
             { data: InventoryMaterial },
@@ -1695,7 +1695,7 @@ export const inventoryApi = api.injectEndpoints({
                 method: "POST",
                 body,
             }),
-            invalidatesTags: ["Inventory"],
+            invalidatesTags: ["Inventory", "Materials"],
         }),
         updateInventoryMaterial: builder.mutation<
             { data: InventoryMaterial },
@@ -1706,7 +1706,7 @@ export const inventoryApi = api.injectEndpoints({
                 method: "PATCH",
                 body,
             }),
-            invalidatesTags: ["Inventory"],
+            invalidatesTags: ["Inventory", "Materials"],
         }),
         deleteInventoryMaterial: builder.mutation<
             { data: { success: boolean } },
@@ -1716,7 +1716,7 @@ export const inventoryApi = api.injectEndpoints({
                 url: `/inventory/materials/${id}`,
                 method: "DELETE",
             }),
-            invalidatesTags: ["Inventory"],
+            invalidatesTags: ["Inventory", "Materials"],
         }),
         upsertMaterialBalance: builder.mutation<
             { data: unknown },
@@ -1727,7 +1727,7 @@ export const inventoryApi = api.injectEndpoints({
                 method: "POST",
                 body,
             }),
-            invalidatesTags: ["Inventory"],
+            invalidatesTags: ["Inventory", "Materials"],
         }),
         listPurchaseHandovers: builder.query<
             {

@@ -102,6 +102,7 @@ export function InventoryMaterialsPanel() {
             {isAddOpen && (
                 <MaterialFormModal
                     isOpen={isAddOpen}
+                    onSaved={() => void refetch()}
                     onClose={() => setIsAddOpen(false)}
                 />
             )}
@@ -110,6 +111,7 @@ export function InventoryMaterialsPanel() {
                 <MaterialFormModal
                     isOpen={Boolean(editingMaterial)}
                     material={editingMaterial}
+                    onSaved={() => void refetch()}
                     onClose={() => setEditingMaterial(null)}
                 />
             )}

@@ -663,6 +663,7 @@ test("InventoryTransferPanels send, assign driver, cancel, and accept/mark arriv
 test("InventoryMaterialsPanel preserves named and default exports, filters, creates, adjusts, and archives", async t => {
     const calls = [];
     const seenParams = [];
+    let refetchCount = 0;
 
     const materialsList = [
         {
@@ -689,7 +690,9 @@ test("InventoryMaterialsPanel preserves named and default exports, filters, crea
                 return {
                     isLoading: false,
                     isFetching: false,
-                    refetch: () => {},
+                    refetch: () => {
+                        refetchCount += 1;
+                    },
                     data: {
                         data: materialsList,
                         summary: {
@@ -749,10 +752,27 @@ test("InventoryMaterialsPanel preserves named and default exports, filters, crea
 
     const created = calls.find(c => c[0] === "createMaterial");
     assert.equal(created[1].name, "Mug");
+    assert.ok(refetchCount >= 1);
     assert.deepEqual(
         calls.find(c => c[0] === "upsertBalance"),
         ["upsertBalance", { materialId: "mat-new", onHandQty: 50 }],
     );
+
+    // Edit existing material -> verifies lazy thumbnails and triggers refetch
+    calls.length = 0;
+    const beforeEditRefetch = refetchCount;
+    const editBtn = [...el.querySelectorAll("table button")].find(b =>
+        b.textContent.trim() === "Edit",
+    );
+    await act(async () => editBtn.click());
+    assert.ok(el.textContent.includes("Edit material"));
+    assert.ok(
+        el.querySelector('aside img[loading="lazy"]'),
+        "preset thumbnails should lazy-load",
+    );
+    await act(async () => submitForm(el.querySelector("aside form")));
+    assert.ok(calls.find(c => c[0] === "updateMaterial"));
+    assert.ok(refetchCount > beforeEditRefetch);
 
     // Open Stock adjustment drawer -> updates balance
     calls.length = 0;

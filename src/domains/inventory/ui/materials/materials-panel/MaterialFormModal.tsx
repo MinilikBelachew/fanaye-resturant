@@ -31,10 +31,12 @@ import {
 export function MaterialFormModal({
     isOpen,
     material,
+    onSaved,
     onClose,
 }: {
     isOpen: boolean;
     material?: InventoryMaterial | null;
+    onSaved?: () => void;
     onClose: () => void;
 }) {
     const t = useTranslations("inventory.materials");
@@ -154,6 +156,7 @@ export function MaterialFormModal({
                 }
                 toast.success("Material saved.");
             }
+            onSaved?.();
             onClose();
         } catch (err: unknown) {
             const message =
@@ -239,6 +242,8 @@ export function MaterialFormModal({
                                                 <img
                                                     src={preset.url}
                                                     alt={preset.label}
+                                                    loading="lazy"
+                                                    decoding="async"
                                                     className="size-9 object-cover"
                                                 />
                                                 <span className="line-clamp-2 max-w-full text-[8px] font-medium leading-tight text-foreground">

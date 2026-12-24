@@ -264,6 +264,8 @@ export function MaterialsTableSection({
                                                 <img
                                                     src={item.imageUrl}
                                                     alt={item.name}
+                                                    loading="lazy"
+                                                    decoding="async"
                                                     className="size-9 shrink-0 rounded-lg border border-border/50 object-cover"
                                                 />
                                             ) : (

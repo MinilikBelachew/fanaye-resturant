@@ -58,6 +58,15 @@ function resolveDynamicUrl(
                     return parsed.toString().replace(/\/$/, "");
                 }
             }
+
+            if (
+                window.location.protocol === "https:" &&
+                parsed.protocol === "http:" &&
+                parsed.hostname === window.location.hostname
+            ) {
+                parsed.protocol = "https:";
+                return parsed.toString().replace(/\/$/, "");
+            }
         } catch {
             // fall through to return original
         }
