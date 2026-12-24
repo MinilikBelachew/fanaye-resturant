@@ -1,4 +1,6 @@
 import { api } from "@/context/services";
+import { useAppSelector } from "@/context/hooks";
+import { canDo } from "@/domains/identity/domain/ability";
 
 export interface SiteTheme {
     primaryColor: string;
@@ -130,8 +132,37 @@ export const siteApi = api.injectEndpoints({
     }),
 });
 
+const rawUseGetTenantSiteQuery = siteApi.useGetTenantSiteQuery;
+
+/**
+ * Skips GET /site unless the active session holds tenant site-management access
+ * (`site.manage` / OWNER_ADMIN with a tenantId), avoiding 403s in shared shells.
+ */
+export function useGetTenantSiteQuery(
+    arg?: Parameters<typeof rawUseGetTenantSiteQuery>[0],
+    options?: Parameters<typeof rawUseGetTenantSiteQuery>[1],
+): ReturnType<typeof rawUseGetTenantSiteQuery> {
+    const canManageSite = useAppSelector(state => {
+        const session = state.identity.session;
+        if (!session?.tenantId) return false;
+        if (state.identity.abilityRules !== null) {
+            return canDo(state.identity.abilityRules, "manage", "Site");
+        }
+        return (
+            session.roleCode === "OWNER_ADMIN" ||
+            session.permissions?.includes("site.manage") === true
+        );
+    });
+    return rawUseGetTenantSiteQuery(
+        arg as Parameters<typeof rawUseGetTenantSiteQuery>[0],
+        {
+            ...options,
+            skip: Boolean(options?.skip) || !canManageSite,
+        },
+    );
+}
+
 export const {
-    useGetTenantSiteQuery,
     useUpdateTenantSiteMutation,
     usePublishTenantSiteMutation,
     useUnpublishTenantSiteMutation,

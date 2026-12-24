@@ -475,3 +475,74 @@ test("CustomerBiometricsManagement exports getVipPerks, toggles Cards/Table view
         ["deleteCustomer", "cust-1"],
     );
 });
+
+test("useGetTenantSiteQuery skips /site unless session can manage Site with a tenantId", () => {
+    const seenSkips = [];
+    let currentState = {
+        identity: {
+            session: {
+                tenantId: "t-1",
+                roleCode: "RECEPTIONIST",
+                permissions: ["rooms.admin", "rooms.read"],
+            },
+            abilityRules: [{ action: "manage", subject: "Room" }],
+        },
+    };
+
+    const mocks = {
+        "@/context/services": {
+            api: {
+                injectEndpoints: ({ endpoints }) => {
+                    endpoints({
+                        query: () => ({}),
+                        mutation: () => ({}),
+                    });
+                    return {
+                        useGetTenantSiteQuery: (_arg, opts) => {
+                            seenSkips.push(Boolean(opts?.skip));
+                            return { data: undefined };
+                        },
+                        useUpdateTenantSiteMutation: () => [noop],
+                        usePublishTenantSiteMutation: () => [noop],
+                        useUnpublishTenantSiteMutation: () => [noop],
+                        useGetPublicSiteQuery: () => ({}),
+                        useLazyGetPublicSiteQuery: () => [noop],
+                    };
+                },
+            },
+        },
+        "@/context/hooks": {
+            useAppSelector: sel => sel(currentState),
+        },
+    };
+
+    const { useGetTenantSiteQuery } = loadModule(
+        "context/services/siteApi.ts",
+        mocks,
+    );
+
+    useGetTenantSiteQuery();
+    currentState = {
+        identity: {
+            session: { tenantId: null, roleCode: "PLATFORM_ADMIN", permissions: [] },
+            abilityRules: [{ action: "manage", subject: "all" }],
+        },
+    };
+    useGetTenantSiteQuery();
+    currentState = {
+        identity: {
+            session: { tenantId: "t-1", roleCode: "MANAGER", permissions: ["site.manage"] },
+            abilityRules: [{ action: "manage", subject: "Site" }],
+        },
+    };
+    useGetTenantSiteQuery();
+    currentState = {
+        identity: {
+            session: { tenantId: "t-1", roleCode: "OWNER_ADMIN", permissions: [] },
+            abilityRules: null,
+        },
+    };
+    useGetTenantSiteQuery();
+
+    assert.deepEqual(seenSkips, [true, true, false, false]);
+});
