@@ -1,0 +1,459 @@
+"use client";
+
+import { Layers, RotateCcw } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { ImageUploadField } from "@/domains/site/puck/ImageUploadField";
+import type { TemplateCustomCopy } from "@/domains/site/templates/restaurantTemplates";
+import { cn } from "@/lib/utils";
+import {
+    CUSTOM_COPY_TEXT_FIELDS,
+    MENU_LAYOUT_OPTIONS,
+    SECTION_LABELS,
+} from "./customizerConstants";
+import type {
+    BranchFallbackData,
+    TemplateCustomizerState,
+} from "./useTemplateCustomizer";
+
+export function CustomizerTemplateSidebar({
+    state,
+    branchData,
+}: {
+    state: TemplateCustomizerState;
+    branchData?: BranchFallbackData | null;
+}) {
+    const {
+        templateMeta,
+        config,
+        setConfig,
+        customCopy,
+        handleResetTemplate,
+        updateCustomCopy,
+        updateStatSlot,
+        updateHighlightSlot,
+    } = state;
+
+    return (
+        <>
+            <div className="space-y-1.5">
+                <div className="flex items-center justify-between">
+                    <Label className="text-[11px] font-normal text-muted-foreground">
+                        Accent Color
+                    </Label>
+                    <button
+                        type="button"
+                        onClick={handleResetTemplate}
+                        className="inline-flex items-center gap-1 text-[10px] font-normal text-muted-foreground hover:text-foreground"
+                    >
+                        <RotateCcw className="size-2.5" />
+                        <span>Reset defaults</span>
+                    </button>
+                </div>
+                <div className="flex items-center gap-2">
+                    {templateMeta.accentPresets.map(hex => (
+                        <button
+                            key={hex}
+                            type="button"
+                            onClick={() =>
+                                setConfig(prev => ({
+                                    ...prev,
+                                    accentColor: hex,
+                                }))
+                            }
+                            className={cn(
+                                "size-7 rounded-full border-2 transition",
+                                config.accentColor === hex
+                                    ? "border-foreground scale-110"
+                                    : "border-transparent",
+                            )}
+                            style={{ backgroundColor: hex }}
+                        />
+                    ))}
+                    <input
+                        type="color"
+                        value={config.accentColor}
+                        onChange={e =>
+                            setConfig(prev => ({
+                                ...prev,
+                                accentColor: e.target.value,
+                            }))
+                        }
+                        className="h-7 w-9 cursor-pointer rounded border border-border bg-transparent"
+                    />
+                </div>
+            </div>
+
+            <div className="space-y-3 pt-2 border-t border-border">
+                <div>
+                    <Label className="text-[11px] font-normal text-muted-foreground">
+                        Badge Text
+                    </Label>
+                    <Input
+                        value={config.badgeText}
+                        onChange={e =>
+                            setConfig(prev => ({
+                                ...prev,
+                                badgeText: e.target.value,
+                            }))
+                        }
+                        className="mt-1 h-7 text-[11px] font-normal sm:h-8 sm:text-xs"
+                    />
+                </div>
+                <div>
+                    <Label className="text-[11px] font-normal text-muted-foreground">
+                        Hero Headline
+                    </Label>
+                    <Input
+                        value={config.heroHeadline}
+                        onChange={e =>
+                            setConfig(prev => ({
+                                ...prev,
+                                heroHeadline: e.target.value,
+                            }))
+                        }
+                        className="mt-1 h-7 text-[11px] font-normal sm:h-8 sm:text-xs"
+                    />
+                </div>
+                <div>
+                    <Label className="text-[11px] font-normal text-muted-foreground">
+                        Hero Subheadline
+                    </Label>
+                    <Textarea
+                        rows={2}
+                        value={config.heroSubheadline}
+                        onChange={e =>
+                            setConfig(prev => ({
+                                ...prev,
+                                heroSubheadline: e.target.value,
+                            }))
+                        }
+                        className="mt-1 text-[11px] font-normal sm:text-xs"
+                    />
+                </div>
+                <div>
+                    <Label className="text-[11px] font-normal text-muted-foreground">
+                        Button Label
+                    </Label>
+                    <Input
+                        value={config.ctaLabel}
+                        onChange={e =>
+                            setConfig(prev => ({
+                                ...prev,
+                                ctaLabel: e.target.value,
+                            }))
+                        }
+                        className="mt-1 h-7 text-[11px] font-normal sm:h-8 sm:text-xs"
+                    />
+                </div>
+                <div>
+                    <ImageUploadField
+                        label="Hero Photo (Placeholder — upload or paste URL)"
+                        value={config.heroImageUrl}
+                        onChange={url =>
+                            setConfig(prev => ({
+                                ...prev,
+                                heroImageUrl:
+                                    url ||
+                                    templateMeta.defaultConfig.heroImageUrl,
+                            }))
+                        }
+                    />
+                    <Input
+                        value={config.heroImageUrl}
+                        onChange={e =>
+                            setConfig(prev => ({
+                                ...prev,
+                                heroImageUrl: e.target.value,
+                            }))
+                        }
+                        placeholder="Or paste image URL"
+                        className="mt-2 h-7 text-[11px] font-normal font-mono sm:h-8 sm:text-xs"
+                    />
+                </div>
+                <div>
+                    <Label className="text-[11px] font-normal text-muted-foreground">
+                        Branch Manager Name
+                    </Label>
+                    <Input
+                        value={config.managerName ?? ""}
+                        onChange={e =>
+                            setConfig(prev => ({
+                                ...prev,
+                                managerName: e.target.value,
+                            }))
+                        }
+                        placeholder={
+                            branchData?.managerName || "Branch Manager"
+                        }
+                        className="mt-1 h-7 text-[11px] font-normal sm:h-8 sm:text-xs"
+                    />
+                </div>
+            </div>
+
+            <div className="space-y-3 pt-2 border-t border-border">
+                <div>
+                    <Label className="text-[11px] font-normal text-muted-foreground">
+                        Highlight Title
+                    </Label>
+                    <Input
+                        value={config.spotlightTitle}
+                        onChange={e =>
+                            setConfig(prev => ({
+                                ...prev,
+                                spotlightTitle: e.target.value,
+                            }))
+                        }
+                        className="mt-1 h-7 text-[11px] font-normal sm:h-8 sm:text-xs"
+                    />
+                </div>
+                <div>
+                    <Label className="text-[11px] font-normal text-muted-foreground">
+                        Highlight Note
+                    </Label>
+                    <Textarea
+                        rows={2}
+                        value={config.spotlightNote}
+                        onChange={e =>
+                            setConfig(prev => ({
+                                ...prev,
+                                spotlightNote: e.target.value,
+                            }))
+                        }
+                        className="mt-1 text-[11px] font-normal sm:text-xs"
+                    />
+                </div>
+                <div className="space-y-3 pt-2 border-t border-border">
+                    <Label className="text-[11px] font-normal text-muted-foreground">
+                        Atmosphere Gallery Photos
+                    </Label>
+                    {[0, 1, 2].map(idx => (
+                        <div
+                            key={idx}
+                            className="rounded-xl border border-border p-2.5 space-y-2"
+                        >
+                            <ImageUploadField
+                                label={`Gallery Photo ${idx + 1}`}
+                                value={config.galleryImages[idx] ?? ""}
+                                onChange={url =>
+                                    setConfig(prev => {
+                                        const next = [...prev.galleryImages];
+                                        next[idx] = url;
+                                        return { ...prev, galleryImages: next };
+                                    })
+                                }
+                            />
+                        </div>
+                    ))}
+                </div>
+            </div>
+
+            <div className="space-y-2 pt-2 border-t border-border">
+                <Label className="text-[11px] font-normal text-muted-foreground">
+                    Menu Display Style
+                </Label>
+                <div className="grid grid-cols-2 gap-1.5 sm:gap-2">
+                    {MENU_LAYOUT_OPTIONS.map(opt => {
+                        const active =
+                            (config.menuLayout ?? "cards") === opt.id;
+                        return (
+                            <button
+                                key={opt.id}
+                                type="button"
+                                onClick={() =>
+                                    setConfig(prev => ({
+                                        ...prev,
+                                        menuLayout: opt.id,
+                                    }))
+                                }
+                                className={cn(
+                                    "rounded-xl border px-2.5 py-1.5 text-[11px] font-normal text-left transition sm:px-3 sm:py-2 sm:text-xs sm:font-medium",
+                                    active
+                                        ? "border-orange-500 bg-orange-500/10 text-orange-700 dark:text-orange-300"
+                                        : "border-border bg-background text-muted-foreground hover:text-foreground",
+                                )}
+                            >
+                                {opt.label}
+                            </button>
+                        );
+                    })}
+                </div>
+            </div>
+
+            <div className="space-y-2 pt-2 border-t border-border">
+                <div className="flex items-center gap-1.5 text-[11px] font-normal text-muted-foreground">
+                    <Layers className="size-3" />
+                    <span>Visible Sections</span>
+                </div>
+                <div className="space-y-1.5">
+                    {SECTION_LABELS.map(({ key, label }) => (
+                        <label
+                            key={key}
+                            className="flex items-center justify-between rounded-lg border border-border px-2.5 py-1.5 text-[11px] font-normal cursor-pointer hover:bg-muted/40 sm:px-3 sm:py-2 sm:text-xs"
+                        >
+                            <span>{label}</span>
+                            <input
+                                type="checkbox"
+                                checked={config.sections[key] !== false}
+                                onChange={e =>
+                                    setConfig(prev => ({
+                                        ...prev,
+                                        sections: {
+                                            ...prev.sections,
+                                            [key]: e.target.checked,
+                                        },
+                                    }))
+                                }
+                                className="size-4 accent-orange-600"
+                            />
+                        </label>
+                    ))}
+                </div>
+            </div>
+
+            <div className="space-y-3 pt-3 border-t border-border">
+                <Label className="text-[11px] font-normal text-muted-foreground">
+                    All Section Texts &amp; Labels
+                </Label>
+                <p className="text-[10px] font-normal text-muted-foreground">
+                    Leave any field blank to use the template default.
+                </p>
+
+                <div className="grid grid-cols-1 gap-2.5">
+                    {CUSTOM_COPY_TEXT_FIELDS.map(
+                        ([field, label, placeholder]) => (
+                            <div key={field}>
+                                <Label className="text-[10px] font-normal text-muted-foreground">
+                                    {label}
+                                </Label>
+                                <Input
+                                    value={
+                                        (customCopy[
+                                            field as keyof TemplateCustomCopy
+                                        ] as string) ?? ""
+                                    }
+                                    onChange={e =>
+                                        updateCustomCopy({
+                                            [field]: e.target.value,
+                                        })
+                                    }
+                                    placeholder={placeholder}
+                                    className="mt-1 h-7 text-[11px] font-normal sm:h-8 sm:text-xs"
+                                />
+                            </div>
+                        ),
+                    )}
+
+                    <div>
+                        <Label className="text-[10px] font-normal text-muted-foreground">
+                            Marquee Phrases (one per line)
+                        </Label>
+                        <Textarea
+                            rows={3}
+                            value={(customCopy.marqueeItems ?? []).join("\n")}
+                            onChange={e => {
+                                const lines = e.target.value
+                                    .split("\n")
+                                    .map(l => l.trim())
+                                    .filter(Boolean);
+                                updateCustomCopy({ marqueeItems: lines });
+                            }}
+                            placeholder={
+                                "Single-origin pour-overs\nArtisan croissants & sourdough"
+                            }
+                            className="mt-1 text-[11px] font-normal sm:text-xs"
+                        />
+                    </div>
+
+                    <div className="space-y-2 pt-1">
+                        <Label className="text-[10px] font-normal text-muted-foreground">
+                            Stats (Number &amp; Label)
+                        </Label>
+                        {[0, 1, 2, 3].map(idx => {
+                            const cur = customCopy.stats?.[idx] ?? {
+                                num: "",
+                                label: "",
+                            };
+                            return (
+                                <div
+                                    key={idx}
+                                    className="grid grid-cols-5 gap-1.5"
+                                >
+                                    <Input
+                                        value={cur.num}
+                                        onChange={e =>
+                                            updateStatSlot(
+                                                idx,
+                                                "num",
+                                                e.target.value,
+                                            )
+                                        }
+                                        placeholder={`#${idx + 1}`}
+                                        className="col-span-2 h-7 text-[11px] font-normal sm:h-8 sm:text-xs"
+                                    />
+                                    <Input
+                                        value={cur.label}
+                                        onChange={e =>
+                                            updateStatSlot(
+                                                idx,
+                                                "label",
+                                                e.target.value,
+                                            )
+                                        }
+                                        placeholder="Stat label"
+                                        className="col-span-3 h-7 text-[11px] font-normal sm:h-8 sm:text-xs"
+                                    />
+                                </div>
+                            );
+                        })}
+                    </div>
+
+                    <div className="space-y-2 pt-1">
+                        <Label className="text-[10px] font-normal text-muted-foreground">
+                            Why Choose / Craft Cards (Title &amp; Description)
+                        </Label>
+                        {[0, 1, 2, 3].map(idx => {
+                            const cur = customCopy.highlights?.[idx] ?? {
+                                title: "",
+                                desc: "",
+                                tag: "",
+                            };
+                            return (
+                                <div
+                                    key={idx}
+                                    className="rounded-lg border border-border p-2 space-y-1.5"
+                                >
+                                    <Input
+                                        value={cur.title}
+                                        onChange={e =>
+                                            updateHighlightSlot(
+                                                idx,
+                                                "title",
+                                                e.target.value,
+                                            )
+                                        }
+                                        placeholder={`Card ${idx + 1} title`}
+                                        className="h-7 text-[11px] font-normal"
+                                    />
+                                    <Input
+                                        value={cur.desc}
+                                        onChange={e =>
+                                            updateHighlightSlot(
+                                                idx,
+                                                "desc",
+                                                e.target.value,
+                                            )
+                                        }
+                                        placeholder={`Card ${idx + 1} description`}
+                                        className="h-7 text-[11px] font-normal"
+                                    />
+                                </div>
+                            );
+                        })}
+                    </div>
+                </div>
+            </div>
+        </>
+    );
+}

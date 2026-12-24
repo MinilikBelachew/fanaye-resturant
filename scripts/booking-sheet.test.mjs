@@ -184,3 +184,17 @@ test("ID upload sends the original file and passes its path to check-in", async 
     await submit();
     assert.equal(calls[0][1].guestIdImageUrl, "/guest.jpg");
 });
+
+test("the room picker carries day-use billing into the guest details", async t => {
+    const { calls, click, container, submit } = await mount(t, "reserve");
+    const button = pattern => [...container.querySelectorAll("button")].find(b=>pattern.test(b.textContent.trim()));
+    await click(button(/^Change room$/));
+    await click(button(/^Day-Use$/));
+    await click(button(/^Room 101/));
+    await submit();
+    const data = calls[0][1];
+    assert.equal(data.hotelRoomId,"r1");
+    assert.equal(data.stayMode, "DAY_USE");
+    assert.equal(data.hourlyBilling, false);
+    assert.equal(data.ratePerNight,450);
+});
