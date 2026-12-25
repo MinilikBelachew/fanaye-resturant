@@ -508,6 +508,7 @@ export interface InventoryListParams {
     from?: string;
     to?: string;
     locationId?: string;
+    ingredientId?: string;
     categoryId?: string;
     branchId?: string;
     scope?: "CENTRAL" | "BRANCH_ONLY" | "ALL" | string;

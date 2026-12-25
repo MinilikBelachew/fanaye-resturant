@@ -76,7 +76,7 @@ export function useStoreKeeperDashboard() {
     const healthBalancesRes = useListInventoryBalancesQuery(
         {
             page: 1,
-            limit: 300,
+            limit: 100,
             ...(locationId ? { locationId } : {}),
         },
         { skip: !locationId, ...polling },
