@@ -30,16 +30,39 @@ export function clearLegacyAuthStorage() {
 }
 
 export function loginErrorMessage(payload: unknown) {
-    if (payload && typeof payload === "object" && "errors" in payload) {
-        const errors = (payload as { errors?: Record<string, string> }).errors;
-        const code = errors?.email ?? errors?.password ?? errors?.identifier;
-        if (code === "notFound")
-            return "No account found for that email or phone.";
-        if (code === "incorrectPassword") return "Wrong password.";
-        if (code === "accountDisabled") return "This account is disabled.";
-        if (code?.startsWith("needLoginViaProvider")) {
-            return "This account uses another sign-in method.";
+    if (payload && typeof payload === "object") {
+        const body = payload as {
+            message?: string;
+            statusCode?: number;
+            errors?: Record<string, string>;
+        };
+        if (body.errors) {
+            const code =
+                body.errors.email ??
+                body.errors.password ??
+                body.errors.identifier;
+            if (code === "notFound")
+                return "No account found for that email or phone.";
+            if (code === "incorrectPassword") return "Wrong password.";
+            if (code === "accountDisabled") return "This account is disabled.";
+            if (code?.startsWith("needLoginViaProvider")) {
+                return "This account uses another sign-in method.";
+            }
+            if (body.errors.pin && body.message) return body.message;
         }
+        if (body.statusCode === 429 && body.message) return body.message;
+        if (
+            typeof body.message === "string" &&
+            body.message.toLowerCase().includes("too many pin")
+        ) {
+            return body.message;
+        }
+    }
+    if (
+        typeof payload === "string" &&
+        payload.toLowerCase().includes("too many")
+    ) {
+        return "Too many PIN attempts. Wait 2 minutes and try again.";
     }
     return "Could not sign in. Check the email or phone and password.";
 }

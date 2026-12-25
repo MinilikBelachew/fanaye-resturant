@@ -1,5 +1,5 @@
 /* Restaurant OS PWA service worker — static assets + offline shell */
-const CACHE_VERSION = "fanaye-pwa-v1";
+const CACHE_VERSION = "fanaye-pwa-v5";
 const PRECACHE = [
     "/en",
     "/manifest.webmanifest",

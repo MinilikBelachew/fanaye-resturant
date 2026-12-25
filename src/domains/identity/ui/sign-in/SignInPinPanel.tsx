@@ -74,7 +74,7 @@ export function SignInPinPanel({
                             Pair This Terminal
                         </h2>
                         <p className="text-[11.5px] text-slate-gray">
-                            Enter your restaurant name or code
+                            Enter your restaurant name
                         </p>
                     </div>
                     <Store className="size-4 text-slate-gray" />
@@ -82,7 +82,7 @@ export function SignInPinPanel({
 
                 <div className="space-y-1.5">
                     <label className="text-[11px] font-semibold text-slate-gray uppercase tracking-wider block">
-                        Restaurant Name or Slug
+                        Restaurant Name
                     </label>
                     <div className="relative">
                         <Building2 className="absolute left-3 top-2.5 size-3.5 text-slate-gray" />
@@ -92,7 +92,7 @@ export function SignInPinPanel({
                                 setPairingInput(e.target.value);
                                 if (error) setError("");
                             }}
-                            placeholder="e.g. Acme Coffee or acme-coffee"
+                            placeholder="e.g. Mama's Kitchen"
                             className="h-9 pl-9 rounded-[10px] text-[13px]"
                             autoFocus
                             disabled={isVerifyingTenant}

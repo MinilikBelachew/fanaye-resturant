@@ -117,7 +117,7 @@ function WaiterAppContent() {
         return () => window.removeEventListener("beforeinstallprompt", handler);
     }, []);
 
-    // Auto-pair from ?tenant=<slug> or load saved pairing from localStorage
+    // Auto-pair from ?tenant=<restaurant name> or load saved pairing from localStorage
     useEffect(() => {
         if (typeof window === "undefined") return;
         const urlTenant = searchParams.get("tenant")?.trim();
@@ -134,7 +134,7 @@ function WaiterAppContent() {
                     }
                 })
                 .catch(() => {
-                    toast.error("Could not find that restaurant code.");
+                    toast.error("Could not find that restaurant name.");
                 });
             return;
         }
@@ -165,7 +165,7 @@ function WaiterAppContent() {
         } catch (err) {
             toast.fromUnknown(
                 err,
-                "Restaurant not found. Check the code or ask your manager for the QR.",
+                "Restaurant not found. Check the name or ask your manager for the QR.",
             );
         }
     };
@@ -183,9 +183,16 @@ function WaiterAppContent() {
                 setPin("");
             } catch (err) {
                 setPin("");
-                const msg =
-                    (err as { message?: string })?.message ||
-                    "Incorrect PIN for this restaurant.";
+                const pinErr = err as { message?: string; status?: number };
+                const lockedOut =
+                    Number(pinErr.status) === 429 ||
+                    String(pinErr.message || "")
+                        .toLowerCase()
+                        .includes("too many pin");
+                const msg = lockedOut
+                    ? pinErr.message ||
+                      "Too many PIN attempts. Wait 2 minutes and try again."
+                    : pinErr.message || "Incorrect PIN for this restaurant.";
                 setPinError(msg);
             }
         },
@@ -336,14 +343,14 @@ function WaiterAppContent() {
                                 </h1>
                                 <p className="text-[12px] text-slate-gray">
                                     Scan your manager&apos;s QR code or enter
-                                    the restaurant code once.
+                                    the restaurant name once.
                                 </p>
                             </div>
                         </div>
                         <Input
                             value={tenantSlugInput}
                             onChange={e => setTenantSlugInput(e.target.value)}
-                            placeholder="e.g. mamas-kitchen"
+                            placeholder="e.g. Mama's Kitchen"
                             autoCapitalize="none"
                             disabled={verifyingTenant}
                             className="h-11"

@@ -46,6 +46,7 @@ export default function FloorKioskSettingsCard({
         usePairFloorKioskDeviceMutation();
 
     const [pin, setPin] = useState("");
+    const [clearPin, setClearPin] = useState(false);
     const [viewMode, setViewMode] = useState<FloorKioskViewMode>("TABLE_GRID");
     const [overdueMinutes, setOverdueMinutes] = useState("3");
     const [isPairedHere, setIsPairedHere] = useState(false);
@@ -59,7 +60,8 @@ export default function FloorKioskSettingsCard({
 
     useEffect(() => {
         if (data) {
-            setPin(data.floorKioskPin ?? "");
+            setPin("");
+            setClearPin(false);
             setViewMode(data.floorKioskViewMode ?? "TABLE_GRID");
             setOverdueMinutes(String(data.readyOverdueMinutes ?? 3));
         }
@@ -75,7 +77,11 @@ export default function FloorKioskSettingsCard({
         try {
             await updateSettings({
                 branchId,
-                floorKioskPin: trimmedPin || null,
+                ...(trimmedPin
+                    ? { floorKioskPin: trimmedPin }
+                    : clearPin
+                      ? { floorKioskPin: null }
+                      : {}),
                 floorKioskViewMode: viewMode,
                 readyOverdueMinutes: Math.min(
                     Math.max(Number(overdueMinutes) || 3, 1),
@@ -83,6 +89,8 @@ export default function FloorKioskSettingsCard({
                 ),
             }).unwrap();
             toast.success(t("settingsSaved"));
+            setPin("");
+            setClearPin(false);
             setSheetOpen(false);
         } catch (err: unknown) {
             toast.error(asApiError(err).data?.message || t("saveFailed"));
@@ -113,7 +121,7 @@ export default function FloorKioskSettingsCard({
         toast.success(t("unpairedSuccess"));
     };
 
-    const pinSet = Boolean((data?.floorKioskPin ?? pin).trim());
+    const pinSet = Boolean(data?.floorKioskPinSet || pin.trim());
     const layoutLabel =
         (data?.floorKioskViewMode ?? viewMode) === "WAITER_LIST"
             ? t("summaryWaiterList")
@@ -291,11 +299,12 @@ export default function FloorKioskSettingsCard({
                                                     <span>{t("pinLabel")}</span>
                                                 </label>
                                                 <input
-                                                    type="text"
+                                                    type="password"
                                                     inputMode="numeric"
                                                     maxLength={4}
                                                     value={pin}
-                                                    onChange={e =>
+                                                    onChange={e => {
+                                                        setClearPin(false);
                                                         setPin(
                                                             e.target.value
                                                                 .replace(
@@ -303,13 +312,33 @@ export default function FloorKioskSettingsCard({
                                                                     "",
                                                                 )
                                                                 .slice(0, 4),
-                                                        )
+                                                        );
+                                                    }}
+                                                    placeholder={
+                                                        data?.floorKioskPinSet
+                                                            ? t(
+                                                                  "pinPlaceholderSet",
+                                                              )
+                                                            : t(
+                                                                  "pinPlaceholder",
+                                                              )
                                                     }
-                                                    placeholder={t(
-                                                        "pinPlaceholder",
-                                                    )}
                                                     className="w-full rounded-xl border border-border bg-background px-3 py-2.5 text-xs font-mono outline-none focus:border-primary"
                                                 />
+                                                {data?.floorKioskPinSet ? (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => {
+                                                            setPin("");
+                                                            setClearPin(true);
+                                                        }}
+                                                        className="mt-1.5 text-[11px] font-medium text-muted-foreground hover:text-foreground"
+                                                    >
+                                                        {clearPin
+                                                            ? t("pinWillClear")
+                                                            : t("clearPin")}
+                                                    </button>
+                                                ) : null}
                                             </div>
 
                                             <div>

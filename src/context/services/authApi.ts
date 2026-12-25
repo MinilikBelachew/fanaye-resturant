@@ -6,15 +6,6 @@ import type {
 import { loginErrorMessage } from "@/domains/identity/infrastructure/authSession";
 import { api } from "./index";
 
-export interface TerminalStaffMember {
-    id: string;
-    name: string;
-    role: string;
-    email?: string | null;
-    tenantId: string;
-    tenantSlug?: string;
-}
-
 export interface PinTenantMatch {
     userId: string;
     email?: string;
@@ -70,16 +61,6 @@ export const authApi = api.injectEndpoints({
                     matches: data?.matches,
                 };
             },
-        }),
-        getTerminalStaff: builder.query<
-            { staff: TerminalStaffMember[] },
-            { tenantId: string }
-        >({
-            query: ({ tenantId }) => ({
-                url: "/auth/terminal/staff",
-                method: "GET",
-                params: { tenantId },
-            }),
         }),
         refresh: builder.mutation<
             { token: string; tokenExpires: number },
@@ -151,7 +132,6 @@ export const authApi = api.injectEndpoints({
 export const {
     useLoginMutation,
     usePinLoginMutation,
-    useGetTerminalStaffQuery,
     useMeQuery,
     useAbilityQuery,
     useUpdateMeMutation,

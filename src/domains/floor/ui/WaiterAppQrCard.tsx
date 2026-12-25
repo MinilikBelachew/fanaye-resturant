@@ -21,12 +21,14 @@ export default function WaiterAppQrCard() {
         }
     }, []);
 
-    const slug = site?.data?.slug?.trim() || "";
+    const restaurantName = site?.data?.tenantName?.trim() || "";
     const appUrl = useMemo(() => {
         if (!origin) return "";
         const base = `${origin}/${locale}/waiter-app`;
-        return slug ? `${base}?tenant=${encodeURIComponent(slug)}` : base;
-    }, [locale, origin, slug]);
+        return restaurantName
+            ? `${base}?tenant=${encodeURIComponent(restaurantName)}`
+            : base;
+    }, [locale, origin, restaurantName]);
 
     useEffect(() => {
         if (!appUrl) return;
@@ -85,11 +87,11 @@ export default function WaiterAppQrCard() {
                 ) : null}
 
                 <div className="min-w-0 flex-1 space-y-2.5">
-                    {slug ? (
+                    {restaurantName ? (
                         <p className="text-[12px] text-slate-gray">
-                            Restaurant code:{" "}
-                            <span className="font-mono font-semibold text-foreground">
-                                {slug}
+                            Restaurant name:{" "}
+                            <span className="font-semibold text-foreground">
+                                {restaurantName}
                             </span>
                         </p>
                     ) : null}

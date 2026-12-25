@@ -127,8 +127,8 @@ export function useSignInTerminalSetup({
         if (!trimmed) {
             setError(
                 isAm
-                    ? "እባክዎ የሬስቶራንትዎን ስም ወይም ኮድ ያስገቡ።"
-                    : "Please enter your restaurant name or code.",
+                    ? "እባክዎ የሬስቶራንትዎን ስም ያስገቡ።"
+                    : "Please enter your restaurant name.",
             );
             return;
         }
@@ -148,8 +148,8 @@ export function useSignInTerminalSetup({
                     ?.message ||
                 (err as { message?: string })?.message ||
                 (isAm
-                    ? "ሬስቶራንቱ አልተገኘም። እባክዎ በትክክል የተሰጠዎትን ስም ወይም ኮድ ያስገቡ።"
-                    : "Restaurant not found. Please enter the exact restaurant name or code provided by your administrator.");
+                    ? "ሬስቶራንቱ አልተገኘም። እባክዎ በትክክል የተሰጠዎትን ስም ያስገቡ።"
+                    : "Restaurant not found. Please enter the exact restaurant name provided by your administrator.");
             setError(message);
         }
     };

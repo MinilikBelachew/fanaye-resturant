@@ -119,7 +119,19 @@ export function useSignInController() {
                     error?: string;
                     matches?: PinTenantMatch[];
                     message?: string;
+                    status?: number;
+                    data?: { statusCode?: number; message?: string };
                 };
+                const status = Number(
+                    errObj?.status ?? errObj?.data?.statusCode,
+                );
+                const lockoutMessage =
+                    errObj.message ||
+                    errObj.data?.message ||
+                    "Too many PIN attempts. Wait 2 minutes and try again.";
+                const isLockedOut =
+                    status === 429 ||
+                    lockoutMessage.toLowerCase().includes("too many pin");
 
                 if (
                     errObj?.matches &&
@@ -131,29 +143,52 @@ export function useSignInController() {
                     return;
                 }
 
-                // Fall back to checking if PIN matches the branch Global Floor PIN
-                try {
-                    const kiosk = await unlockFloorKiosk({
-                        tenantIdentifier: storedTenant,
-                        pin: code,
-                    });
-
-                    const isAlreadyPaired =
-                        typeof window !== "undefined" &&
-                        localStorage.getItem("restorch_floor_kiosk_paired") ===
-                            "1";
-
-                    persistKioskSession(kiosk);
-
-                    if (isAlreadyPaired) {
-                        router.push("/floor-kiosk");
-                        return;
-                    }
-
-                    setKioskPairPrompt(kiosk);
+                if (isLockedOut) {
+                    triggerPinError(lockoutMessage);
                     return;
-                } catch {
-                    // Fall through to normal invalid PIN error
+                }
+
+                // Fall back to checking if PIN matches the branch Global Floor PIN
+                if (storedTenant) {
+                    try {
+                        const kiosk = await unlockFloorKiosk({
+                            tenantIdentifier: storedTenant,
+                            pin: code,
+                        });
+
+                        const isAlreadyPaired =
+                            typeof window !== "undefined" &&
+                            localStorage.getItem(
+                                "restorch_floor_kiosk_paired",
+                            ) === "1";
+
+                        persistKioskSession(kiosk);
+
+                        if (isAlreadyPaired) {
+                            router.push("/floor-kiosk");
+                            return;
+                        }
+
+                        setKioskPairPrompt(kiosk);
+                        return;
+                    } catch (kioskErr: unknown) {
+                        const kioskObj = kioskErr as {
+                            status?: number;
+                            message?: string;
+                        };
+                        const kioskStatus = Number(kioskObj?.status);
+                        const kioskMessage = String(kioskObj?.message || "");
+                        if (
+                            kioskStatus === 429 ||
+                            kioskMessage.toLowerCase().includes("too many pin")
+                        ) {
+                            triggerPinError(
+                                kioskMessage ||
+                                    "Too many PIN attempts. Wait 2 minutes and try again.",
+                            );
+                            return;
+                        }
+                    }
                 }
 
                 let message = t("pinError");

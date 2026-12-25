@@ -262,7 +262,7 @@ test("SignInPage preserves terminal pairing, PIN keypad/kiosk flow, multi-tenant
     // Starts unpaired -> Pair Terminal form visible
     assert.ok(container.textContent.includes("Pair This Terminal"));
     const pairInput = container.querySelector(
-        'input[placeholder="e.g. Acme Coffee or acme-coffee"]',
+        `input[placeholder="e.g. Mama's Kitchen"]`,
     );
     await act(async () => {
         const setter = Object.getOwnPropertyDescriptor(

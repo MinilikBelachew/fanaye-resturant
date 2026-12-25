@@ -110,6 +110,7 @@ export function verifyFloorKioskTableAccess(
 
 export interface FloorKioskSettingsDto {
     branchId: string;
+    floorKioskPinSet?: boolean;
     floorKioskPin: string | null;
     floorKioskViewMode?: FloorKioskViewMode;
     readyOverdueMinutes: number;
