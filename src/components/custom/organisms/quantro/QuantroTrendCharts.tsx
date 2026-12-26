@@ -52,23 +52,23 @@ export function QuantroCollectionsTrend({
     const peakCollected = peak.cash + peak.digital;
 
     return (
-        <section className="flex h-full flex-col rounded-[18px] border border-[#ececec] bg-white p-5">
+        <section className="flex h-full flex-col rounded-[18px] border border-hairline bg-card p-5">
             <div className="flex items-start justify-between gap-3">
                 <div>
-                    <h3 className="text-[16px] font-semibold text-neutral-950">
+                    <h3 className="text-[16px] font-semibold text-foreground">
                         {t("charts.collectionsTitle")}
                     </h3>
-                    <p className="mt-0.5 text-[12px] text-neutral-400">
+                    <p className="mt-0.5 text-[12px] text-muted-foreground">
                         {t("charts.collectionsSubtitle")}
                     </p>
                 </div>
                 {badge ? (
-                    <span className="shrink-0 whitespace-nowrap rounded-full border border-[#ececec] px-3 py-1 text-[11px] font-medium text-neutral-600">
+                    <span className="shrink-0 whitespace-nowrap rounded-full border border-hairline px-3 py-1 text-[11px] font-medium text-muted-foreground">
                         {badge}
                     </span>
                 ) : null}
             </div>
-            <div className="mt-3 flex flex-wrap gap-3 text-[11px] text-neutral-500">
+            <div className="mt-3 flex flex-wrap gap-3 text-[11px] text-muted-foreground">
                 <span className="inline-flex items-center gap-1.5">
                     <span className="size-2 rounded-full bg-[#f0b429]" />
                     {t("charts.seriesCash")}
@@ -81,7 +81,7 @@ export function QuantroCollectionsTrend({
             <div className="mt-3 grid flex-1 gap-4 lg:grid-cols-[1fr_132px]">
                 <div className="h-[250px] w-full">
                     {chartData.length === 0 ? (
-                        <div className="flex h-full items-center justify-center text-[13px] text-neutral-400">
+                        <div className="flex h-full items-center justify-center text-[13px] text-muted-foreground">
                             {t("charts.dailyOverviewEmpty")}
                         </div>
                     ) : (
@@ -98,7 +98,7 @@ export function QuantroCollectionsTrend({
                                 <CartesianGrid
                                     strokeDasharray="3 3"
                                     vertical={false}
-                                    stroke="#f1f1f1"
+                                    stroke="var(--border)"
                                 />
                                 <XAxis
                                     dataKey="period"
@@ -110,13 +110,19 @@ export function QuantroCollectionsTrend({
                                             ? "preserveStartEnd"
                                             : 0
                                     }
-                                    tick={{ fill: "#a3a3a3", fontSize: 11 }}
+                                    tick={{
+                                        fill: "var(--muted-foreground)",
+                                        fontSize: 11,
+                                    }}
                                 />
                                 <YAxis
                                     tickLine={false}
                                     axisLine={false}
                                     width={40}
-                                    tick={{ fill: "#a3a3a3", fontSize: 11 }}
+                                    tick={{
+                                        fill: "var(--muted-foreground)",
+                                        fontSize: 11,
+                                    }}
                                     tickFormatter={value =>
                                         compactAxisValue(
                                             Number(value ?? 0),
@@ -133,7 +139,7 @@ export function QuantroCollectionsTrend({
                                     ]}
                                     contentStyle={{
                                         backgroundColor: "#171717",
-                                        border: "none",
+                                        border: "1px solid var(--border)",
                                         borderRadius: "10px",
                                         color: "#ffffff",
                                         fontSize: "12px",
@@ -155,31 +161,31 @@ export function QuantroCollectionsTrend({
                         </ResponsiveContainer>
                     )}
                 </div>
-                <div className="flex flex-col justify-center gap-3 rounded-[14px] bg-[#fafafa] p-3">
+                <div className="flex flex-col justify-center gap-3 rounded-[14px] bg-secondary/60 p-3">
                     <div>
-                        <p className="text-[11px] text-neutral-400">
+                        <p className="text-[11px] text-muted-foreground">
                             {t("charts.collectedTotal")}
                         </p>
-                        <p className="text-[15px] font-semibold tabular-nums text-neutral-950">
+                        <p className="text-[15px] font-semibold tabular-nums text-foreground">
                             {formatEtb(collected)}
                         </p>
                     </div>
                     <div>
-                        <p className="text-[11px] text-neutral-400">
+                        <p className="text-[11px] text-muted-foreground">
                             {t("charts.digitalShare")}
                         </p>
-                        <p className="text-[15px] font-semibold tabular-nums text-neutral-950">
+                        <p className="text-[15px] font-semibold tabular-nums text-foreground">
                             {digitalShare}%
                         </p>
                     </div>
                     <div>
-                        <p className="text-[11px] text-neutral-400">
+                        <p className="text-[11px] text-muted-foreground">
                             {t("charts.peakPeriod")}
                         </p>
-                        <p className="text-[15px] font-semibold tabular-nums text-neutral-950">
+                        <p className="text-[15px] font-semibold tabular-nums text-foreground">
                             {peak.period}
                         </p>
-                        <p className="text-[11px] tabular-nums text-neutral-500">
+                        <p className="text-[11px] tabular-nums text-muted-foreground">
                             {formatEtb(peakCollected)}
                         </p>
                     </div>
@@ -205,25 +211,25 @@ export function QuantroChannelBars({
     }));
 
     return (
-        <section className="flex h-full flex-col rounded-[18px] border border-[#ececec] bg-white p-5">
+        <section className="flex h-full flex-col rounded-[18px] border border-hairline bg-card p-5">
             <div className="flex items-start justify-between gap-3">
                 <div>
-                    <h3 className="text-[16px] font-semibold text-neutral-950">
+                    <h3 className="text-[16px] font-semibold text-foreground">
                         {t("charts.channelBarsTitle")}
                     </h3>
-                    <p className="mt-0.5 text-[12px] text-neutral-400">
+                    <p className="mt-0.5 text-[12px] text-muted-foreground">
                         {t("charts.channelBarsSubtitle")}
                     </p>
                 </div>
                 {badge ? (
-                    <span className="shrink-0 whitespace-nowrap rounded-full border border-[#ececec] px-3 py-1 text-[11px] font-medium text-neutral-600">
+                    <span className="shrink-0 whitespace-nowrap rounded-full border border-hairline px-3 py-1 text-[11px] font-medium text-muted-foreground">
                         {badge}
                     </span>
                 ) : null}
             </div>
             <div className="mt-4 h-[280px] w-full">
                 {chartData.length === 0 ? (
-                    <div className="flex h-full items-center justify-center text-[13px] text-neutral-400">
+                    <div className="flex h-full items-center justify-center text-[13px] text-muted-foreground">
                         {t("charts.paymentMixEmpty")}
                     </div>
                 ) : (
@@ -235,21 +241,27 @@ export function QuantroChannelBars({
                             <CartesianGrid
                                 strokeDasharray="3 3"
                                 vertical={false}
-                                stroke="#f1f1f1"
+                                stroke="var(--border)"
                             />
                             <XAxis
                                 dataKey="name"
                                 tickLine={false}
                                 axisLine={false}
                                 interval={0}
-                                tick={{ fill: "#a3a3a3", fontSize: 11 }}
+                                tick={{
+                                    fill: "var(--muted-foreground)",
+                                    fontSize: 11,
+                                }}
                             />
                             <YAxis
                                 tickLine={false}
                                 axisLine={false}
                                 width={36}
                                 domain={[0, 100]}
-                                tick={{ fill: "#a3a3a3", fontSize: 11 }}
+                                tick={{
+                                    fill: "var(--muted-foreground)",
+                                    fontSize: 11,
+                                }}
                                 tickFormatter={value => `${value}%`}
                             />
                             <Tooltip
@@ -259,7 +271,7 @@ export function QuantroChannelBars({
                                 ]}
                                 contentStyle={{
                                     backgroundColor: "#171717",
-                                    border: "none",
+                                    border: "1px solid var(--border)",
                                     borderRadius: "10px",
                                     color: "#ffffff",
                                     fontSize: "12px",
@@ -278,7 +290,7 @@ export function QuantroChannelBars({
                                     position="top"
                                     formatter={value => `${value}%`}
                                     style={{
-                                        fill: "#525252",
+                                        fill: "var(--muted-foreground)",
                                         fontSize: 11,
                                         fontWeight: 600,
                                     }}
@@ -309,31 +321,31 @@ export function QuantroSalesVolumeCombo({
     const orderTotal = chartData.reduce((sum, point) => sum + point.orders, 0);
 
     return (
-        <section className="flex h-full flex-col rounded-[18px] border border-[#ececec] bg-white p-5">
+        <section className="flex h-full flex-col rounded-[18px] border border-hairline bg-card p-5">
             <div className="flex items-start justify-between gap-3">
                 <div>
-                    <h3 className="text-[16px] font-semibold text-neutral-950">
+                    <h3 className="text-[16px] font-semibold text-foreground">
                         {t("charts.comboTitle")}
                     </h3>
-                    <p className="mt-0.5 text-[12px] text-neutral-400">
+                    <p className="mt-0.5 text-[12px] text-muted-foreground">
                         {t("charts.comboSubtitle")}
                     </p>
                 </div>
                 {badge ? (
-                    <span className="shrink-0 whitespace-nowrap rounded-full border border-[#ececec] px-3 py-1 text-[11px] font-medium text-neutral-600">
+                    <span className="shrink-0 whitespace-nowrap rounded-full border border-hairline px-3 py-1 text-[11px] font-medium text-muted-foreground">
                         {badge}
                     </span>
                 ) : null}
             </div>
             <div className="mt-2 flex flex-wrap items-end justify-between gap-3">
-                <p className="text-[22px] font-semibold tabular-nums text-neutral-950">
+                <p className="text-[22px] font-semibold tabular-nums text-foreground">
                     {formatEtb(gmvTotal)}
                 </p>
-                <p className="text-[13px] font-medium tabular-nums text-neutral-500">
+                <p className="text-[13px] font-medium tabular-nums text-muted-foreground">
                     {t("charts.ordersCount", { count: orderTotal })}
                 </p>
             </div>
-            <div className="mt-2 flex flex-wrap gap-3 text-[11px] text-neutral-500">
+            <div className="mt-2 flex flex-wrap gap-3 text-[11px] text-muted-foreground">
                 <span className="inline-flex items-center gap-1.5">
                     <span className="size-2 rounded-full bg-[#f0b429]" />
                     {t("charts.seriesGmv")}
@@ -345,7 +357,7 @@ export function QuantroSalesVolumeCombo({
             </div>
             <div className="mt-3 h-[240px] w-full">
                 {chartData.length === 0 ? (
-                    <div className="flex h-full items-center justify-center text-[13px] text-neutral-400">
+                    <div className="flex h-full items-center justify-center text-[13px] text-muted-foreground">
                         {t("charts.dailyOverviewEmpty")}
                     </div>
                 ) : (
@@ -357,7 +369,7 @@ export function QuantroSalesVolumeCombo({
                             <CartesianGrid
                                 strokeDasharray="3 3"
                                 vertical={false}
-                                stroke="#f1f1f1"
+                                stroke="var(--border)"
                             />
                             <XAxis
                                 dataKey="period"
@@ -369,14 +381,20 @@ export function QuantroSalesVolumeCombo({
                                         ? "preserveStartEnd"
                                         : 0
                                 }
-                                tick={{ fill: "#a3a3a3", fontSize: 11 }}
+                                tick={{
+                                    fill: "var(--muted-foreground)",
+                                    fontSize: 11,
+                                }}
                             />
                             <YAxis
                                 yAxisId="gmv"
                                 tickLine={false}
                                 axisLine={false}
                                 width={40}
-                                tick={{ fill: "#a3a3a3", fontSize: 11 }}
+                                tick={{
+                                    fill: "var(--muted-foreground)",
+                                    fontSize: 11,
+                                }}
                                 tickFormatter={value =>
                                     compactAxisValue(Number(value ?? 0), true)
                                 }
@@ -388,7 +406,10 @@ export function QuantroSalesVolumeCombo({
                                 axisLine={false}
                                 width={28}
                                 allowDecimals={false}
-                                tick={{ fill: "#a3a3a3", fontSize: 11 }}
+                                tick={{
+                                    fill: "var(--muted-foreground)",
+                                    fontSize: 11,
+                                }}
                             />
                             <Tooltip
                                 formatter={(value, name) =>
@@ -406,7 +427,7 @@ export function QuantroSalesVolumeCombo({
                                 }
                                 contentStyle={{
                                     backgroundColor: "#171717",
-                                    border: "none",
+                                    border: "1px solid var(--border)",
                                     borderRadius: "10px",
                                     color: "#ffffff",
                                     fontSize: "12px",
@@ -429,7 +450,7 @@ export function QuantroSalesVolumeCombo({
                                 activeDot={{
                                     r: 5,
                                     fill: "#7d93a8",
-                                    stroke: "#ffffff",
+                                    stroke: "var(--card)",
                                     strokeWidth: 2,
                                 }}
                             />

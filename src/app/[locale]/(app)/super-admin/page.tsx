@@ -91,7 +91,7 @@ export default function SuperAdminPage() {
                 </div>
                 <Link
                     href="/super-admin/live-ops"
-                    className="inline-flex h-10 items-center justify-center rounded-full bg-neutral-950 px-4 text-[13px] font-medium text-white hover:bg-neutral-800"
+                    className="inline-flex h-10 items-center justify-center rounded-full bg-neutral-950 px-4 text-[13px] font-medium text-white hover:bg-neutral-800 dark:bg-foreground dark:text-background dark:hover:bg-foreground/90"
                 >
                     {t("dashboard.quantroAction")}
                 </Link>
@@ -121,8 +121,8 @@ export default function SuperAdminPage() {
                                 className={cn(
                                     "shrink-0 whitespace-nowrap rounded-full border px-2.5 py-1.5 text-[11px] font-medium leading-none transition-colors sm:px-3 sm:text-[12px]",
                                     active
-                                        ? "border-neutral-950 bg-neutral-950 text-white"
-                                        : "border-[#ececec] bg-white text-neutral-500 hover:text-neutral-950",
+                                        ? "border-neutral-950 bg-neutral-950 text-white dark:border-foreground dark:bg-foreground dark:text-background"
+                                        : "border-hairline bg-card text-muted-foreground hover:text-foreground",
                                 )}
                             >
                                 {periodLabel(id)}
