@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
 import { AlertTriangle, ArrowRightLeft, LogIn, LogOut, X } from "lucide-react";
 import { useAppSelector } from "@/context/hooks";
 import { useWaiterCashSummaryQuery } from "@/context/services/cashApi";
@@ -28,16 +29,20 @@ import { Link } from "@/i18n/navigation";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 
-function formatElapsed(clockInAt: string): string {
+function formatElapsed(
+    clockInAt: string,
+    t: ReturnType<typeof useTranslations>,
+): string {
     const diff = Math.max(0, Date.now() - new Date(clockInAt).getTime());
     const totalMinutes = Math.floor(diff / 60000);
     const hours = Math.floor(totalMinutes / 60);
     const minutes = totalMinutes % 60;
-    if (hours === 0) return `${minutes}m`;
-    return `${hours}h ${minutes}m`;
+    if (hours === 0) return t("elapsedMinutes", { minutes });
+    return t("elapsedHoursMinutes", { hours, minutes });
 }
 
 export default function ShiftTopBarPill() {
+    const t = useTranslations("shiftPill");
     const staff = useAppSelector(selectCurrentStaff);
     const rosterMode = useAppSelector(
         state => state.identity.session?.waiterFloorMode === "ROSTER",
@@ -96,7 +101,8 @@ export default function ShiftTopBarPill() {
     const activeTables = myTables.filter(t => Boolean(t.tableSessionId));
     const openTablesCount = activeTables.length;
     const openTablesNames = activeTables.map(
-        t => t.displayName || `Table ${t.tableId}`,
+        tbl =>
+            tbl.displayName || t("tableFallback", { id: String(tbl.tableId) }),
     );
     const cashOnHand = Number(cashSummary?.undroppedCash ?? 0);
 
@@ -107,15 +113,15 @@ export default function ShiftTopBarPill() {
 
     const elapsed = useMemo(() => {
         if (!session?.clockInAt) return "";
-        return formatElapsed(session.clockInAt);
-    }, [session?.clockInAt]);
+        return formatElapsed(session.clockInAt, t);
+    }, [t, session?.clockInAt]);
 
     if (!staff || !hasSession) return null;
 
     const handleClockIn = async () => {
         try {
             await clockIn().unwrap();
-            toast.success("Clocked in successfully.");
+            toast.success(t("clockedInSuccess"));
             setOpenMenu(false);
         } catch (err: unknown) {
             const data = (
@@ -126,10 +132,7 @@ export default function ShiftTopBarPill() {
                     };
                 }
             )?.data;
-            toast.error(
-                data?.message ||
-                    "Failed to clock in. Please check your connection.",
-            );
+            toast.error(data?.message || t("clockInFailed"));
         }
     };
 
@@ -140,7 +143,7 @@ export default function ShiftTopBarPill() {
                 shiftSessionId: session.id,
                 expectedVersion: session.version,
             }).unwrap();
-            toast.success("Clocked out successfully.");
+            toast.success(t("clockedOutSuccess"));
             setOpenMenu(false);
         } catch (err: unknown) {
             const data = (
@@ -149,17 +152,15 @@ export default function ShiftTopBarPill() {
                 }
             )?.data;
             if (data?.errors?.shift === "drawerOpen") {
-                toast.error(
-                    "Cash drawer has un-reconciled cash. Please perform a handover or reconcile before clocking out.",
-                );
+                toast.error(t("clockOutDrawerOpen"));
             } else if (data?.errors?.shift === "openTables") {
                 toast.error(
-                    `You have ${data.openTables ?? 0} open tables. Close or reassign tables before clocking out.`,
+                    t("clockOutOpenTables", {
+                        count: data.openTables ?? 0,
+                    }),
                 );
             } else {
-                toast.error(
-                    "Cannot clock out yet. Please verify your shift status.",
-                );
+                toast.error(t("clockOutFailed"));
             }
         }
     };
@@ -180,7 +181,7 @@ export default function ShiftTopBarPill() {
                                 ? "border-rose-400/40 bg-rose-500/10 text-rose-700 dark:text-rose-400 hover:bg-rose-500/20"
                                 : "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/20",
                         )}
-                        aria-label="Shift details"
+                        aria-label={t("shiftDetailsLabel")}
                     >
                         <span className="relative flex size-2">
                             <span
@@ -201,14 +202,16 @@ export default function ShiftTopBarPill() {
                             />
                         </span>
                         <span className="max-w-[4.5rem] truncate font-normal sm:max-w-none">
-                            {session?.definitionName || "Shift"}
+                            {session?.definitionName || t("shiftFallback")}
                         </span>
                         <span className="text-muted-foreground/60">·</span>
                         {shiftExpiry.isPast ? (
                             <span className="font-mono text-[11px] font-normal text-rose-600 dark:text-rose-400">
                                 {shiftExpiry.endTime === ">14h"
-                                    ? `Overdue (${elapsed})`
-                                    : `Shift Ended (${shiftExpiry.minutesOverdue}m)`}
+                                    ? t("overdue", { elapsed })
+                                    : t("shiftEnded", {
+                                          minutes: shiftExpiry.minutesOverdue,
+                                      })}
                             </span>
                         ) : (
                             <span className="font-mono text-[11px] font-normal tabular-nums">
@@ -224,14 +227,14 @@ export default function ShiftTopBarPill() {
                             "inline-flex items-center gap-1 rounded-full border px-2 py-1 text-xs font-medium transition-all cursor-pointer sm:gap-1.5 sm:px-2.5",
                             "border-amber-500/30 bg-amber-500/10 text-amber-700 hover:bg-amber-500/20 dark:text-amber-400",
                         )}
-                        aria-label="Shift off the clock"
+                        aria-label={t("offTheClockLabel")}
                     >
                         <span className="size-2 shrink-0 rounded-full bg-amber-500" />
                         <span className="font-semibold whitespace-nowrap sm:hidden">
-                            In
+                            {t("inShort")}
                         </span>
                         <span className="hidden font-semibold whitespace-nowrap sm:inline">
-                            Clock in
+                            {t("clockIn")}
                         </span>
                     </button>
                 )}
@@ -249,8 +252,8 @@ export default function ShiftTopBarPill() {
                                 <div>
                                     <p className="font-bold text-foreground text-sm">
                                         {clockedIn
-                                            ? "Shift in Progress"
-                                            : "Off the Clock"}
+                                            ? t("shiftInProgress")
+                                            : t("offTheClockTitle")}
                                     </p>
                                     <p className="text-[11px] text-muted-foreground">
                                         {staff.name} ({staff.role})
@@ -273,15 +276,26 @@ export default function ShiftTopBarPill() {
                                             <AlertTriangle className="size-4 shrink-0 mt-0.5 text-rose-600 dark:text-rose-400" />
                                             <span>
                                                 {shiftExpiry.endTime === ">14h"
-                                                    ? `This shift has been running for ${elapsed} (clocked in on ${new Date(session?.clockInAt || "").toLocaleDateString()}). Please clock out or complete a handover to close it.`
-                                                    : `Scheduled shift ended at ${shiftExpiry.endTime} (${shiftExpiry.minutesOverdue}m overdue). Please hand over or clock out.`}
+                                                    ? t("longShiftWarning", {
+                                                          elapsed,
+                                                          date: new Date(
+                                                              session?.clockInAt ||
+                                                                  "",
+                                                          ).toLocaleDateString(),
+                                                      })
+                                                    : t("endedShiftWarning", {
+                                                          endTime:
+                                                              shiftExpiry.endTime,
+                                                          minutes:
+                                                              shiftExpiry.minutesOverdue,
+                                                      })}
                                             </span>
                                         </div>
                                     )}
                                     <div className="rounded-xl border border-border bg-muted/30 p-2.5 space-y-1">
                                         <div className="flex justify-between">
                                             <span className="text-muted-foreground">
-                                                Started at:
+                                                {t("startedAt")}
                                             </span>
                                             <span className="font-normal text-foreground">
                                                 {session?.clockInAt
@@ -296,7 +310,7 @@ export default function ShiftTopBarPill() {
                                         </div>
                                         <div className="flex justify-between">
                                             <span className="text-muted-foreground">
-                                                Duration:
+                                                {t("duration")}
                                             </span>
                                             <span
                                                 className={cn(
@@ -312,7 +326,7 @@ export default function ShiftTopBarPill() {
                                         {session?.definitionName && (
                                             <div className="flex justify-between">
                                                 <span className="text-muted-foreground">
-                                                    Schedule:
+                                                    {t("schedule")}
                                                 </span>
                                                 <span className="font-medium text-foreground">
                                                     {session.definitionName}
@@ -334,7 +348,7 @@ export default function ShiftTopBarPill() {
                                                     className="w-full flex items-center justify-center gap-1.5 rounded-xl bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground hover:bg-primary/90 transition-colors cursor-pointer shadow-xs"
                                                 >
                                                     <ArrowRightLeft className="size-3.5" />
-                                                    Handover to Next Cashier
+                                                    {t("handoverNextCashier")}
                                                 </button>
                                                 <Link
                                                     href="/cashier/shift"
@@ -343,7 +357,7 @@ export default function ShiftTopBarPill() {
                                                     }
                                                     className="w-full flex items-center justify-center gap-1 rounded-xl border border-border px-3 py-1.5 text-xs font-medium text-foreground hover:bg-muted transition-colors text-center"
                                                 >
-                                                    Go to Cash Desk Page
+                                                    {t("goToCashDesk")}
                                                 </Link>
                                             </>
                                         )}
@@ -361,7 +375,7 @@ export default function ShiftTopBarPill() {
                                                     className="w-full flex items-center justify-center gap-1.5 rounded-xl bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground hover:bg-primary/90 transition-colors cursor-pointer shadow-xs"
                                                 >
                                                     <ArrowRightLeft className="size-3.5" />
-                                                    Handover to Next Waiter
+                                                    {t("handoverNextWaiter")}
                                                 </button>
                                                 <Link
                                                     href="/waiter/shift"
@@ -370,7 +384,9 @@ export default function ShiftTopBarPill() {
                                                     }
                                                     className="w-full flex items-center justify-center gap-1 rounded-xl border border-border px-3 py-1.5 text-xs font-medium text-foreground hover:bg-muted transition-colors text-center"
                                                 >
-                                                    View Waiter Shift Details
+                                                    {t(
+                                                        "viewWaiterShiftDetails",
+                                                    )}
                                                 </Link>
                                             </>
                                         )}
@@ -383,17 +399,15 @@ export default function ShiftTopBarPill() {
                                         >
                                             <LogOut className="size-3.5" />
                                             {clockingOut
-                                                ? "Clocking Out..."
-                                                : "Clock Out"}
+                                                ? t("clockingOut")
+                                                : t("clockOut")}
                                         </button>
                                     </div>
                                 </div>
                             ) : (
                                 <div className="space-y-3">
                                     <p className="text-xs text-muted-foreground">
-                                        You are not currently clocked in. Clock
-                                        in to begin your shift and activate
-                                        floor/desk duties.
+                                        {t("notClockedInHelp")}
                                     </p>
                                     <button
                                         type="button"
@@ -403,8 +417,8 @@ export default function ShiftTopBarPill() {
                                     >
                                         <LogIn className="size-3.5" />
                                         {clockingIn
-                                            ? "Clocking In..."
-                                            : "Clock In Now"}
+                                            ? t("clockingIn")
+                                            : t("clockInNow")}
                                     </button>
                                 </div>
                             )}

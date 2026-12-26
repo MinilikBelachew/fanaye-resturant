@@ -1,5 +1,6 @@
 import { RestorchSpinner } from "@/components/common/RestorchSpinner";
 import { Calendar, LogIn, Phone } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { type RoomStay } from "@/context/services/roomsApi";
 import { formatEtb } from "@/lib/money";
 import { formatRoomType, PaymentStatusBadge } from "../RoomPaymentFields";
@@ -27,20 +28,20 @@ export default function Reservations({
     setFolioStayId,
     setCheckInResStay,
 }: Props) {
+    const t = useTranslations("rooms");
     return loadingReserved ? (
         <div className="flex min-h-[160px] items-center justify-center gap-2 text-[13px] text-slate-gray">
             <RestorchSpinner className="size-4" />
-            Loading reservations…
+            {t("frontDesk.loadingReservations")}
         </div>
     ) : reserved.length === 0 ? (
         <div className="flex min-h-[190px] flex-col items-center justify-center rounded-2xl border border-dashed border-hairline bg-card text-center">
             <Calendar className="size-8 text-slate-gray/40" />
             <p className="mt-3 text-[14px] font-semibold">
-                No upcoming reservations
+                {t("frontDesk.noUpcomingReservations")}
             </p>
             <p className="mt-1 text-[13px] text-slate-gray">
-                Click &ldquo;Reserve&rdquo; to book a room for future dates with
-                optional deposit.
+                {t("frontDesk.noUpcomingReservationsDesc")}
             </p>
         </div>
     ) : (
@@ -61,8 +62,10 @@ export default function Reservations({
                             <div className="space-y-1">
                                 <div className="flex flex-wrap items-center gap-2">
                                     <p className="text-[14px] font-semibold">
-                                        Room {stay.roomNumber} ·{" "}
-                                        {stay.guestName}
+                                        {t("roomNumber", {
+                                            number: stay.roomNumber,
+                                        })}{" "}
+                                        · {stay.guestName}
                                     </p>
                                     {stay.reservationCode && (
                                         <span className="rounded bg-secondary px-1.5 py-0.5 text-[10px] font-mono text-slate-gray">
@@ -71,12 +74,12 @@ export default function Reservations({
                                     )}
                                     {isToday && (
                                         <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400">
-                                            Arriving today
+                                            {t("frontDesk.arrivingToday")}
                                         </span>
                                     )}
                                     {isOverdue && (
                                         <span className="rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-semibold text-rose-700 dark:bg-rose-950/40 dark:text-rose-400">
-                                            Past arrival date
+                                            {t("frontDesk.pastArrivalDate")}
                                         </span>
                                     )}
                                     <PaymentStatusBadge
@@ -98,9 +101,15 @@ export default function Reservations({
                                                 {fmtShortTime(
                                                     stay.plannedCheckOutAt,
                                                 )}{" "}
-                                                (Day-Use ·{" "}
-                                                {Math.max(1, stay.hours || 1)}
-                                                h)
+                                                {t(
+                                                    "frontDesk.dayUseWindowShort",
+                                                    {
+                                                        hours: Math.max(
+                                                            1,
+                                                            stay.hours || 1,
+                                                        ),
+                                                    },
+                                                )}
                                             </>
                                         ) : (
                                             <>
@@ -111,8 +120,11 @@ export default function Reservations({
                                                 {fmtShortDate(
                                                     stay.plannedCheckOutAt,
                                                 )}{" "}
-                                                ({stay.nights} night
-                                                {stay.nights === 1 ? "" : "s"})
+                                                (
+                                                {t("duration.nightsCount", {
+                                                    count: stay.nights,
+                                                })}
+                                                )
                                             </>
                                         )}
                                     </span>
@@ -123,26 +135,26 @@ export default function Reservations({
                                         </span>
                                     )}
                                     <span>
-                                        {formatRoomType(stay.roomType)} ·{" "}
-                                        {formatRateSummary(stay)}
+                                        {formatRoomType(stay.roomType, t)} ·{" "}
+                                        {formatRateSummary(stay, t)}
                                     </span>
                                 </div>
                                 <div className="flex flex-wrap gap-x-4 text-[12px] tabular-nums">
                                     <span>
-                                        Est. Total:{" "}
+                                        {t("frontDesk.estTotalPrefix")}{" "}
                                         <strong>
                                             {formatEtb(stay.totalDue)}
                                         </strong>
                                     </span>
                                     <span className="text-emerald-700 dark:text-emerald-400">
-                                        Deposit paid:{" "}
+                                        {t("frontDesk.depositPaidPrefix")}{" "}
                                         <strong>
                                             {formatEtb(stay.amountPaid)}
                                         </strong>
                                     </span>
                                     {stay.balanceRemaining > 0.01 && (
                                         <span className="text-slate-gray">
-                                            Remaining:{" "}
+                                            {t("frontDesk.remainingPrefix")}{" "}
                                             <strong>
                                                 {formatEtb(
                                                     stay.balanceRemaining,
@@ -159,7 +171,7 @@ export default function Reservations({
                                 onClick={() => setFolioStayId(stay.id)}
                                 className="h-8 rounded-xl border border-hairline px-2.5 text-[12px] font-medium hover:bg-secondary"
                             >
-                                Deposit / Edit
+                                {t("frontDesk.depositEditBtn")}
                             </button>
                             <button
                                 type="button"
@@ -172,7 +184,7 @@ export default function Reservations({
                                 }
                                 className="h-8 rounded-xl px-2.5 text-[12px] font-medium text-amber-700 hover:bg-amber-50 dark:text-amber-400 dark:hover:bg-amber-950/30"
                             >
-                                No-show
+                                {t("frontDesk.noShowBtn")}
                             </button>
                             <button
                                 type="button"
@@ -185,7 +197,7 @@ export default function Reservations({
                                 }
                                 className="h-8 rounded-xl px-2.5 text-[12px] font-medium text-destructive hover:bg-destructive-soft-hover"
                             >
-                                Cancel
+                                {t("cancel")}
                             </button>
                             <button
                                 type="button"
@@ -193,7 +205,7 @@ export default function Reservations({
                                 className="inline-flex h-8 items-center gap-1 rounded-xl bg-foreground px-3 text-[12px] font-semibold text-background hover:bg-foreground/90"
                             >
                                 <LogIn className="size-3.5" />
-                                Check in
+                                {t("frontDesk.checkInBtn")}
                             </button>
                         </div>
                     </div>

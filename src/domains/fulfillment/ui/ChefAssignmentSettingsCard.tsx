@@ -1,6 +1,7 @@
 "use client";
 
 import { BarChart3 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import {
     useGetChefSettingsQuery,
     useUpdateChefSettingsMutation,
@@ -16,6 +17,7 @@ export default function ChefAssignmentSettingsCard({
     branchId?: string;
     reportHref?: string;
 }) {
+    const t = useTranslations("chefSettings");
     const { data, isLoading } = useGetChefSettingsQuery(
         branchId ? { branchId } : undefined,
     );
@@ -31,16 +33,9 @@ export default function ChefAssignmentSettingsCard({
                 branchId,
                 chefAssignmentEnabled: next,
             }).unwrap();
-            toast.success(
-                next
-                    ? "Chef assignment enabled for this branch."
-                    : "Chef assignment disabled.",
-            );
+            toast.success(next ? t("enabledToast") : t("disabledToast"));
         } catch (err: unknown) {
-            const msg =
-                (err as { data?: { message?: string } })?.data?.message ||
-                "Could not update chef assignment setting.";
-            toast.error(msg);
+            toast.fromUnknown(err, t("updateError"));
         }
     };
 
@@ -49,11 +44,10 @@ export default function ChefAssignmentSettingsCard({
             <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0 space-y-1">
                     <h3 className="text-[12px] font-normal text-foreground sm:text-[13px] sm:font-medium">
-                        Kitchen Chef Assignment
+                        {t("title")}
                     </h3>
                     <p className="max-w-2xl text-[12px] text-muted-foreground leading-relaxed">
-                        When on, station operators can assign dishes to chefs
-                        and the chef daily report unlocks.
+                        {t("description")}
                     </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
@@ -63,7 +57,7 @@ export default function ChefAssignmentSettingsCard({
                             className="inline-flex h-8 items-center gap-1.5 rounded-md border border-hairline px-2.5 text-[11px] font-medium text-foreground hover:bg-muted/50"
                         >
                             <BarChart3 className="size-3.5" />
-                            Report
+                            {t("reportBtn")}
                         </Link>
                     ) : null}
                     <SettingsToggle

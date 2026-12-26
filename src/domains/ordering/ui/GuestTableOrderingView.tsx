@@ -32,14 +32,10 @@ export default function GuestTableOrderingView({
                     <RestorchSpinner className="size-8 " />
                 </div>
                 <h2 className="text-base font-bold">
-                    {g.isAm
-                        ? "ከመመገቢያው ወለል ጋር በመገናኘት ላይ…"
-                        : "Connecting to Dining Floor…"}
+                    {g.t("connectingTitle")}
                 </h2>
                 <p className="text-xs text-slate-400">
-                    {g.isAm
-                        ? "የዲጂታል ጠረጴዛ ሜኑ እና የኩሽና ሁኔታ በመጫን ላይ"
-                        : "Loading digital table menu & kitchen status"}
+                    {g.t("connectingDesc")}
                 </p>
             </div>
         );
@@ -53,12 +49,10 @@ export default function GuestTableOrderingView({
                 </div>
                 <div>
                     <h1 className="text-xl font-bold">
-                        {g.isAm ? "ጠረጴዛው አልተገኘም" : "Table Not Found"}
+                        {g.t("tableNotFoundTitle")}
                     </h1>
                     <p className="mt-1 text-xs text-slate-500 max-w-sm dark:text-slate-400">
-                        {g.isAm
-                            ? "ይህ QR ኮድ ጊዜው አልፎበታል ወይም ለመስተንግዶ አልተዘጋጀም። እባክዎ ከአስተናጋጅ የታተመ ሜኑ ይጠይቁ።"
-                            : "This QR code may have expired or is not configured for dining service. Please request a printed menu from your waiter."}
+                        {g.t("tableNotFoundDesc")}
                     </p>
                 </div>
                 <Button
@@ -66,7 +60,7 @@ export default function GuestTableOrderingView({
                     variant="outline"
                     className="text-xs"
                 >
-                    {g.isAm ? "እንደገና ሞክር" : "Try Again"}
+                    {g.t("tryAgainBtn")}
                 </Button>
             </div>
         );
@@ -76,7 +70,6 @@ export default function GuestTableOrderingView({
         <div className="min-h-svh bg-slate-100/70 pb-32 text-slate-900 selection:bg-amber-500/30 dark:bg-slate-950 dark:text-slate-100">
             <div className="mx-auto w-full max-w-4xl lg:max-w-5xl sm:px-4 sm:pt-4 md:pt-6">
                 <GuestMenuHeaderAndStatus
-                    isAm={g.isAm}
                     tenant={g.tenant}
                     table={g.table}
                     config={g.config}
@@ -94,7 +87,6 @@ export default function GuestTableOrderingView({
                 />
 
                 <GuestMenuCatalog
-                    isAm={g.isAm}
                     itemsCount={g.items.length}
                     categories={g.categories}
                     activeCategory={g.activeCategory}
@@ -111,7 +103,6 @@ export default function GuestTableOrderingView({
             </div>
 
             <GuestItemModifierModal
-                isAm={g.isAm}
                 item={g.customizingItem}
                 selectedOptionIds={g.selectedOptionIds}
                 onToggleOption={g.toggleModifierOption}
@@ -126,7 +117,6 @@ export default function GuestTableOrderingView({
 
             <GuestCartDrawerModal
                 open={g.cartOpen}
-                isAm={g.isAm}
                 tableDisplayName={g.table?.displayName}
                 cart={g.cart}
                 cartTotal={g.cartTotal}
@@ -142,7 +132,6 @@ export default function GuestTableOrderingView({
 
             <GuestServiceBellModal
                 open={g.serviceModalOpen}
-                isAm={g.isAm}
                 isSubmittingService={g.isSubmittingService}
                 onServiceCall={g.handleServiceCall}
                 onClose={() => g.setServiceModalOpen(false)}
@@ -150,14 +139,12 @@ export default function GuestTableOrderingView({
 
             <GuestWifiModal
                 open={g.wifiModalOpen}
-                isAm={g.isAm}
                 config={g.config}
                 onClose={() => g.setWifiModalOpen(false)}
             />
 
             <GuestFeedbackModal
                 open={g.feedbackModalOpen}
-                isAm={g.isAm}
                 tableDisplayName={g.table?.displayName}
                 tableLocationName={g.table?.locationName}
                 feedbackSubmitted={g.feedbackSubmitted}

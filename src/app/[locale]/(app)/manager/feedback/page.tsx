@@ -7,14 +7,15 @@ import { useTranslations } from "next-intl";
 
 export default function ManagerFeedbackPage() {
     const tNav = useTranslations("appNav");
+    const tHdr = useTranslations("pageHeaders");
 
     return (
         <DashboardFrame>
             <PageHeader
                 compact
-                eyebrow={tNav("house")}
+                eyebrow={tHdr("houseEyebrow")}
                 title={tNav("feedback")}
-                description="Customer ratings and comments from the QR table menu and your website."
+                description={tHdr("feedbackDesc")}
             />
             <FeedbackBoard />
         </DashboardFrame>

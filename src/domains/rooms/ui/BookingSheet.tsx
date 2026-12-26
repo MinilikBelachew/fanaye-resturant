@@ -1,6 +1,7 @@
 "use client";
 
 import { CalendarPlus, LogIn, X } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { type HotelRoom } from "@/context/services/roomsApi";
 import { cn } from "@/lib/utils";
 import BookingDetailsForm from "./booking/BookingDetailsForm";
@@ -26,6 +27,7 @@ export default function BookingSheet({
     onClose: () => void;
     onCreated?: (stayId: string) => void;
 }) {
+    const t = useTranslations("rooms");
     const state = useBookingSheet({
         mode,
         open,
@@ -43,7 +45,7 @@ export default function BookingSheet({
                 type="button"
                 className="absolute inset-0 bg-black/50 backdrop-blur-[2px]"
                 onClick={onClose}
-                aria-label="Close"
+                aria-label={t("closeAria")}
             />
             <aside
                 className={cn(
@@ -65,17 +67,19 @@ export default function BookingSheet({
                         <div>
                             <h2 className="text-[16px] font-semibold">
                                 {state.step === "rooms"
-                                    ? "Select a room"
+                                    ? t("booking.selectRoomTitle")
                                     : state.isReserve
-                                      ? "Reservation details"
-                                      : "Check-in details"}
+                                      ? t("booking.reserveDetailsTitle")
+                                      : t("booking.checkInDetailsTitle")}
                             </h2>
                             <p className="text-[12px] text-slate-gray">
                                 {state.step === "rooms"
-                                    ? `${state.availableCount} room(s) free for these dates — tap one to continue`
+                                    ? t("booking.selectRoomSubtitle", {
+                                          count: state.availableCount,
+                                      })
                                     : state.isReserve
-                                      ? "All fields optional — defaults are fine"
-                                      : "All fields optional — tap Check in when ready"}
+                                      ? t("booking.reserveOptionalSubtitle")
+                                      : t("booking.checkInOptionalSubtitle")}
                             </p>
                         </div>
                     </div>

@@ -57,7 +57,18 @@ export const STATION_STATE_LABELS: Record<string, string> = {
     CANCELLED: "Cancelled",
 };
 
-export function stationStateLabel(state: string) {
+export function stationStateLabel(
+    state: string,
+    tState?: ((key: string) => string) & { has?: (key: string) => boolean },
+) {
+    if (
+        tState &&
+        (typeof tState.has === "function"
+            ? tState.has(state)
+            : state in STATION_STATE_LABELS)
+    ) {
+        return tState(state);
+    }
     return STATION_STATE_LABELS[state] ?? state.replaceAll("_", " ");
 }
 

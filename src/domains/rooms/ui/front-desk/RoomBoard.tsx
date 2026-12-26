@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import { BedDouble, Sparkles } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { type HotelRoom } from "@/context/services/roomsApi";
 import { Link } from "@/i18n/navigation";
 import { formatEtb } from "@/lib/money";
@@ -23,6 +24,7 @@ export default function RoomBoard({
     roomsHref,
     handleRoomCardClick,
 }: Props) {
+    const t = useTranslations("rooms");
     const boardRooms = useMemo(() => {
         const sorted = [...rooms].sort(
             (a, b) =>
@@ -32,8 +34,8 @@ export default function RoomBoard({
                 }),
         );
         if (roomFilter === "all") return sorted;
-        return sorted.filter(r => roomBoardStatus(r).key === roomFilter);
-    }, [rooms, roomFilter]);
+        return sorted.filter(r => roomBoardStatus(r, t).key === roomFilter);
+    }, [rooms, roomFilter, t]);
 
     const roomFilterCounts = useMemo(() => {
         const counts: Record<RoomBoardFilter, number> = {
@@ -45,22 +47,34 @@ export default function RoomBoard({
             ooo: 0,
         };
         for (const r of rooms) {
-            counts[roomBoardStatus(r).key] += 1;
+            counts[roomBoardStatus(r, t).key] += 1;
         }
         return counts;
-    }, [rooms]);
+    }, [rooms, t]);
 
     return (
         <div className="space-y-3">
             <div className="-mx-0.5 flex items-center gap-1.5 overflow-x-auto px-0.5 pb-0.5 [scrollbar-width:thin]">
                 {(
                     [
-                        { id: "all", label: "All" },
-                        { id: "available", label: "Available" },
-                        { id: "occupied", label: "In house" },
-                        { id: "reserved", label: "Reserved" },
-                        { id: "cleaning", label: "Cleaning" },
-                        { id: "ooo", label: "OOO" },
+                        { id: "all", label: t("frontDesk.filterAll") },
+                        {
+                            id: "available",
+                            label: t("frontDesk.filterAvailable"),
+                        },
+                        {
+                            id: "occupied",
+                            label: t("frontDesk.filterInHouse"),
+                        },
+                        {
+                            id: "reserved",
+                            label: t("frontDesk.filterReserved"),
+                        },
+                        {
+                            id: "cleaning",
+                            label: t("frontDesk.filterCleaning"),
+                        },
+                        { id: "ooo", label: t("frontDesk.filterOoo") },
                     ] as const
                 ).map(f => {
                     const active = roomFilter === f.id;
@@ -91,32 +105,35 @@ export default function RoomBoard({
                 <div className="flex min-h-[190px] flex-col items-center justify-center rounded-2xl border border-dashed border-hairline bg-card text-center">
                     <BedDouble className="size-8 text-slate-gray/40" />
                     <p className="mt-3 text-[14px] font-semibold">
-                        No rooms set up
+                        {t("frontDesk.noRoomsSetUp")}
                     </p>
                     <p className="mt-1 max-w-sm text-[13px] text-slate-gray">
-                        Add rooms under Rooms &amp; Rates, then check guests in
-                        from this board.
+                        {t("frontDesk.noRoomsSetUpDesc")}
                     </p>
                     <Link
                         href={roomsHref as never}
                         className="mt-4 inline-flex h-9 items-center rounded-xl bg-foreground px-4 text-[12px] font-semibold text-background"
                     >
-                        Open Rooms &amp; Rates
+                        {t("frontDesk.openRoomsRatesBtn")}
                     </Link>
                 </div>
             ) : boardRooms.length === 0 ? (
                 <div className="flex min-h-[140px] items-center justify-center rounded-2xl border border-dashed border-hairline bg-card text-[13px] text-slate-gray">
-                    No rooms match this filter.
+                    {t("frontDesk.noRoomsMatchFilter")}
                 </div>
             ) : (
                 <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
                     {boardRooms.map(room => {
-                        const board = roomBoardStatus(room);
+                        const board = roomBoardStatus(room, t);
                         const rate =
                             room.pricePerNight > 0
-                                ? `${formatEtb(room.pricePerNight)}/n`
+                                ? t("frontDesk.ratePerNightShort", {
+                                      rate: formatEtb(room.pricePerNight),
+                                  })
                                 : room.dayUseRate > 0
-                                  ? `${formatEtb(room.dayUseRate)} day`
+                                  ? t("frontDesk.rateDaySuffix", {
+                                        rate: formatEtb(room.dayUseRate),
+                                    })
                                   : null;
                         return (
                             <button
@@ -134,9 +151,14 @@ export default function RoomBoard({
                                             {room.roomNumber}
                                         </p>
                                         <p className="mt-0.5 text-[11px] text-slate-gray">
-                                            {formatRoomType(room.roomType)}
+                                            {formatRoomType(room.roomType, t)}
                                             {room.floor
-                                                ? ` · Fl ${room.floor}`
+                                                ? ` · ${t(
+                                                      "frontDesk.floorShort",
+                                                      {
+                                                          floor: room.floor,
+                                                      },
+                                                  )}`
                                                 : ""}
                                         </p>
                                     </div>
@@ -170,15 +192,15 @@ export default function RoomBoard({
                                         </p>
                                     ) : board.key === "cleaning" ? (
                                         <p className="text-[12px] text-amber-700 dark:text-amber-400">
-                                            Tap to mark clean
+                                            {t("frontDesk.tapToMarkClean")}
                                         </p>
                                     ) : board.key === "available" ? (
                                         <p className="text-[12px] text-slate-gray">
-                                            Tap to check in
+                                            {t("frontDesk.tapToCheckIn")}
                                         </p>
                                     ) : (
                                         <p className="text-[12px] text-slate-gray">
-                                            Not bookable
+                                            {t("frontDesk.notBookable")}
                                         </p>
                                     )}
                                 </div>
@@ -189,20 +211,20 @@ export default function RoomBoard({
                                     </span>
                                     {board.key === "available" ? (
                                         <span className="text-[10px] font-semibold text-foreground opacity-0 transition group-hover:opacity-100">
-                                            Check in →
+                                            {t("frontDesk.checkInArrow")}
                                         </span>
                                     ) : board.key === "occupied" ? (
                                         <span className="text-[10px] font-semibold text-foreground opacity-0 transition group-hover:opacity-100">
-                                            Folio →
+                                            {t("frontDesk.folioArrow")}
                                         </span>
                                     ) : board.key === "reserved" ? (
                                         <span className="text-[10px] font-semibold text-foreground opacity-0 transition group-hover:opacity-100">
-                                            Arrive →
+                                            {t("frontDesk.arriveArrow")}
                                         </span>
                                     ) : board.key === "cleaning" ? (
                                         <span className="inline-flex items-center gap-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-400">
                                             <Sparkles className="size-3" />
-                                            Clean
+                                            {t("frontDesk.cleanShort")}
                                         </span>
                                     ) : null}
                                 </div>

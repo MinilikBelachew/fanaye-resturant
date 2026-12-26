@@ -28,11 +28,10 @@ export default function RecipeEditor({
             <div className="flex items-start justify-between gap-2">
                 <div>
                     <p className="text-[13px] font-semibold">
-                        Recipe (per serving)
+                        {t("recipeTitle")}
                     </p>
                     <p className="text-[11px] text-slate-gray">
-                        Optional. Pick the ingredients used in one serving —
-                        stock deducts automatically when this dish is ordered.
+                        {t("recipeSubtitle")}
                     </p>
                 </div>
                 <Button
@@ -43,10 +42,12 @@ export default function RecipeEditor({
                 >
                     <Plus className="size-3.5" />
                     {recipePickerOpen
-                        ? "Done"
+                        ? t("recipeDone")
                         : recipeLines.length > 0
-                          ? `Add / edit (${recipeLines.length})`
-                          : "Add ingredients"}
+                          ? t("recipeAddEditCount", {
+                                count: recipeLines.length,
+                            })
+                          : t("recipeAddIngredients")}
                 </Button>
             </div>
 
@@ -124,7 +125,7 @@ export default function RecipeEditor({
 
             {recipeLines.length === 0 ? (
                 <p className="text-[12px] text-slate-gray">
-                    No recipe lines — stock will not deplete for this dish.
+                    {t("recipeEmpty")}
                 </p>
             ) : (
                 <div className="space-y-2">
@@ -144,7 +145,7 @@ export default function RecipeEditor({
                                                 i.ingredientId ===
                                                 line.ingredientId,
                                         )?.ingredientName ??
-                                        "Ingredient"}
+                                        t("recipeIngredientFallback")}
                                 </span>
                                 <input
                                     type="number"

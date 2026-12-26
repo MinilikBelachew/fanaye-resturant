@@ -7,7 +7,7 @@ import {
     useListPublicMarketItemsQuery,
 } from "@/context/services/marketPricesApi";
 import { MarketItemCard } from "@/domains/market-prices/ui/MarketPriceWidgets";
-import { useLocale } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
 import { usePublicFeedSocket } from "@/hooks/usePublicFeedSocket";
 import {
@@ -20,7 +20,7 @@ import { useState } from "react";
 export default function PublicMarketPricesPage() {
     usePublicFeedSocket();
     const locale = useLocale();
-    const isAm = locale === "am";
+    const t = useTranslations("marketPricesPublic");
     const { calendarMode } = useCalendarMode();
     const router = useRouter();
     const [search, setSearch] = useState("");
@@ -52,9 +52,7 @@ export default function PublicMarketPricesPage() {
                     <div>
                         <div className="inline-flex flex-wrap items-center gap-2 text-[11px] font-mono uppercase tracking-[0.14em] text-orange-600 dark:text-orange-400">
                             <span className="size-1.5 rounded-full bg-orange-500 animate-pulse" />
-                            <span>
-                                {isAm ? "ቀጥታ የገበያ መረጃ" : "Live Gebeya Index"}
-                            </span>
+                            <span>{t("liveIndexEyebrow")}</span>
                             <span className="text-muted-foreground">·</span>
                             <span className="text-muted-foreground normal-case tracking-normal">
                                 {formatCalendarDateTime(
@@ -66,12 +64,10 @@ export default function PublicMarketPricesPage() {
                             </span>
                         </div>
                         <h1 className="mt-1.5 text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
-                            {isAm ? "የገበያ ዋጋዎች" : "Market Prices"}
+                            {t("title")}
                         </h1>
                         <p className="mt-1 text-xs sm:text-sm text-muted-foreground">
-                            {isAm
-                                ? "ዕለታዊ የጅምላ ግብዓት ዋጋዎች በየአካባቢው ገበያዎች።"
-                                : "Daily wholesale benchmarks across local markets."}
+                            {t("subtitle")}
                         </p>
                     </div>
 
@@ -85,11 +81,7 @@ export default function PublicMarketPricesPage() {
                                     setSearch(e.target.value);
                                     setPage(1);
                                 }}
-                                placeholder={
-                                    isAm
-                                        ? "ሽንኩርት፣ ዘይት፣ ጤፍ ይፈልጉ..."
-                                        : "Search onion, oil, teff..."
-                                }
+                                placeholder={t("searchPlaceholder")}
                                 className="w-full rounded-full border border-border/80 bg-card py-2 pr-4 pl-10 text-xs sm:text-sm text-foreground outline-none transition-colors focus:border-orange-500"
                             />
                         </div>
@@ -102,9 +94,7 @@ export default function PublicMarketPricesPage() {
                             }}
                             className="rounded-full border border-border/80 bg-card px-4 py-2 text-xs sm:text-sm text-foreground outline-none transition-colors focus:border-orange-500"
                         >
-                            <option value="ALL">
-                                {isAm ? "ሁሉም ገበያዎች" : "All Markets"}
-                            </option>
+                            <option value="ALL">{t("allMarketsOption")}</option>
                             {marketplaces.map(mp => (
                                 <option key={mp.id} value={mp.id}>
                                     {mp.name}
@@ -128,7 +118,7 @@ export default function PublicMarketPricesPage() {
                                 : "bg-secondary/60 text-muted-foreground hover:bg-secondary hover:text-foreground"
                         }`}
                     >
-                        {isAm ? "ሁሉም" : "All"}
+                        {t("allCategoriesPill")}
                     </button>
                     {categories.map(cat => (
                         <button
@@ -162,9 +152,7 @@ export default function PublicMarketPricesPage() {
                         </div>
                     ) : items.length === 0 ? (
                         <div className="rounded-2xl border border-border bg-card p-12 text-center text-sm text-muted-foreground">
-                            {isAm
-                                ? "ከፍለጋዎ ጋር የሚዛመድ የገበያ እቃ አልተገኘም።"
-                                : "No market items match your filters right now."}
+                            {t("noMatchesMessage")}
                         </div>
                     ) : (
                         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
@@ -191,12 +179,10 @@ export default function PublicMarketPricesPage() {
                             onClick={() => setPage(p => Math.max(1, p - 1))}
                             className="rounded-xl border border-border bg-card px-4 py-2 text-xs font-medium text-foreground disabled:opacity-50"
                         >
-                            {isAm ? "ቀዳሚ" : "Previous"}
+                            {t("prevBtn")}
                         </button>
                         <span className="text-xs text-muted-foreground">
-                            {isAm
-                                ? `ገጽ ${page} ከ ${totalPages}`
-                                : `Page ${page} of ${totalPages}`}
+                            {t("pageOf", { page, totalPages })}
                         </span>
                         <button
                             type="button"
@@ -206,7 +192,7 @@ export default function PublicMarketPricesPage() {
                             }
                             className="rounded-xl border border-border bg-card px-4 py-2 text-xs font-medium text-foreground disabled:opacity-50"
                         >
-                            {isAm ? "ቀጣይ" : "Next"}
+                            {t("nextBtn")}
                         </button>
                     </div>
                 ) : null}

@@ -3,7 +3,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { CalendarDays } from "lucide-react";
-import { useLocale } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import DualCalendarDatePicker from "@/components/custom/molecules/DualCalendarDatePicker";
 import {
     formatCalendarDateTime,
@@ -34,6 +34,7 @@ export default function DualCalendarDateField({
     id,
 }: DualCalendarDateFieldProps) {
     const locale = useLocale();
+    const tCal = useTranslations("calendarPicker");
     const { calendarMode } = useCalendarMode();
     const [open, setOpen] = useState(false);
     const [mounted, setMounted] = useState(false);
@@ -92,8 +93,7 @@ export default function DualCalendarDateField({
         return formatCalendarDateTime(d, locale, calendarMode, false);
     }, [value, locale, calendarMode]);
 
-    const emptyLabel =
-        placeholder ?? (locale === "am" ? "ቀን ይምረጡ" : "mm/dd/yyyy");
+    const emptyLabel = placeholder ?? tCal("pickDatePlaceholder");
 
     const picker =
         open && mounted && panelPos
@@ -101,7 +101,7 @@ export default function DualCalendarDateField({
                   <>
                       <button
                           type="button"
-                          aria-label="Dismiss date picker"
+                          aria-label={tCal("dismissDatePicker")}
                           className="fixed inset-0 z-[120] cursor-default bg-transparent"
                           onClick={() => setOpen(false)}
                       />
@@ -119,8 +119,8 @@ export default function DualCalendarDateField({
                               from={draftYmd}
                               to={draftYmd}
                               className="w-full shadow-xl ring-1 ring-black/5 dark:ring-white/10"
-                              applyLabel={locale === "am" ? "ተግብር" : "Apply"}
-                              clearLabel={locale === "am" ? "አጽዳ" : "Clear"}
+                              applyLabel={tCal("applyLabel")}
+                              clearLabel={tCal("clearLabel")}
                               onApply={({ from }) => {
                                   onChange(from);
                                   setOpen(false);

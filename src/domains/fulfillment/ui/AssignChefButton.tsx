@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { createPortal } from "react-dom";
+import { useTranslations } from "next-intl";
 import { ChefHat, Check, UserX, X } from "lucide-react";
 import {
     useAssignChefToItemMutation,
@@ -22,6 +23,7 @@ export default function AssignChefButton({
     compact?: boolean;
     overlay?: boolean;
 }) {
+    const t = useTranslations("assignChef");
     const [open, setOpen] = useState(false);
     const { data: settings } = useGetChefSettingsQuery();
     const enabled = settings?.chefAssignmentEnabled ?? false;
@@ -43,12 +45,12 @@ export default function AssignChefButton({
             setOpen(false);
             toast.success(
                 updated.assignedChefName
-                    ? `Assigned to ${updated.assignedChefName}`
-                    : "Chef unassigned",
+                    ? t("assignedTo", { name: updated.assignedChefName })
+                    : t("unassigned"),
                 ticket.itemName,
             );
         } catch (err) {
-            toast.fromUnknown(err, "Could not assign chef.");
+            toast.fromUnknown(err, t("assignError"));
         }
     };
 
@@ -71,7 +73,7 @@ export default function AssignChefButton({
                               <div className="min-w-0">
                                   <h2 className="flex items-center gap-2 text-base font-bold text-foreground">
                                       <ChefHat className="size-4 text-amber-600 shrink-0" />
-                                      <span>Assign Chef</span>
+                                      <span>{t("title")}</span>
                                   </h2>
                                   <p className="mt-0.5 text-xs text-muted-foreground truncate">
                                       {ticket.quantity}× {ticket.itemName} (
@@ -82,7 +84,7 @@ export default function AssignChefButton({
                                   type="button"
                                   onClick={() => setOpen(false)}
                                   className="flex size-8 items-center justify-center rounded-full text-muted-foreground hover:bg-secondary hover:text-foreground transition cursor-pointer"
-                                  aria-label="Close"
+                                  aria-label={t("closeAria")}
                               >
                                   <X className="size-4" />
                               </button>
@@ -98,9 +100,7 @@ export default function AssignChefButton({
                                   </div>
                               ) : chefs.length === 0 ? (
                                   <p className="py-8 text-center text-xs text-muted-foreground">
-                                      No active chefs registered yet. Manager
-                                      can register staff with the Chef role in
-                                      Staff Management.
+                                      {t("noChefs")}
                                   </p>
                               ) : (
                                   <>
@@ -134,7 +134,7 @@ export default function AssignChefButton({
                                                               ? `${chef.specialty} · `
                                                               : ""}
                                                           {chef.activeItemCount}{" "}
-                                                          active
+                                                          {t("activeLabel")}
                                                       </p>
                                                   </div>
                                                   {isSelected ? (
@@ -154,7 +154,7 @@ export default function AssignChefButton({
                                               className="w-full flex items-center justify-center gap-1.5 rounded-xl border border-dashed border-hairline p-3 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-secondary/50 cursor-pointer"
                                           >
                                               <UserX className="size-3.5" />
-                                              <span>Unassign Chef</span>
+                                              <span>{t("unassignBtn")}</span>
                                           </button>
                                       ) : null}
                                   </>
@@ -190,7 +190,7 @@ export default function AssignChefButton({
             >
                 <ChefHat className="size-3.5 shrink-0" />
                 <span className="truncate max-w-[110px]">
-                    {ticket.assignedChefName || "Assign Chef"}
+                    {ticket.assignedChefName || t("title")}
                 </span>
             </Button>
             {sheet}

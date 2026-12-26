@@ -23,7 +23,7 @@ import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import { useRouter } from "@/i18n/navigation";
 import { FileDown, LayoutGrid, Receipt, Table2, X } from "lucide-react";
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { CashierPaymentsSkeleton } from "@/components/custom/molecules/Skeletons";
 import { useAppSelector } from "@/context/hooks";
 
@@ -41,8 +41,9 @@ function localYmd(offsetDays = 0) {
 
 export default function CashierPaymentsLog() {
     const tCashier = useTranslations("cashier");
+    const tExtra = useTranslations("cashierExtra");
+    const tBanks = useTranslations("paymentBanks");
     const tCommon = useTranslations("common");
-    const isAm = useLocale() === "am";
     const router = useRouter();
     const isBakery =
         useAppSelector(state => state.identity.session?.serviceMode) ===
@@ -157,11 +158,12 @@ export default function CashierPaymentsLog() {
         ) => {
             if (method === "CASH") return tCashier("cash");
             const key = (bankProvider || "").toLowerCase();
-            if (key) return paymentBankLabel(key);
-            if (channel === "TELEBIRR") return paymentBankLabel("telebirr");
+            if (key) return paymentBankLabel(key, undefined, tBanks);
+            if (channel === "TELEBIRR")
+                return paymentBankLabel("telebirr", undefined, tBanks);
             return tCashier("transfer");
         },
-        [tCashier],
+        [tBanks, tCashier],
     );
 
     function openDetail(paymentId: string) {
@@ -240,7 +242,7 @@ export default function CashierPaymentsLog() {
             },
             {
                 id: "extraGap",
-                header: "Extra / Tip",
+                header: tExtra("colExtraTip"),
                 cell: row => {
                     if (row.method === "CASH") {
                         return <span className="text-slate-gray">—</span>;
@@ -253,7 +255,7 @@ export default function CashierPaymentsLog() {
                                     +{formatEtb(gap)}
                                 </span>
                                 <p className="text-[11px] text-slate-gray">
-                                    Bank{" "}
+                                    {tExtra("bankPrefix")}{" "}
                                     {formatEtb(Number(row.verifiedAmount || 0))}
                                 </p>
                             </div>
@@ -271,7 +273,7 @@ export default function CashierPaymentsLog() {
                                     setEditingAmount(String(row.amount));
                                 }}
                             >
-                                Add Receipt Amt
+                                {tExtra("addReceiptAmtBtn")}
                             </Button>
                         );
                     }
@@ -371,6 +373,7 @@ export default function CashierPaymentsLog() {
         openBillReceipt,
         tCashier,
         tCommon,
+        tExtra,
     ]);
 
     const changePage = (next: number) => {
@@ -397,21 +400,19 @@ export default function CashierPaymentsLog() {
                 className="w-52"
                 value={search}
                 onChange={e => setSearch(e.target.value)}
-                aria-label={isAm ? "ፈልግ" : "Search payments"}
-                placeholder={
-                    isAm ? "ደረሰኝ፣ ጠረጴዛ፣ አስተናጋጅ" : "Bill, table or waiter"
-                }
+                aria-label={tExtra("searchPaymentsAria")}
+                placeholder={tExtra("searchPaymentsPlaceholder")}
             />
             <select
                 className="rounded-lg border bg-card p-2 text-sm"
-                aria-label={isAm ? "የክፍያ ዘዴ" : "Payment method"}
+                aria-label={tExtra("paymentMethodAria")}
                 value={method}
                 onChange={e => {
                     setMethod(e.target.value);
                     setPage(1);
                 }}
             >
-                <option value="">{isAm ? "ሁሉም" : "All methods"}</option>
+                <option value="">{tExtra("allMethods")}</option>
                 <option value="CASH">{tCashier("cash")}</option>
                 <option value="DIGITAL">{tCashier("transfer")}</option>
             </select>
@@ -419,19 +420,19 @@ export default function CashierPaymentsLog() {
                 [
                     {
                         id: "today",
-                        label: isAm ? "ዛሬ" : "Today",
+                        label: tExtra("presetToday"),
                     },
                     {
                         id: "yesterday",
-                        label: isAm ? "ትላንት" : "Yesterday",
+                        label: tExtra("presetYesterday"),
                     },
                     {
                         id: "7d",
-                        label: isAm ? "ያለፉት 7 ቀናት" : "Last 7 days",
+                        label: tExtra("preset7d"),
                     },
                     {
                         id: "custom",
-                        label: isAm ? "ብጁ" : "Custom",
+                        label: tExtra("presetCustom"),
                     },
                 ] as const
             ).map(tab => (
@@ -527,7 +528,7 @@ export default function CashierPaymentsLog() {
                     </div>
                     <div className="border-l border-hairline pl-6">
                         <p className="text-[11px] tracking-wide text-slate-gray">
-                            Extra / Tip Gap
+                            {tExtra("extraTipGapLabel")}
                         </p>
                         <p
                             className={cn(
@@ -717,7 +718,7 @@ export default function CashierPaymentsLog() {
                         disabled={page <= 1 || isFetching}
                         onClick={() => changePage(page - 1)}
                     >
-                        {isAm ? "ቀዳሚ" : "Previous"}
+                        {tExtra("previousBtn")}
                     </Button>
                     <span>
                         {page} / {totalPages}
@@ -728,7 +729,7 @@ export default function CashierPaymentsLog() {
                         disabled={page >= totalPages || isFetching}
                         onClick={() => changePage(page + 1)}
                     >
-                        {isAm ? "ቀጣይ" : "Next"}
+                        {tExtra("nextBtn")}
                     </Button>
                 </div>
             )}
@@ -754,7 +755,7 @@ export default function CashierPaymentsLog() {
                                     {editingPayment.billNumber}
                                 </p>
                                 <h3 className="text-[16px] font-semibold">
-                                    Add Receipt Amount
+                                    {tExtra("addReceiptModalTitle")}
                                 </h3>
                             </div>
                             <button
@@ -762,7 +763,7 @@ export default function CashierPaymentsLog() {
                                 onClick={() => setEditingPayment(null)}
                                 disabled={savingVerified}
                                 className="rounded-lg p-1 text-slate-gray hover:bg-secondary/60 hover:text-foreground"
-                                aria-label="Close"
+                                aria-label={tExtra("closeAria")}
                             >
                                 <X className="size-4" />
                             </button>
@@ -770,14 +771,16 @@ export default function CashierPaymentsLog() {
 
                         <div className="rounded-xl border border-hairline bg-secondary/30 p-3 text-[12.5px] space-y-1">
                             <div className="flex justify-between">
-                                <span className="text-slate-gray">Waiter</span>
+                                <span className="text-slate-gray">
+                                    {tExtra("waiterLabel")}
+                                </span>
                                 <span className="font-medium">
                                     {editingPayment.waiterName}
                                 </span>
                             </div>
                             <div className="flex justify-between">
                                 <span className="text-slate-gray">
-                                    Bill Amount
+                                    {tExtra("billAmountLabel")}
                                 </span>
                                 <span className="font-semibold tabular-nums">
                                     {formatEtb(Number(editingPayment.amount))}
@@ -787,7 +790,7 @@ export default function CashierPaymentsLog() {
 
                         <div className="space-y-1.5">
                             <label className="block text-[12px] font-medium text-slate-gray">
-                                Total Received on Receipt (ETB)
+                                {tExtra("totalReceivedLabel")}
                             </label>
                             <Input
                                 type="number"
@@ -801,7 +804,7 @@ export default function CashierPaymentsLog() {
                             {Number(editingAmount) >
                             Number(editingPayment.amount) ? (
                                 <p className="text-[12px] font-medium text-[#e85d04]">
-                                    Extra / Tip Gap: +
+                                    {tExtra("extraTipGapPrefix")}
                                     {formatEtb(
                                         Number(editingAmount) -
                                             Number(editingPayment.amount),
@@ -817,7 +820,7 @@ export default function CashierPaymentsLog() {
                                 disabled={savingVerified}
                                 onClick={() => setEditingPayment(null)}
                             >
-                                Cancel
+                                {tExtra("cancelBtn")}
                             </Button>
                             <Button
                                 type="button"
@@ -829,7 +832,13 @@ export default function CashierPaymentsLog() {
                                         val < Number(editingPayment.amount)
                                     ) {
                                         toast.error(
-                                            `Enter at least ${formatEtb(Number(editingPayment.amount))}`,
+                                            tExtra("minReceiptAmountError", {
+                                                amount: formatEtb(
+                                                    Number(
+                                                        editingPayment.amount,
+                                                    ),
+                                                ),
+                                            }),
                                         );
                                         return;
                                     }
@@ -840,16 +849,20 @@ export default function CashierPaymentsLog() {
                                         }).unwrap();
                                         setEditingPayment(null);
                                         setEditingAmount("");
-                                        toast.success("Receipt amount saved.");
+                                        toast.success(
+                                            tExtra("receiptAmountSaved"),
+                                        );
                                     } catch (err) {
                                         toast.fromUnknown(
                                             err,
-                                            "Could not save receipt amount.",
+                                            tExtra("receiptAmountSaveFailed"),
                                         );
                                     }
                                 }}
                             >
-                                {savingVerified ? "Saving..." : "Save Amount"}
+                                {savingVerified
+                                    ? tExtra("savingBtn")
+                                    : tExtra("saveAmountBtn")}
                             </Button>
                         </div>
                     </div>

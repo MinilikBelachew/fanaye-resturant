@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import { RestorchSpinner } from "@/components/common/RestorchSpinner";
 import {
     Bot,
@@ -16,7 +17,6 @@ import {
 } from "lucide-react";
 import PageHeader from "@/components/custom/organisms/PageHeader";
 import { APP_CONTENT_MAX_CLASS } from "@/components/layout/contentWidth";
-import { useLocale } from "next-intl";
 import { Button } from "@/components/ui/button";
 import {
     ChatMessage,
@@ -33,23 +33,22 @@ type ExtendedMessage = ChatMessage & {
     timestamp: Date;
 };
 
-const TTS_VOICES = [
-    { id: "alloy", name: "Alloy", desc: "Balanced & natural" },
-    { id: "nova", name: "Nova", desc: "Warm & energetic" },
-    { id: "echo", name: "Echo", desc: "Smooth & gentle" },
-    { id: "shimmer", name: "Shimmer", desc: "Clear & expressive" },
-    { id: "onyx", name: "Onyx", desc: "Deep & authoritative" },
-    { id: "fable", name: "Fable", desc: "British & professional" },
-];
+const TTS_VOICE_IDS = [
+    "alloy",
+    "nova",
+    "echo",
+    "shimmer",
+    "onyx",
+    "fable",
+] as const;
 
 export default function OwnerAiPage() {
-    const _isAm = useLocale() === "am";
+    const t = useTranslations("owner.aiAdvisor");
     const [messages, setMessages] = useState<ExtendedMessage[]>([
         {
             id: "welcome",
             role: "assistant",
-            content:
-                "Hello! I am your AI Business Advisor. Hold the circular wave orb to ask me about today's revenue, bottles sold, inventory, or staff shifts.",
+            content: "welcome",
             timestamp: new Date(),
         },
     ]);
@@ -197,9 +196,7 @@ export default function OwnerAiPage() {
                 }, 300);
             }
         } catch {
-            alert(
-                "Microphone access denied or unavailable. Please allow microphone access in your browser.",
-            );
+            alert(t("micDenied"));
             setIsRecording(false);
             isHoldingRef.current = false;
         }
@@ -252,7 +249,7 @@ export default function OwnerAiPage() {
                     await handleSend(spokenText);
                 }
             } catch {
-                alert("Voice transcription failed. Please try speaking again.");
+                alert(t("transcriptionFailed"));
             } finally {
                 setIsTranscribing(false);
             }
@@ -276,7 +273,7 @@ export default function OwnerAiPage() {
         setMessages(updatedMessages);
 
         const history: ChatMessage[] = updatedMessages
-            .filter(m => m.id !== "welcome")
+            .filter(m => m.id !== "welcome" && m.id !== "cleared")
             .slice(-6)
             .map(m => ({ role: m.role, content: m.content }));
 
@@ -311,7 +308,7 @@ export default function OwnerAiPage() {
                 content:
                     (err as { data?: { message?: string } })?.data?.message ||
                     (err as { error?: string })?.error ||
-                    "An error occurred while analyzing the database. Please try asking again.",
+                    t("analysisError"),
                 timestamp: new Date(),
             };
             setMessages(prev => [...prev, errorMsg]);
@@ -326,10 +323,9 @@ export default function OwnerAiPage() {
         stopAudio();
         setMessages([
             {
-                id: "welcome",
+                id: "cleared",
                 role: "assistant",
-                content:
-                    "Conversation cleared. How can I assist you with your restaurant analytics today?",
+                content: t("conversationCleared"),
                 timestamp: new Date(),
             },
         ]);
@@ -338,7 +334,12 @@ export default function OwnerAiPage() {
 
     const latestAssistantMsg = [...messages]
         .reverse()
-        .find(m => m.role === "assistant" && m.id !== "welcome");
+        .find(
+            m =>
+                m.role === "assistant" &&
+                m.id !== "welcome" &&
+                m.id !== "cleared",
+        );
     const latestUserMsg = [...messages].reverse().find(m => m.role === "user");
 
     return (
@@ -349,9 +350,9 @@ export default function OwnerAiPage() {
             <div className="flex items-center justify-between gap-3 px-1">
                 <PageHeader
                     compact
-                    eyebrow="Intelligence"
-                    title="Voice Advisor"
-                    description="Real-time voice intelligence for restaurant owners"
+                    eyebrow={t("eyebrow")}
+                    title={t("title")}
+                    description={t("desc")}
                 />
 
                 {/* Settings Modal Button */}
@@ -361,7 +362,7 @@ export default function OwnerAiPage() {
                     size="icon"
                     onClick={() => setSettingsOpen(true)}
                     className="size-9 rounded-full border-slate-300/80 dark:border-white/10 bg-white/80 dark:bg-slate-900/80 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 transition-colors shadow-2xs"
-                    title="AI Advisor Settings"
+                    title={t("settingsBtnTooltip")}
                 >
                     <Settings className="size-4" />
                 </Button>
@@ -407,14 +408,16 @@ export default function OwnerAiPage() {
                     />
                     <span>
                         {isRecording
-                            ? `Listening (${recordingSeconds}s)... Release when done`
+                            ? t("statusListening", {
+                                  seconds: recordingSeconds,
+                              })
                             : isTranscribing
-                              ? "Transcribing with Whisper..."
+                              ? t("statusTranscribing")
                               : isLoading
-                                ? "Analyzing restaurant data..."
+                                ? t("statusAnalyzing")
                                 : isPlayingAudio
-                                  ? "Speaking answer..."
-                                  : "Ready • Hold the orb to speak"}
+                                  ? t("statusSpeaking")
+                                  : t("statusReady")}
                     </span>
                 </div>
 
@@ -538,23 +541,23 @@ export default function OwnerAiPage() {
                     <div className="mt-8 space-y-1.5 px-4 max-w-md">
                         <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white transition-colors">
                             {isRecording
-                                ? "Listening to your voice..."
+                                ? t("heroListening")
                                 : isTranscribing
-                                  ? "Transcribing with Whisper..."
+                                  ? t("heroTranscribing")
                                   : isLoading
-                                    ? "Consulting restaurant data..."
+                                    ? t("heroConsulting")
                                     : isPlayingAudio
-                                      ? "Speaking answer..."
-                                      : "How can I help your restaurant?"}
+                                      ? t("heroSpeaking")
+                                      : t("heroReady")}
                         </h2>
                         <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
                             {isRecording
-                                ? "Release the orb when you finish speaking"
+                                ? t("subRelease")
                                 : isPlayingAudio
-                                  ? "Tap the orb to stop audio playback"
+                                  ? t("subStopPlayback")
                                   : isLoading || isTranscribing
-                                    ? "Analyzing with Function Calling tools..."
-                                    : "Press & hold the orb to speak"}
+                                    ? t("subAnalyzingTools")
+                                    : t("subHoldToSpeak")}
                         </p>
                     </div>
                 </div>
@@ -564,7 +567,7 @@ export default function OwnerAiPage() {
                     <div className="z-10 w-full max-w-xl rounded-2xl bg-white/80 dark:bg-white/5 backdrop-blur-xl p-4 text-sm border border-slate-200/80 dark:border-white/10 text-left space-y-2.5 shadow-lg animate-in fade-in slide-in-from-bottom-2">
                         {latestUserMsg && (
                             <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">
-                                You asked:{" "}
+                                {t("youAsked")}{" "}
                                 <span className="text-slate-900 dark:text-slate-200 font-semibold italic">
                                     "{latestUserMsg.content}"
                                 </span>
@@ -575,7 +578,7 @@ export default function OwnerAiPage() {
                             <div className="space-y-1.5 flex-1">
                                 <div className="flex items-center gap-1.5 text-xs font-bold text-orange-600 dark:text-orange-400">
                                     <Bot className="size-3.5" />
-                                    <span>AI Advisor</span>
+                                    <span>{t("cardAuthor")}</span>
                                 </div>
                                 <p className="text-[13px] text-slate-800 dark:text-slate-100 whitespace-pre-wrap leading-relaxed">
                                     {latestAssistantMsg.content}
@@ -600,8 +603,8 @@ export default function OwnerAiPage() {
                                     )}
                                     title={
                                         isPlayingAudio
-                                            ? "Stop audio"
-                                            : "Replay spoken answer"
+                                            ? t("stopAudioTooltip")
+                                            : t("replayAudioTooltip")
                                     }
                                 >
                                     {isPlayingAudio ? (
@@ -629,19 +632,20 @@ export default function OwnerAiPage() {
                                             ? latestAssistantMsg.sqlQuery.startsWith(
                                                   "Tool Calling:",
                                               )
-                                                ? "Hide Tool Calls"
-                                                : "Hide SQL Query"
+                                                ? t("hideToolCalls")
+                                                : t("hideSqlQuery")
                                             : latestAssistantMsg.sqlQuery.startsWith(
                                                     "Tool Calling:",
                                                 )
-                                              ? "View Executed Tool Calls"
-                                              : "View Executed SQL Query"}
+                                              ? t("viewToolCalls")
+                                              : t("viewSqlQuery")}
                                     </span>
                                     {typeof latestAssistantMsg.rowCount ===
                                         "number" && (
                                         <span className="text-slate-400">
-                                            ({latestAssistantMsg.rowCount}{" "}
-                                            tools)
+                                            {t("toolsCount", {
+                                                count: latestAssistantMsg.rowCount,
+                                            })}
                                         </span>
                                     )}
                                 </button>
@@ -656,10 +660,7 @@ export default function OwnerAiPage() {
                 ) : (
                     /* Minimalist Bottom Voice Hint */
                     <div className="z-10 text-center text-xs text-slate-400 dark:text-slate-500">
-                        <span>
-                            Press & hold the center orb to ask any business
-                            analytics question
-                        </span>
+                        <span>{t("bottomHint")}</span>
                     </div>
                 )}
             </div>
@@ -679,11 +680,10 @@ export default function OwnerAiPage() {
                                 </div>
                                 <div>
                                     <h3 className="font-bold text-[15px] text-slate-900 dark:text-white">
-                                        Advisor Settings
+                                        {t("modalTitle")}
                                     </h3>
                                     <p className="text-[11.5px] text-slate-500 dark:text-slate-400">
-                                        Configure voice model and execution
-                                        engine
+                                        {t("modalDesc")}
                                     </p>
                                 </div>
                             </div>
@@ -699,7 +699,7 @@ export default function OwnerAiPage() {
                         {/* Setting 1: AI Execution Engine */}
                         <div className="space-y-2">
                             <label className="block text-xs font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider">
-                                AI Execution Engine
+                                {t("executionEngineLabel")}
                             </label>
                             <div className="grid grid-cols-2 gap-2">
                                 <button
@@ -713,10 +713,10 @@ export default function OwnerAiPage() {
                                     )}
                                 >
                                     <p className="text-xs font-bold">
-                                        Tools Engine
+                                        {t("toolsEngineTitle")}
                                     </p>
                                     <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                                        Function Calling (Fast & Safe)
+                                        {t("toolsEngineDesc")}
                                     </p>
                                 </button>
                                 <button
@@ -730,10 +730,10 @@ export default function OwnerAiPage() {
                                     )}
                                 >
                                     <p className="text-xs font-bold">
-                                        SQL Dump
+                                        {t("sqlEngineTitle")}
                                     </p>
                                     <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
-                                        Direct schema SQL queries
+                                        {t("sqlEngineDesc")}
                                     </p>
                                 </button>
                             </div>
@@ -742,31 +742,33 @@ export default function OwnerAiPage() {
                         {/* Setting 2: Spoken Voice Selector */}
                         <div className="space-y-2">
                             <label className="block text-xs font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider">
-                                Advisor Spoken Voice
+                                {t("spokenVoiceLabel")}
                             </label>
                             <div className="grid grid-cols-3 gap-2">
-                                {TTS_VOICES.map(v => (
+                                {TTS_VOICE_IDS.map(voiceId => (
                                     <button
-                                        key={v.id}
+                                        key={voiceId}
                                         type="button"
-                                        onClick={() => setVoice(v.id)}
+                                        onClick={() => setVoice(voiceId)}
                                         className={cn(
                                             "p-2.5 rounded-xl border text-center transition-all",
-                                            voice === v.id
+                                            voice === voiceId
                                                 ? "border-orange-500 bg-orange-500 text-white font-bold shadow-xs"
                                                 : "border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800",
                                         )}
                                     >
-                                        <p className="text-xs">{v.name}</p>
+                                        <p className="text-xs">
+                                            {t(`voices.${voiceId}.name`)}
+                                        </p>
                                         <p
                                             className={cn(
                                                 "text-[10px] mt-0.5 truncate",
-                                                voice === v.id
+                                                voice === voiceId
                                                     ? "text-orange-100"
                                                     : "text-slate-400",
                                             )}
                                         >
-                                            {v.desc.split("&")[0]}
+                                            {t(`voices.${voiceId}.desc`)}
                                         </p>
                                     </button>
                                 ))}
@@ -777,10 +779,10 @@ export default function OwnerAiPage() {
                         <div className="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-white/10">
                             <div>
                                 <p className="text-xs font-bold text-slate-800 dark:text-slate-200">
-                                    Spoken Voice Feedback
+                                    {t("spokenFeedbackTitle")}
                                 </p>
                                 <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                                    Automatically synthesize and speak answers
+                                    {t("spokenFeedbackDesc")}
                                 </p>
                             </div>
                             <button
@@ -796,7 +798,9 @@ export default function OwnerAiPage() {
                                         : "bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300",
                                 )}
                             >
-                                {autoSpeak ? "Enabled" : "Muted"}
+                                {autoSpeak
+                                    ? t("voiceEnabledBadge")
+                                    : t("voiceMutedBadge")}
                             </button>
                         </div>
 
@@ -809,7 +813,7 @@ export default function OwnerAiPage() {
                                 className="h-9 rounded-xl text-xs text-rose-600 hover:text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-950/40 border-rose-200 dark:border-rose-900/60 gap-1.5 font-semibold"
                             >
                                 <Trash2 className="size-3.5" />
-                                <span>Clear Chat History</span>
+                                <span>{t("clearHistoryBtn")}</span>
                             </Button>
 
                             <Button
@@ -817,7 +821,7 @@ export default function OwnerAiPage() {
                                 onClick={() => setSettingsOpen(false)}
                                 className="h-9 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs font-semibold px-4"
                             >
-                                Done
+                                {t("doneBtn")}
                             </Button>
                         </div>
                     </div>

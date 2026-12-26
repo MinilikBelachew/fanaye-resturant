@@ -5,6 +5,7 @@ import { type OrderMenuState } from "./useOrderMenu";
 export default function CategoryBar({ order }: { order: OrderMenuState }) {
     const {
         t,
+        tExtra,
         menuItems,
         lines,
         selectedCategory,
@@ -25,7 +26,7 @@ export default function CategoryBar({ order }: { order: OrderMenuState }) {
                         type="button"
                         onClick={() => scrollCategories("left")}
                         className="size-7 rounded-full border border-hairline bg-card shadow-xs flex items-center justify-center text-slate-gray hover:text-foreground hover:bg-secondary transition-all cursor-pointer"
-                        aria-label="Scroll left"
+                        aria-label={tExtra("scrollLeftAria")}
                     >
                         <ChevronLeft className="size-4" />
                     </button>
@@ -39,7 +40,7 @@ export default function CategoryBar({ order }: { order: OrderMenuState }) {
                         type="button"
                         onClick={() => scrollCategories("right")}
                         className="size-7 rounded-full border border-hairline bg-card shadow-xs flex items-center justify-center text-slate-gray hover:text-foreground hover:bg-secondary transition-all cursor-pointer"
-                        aria-label="Scroll right"
+                        aria-label={tExtra("scrollRightAria")}
                     >
                         <ChevronRight className="size-4" />
                     </button>

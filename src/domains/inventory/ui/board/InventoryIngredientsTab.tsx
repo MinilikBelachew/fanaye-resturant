@@ -417,7 +417,7 @@ export default function InventoryIngredientsTab({
                                     type="button"
                                     onClick={() => setAddItemSheetOpen(false)}
                                     className="rounded-lg p-1.5 text-slate-gray hover:bg-secondary hover:text-foreground"
-                                    aria-label="Close"
+                                    aria-label={t("closeAria")}
                                 >
                                     <X className="size-4" />
                                 </button>
@@ -436,7 +436,7 @@ export default function InventoryIngredientsTab({
                                 <div className="space-y-1 text-[12px]">
                                     <div className="flex items-center justify-between">
                                         <span className="font-medium text-slate-gray">
-                                            Category
+                                            {t("fieldCategoryLabel")}
                                         </span>
                                         <button
                                             type="button"
@@ -445,16 +445,20 @@ export default function InventoryIngredientsTab({
                                             }
                                             className="text-[11px] text-emerald-600 hover:underline"
                                         >
-                                            + New Category
+                                            {t("newCategoryLink")}
                                         </button>
                                     </div>
                                     <InventoryNiceSelect
                                         value={ingForm.categoryId || "__none__"}
-                                        placeholder="Select category..."
+                                        placeholder={t(
+                                            "selectCategoryPlaceholder",
+                                        )}
                                         options={[
                                             {
                                                 value: "__none__",
-                                                label: "Select category...",
+                                                label: t(
+                                                    "selectCategoryPlaceholder",
+                                                ),
                                             },
                                             ...dbCategories.map(c => ({
                                                 value: c.id,

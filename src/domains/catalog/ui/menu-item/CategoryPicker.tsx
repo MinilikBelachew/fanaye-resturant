@@ -79,7 +79,7 @@ export default function CategoryPicker({
                                             void handleSaveCategoryName(cat.id)
                                         }
                                         className="rounded p-0.5 hover:bg-black/10 text-emerald-600 dark:text-emerald-400"
-                                        title="Save"
+                                        title={t("saveChanges")}
                                     >
                                         <Check className="size-3" />
                                     </button>
@@ -87,7 +87,7 @@ export default function CategoryPicker({
                                         type="button"
                                         onClick={() => setEditingCategory(null)}
                                         className="rounded p-0.5 hover:bg-black/10 text-muted-foreground"
-                                        title="Cancel"
+                                        title={t("cancel")}
                                     >
                                         <X className="size-3" />
                                     </button>
@@ -121,7 +121,7 @@ export default function CategoryPicker({
                                                         ? "text-white/80 hover:text-white"
                                                         : "text-slate-gray hover:text-foreground",
                                                 )}
-                                                title="Rename category"
+                                                title={t("renameCategory")}
                                             >
                                                 <Edit2 className="size-2.5" />
                                             </button>
@@ -140,7 +140,7 @@ export default function CategoryPicker({
                                                         ? "text-white/80 hover:text-white"
                                                         : "text-slate-gray hover:text-destructive",
                                                 )}
-                                                title="Delete category"
+                                                title={t("deleteCategory")}
                                             >
                                                 <X className="size-3" />
                                             </button>

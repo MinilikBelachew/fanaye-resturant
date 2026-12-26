@@ -7,6 +7,7 @@ import {
     Trash2,
     UtensilsCrossed,
 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { filePublicUrl } from "@/domains/catalog/application/menuImages";
 import { formatEtb } from "@/lib/money";
 import { paymentBankLabel } from "@/lib/paymentBanks";
@@ -15,12 +16,29 @@ import { formatRoomType } from "../RoomPaymentFields";
 import { fmtDateTime, formatStayUnitLine } from "./folioFormat";
 import { type StayFolioState } from "./useStayFolio";
 
+const KNOWN_CHARGE_TYPES = new Set([
+    "ROOM_SERVICE",
+    "EXTRA",
+    "LATE_CHECKOUT",
+    "DISCOUNT",
+]);
+const KNOWN_STAGES = new Set([
+    "DEPOSIT",
+    "CHECK_IN",
+    "PARTIAL",
+    "CHECK_OUT",
+    "REFUND",
+]);
+const KNOWN_METHODS = new Set(["CASH", "TRANSFER", "CARD"]);
+
 /** Open food sessions, itemized charges, payment history, and notes/ID photo inside StayFolioSheet. */
 export default function FolioLedgerSections({
     state,
 }: {
     state: StayFolioState;
 }) {
+    const t = useTranslations("rooms");
+    const tBanks = useTranslations("paymentBanks");
     const {
         folio,
         stay,
@@ -43,8 +61,7 @@ export default function FolioLedgerSections({
                 <section className="space-y-2 rounded-2xl border border-amber-300/60 bg-amber-50/50 p-3.5 dark:border-amber-700/40 dark:bg-amber-950/20">
                     <div className="flex items-center gap-2 text-[12px] font-semibold text-amber-900 dark:text-amber-200">
                         <UtensilsCrossed className="size-3.5" />
-                        Open Room Service Orders (must settle or post to room
-                        before check-out)
+                        {t("folio.openRoomServiceHeading")}
                     </div>
                     {folio.roomSessions
                         .filter(s => s.status !== "CLOSED")
@@ -62,15 +79,24 @@ export default function FolioLedgerSections({
                                                           `${i.quantity}× ${i.itemName}`,
                                                   )
                                                   .join(", ")
-                                            : "Empty session"}
+                                            : t("folio.emptySession")}
                                     </p>
                                     <p className="text-[11px] text-slate-gray">
-                                        Status: {s.status}
+                                        {t("folio.statusLabel", {
+                                            status: s.status,
+                                        })}
                                         {s.waiterName
-                                            ? ` · Waiter: ${s.waiterName}`
+                                            ? t("folio.waiterSuffix", {
+                                                  name: s.waiterName,
+                                              })
                                             : ""}
                                         {s.billNumber
-                                            ? ` · Bill #${s.billNumber} (${formatEtb(s.billTotal ?? 0)})`
+                                            ? t("folio.billSuffix", {
+                                                  billNumber: s.billNumber,
+                                                  total: formatEtb(
+                                                      s.billTotal ?? 0,
+                                                  ),
+                                              })
                                             : ""}
                                     </p>
                                 </div>
@@ -86,7 +112,7 @@ export default function FolioLedgerSections({
                                             className="inline-flex h-7 items-center gap-1 rounded-lg bg-emerald-600 px-2.5 text-[11px] font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
                                         >
                                             <CheckCircle2 className="size-3" />
-                                            Close session
+                                            {t("folio.closeSessionBtn")}
                                         </button>
                                     ) : (
                                         <button
@@ -97,7 +123,7 @@ export default function FolioLedgerSections({
                                             }
                                             className="inline-flex h-7 items-center gap-1 rounded-lg bg-brand px-2.5 text-[11px] font-semibold text-white hover:bg-brand/90 disabled:opacity-50"
                                         >
-                                            Post to room folio
+                                            {t("folio.postToRoomBtn")}
                                         </button>
                                     )}
                                 </div>
@@ -109,17 +135,17 @@ export default function FolioLedgerSections({
             {/* Itemized Charges */}
             <section className="space-y-2">
                 <h3 className="text-[12px] font-semibold uppercase tracking-wide text-slate-gray">
-                    Charges Breakdown
+                    {t("folio.chargesBreakdown")}
                 </h3>
                 <div className="divide-y divide-hairline overflow-hidden rounded-2xl border border-hairline bg-card text-[13px]">
                     <div className="flex items-center justify-between px-4 py-2.5">
                         <div>
                             <p className="font-medium">
-                                Room {stay.roomNumber} ·{" "}
-                                {formatRoomType(stay.roomType)}
+                                {t("roomNumber", { number: stay.roomNumber })} ·{" "}
+                                {formatRoomType(stay.roomType, t)}
                             </p>
                             <p className="text-[11px] text-slate-gray">
-                                {formatStayUnitLine(stay)}
+                                {formatStayUnitLine(stay, t)}
                             </p>
                         </div>
                         <span className="tabular-nums font-semibold">
@@ -132,12 +158,17 @@ export default function FolioLedgerSections({
                                 <Coffee className="size-3.5 text-amber-500" />
                                 <div>
                                     <p className="font-medium">
-                                        Breakfast plan
+                                        {t("folio.breakfastPlan")}
                                     </p>
                                     <p className="text-[11px] text-slate-gray">
                                         {stay.breakfastRatePerNight > 0
-                                            ? `${stay.nights} night(s) × ${formatEtb(stay.breakfastRatePerNight)}`
-                                            : "Included in room rate"}
+                                            ? t("folio.breakfastRateLine", {
+                                                  nights: stay.nights,
+                                                  rate: formatEtb(
+                                                      stay.breakfastRatePerNight,
+                                                  ),
+                                              })
+                                            : t("folio.breakfastIncluded")}
                                     </p>
                                 </div>
                             </div>
@@ -149,7 +180,7 @@ export default function FolioLedgerSections({
                     {stay.discountAmount > 0 && (
                         <div className="flex items-center justify-between px-4 py-2.5 text-emerald-700 dark:text-emerald-400">
                             <p className="text-[12px] font-medium">
-                                Stay discount
+                                {t("folio.stayDiscount")}
                             </p>
                             <span className="tabular-nums font-semibold">
                                 -{formatEtb(stay.discountAmount)}
@@ -176,7 +207,9 @@ export default function FolioLedgerSections({
                                                   : "bg-secondary text-slate-gray",
                                         )}
                                     >
-                                        {c.chargeType.replaceAll("_", " ")}
+                                        {KNOWN_CHARGE_TYPES.has(c.chargeType)
+                                            ? t(`chargeTypes.${c.chargeType}`)
+                                            : c.chargeType.replaceAll("_", " ")}
                                     </span>
                                     <p
                                         className={cn(
@@ -196,7 +229,9 @@ export default function FolioLedgerSections({
                                         ? ` · ${c.createdByName}`
                                         : ""}
                                     {c.voidedAt
-                                        ? ` · Voided: ${c.voidReason}`
+                                        ? t("folio.voidedSuffix", {
+                                              reason: c.voidReason ?? "",
+                                          })
                                         : ""}
                                 </p>
                             </div>
@@ -220,7 +255,7 @@ export default function FolioLedgerSections({
                                                 c.description,
                                             )
                                         }
-                                        title="Void charge"
+                                        title={t("folio.voidChargeTitle")}
                                         className="rounded p-1 text-slate-gray hover:bg-destructive-soft-hover hover:text-destructive"
                                     >
                                         <Trash2 className="size-3.5" />
@@ -235,11 +270,11 @@ export default function FolioLedgerSections({
             {/* Payments History */}
             <section className="space-y-2">
                 <h3 className="text-[12px] font-semibold uppercase tracking-wide text-slate-gray">
-                    Payments & Deposits
+                    {t("folio.paymentsDepositsHeading")}
                 </h3>
                 {folio.payments.length === 0 ? (
                     <p className="rounded-2xl border border-dashed border-hairline bg-card px-4 py-6 text-center text-[12px] text-slate-gray">
-                        No payments recorded yet.
+                        {t("folio.noPaymentsYet")}
                     </p>
                 ) : (
                     <div className="divide-y divide-hairline overflow-hidden rounded-2xl border border-hairline bg-card text-[13px]">
@@ -261,10 +296,16 @@ export default function FolioLedgerSections({
                                     <div className="min-w-0 space-y-0.5">
                                         <div className="flex flex-wrap items-center gap-1.5">
                                             <span className="rounded bg-secondary px-1.5 py-0.5 text-[10px] font-semibold uppercase text-foreground">
-                                                {p.paymentStage.replaceAll(
-                                                    "_",
-                                                    " ",
-                                                )}
+                                                {KNOWN_STAGES.has(
+                                                    p.paymentStage,
+                                                )
+                                                    ? t(
+                                                          `paymentStages.${p.paymentStage}`,
+                                                      )
+                                                    : p.paymentStage.replaceAll(
+                                                          "_",
+                                                          " ",
+                                                      )}
                                             </span>
                                             <span
                                                 className={cn(
@@ -273,14 +314,20 @@ export default function FolioLedgerSections({
                                                         "line-through",
                                                 )}
                                             >
-                                                {p.method}
+                                                {KNOWN_METHODS.has(p.method)
+                                                    ? t(
+                                                          `paymentMethods.${p.method}`,
+                                                      )
+                                                    : p.method}
                                                 {p.bankProvider
-                                                    ? ` · ${paymentBankLabel(p.bankProvider)}`
+                                                    ? ` · ${paymentBankLabel(p.bankProvider, undefined, tBanks)}`
                                                     : ""}
                                             </span>
                                             {p.referenceNumber && (
                                                 <span className="text-[11px] text-slate-gray">
-                                                    Ref: {p.referenceNumber}
+                                                    {t("folio.refPrefix", {
+                                                        ref: p.referenceNumber,
+                                                    })}
                                                 </span>
                                             )}
                                         </div>
@@ -291,7 +338,10 @@ export default function FolioLedgerSections({
                                                 : ""}
                                             {p.note ? ` · ${p.note}` : ""}
                                             {p.voidedAt
-                                                ? ` · Voided: ${p.voidReason}`
+                                                ? t("folio.voidedSuffix", {
+                                                      reason:
+                                                          p.voidReason ?? "",
+                                                  })
                                                 : ""}
                                         </p>
                                         {imgUrl && (
@@ -301,7 +351,7 @@ export default function FolioLedgerSections({
                                                 rel="noreferrer"
                                                 className="inline-flex items-center gap-1 pt-0.5 text-[11px] font-medium text-brand hover:underline"
                                             >
-                                                View transfer receipt
+                                                {t("folio.viewTransferReceipt")}
                                                 <ExternalLink className="size-3" />
                                             </a>
                                         )}
@@ -328,7 +378,9 @@ export default function FolioLedgerSections({
                                                         p.amount,
                                                     )
                                                 }
-                                                title="Void payment"
+                                                title={t(
+                                                    "folio.voidPaymentTitle",
+                                                )}
                                                 className="rounded p-1 text-slate-gray hover:bg-destructive-soft-hover hover:text-destructive"
                                             >
                                                 <Trash2 className="size-3.5" />
@@ -348,7 +400,7 @@ export default function FolioLedgerSections({
                     {stay.notes && (
                         <p className="text-slate-gray">
                             <span className="font-semibold text-foreground">
-                                Notes:{" "}
+                                {t("folio.notesPrefix")}
                             </span>
                             {stay.notes}
                         </p>
@@ -356,7 +408,7 @@ export default function FolioLedgerSections({
                     {stay.guestIdImageUrl && (
                         <div>
                             <p className="mb-1 text-[11px] font-medium text-slate-gray">
-                                Guest ID photo
+                                {t("folio.guestIdPhoto")}
                             </p>
                             <a
                                 href={
@@ -371,7 +423,7 @@ export default function FolioLedgerSections({
                                         filePublicUrl(stay.guestIdImageUrl) ||
                                         stay.guestIdImageUrl
                                     }
-                                    alt="Guest ID"
+                                    alt={t("booking.guestIdAlt")}
                                     className="h-24 rounded-xl border border-hairline object-cover"
                                 />
                             </a>

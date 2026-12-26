@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
 import {
     useCheckInStayMutation,
     useCreateReservationMutation,
@@ -34,6 +35,7 @@ export function useBookingSheet({
     onClose: () => void;
     onCreated?: (stayId: string) => void;
 }) {
+    const t = useTranslations("rooms");
     const isReserve = mode === "reserve";
     const [checkIn, { isLoading: checkingIn }] = useCheckInStayMutation();
     const [createReservation, { isLoading: reserving }] =
@@ -175,26 +177,27 @@ export function useBookingSheet({
         e.preventDefault();
         // Only the room is hard-required. Name/dates use defaults when left blank.
         if (!hotelRoomId) {
-            toast.error("Select a room first");
+            toast.error(t("booking.selectRoomError"));
             return;
         }
         if (!datesValid) {
             toast.error(
                 isDayUse
-                    ? "End time must be after start time"
-                    : "Check-out must be after check-in",
+                    ? t("booking.endTimeAfterStartError")
+                    : t("booking.checkOutAfterCheckInError"),
             );
             return;
         }
         const resolvedGuestName =
-            guestName.trim() || (isReserve ? "Reserved guest" : "Guest");
+            guestName.trim() ||
+            (isReserve
+                ? t("booking.defaultReservedGuest")
+                : t("booking.defaultGuest"));
         const payment = collectNow
             ? draftToPaymentInput(payDraft, isReserve ? "DEPOSIT" : "CHECK_IN")
             : undefined;
         if (collectNow && !payment) {
-            toast.error(
-                "Enter a payment amount or switch off 'Collect payment now'",
-            );
+            toast.error(t("booking.enterPaymentAmountError"));
             return;
         }
         const plannedIn = isDayUse
@@ -223,7 +226,14 @@ export function useBookingSheet({
                     depositPayment: payment,
                 }).unwrap();
                 toast.success(
-                    `Reservation ${res.data.reservationCode || ""} created for ${resolvedGuestName}`,
+                    res.data.reservationCode
+                        ? t("booking.reservationCreated", {
+                              code: res.data.reservationCode,
+                              guest: resolvedGuestName,
+                          })
+                        : t("booking.reservationCreatedNoCode", {
+                              guest: resolvedGuestName,
+                          }),
                 );
                 onClose();
                 onCreated?.(res.data.id);
@@ -245,14 +255,20 @@ export function useBookingSheet({
                     notes: notes.trim() || undefined,
                     initialPayment: payment,
                 }).unwrap();
-                toast.success(`Checked in ${resolvedGuestName}`);
+                toast.success(
+                    t("booking.checkedInSuccess", {
+                        guest: resolvedGuestName,
+                    }),
+                );
                 onClose();
                 onCreated?.(res.data.id);
             }
         } catch (err) {
             toast.fromUnknown(
                 err,
-                isReserve ? "Reservation failed" : "Check-in failed",
+                isReserve
+                    ? t("booking.reservationFailed")
+                    : t("booking.checkInFailed"),
             );
         }
     }

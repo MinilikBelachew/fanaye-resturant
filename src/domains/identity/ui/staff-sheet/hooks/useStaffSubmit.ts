@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { closeAddEditStaff } from "@/context/slices/identitySlice";
 import {
     useCreateAdminStaffMutation,
@@ -28,6 +29,7 @@ export function useStaffSubmit({
     usedShiftIds,
     editingMembershipId,
 }: ReturnType<typeof useStaffForm>) {
+    const tValidation = useTranslations("validation");
     const [saving, setSaving] = useState(false);
     const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
     const [setCoverage] = useSetWaiterTableCoverageMutation();
@@ -87,8 +89,7 @@ export function useStaffSubmit({
                     (!isEditMode || isPromotingToManager) &&
                     !values.password?.trim()
                 ) {
-                    const pwdRequiredMsg =
-                        "A password is required when creating or promoting to a Manager account.";
+                    const pwdRequiredMsg = t("managerPasswordRequired");
                     form.setError("password", {
                         type: "manual",
                         message: pwdRequiredMsg,
@@ -101,6 +102,7 @@ export function useStaffSubmit({
                 if (values.password?.trim()) {
                     const strongErr = validateStrongPassword(
                         values.password.trim(),
+                        tValidation,
                     );
                     if (strongErr) {
                         form.setError("password", {
@@ -129,9 +131,7 @@ export function useStaffSubmit({
 
             if (values.role === "waiter" && rosterMode) {
                 if (!primaryShiftId) {
-                    toast.error(
-                        "No shift templates on this branch. Create at least one shift, then try again.",
-                    );
+                    toast.error(t("noShiftTemplatesError"));
                     setSaving(false);
                     return;
                 }

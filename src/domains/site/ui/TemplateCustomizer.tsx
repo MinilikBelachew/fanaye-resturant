@@ -6,6 +6,7 @@ import type {
     PerTemplateConfig,
     WebsiteTemplateId,
 } from "@/domains/site/templates/restaurantTemplates";
+import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import { CustomizerBusinessSidebar } from "./customizer/CustomizerBusinessSidebar";
 import { CustomizerTemplateSidebar } from "./customizer/CustomizerTemplateSidebar";
@@ -57,6 +58,7 @@ export default function TemplateCustomizer({
     onPublish,
     onBack,
 }: TemplateCustomizerProps) {
+    const t = useTranslations("websiteStudio");
     const state = useTemplateCustomizer({
         templateId,
         branchData,
@@ -102,7 +104,7 @@ export default function TemplateCustomizer({
                                 )}
                             >
                                 <Palette className="size-3" />
-                                <span>This Website</span>
+                                <span>{t("tabThisWebsite")}</span>
                             </button>
                             <button
                                 type="button"
@@ -115,7 +117,7 @@ export default function TemplateCustomizer({
                                 )}
                             >
                                 <Building2 className="size-3" />
-                                <span>Restaurant Info</span>
+                                <span>{t("tabRestaurantInfo")}</span>
                             </button>
                         </div>
 

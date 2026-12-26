@@ -1,6 +1,7 @@
 "use client";
 
 import type { RefObject } from "react";
+import { useTranslations } from "next-intl";
 import {
     AlertCircle,
     CheckCircle2,
@@ -41,6 +42,7 @@ export function TestScanPhotoDialog({
     isScanning: boolean;
     onRunScan: () => void;
 }) {
+    const tBio = useTranslations("biometrics");
     return (
         <Dialog
             open={open}
@@ -53,11 +55,10 @@ export function TestScanPhotoDialog({
                 <DialogHeader>
                     <DialogTitle className="flex items-center gap-2">
                         <Upload className="size-4 text-blue-500" />
-                        Upload Test Photo
+                        {tBio("testScanTitle")}
                     </DialogTitle>
                     <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                        Select any portrait photo from your computer to test the
-                        face recognition engine.
+                        {tBio("testScanDesc")}
                     </p>
                 </DialogHeader>
 
@@ -69,17 +70,17 @@ export function TestScanPhotoDialog({
                         {testPhotoPreview ? (
                             <img
                                 src={testPhotoPreview}
-                                alt="Preview"
+                                alt={tBio("previewAlt")}
                                 className="size-32 rounded-xl object-cover shadow"
                             />
                         ) : (
                             <div className="space-y-1.5 text-slate-500">
                                 <Upload className="size-8 mx-auto text-slate-400" />
                                 <p className="text-xs font-medium">
-                                    Click to select photo
+                                    {tBio("clickSelectPhoto")}
                                 </p>
                                 <p className="text-[10px] text-slate-400">
-                                    JPG, PNG, or WEBP
+                                    {tBio("acceptedFormats")}
                                 </p>
                             </div>
                         )}
@@ -114,7 +115,7 @@ export function TestScanPhotoDialog({
                                 <>
                                     <p className="font-bold text-sm text-emerald-300 flex items-center gap-1.5">
                                         <CheckCircle2 className="size-4 text-emerald-400" />
-                                        Returning Customer Recognized!
+                                        {tBio("returningRecognized")}
                                     </p>
                                     <p className="text-slate-200 font-semibold">
                                         {testScanResult.customer?.displayName ||
@@ -123,7 +124,7 @@ export function TestScanPhotoDialog({
                                     </p>
                                     <div className="flex gap-4 text-[11px] text-slate-300 pt-1">
                                         <span>
-                                            Visits:{" "}
+                                            {tBio("visitsLabel")}{" "}
                                             <strong>
                                                 {
                                                     testScanResult.customer
@@ -132,7 +133,7 @@ export function TestScanPhotoDialog({
                                             </strong>
                                         </span>
                                         <span>
-                                            Match:{" "}
+                                            {tBio("matchLabel")}{" "}
                                             <strong>
                                                 {(
                                                     (testScanResult.matchScore ??
@@ -142,7 +143,7 @@ export function TestScanPhotoDialog({
                                             </strong>
                                         </span>
                                         <span>
-                                            Tier:{" "}
+                                            {tBio("tierLabel")}{" "}
                                             <strong>
                                                 {
                                                     testScanResult.customer
@@ -156,10 +157,10 @@ export function TestScanPhotoDialog({
                                 <>
                                     <p className="font-bold text-sm text-blue-300 flex items-center gap-1.5">
                                         <UserCheck className="size-4 text-blue-400" />
-                                        New Guest Auto-Enrolled!
+                                        {tBio("newGuestEnrolled")}
                                     </p>
                                     <p className="text-slate-200">
-                                        Code:{" "}
+                                        {tBio("codeLabel")}{" "}
                                         <strong className="font-mono text-amber-400">
                                             #
                                             {
@@ -169,8 +170,7 @@ export function TestScanPhotoDialog({
                                         </strong>
                                     </p>
                                     <p className="text-[11px] text-slate-400">
-                                        Assigned 1st visit. Saved vector in
-                                        PostgreSQL.
+                                        {tBio("assignedFirstVisit")}
                                     </p>
                                 </>
                             )}
@@ -184,7 +184,7 @@ export function TestScanPhotoDialog({
                             size="sm"
                             onClick={() => onOpenChange(false)}
                         >
-                            Close
+                            {tBio("close")}
                         </Button>
                         <Button
                             type="button"
@@ -194,7 +194,9 @@ export function TestScanPhotoDialog({
                             className="bg-amber-600 hover:bg-amber-700 text-white gap-1.5"
                         >
                             <Zap className="size-3.5 fill-current" />
-                            {isScanning ? "Scanning..." : "Execute Scan"}
+                            {isScanning
+                                ? tBio("scanningBtn")
+                                : tBio("executeScan")}
                         </Button>
                     </DialogFooter>
                 </div>

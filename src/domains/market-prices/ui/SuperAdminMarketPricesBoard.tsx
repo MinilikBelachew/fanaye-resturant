@@ -35,19 +35,20 @@ export default function SuperAdminMarketPricesBoard() {
         return (
             <div className="rounded-2xl border border-rose-500/30 bg-rose-500/5 p-6 text-sm">
                 <p className="font-semibold text-foreground">
-                    Unable to load Market Prices permissions from the backend.
+                    {m.t("loadPermissionsError")}
                 </p>
                 <p className="mt-1 text-xs text-muted-foreground">
-                    If you just added the Market Prices module, restart your
-                    backend server (`fanaye-resturant-backend`) so the new
-                    `/market-prices/*` routes are active, then click Retry.
+                    {m.t("loadPermissionsHint", {
+                        backend: "fanaye-resturant-backend",
+                        routes: "/market-prices/*",
+                    })}
                 </p>
                 <button
                     type="button"
                     onClick={() => void m.refetchCaps()}
                     className="mt-3 rounded-xl bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground"
                 >
-                    Retry
+                    {m.t("retry")}
                 </button>
             </div>
         );
@@ -67,7 +68,7 @@ export default function SuperAdminMarketPricesBoard() {
                         }`}
                     >
                         <TrendingUp className="h-4 w-4" />
-                        Update Prices
+                        {m.t("tabs.matrix")}
                     </button>
 
                     <button
@@ -80,7 +81,7 @@ export default function SuperAdminMarketPricesBoard() {
                         }`}
                     >
                         <History className="h-4 w-4" />
-                        Price History
+                        {m.t("tabs.history")}
                     </button>
 
                     {m.caps.canManageItems ? (
@@ -94,7 +95,9 @@ export default function SuperAdminMarketPricesBoard() {
                             }`}
                         >
                             <ShoppingBasket className="h-4 w-4" />
-                            Items ({m.itemsData?.total ?? 0})
+                            {m.t("tabs.items", {
+                                count: m.itemsData?.total ?? 0,
+                            })}
                         </button>
                     ) : null}
 
@@ -109,7 +112,7 @@ export default function SuperAdminMarketPricesBoard() {
                             }`}
                         >
                             <Layers className="h-4 w-4" />
-                            Markets, Categories &amp; Units
+                            {m.t("tabs.taxonomy")}
                         </button>
                     ) : null}
 
@@ -124,7 +127,9 @@ export default function SuperAdminMarketPricesBoard() {
                             }`}
                         >
                             <Users className="h-4 w-4" />
-                            Reporters ({m.reporters?.length ?? 0})
+                            {m.t("tabs.reporters", {
+                                count: m.reporters?.length ?? 0,
+                            })}
                         </button>
                     ) : null}
                 </div>
@@ -136,7 +141,7 @@ export default function SuperAdminMarketPricesBoard() {
                         className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90"
                     >
                         <Plus className="h-4 w-4" />
-                        Add Item
+                        {m.t("actions.addItem")}
                     </button>
                 ) : null}
 
@@ -147,7 +152,7 @@ export default function SuperAdminMarketPricesBoard() {
                         className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90"
                     >
                         <UserPlus className="h-4 w-4" />
-                        Add Reporter
+                        {m.t("actions.addReporter")}
                     </button>
                 ) : null}
             </div>
@@ -159,7 +164,7 @@ export default function SuperAdminMarketPricesBoard() {
                     page={m.itemPage}
                     pages={m.itemsData?.totalPages ?? 1}
                     setPage={m.setItemPage}
-                    label="Items"
+                    label={m.t("pagination.itemsTitle")}
                 />
             )}
 
@@ -175,7 +180,7 @@ export default function SuperAdminMarketPricesBoard() {
                                     m.setItemPage(1);
                                     m.setSearch(e.target.value);
                                 }}
-                                placeholder="Search items..."
+                                placeholder={m.t("filters.searchItems")}
                                 className="w-full rounded-xl border border-border bg-background py-2 pr-3 pl-9 text-sm text-foreground outline-none focus:border-primary"
                             />
                         </div>
@@ -187,7 +192,9 @@ export default function SuperAdminMarketPricesBoard() {
                             }}
                             className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground"
                         >
-                            <option value="ALL">All Categories</option>
+                            <option value="ALL">
+                                {m.t("filters.allCategories")}
+                            </option>
                             {m.categories.map(c => (
                                 <option key={c.id} value={c.id}>
                                     {c.name}
@@ -203,7 +210,9 @@ export default function SuperAdminMarketPricesBoard() {
                                 className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground"
                             >
                                 <option value="ALL">
-                                    All Markets ({m.activeMarketplaces.length})
+                                    {m.t("filters.allMarkets", {
+                                        count: m.activeMarketplaces.length,
+                                    })}
                                 </option>
                                 {m.activeMarketplaces.map(mp => (
                                     <option key={mp.id} value={mp.id}>
@@ -226,10 +235,12 @@ export default function SuperAdminMarketPricesBoard() {
                             <Save className="h-4 w-4" />
                             <span>
                                 {m.isBulkSaving
-                                    ? "Saving..."
+                                    ? m.t("actions.saving")
                                     : m.dirtyEntries.length > 0
-                                      ? `Save This Page (${m.dirtyEntries.length})`
-                                      : "All Prices Saved"}
+                                      ? m.t("actions.savePageCount", {
+                                            count: m.dirtyEntries.length,
+                                        })
+                                      : m.t("actions.allSaved")}
                             </span>
                         </button>
                     ) : null}

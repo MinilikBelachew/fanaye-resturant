@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { useAppDispatch, useAppSelector } from "@/context/hooks";
 import {
     useLoginMutation,
@@ -24,8 +24,6 @@ import { useSignInTerminalSetup } from "./useSignInTerminalSetup";
 export type { AuthMode, KioskPairPrompt } from "./signInHelpers";
 
 export function useSignInController() {
-    const locale = useLocale();
-    const isAm = locale === "am";
     const t = useTranslations("auth.signIn");
     const router = useRouter();
     const dispatch = useAppDispatch();
@@ -67,7 +65,6 @@ export function useSignInController() {
     );
 
     const setup = useSignInTerminalSetup({
-        isAm,
         t,
         setError,
         setPin,
@@ -128,7 +125,7 @@ export function useSignInController() {
                 const lockoutMessage =
                     errObj.message ||
                     errObj.data?.message ||
-                    "Too many PIN attempts. Wait 2 minutes and try again.";
+                    t("tooManyPinAttempts");
                 const isLockedOut =
                     status === 429 ||
                     lockoutMessage.toLowerCase().includes("too many pin");
@@ -183,8 +180,7 @@ export function useSignInController() {
                             kioskMessage.toLowerCase().includes("too many pin")
                         ) {
                             triggerPinError(
-                                kioskMessage ||
-                                    "Too many PIN attempts. Wait 2 minutes and try again.",
+                                kioskMessage || t("tooManyPinAttempts"),
                             );
                             return;
                         }
@@ -353,7 +349,6 @@ export function useSignInController() {
     };
 
     return {
-        isAm,
         t,
         router,
         mode,

@@ -27,10 +27,21 @@ interface LivePhoneSimulatorProps {
 export const LivePhoneSimulator: React.FC<LivePhoneSimulatorProps> = ({
     config,
     menuItems,
-    tableName = "Table 4 · Rooftop Terrace",
-    restaurantName = "Restaurant Lounge & Grill",
+    tableName,
+    restaurantName,
 }) => {
     const t = useTranslations("qrMenuStudio");
+    const tPrint = useTranslations("printMenuStudio");
+    const tDietary = useTranslations("dietaryTags");
+    const resolvedTableName = tableName ?? t("defaultTableName");
+    const resolvedRestaurantName = restaurantName ?? t("defaultLoungeName");
+    const defaultCategoryLabel = tPrint("defaultCategoryName");
+    const dietaryLabels = {
+        FASTING: tDietary("FASTING"),
+        VEGETARIAN: tDietary("VEGETARIAN"),
+        SPICY: tDietary("SPICY"),
+        CHEF_PICK: tDietary("CHEF_PICK"),
+    };
     const [activeTab, setActiveTab] = useState<string>("all");
     const [search, setSearch] = useState("");
     const [selectedDiet, setSelectedDiet] = useState<string>("ALL");
@@ -41,7 +52,7 @@ export const LivePhoneSimulator: React.FC<LivePhoneSimulatorProps> = ({
     );
 
     const categories = Array.from(
-        new Set(menuItems.map(i => i.category || "Main Menu")),
+        new Set(menuItems.map(i => i.category || defaultCategoryLabel)),
     );
 
     const dietaryTags = config.enabledDietaryTags || [];
@@ -64,14 +75,14 @@ export const LivePhoneSimulator: React.FC<LivePhoneSimulatorProps> = ({
         const groups: Array<{ name: string; items: MenuItem[] }> = [];
         for (const cat of categories) {
             const catItems = filteredItems.filter(
-                i => (i.category || "Main Menu") === cat,
+                i => (i.category || defaultCategoryLabel) === cat,
             );
             if (catItems.length > 0) {
                 groups.push({ name: cat, items: catItems });
             }
         }
         return groups;
-    }, [categories, filteredItems, activeTab, search]);
+    }, [categories, defaultCategoryLabel, filteredItems, activeTab, search]);
 
     return (
         <div className="relative mx-auto flex h-[720px] w-[340px] flex-col overflow-hidden rounded-[44px] border-[10px] border-slate-900 bg-slate-950 shadow-2xl ring-1 ring-slate-900/10">
@@ -88,7 +99,7 @@ export const LivePhoneSimulator: React.FC<LivePhoneSimulatorProps> = ({
                     {config.coverImageUrl ? (
                         <img
                             src={config.coverImageUrl}
-                            alt="Restaurant banner"
+                            alt={t("restaurantBannerAlt")}
                             className="h-full w-full object-cover brightness-75"
                         />
                     ) : (
@@ -102,7 +113,7 @@ export const LivePhoneSimulator: React.FC<LivePhoneSimulatorProps> = ({
                     <div className="absolute top-8 left-4 right-4 flex items-center justify-between">
                         <span className="inline-flex items-center gap-1.5 rounded-full bg-white/20 px-3 py-1 text-[11px] font-medium text-white backdrop-blur-md">
                             <span className="size-2 rounded-full bg-emerald-400" />
-                            {tableName}
+                            {resolvedTableName}
                         </span>
                         <button className="flex size-8 items-center justify-center rounded-full bg-white/20 text-white backdrop-blur-md">
                             <BellRing className="size-4" />
@@ -112,7 +123,7 @@ export const LivePhoneSimulator: React.FC<LivePhoneSimulatorProps> = ({
                     {/* Restaurant Title & Subtitle */}
                     <div className="absolute bottom-3 left-4 right-4 text-white">
                         <h2 className="text-base font-bold leading-tight drop-shadow-sm">
-                            {config.welcomeMessage || restaurantName}
+                            {config.welcomeMessage || resolvedRestaurantName}
                         </h2>
                         <p className="mt-0.5 text-[11px] text-white/80 line-clamp-1">
                             {config.subtitle || t("dineInFallback")}
@@ -130,7 +141,7 @@ export const LivePhoneSimulator: React.FC<LivePhoneSimulatorProps> = ({
                         </span>
                         {config.wifiPassword || config.wifiRequiresPassword ? (
                             <span className="text-[10px] text-amber-700">
-                                {t("passPrefix")} ask staff
+                                {t("passPrefix")} {t("askStaff")}
                             </span>
                         ) : null}
                     </div>
@@ -165,7 +176,7 @@ export const LivePhoneSimulator: React.FC<LivePhoneSimulatorProps> = ({
                             >
                                 {tag === "ALL"
                                     ? t("dietAll")
-                                    : formatDietaryTagLabel(tag)}
+                                    : formatDietaryTagLabel(tag, dietaryLabels)}
                             </button>
                         ))}
                     </div>

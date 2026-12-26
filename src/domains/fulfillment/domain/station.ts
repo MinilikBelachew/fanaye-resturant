@@ -12,8 +12,10 @@ export type StationWorkflowMode = "FULL_PREP" | "QUICK_SERVE";
 export interface PreparationStation {
     id: string;
     name: string;
+    nameAm?: string;
     code?: string | null;
     description?: string;
+    descriptionAm?: string;
     status?: string;
     enabled: boolean;
     /** FULL_PREP = kitchen; QUICK_SERVE = bar/soft drinks ready in one step */
@@ -21,6 +23,7 @@ export interface PreparationStation {
     directOrderEnabled?: boolean;
     color?: string;
     category?: string;
+    categoryAm?: string;
     avgPrepMin?: number;
     defaultDelayThresholdMinutes?: number | null;
     sortOrder?: number;

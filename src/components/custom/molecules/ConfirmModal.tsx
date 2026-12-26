@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -20,8 +21,8 @@ export function ConfirmModal({
     open,
     title,
     body,
-    confirmLabel = "OK",
-    cancelLabel = "Cancel",
+    confirmLabel,
+    cancelLabel,
     danger = false,
     onConfirm,
     onCancel,
@@ -30,6 +31,7 @@ export function ConfirmModal({
     onConfirm: () => void;
     onCancel: () => void;
 }) {
+    const tCommon = useTranslations("common");
     if (!open) return null;
 
     return (
@@ -62,7 +64,7 @@ export function ConfirmModal({
                         onClick={onCancel}
                         className="h-9 rounded-lg text-[13px]"
                     >
-                        {cancelLabel}
+                        {cancelLabel ?? tCommon("cancel")}
                     </Button>
                     <Button
                         type="button"
@@ -74,7 +76,7 @@ export function ConfirmModal({
                                 : "bg-brand hover:bg-brand-deep",
                         )}
                     >
-                        {confirmLabel}
+                        {confirmLabel ?? tCommon("ok")}
                     </Button>
                 </div>
             </div>

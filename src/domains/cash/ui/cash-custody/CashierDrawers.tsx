@@ -8,44 +8,32 @@ export default function CashierDrawers({
 }: {
     custody: CashCustodyState;
 }) {
-    const { isAmharic, activeTab, isLoading, cashiers, formatTime } = custody;
+    const { t, activeTab, isLoading, cashiers, formatTime } = custody;
     return (
         <>
             {activeTab === "cashiers" && (
                 <div className="rounded-2xl border border-hairline bg-card overflow-hidden shadow-2xs">
                     <div className="p-4 border-b border-hairline/60 bg-muted/20">
                         <h3 className="text-sm font-bold text-foreground">
-                            {isAmharic
-                                ? "የገንዘብ ተቀባዮች መሳቢያዎች እና መነሻ ገንዘብ"
-                                : "Active Cashier Tills & Float Balances"}
+                            {t("drawersTitle")}
                         </h3>
                         <p className="text-xs text-muted-foreground">
-                            {isAmharic
-                                ? "በአሁኑ ሰዓት ክፍት የሆኑ የገንዘብ ተቀባይ መሳቢያዎች፣ መነሻ ገንዘብ (Float) እና የተረከቡት ጥሬ ገንዘብ"
-                                : "Live tills currently open, initial float, waiter drops absorbed, and calculated till balance."}
+                            {t("drawersSubtitle")}
                         </p>
                     </div>
 
                     {isLoading ? (
                         <div className="p-12 text-center text-sm text-muted-foreground">
                             <RestorchSpinner className="size-6 mx-auto text-primary mb-2" />
-                            {isAmharic
-                                ? "የመሳቢያዎች መረጃ በመጫን ላይ..."
-                                : "Loading cashier drawer sessions..."}
+                            {t("loadingDrawers")}
                         </div>
                     ) : cashiers.length === 0 ? (
                         <div className="p-12 text-center text-sm text-muted-foreground">
                             <Landmark className="size-8 mx-auto text-muted-foreground/40 mb-2 stroke-[1.5]" />
                             <p className="font-medium text-foreground">
-                                {isAmharic
-                                    ? "ክፍት የሆነ የገንዘብ ተቀባይ መሳቢያ የለም"
-                                    : "No open cashier drawers currently"}
+                                {t("noDrawersTitle")}
                             </p>
-                            <p className="text-xs mt-1">
-                                {isAmharic
-                                    ? "ገንዘብ ተቀባዮች ሲገቡ እዚህ በቀጥታ ይታያሉ።"
-                                    : "Cashier drawers will show here once opened."}
-                            </p>
+                            <p className="text-xs mt-1">{t("noDrawersDesc")}</p>
                         </div>
                     ) : (
                         <div className="overflow-x-auto">
@@ -53,37 +41,25 @@ export default function CashierDrawers({
                                 <thead>
                                     <tr className="border-b border-hairline bg-muted/40 font-semibold text-muted-foreground uppercase tracking-wider text-[11px]">
                                         <th className="py-3 px-4">
-                                            {isAmharic
-                                                ? "ገንዘብ ተቀባይ"
-                                                : "Cashier"}
+                                            {t("colCashier")}
                                         </th>
                                         <th className="py-3 px-4">
-                                            {isAmharic ? "ቅርንጫፍ" : "Branch"}
+                                            {t("colBranch")}
                                         </th>
                                         <th className="py-3 px-4">
-                                            {isAmharic
-                                                ? "የተከፈተበት ሰዓት"
-                                                : "Opened At"}
+                                            {t("colOpenedAt")}
                                         </th>
                                         <th className="py-3 px-4 text-right">
-                                            {isAmharic
-                                                ? "መነሻ ገንዘብ (Float)"
-                                                : "Opening Float"}
+                                            {t("colOpeningFloat")}
                                         </th>
                                         <th className="py-3 px-4 text-right">
-                                            {isAmharic
-                                                ? "ከአስተናጋጅ የተረከበው"
-                                                : "Drops Received"}
+                                            {t("colDropsReceived")}
                                         </th>
                                         <th className="py-3 px-4 text-right">
-                                            {isAmharic
-                                                ? "ቀጥታ ሽያጭ"
-                                                : "Direct Cash Sales"}
+                                            {t("colDirectCashSales")}
                                         </th>
                                         <th className="py-3 px-4 text-right">
-                                            {isAmharic
-                                                ? "በመሳቢያው የሚጠበቅ ጠቅላላ"
-                                                : "Expected Till Total"}
+                                            {t("colExpectedTillTotal")}
                                         </th>
                                     </tr>
                                 </thead>

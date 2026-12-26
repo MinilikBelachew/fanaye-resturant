@@ -61,6 +61,32 @@ function modifierSum(
     );
 }
 
+function itemStateLabel(
+    state: string,
+    tExt: ReturnType<typeof useTranslations<"dispatcherExtra">>,
+) {
+    switch (state.toUpperCase()) {
+        case "QUEUED":
+            return tExt("stateQueued");
+        case "ACKNOWLEDGED":
+            return tExt("stateAcknowledged");
+        case "IN_PREPARATION":
+            return tExt("stateInPrep");
+        case "READY":
+            return tExt("stateReady");
+        case "SERVED":
+            return tExt("stateServed");
+        case "CONFIRMED":
+            return tExt("stateConfirmed");
+        case "CANCELLED":
+            return tExt("stateCancelled");
+        case "CANNOT_PREPARE":
+            return tExt("stateCannotPrepare");
+        default:
+            return state.replaceAll("_", " ");
+    }
+}
+
 export default function DispatcherCallDetail({
     outsideOrderId,
 }: {
@@ -71,6 +97,7 @@ export default function DispatcherCallDetail({
     const t = useTranslations("waiter");
     const tDisp = useTranslations("dispatcher");
     const tCommon = useTranslations("common");
+    const tExt = useTranslations("dispatcherExtra");
     const clockedIn = Boolean(
         useAppSelector(state => state.identity.session?.shiftSessionId),
     );
@@ -268,9 +295,9 @@ export default function DispatcherCallDetail({
 
             <div className="grid grid-cols-3 gap-2">
                 {[
-                    { n: 1, label: "Order" },
-                    { n: 2, label: "Kitchen" },
-                    { n: 3, label: "Pay" },
+                    { n: 1, label: tExt("stepOrder") },
+                    { n: 2, label: tExt("stepKitchen") },
+                    { n: 3, label: tExt("stepPay") },
                 ].map(s => (
                     <div
                         key={s.n}
@@ -288,7 +315,7 @@ export default function DispatcherCallDetail({
 
             {!clockedIn ? (
                 <div className="rounded-2xl border border-amber-500/25 bg-amber-500/10 px-4 py-3 text-[13px]">
-                    Clock in on Shift before ordering or collecting payment.
+                    {tExt("clockInRequiredAlert")}
                 </div>
             ) : null}
             {error ? (
@@ -298,15 +325,15 @@ export default function DispatcherCallDetail({
             ) : null}
             {!mine ? (
                 <div className="rounded-2xl border border-amber-500/25 bg-amber-500/10 px-4 py-3 text-[13px]">
-                    Another dispatcher owns this call.
+                    {tExt("otherDispatcherOwns")}
                 </div>
             ) : null}
             {isClosed ? (
                 <div className="rounded-2xl border border-hairline bg-secondary/40 px-4 py-3 text-[13px]">
-                    This call is closed
+                    {tExt("callClosedNotice")}
                     {bill && !billPaid
-                        ? " — bill left unpaid for later settlement."
-                        : "."}
+                        ? tExt("callClosedUnpaidSuffix")
+                        : tExt("periodEnd")}
                 </div>
             ) : null}
 
@@ -317,7 +344,7 @@ export default function DispatcherCallDetail({
                         onClick={() => setMenuOpen(true)}
                     >
                         <Plus className="size-4" />
-                        Add items
+                        {tExt("addItemsBtn")}
                     </Button>
                 ) : null}
                 {!bill &&
@@ -333,10 +360,10 @@ export default function DispatcherCallDetail({
                     >
                         <Receipt className="size-4" />
                         {requesting || generating
-                            ? "Preparing…"
+                            ? tExt("preparingBtn")
                             : dispatcherCanGenerateBill
-                              ? "Generate bill"
-                              : "Request bill"}
+                              ? tExt("generateBillBtn")
+                              : tExt("requestBillBtn")}
                     </Button>
                 ) : null}
             </div>
@@ -359,7 +386,7 @@ export default function DispatcherCallDetail({
                     {allItems.length === 0 ? (
                         <div className="rounded-3xl border border-dashed border-hairline px-5 py-10 text-center">
                             <p className="text-[15px] font-semibold">
-                                No items yet
+                                {tExt("noItemsYet")}
                             </p>
                             <p className="mt-1 text-[13px] text-slate-gray">
                                 {t("openMenuToOrder")}
@@ -370,7 +397,7 @@ export default function DispatcherCallDetail({
                                     onClick={() => setMenuOpen(true)}
                                 >
                                     <Plus className="size-4" />
-                                    Add items
+                                    {tExt("addItemsBtn")}
                                 </Button>
                             ) : null}
                         </div>
@@ -394,9 +421,9 @@ export default function DispatcherCallDetail({
                                                         itemTone(item.state),
                                                     )}
                                                 >
-                                                    {item.state.replaceAll(
-                                                        "_",
-                                                        " ",
+                                                    {itemStateLabel(
+                                                        item.state,
+                                                        tExt,
                                                     )}
                                                 </span>
                                             </div>
@@ -432,7 +459,8 @@ export default function DispatcherCallDetail({
                             <div className="mt-4 space-y-3">
                                 <div className="flex items-center justify-between rounded-2xl bg-secondary/50 px-3 py-2.5 text-[13px]">
                                     <span className="font-medium text-slate-gray">
-                                        Bill #{bill.billNumber}
+                                        {tExt("billHashPrefix")}
+                                        {bill.billNumber}
                                     </span>
                                     <span className="font-semibold">
                                         {formatEtb(Number(bill.total))}
@@ -468,10 +496,10 @@ export default function DispatcherCallDetail({
                             >
                                 <Receipt className="size-4" />
                                 {requesting || generating
-                                    ? "Preparing bill…"
+                                    ? tExt("preparingBillBtn")
                                     : dispatcherCanGenerateBill
-                                      ? "Generate bill & collect"
-                                      : "Request bill for cashier"}
+                                      ? tExt("generateCollectBtn")
+                                      : tExt("requestForCashierBtn")}
                             </Button>
                         )}
 
@@ -488,17 +516,17 @@ export default function DispatcherCallDetail({
                                     <CheckCircle2 className="size-4" />
                                 )}
                                 {closing
-                                    ? "Closing…"
+                                    ? tExt("closingBtn")
                                     : canCloseEmpty
-                                      ? "Cancel empty call"
+                                      ? tExt("cancelEmptyCall")
                                       : billPaid
-                                        ? "Close paid call"
-                                        : "Close call (bill unpaid OK)"}
+                                        ? tExt("closePaidCall")
+                                        : tExt("closeUnpaidOkCall")}
                             </Button>
                         ) : null}
 
                         <p className="mt-3 text-[12px] text-slate-gray">
-                            Dispatcher:{" "}
+                            {tExt("dispatcherPrefix")}{" "}
                             {order.createdBy.employeeDisplayName || staff?.name}
                         </p>
                     </div>

@@ -15,7 +15,7 @@ import CashDrops from "./cash-custody/CashDrops";
 export default function CashCustodyBoard(props: CashCustodyBoardProps) {
     const custody = useCashCustody(props);
     const {
-        isAmharic,
+        t,
         activeTab,
         setActiveTab,
         selectedDisputeDrop,
@@ -44,7 +44,7 @@ export default function CashCustodyBoard(props: CashCustodyBoardProps) {
                     >
                         <User className="size-3.5 sm:size-4" />
                         <span className="whitespace-nowrap">
-                            {isAmharic ? "አስተናጋጆች" : "Waiters"}
+                            {t("tabWaiters")}
                         </span>
                         <Badge
                             variant="secondary"
@@ -66,7 +66,7 @@ export default function CashCustodyBoard(props: CashCustodyBoardProps) {
                     >
                         <Landmark className="size-3.5 sm:size-4" />
                         <span className="whitespace-nowrap">
-                            {isAmharic ? "መሳቢያዎች" : "Drawers"}
+                            {t("tabDrawers")}
                         </span>
                         <Badge
                             variant="secondary"
@@ -88,7 +88,7 @@ export default function CashCustodyBoard(props: CashCustodyBoardProps) {
                     >
                         <ArrowDownRight className="size-3.5 sm:size-4" />
                         <span className="whitespace-nowrap">
-                            {isAmharic ? "ዝውውሮች" : "Drops"}
+                            {t("tabDrops")}
                         </span>
                         {summary.activeDisputesCount > 0 ? (
                             <span className="flex size-2 rounded-full bg-rose-500 animate-pulse" />
@@ -114,7 +114,6 @@ export default function CashCustodyBoard(props: CashCustodyBoardProps) {
                     drop={selectedDisputeDrop}
                     isOpen={Boolean(selectedDisputeDrop)}
                     onClose={() => setSelectedDisputeDrop(null)}
-                    isAmharic={isAmharic}
                     onResolved={() => {
                         setSelectedDisputeDrop(null);
                         void refetch();

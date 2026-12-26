@@ -369,9 +369,14 @@ export default function ApprovalDetailSideSheet({
                                         className="flex items-start justify-between gap-4 py-2 first:pt-0 last:pb-0"
                                     >
                                         <dt className="text-slate-gray capitalize">
-                                            {k
-                                                .replace(/([A-Z])/g, " $1")
-                                                .toLowerCase()}
+                                            {t.has(`changeFields.${k}`)
+                                                ? t(`changeFields.${k}`)
+                                                : k
+                                                      .replace(
+                                                          /([A-Z])/g,
+                                                          " $1",
+                                                      )
+                                                      .toLowerCase()}
                                         </dt>
                                         <dd className="font-semibold text-foreground text-right">
                                             {formatChangeValue(val)}

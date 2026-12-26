@@ -7,6 +7,7 @@ import {
     Receipt,
     Users,
 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import {
     ReadyTimer,
@@ -15,18 +16,17 @@ import {
 } from "./kioskSupport";
 
 export function FloorKioskWaitersGrid({
-    isAm,
     waiterGroups,
     readyCount,
     overdueCount,
     onSelectWaiter,
 }: {
-    isAm: boolean;
     waiterGroups: WaiterKioskGroup[];
     readyCount: number;
     overdueCount: number;
     onSelectWaiter: (key: string) => void;
 }) {
+    const t = useTranslations("floorKiosk");
     return (
         <>
             {/* Waiter List Header */}
@@ -34,27 +34,23 @@ export function FloorKioskWaitersGrid({
                 <div className="flex flex-wrap items-center gap-2">
                     <span className="inline-flex items-center gap-2 rounded-full bg-foreground px-3.5 py-1.5 text-xs font-semibold text-background">
                         <Users className="size-3.5" />
-                        {isAm
-                            ? `አስተናጋጆች (${waiterGroups.length})`
-                            : `Waiters (${waiterGroups.length})`}
+                        {t("waitersCount", { count: waiterGroups.length })}
                     </span>
                     {readyCount > 0 ? (
                         <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 px-3 py-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
                             <BellRing className="size-3.5" />
-                            {readyCount} {isAm ? "ዝግጁ ጠረጴዛዎች" : "Ready Tables"}
+                            {readyCount} {t("readyTablesSuffix")}
                         </span>
                     ) : null}
                     {overdueCount > 0 ? (
                         <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white animate-pulse">
                             <AlertTriangle className="size-3.5" />
-                            {overdueCount} {isAm ? "ጊዜ ያለፈበት" : "Overdue"}
+                            {overdueCount} {t("overdueSuffix")}
                         </span>
                     ) : null}
                 </div>
                 <p className="text-xs text-muted-foreground">
-                    {isAm
-                        ? "ጠረጴዛዎችን ለማየት አስተናጋጅ ይምረጡ"
-                        : "Tap a waiter to view their tables"}
+                    {t("tapWaiterHint")}
                 </p>
             </div>
 
@@ -131,7 +127,7 @@ export function FloorKioskWaitersGrid({
                                                 <BellRing className="size-2 shrink-0" />
                                                 <span className="truncate">
                                                     {waiter.readyItemsCount}{" "}
-                                                    {isAm ? "ዝግጁ" : "Ready"}
+                                                    {t("readyBadge")}
                                                 </span>
                                             </>
                                         ) : hasBill ? (
@@ -139,11 +135,11 @@ export function FloorKioskWaitersGrid({
                                                 <Receipt className="size-2 shrink-0" />
                                                 <span className="truncate">
                                                     {waiter.billRequestedCount}{" "}
-                                                    {isAm ? "ሂሳብ" : "Bill"}
+                                                    {t("billBadge")}
                                                 </span>
                                             </>
                                         ) : (
-                                            <span>{isAm ? "ክፈት" : "Open"}</span>
+                                            <span>{t("openBadge")}</span>
                                         )}
                                     </span>
                                 </div>
@@ -177,20 +173,12 @@ export function FloorKioskWaitersGrid({
                                         )}
                                     >
                                         {hasOverdue && firstReadyItem
-                                            ? isAm
-                                                ? `ዘግይቷል: ${firstReadyItem.quantity}× ${firstReadyItem.name}`
-                                                : `Overdue: ${firstReadyItem.quantity}× ${firstReadyItem.name}`
+                                            ? `${t("overdueItemPrefix")} ${firstReadyItem.quantity}× ${firstReadyItem.name}`
                                             : hasReady && firstReadyItem
-                                              ? isAm
-                                                  ? `ዝግጁ: ${firstReadyItem.quantity}× ${firstReadyItem.name}`
-                                                  : `At pass: ${firstReadyItem.quantity}× ${firstReadyItem.name}`
+                                              ? `${t("atPassPrefix")} ${firstReadyItem.quantity}× ${firstReadyItem.name}`
                                               : waiter.occupiedCount > 0
-                                                ? isAm
-                                                    ? `${waiter.occupiedCount} ጠረጴዛ`
-                                                    : `${waiter.occupiedCount} active`
-                                                : isAm
-                                                  ? "ዝግጁ"
-                                                  : "Clear"}
+                                                ? `${waiter.occupiedCount} ${t("activeTablesSuffix")}`
+                                                : t("clearStatus")}
                                     </p>
                                 </div>
 
@@ -201,7 +189,7 @@ export function FloorKioskWaitersGrid({
                                             {waiter.tables.length}
                                         </p>
                                         <p className="text-[7px] font-semibold text-muted-foreground">
-                                            {isAm ? "ተይዟል" : "Busy"}
+                                            {t("busyCol")}
                                         </p>
                                     </div>
                                     <div>
@@ -218,7 +206,7 @@ export function FloorKioskWaitersGrid({
                                             {waiter.readyItemsCount}
                                         </p>
                                         <p className="text-[7px] font-semibold text-muted-foreground">
-                                            {isAm ? "ዝግጁ" : "Ready"}
+                                            {t("readyCol")}
                                         </p>
                                     </div>
                                     <div>
@@ -236,12 +224,8 @@ export function FloorKioskWaitersGrid({
                                         </p>
                                         <p className="text-[7px] font-semibold text-muted-foreground">
                                             {hasBill
-                                                ? isAm
-                                                    ? "ሂሳብ"
-                                                    : "Bills"
-                                                : isAm
-                                                  ? "ክፍት"
-                                                  : "Free"}
+                                                ? t("billsCol")
+                                                : t("freeCol")}
                                         </p>
                                     </div>
                                 </div>
@@ -250,7 +234,7 @@ export function FloorKioskWaitersGrid({
                                     <span className="inline-flex min-w-0 items-center gap-0.5 truncate">
                                         <span className="truncate font-mono text-[7px] font-bold text-muted-foreground md:hidden">
                                             {waiter.tables.length}{" "}
-                                            {isAm ? "ጠረጴዛ" : "tbl"}
+                                            {t("tblShort")}
                                         </span>
                                         <span className="hidden min-w-0 items-center gap-0.5 md:inline-flex">
                                             {waiter.tables

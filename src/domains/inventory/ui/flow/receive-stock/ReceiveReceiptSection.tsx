@@ -84,7 +84,7 @@ export function ReceiveReceiptSection({
                     <div className="flex items-center gap-3 rounded-xl border border-hairline bg-secondary/30 p-3">
                         <img
                             src={receiptUrl}
-                            alt="Receipt attachment"
+                            alt={t("receiptAttachmentAlt")}
                             onClick={onOpenPreview}
                             className="size-14 rounded-lg object-cover border border-hairline cursor-pointer hover:opacity-90"
                         />
@@ -176,7 +176,7 @@ export function ReceiveReceiptLightbox({
                 </div>
                 <img
                     src={receiptUrl}
-                    alt="Receipt preview"
+                    alt={t("receiptPreviewAlt")}
                     className="max-h-[82vh] w-full rounded-xl object-contain"
                 />
             </div>

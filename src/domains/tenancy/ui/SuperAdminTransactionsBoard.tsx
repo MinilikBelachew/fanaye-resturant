@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
 import { Receipt, RefreshCw, Search, Wallet } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -27,9 +28,9 @@ function daysAgoYmd(days: number): string {
     return toYmd(d);
 }
 
-function formatWhen(iso: string) {
+function formatWhen(iso: string, locale: string) {
     const d = new Date(iso);
-    return d.toLocaleString("en-GB", {
+    return d.toLocaleString(locale === "am" ? "am-ET" : "en-GB", {
         day: "2-digit",
         month: "short",
         year: "numeric",
@@ -38,14 +39,20 @@ function formatWhen(iso: string) {
     });
 }
 
-function channelLabel(row: PlatformTransactionItem) {
-    if (row.method === "CASH") return "Cash";
+function channelLabel(
+    row: PlatformTransactionItem,
+    tBanks: ReturnType<typeof useTranslations>,
+) {
+    if (row.method === "CASH") return tBanks("cash");
     const key = (row.bankProvider || row.transferChannel || "").toLowerCase();
-    if (!key) return "Transfer";
-    return paymentBankLabel(key);
+    if (!key) return tBanks("bank");
+    return paymentBankLabel(key, undefined, tBanks);
 }
 
 export default function SuperAdminTransactionsBoard() {
+    const locale = useLocale();
+    const t = useTranslations("superAdmin.transactionsPage");
+    const tBanks = useTranslations("paymentBanks");
     const todayStr = useMemo(() => toYmd(new Date()), []);
     const [tenantId, setTenantId] = useState("");
     const [branchId, setBranchId] = useState("");
@@ -138,12 +145,12 @@ export default function SuperAdminTransactionsBoard() {
     const columns: DataTableColumn<PlatformTransactionItem>[] = [
         {
             id: "paidAt",
-            header: "When",
+            header: t("colWhen"),
             sortValue: row => new Date(row.paidAt).getTime(),
             cell: row => (
                 <div className="text-xs">
                     <div className="font-medium text-foreground">
-                        {formatWhen(row.paidAt)}
+                        {formatWhen(row.paidAt, locale)}
                     </div>
                     <div className="font-mono text-[10.5px] text-muted-foreground">
                         {row.businessDate}
@@ -153,7 +160,7 @@ export default function SuperAdminTransactionsBoard() {
         },
         {
             id: "tenant",
-            header: "Tenant",
+            header: t("colTenant"),
             sortValue: row => row.tenantName,
             cell: row => (
                 <div className="min-w-[120px]">
@@ -168,7 +175,7 @@ export default function SuperAdminTransactionsBoard() {
         },
         {
             id: "bill",
-            header: "Bill",
+            header: t("colBill"),
             sortValue: row => row.billNumber ?? "",
             cell: row => (
                 <span className="font-mono text-xs font-medium">
@@ -178,8 +185,8 @@ export default function SuperAdminTransactionsBoard() {
         },
         {
             id: "channel",
-            header: "Channel",
-            sortValue: row => channelLabel(row),
+            header: t("colChannel"),
+            sortValue: row => channelLabel(row, tBanks),
             cell: row => (
                 <Badge
                     variant="outline"
@@ -190,13 +197,13 @@ export default function SuperAdminTransactionsBoard() {
                             : "border-emerald-500/25 bg-emerald-500/10 text-emerald-700",
                     )}
                 >
-                    {channelLabel(row)}
+                    {channelLabel(row, tBanks)}
                 </Badge>
             ),
         },
         {
             id: "amount",
-            header: "Amount",
+            header: t("colAmount"),
             sortValue: row => row.amount,
             className: "text-right",
             headerClassName: "text-right",
@@ -208,7 +215,7 @@ export default function SuperAdminTransactionsBoard() {
         },
         {
             id: "collector",
-            header: "Collected by",
+            header: t("colCollectedBy"),
             sortValue: row => row.collectorName ?? "",
             cell: row => (
                 <span className="text-xs text-foreground">
@@ -218,7 +225,7 @@ export default function SuperAdminTransactionsBoard() {
         },
         {
             id: "status",
-            header: "Status",
+            header: t("colStatus"),
             sortValue: row => row.status,
             cell: row => (
                 <span className="rounded-md bg-secondary/70 px-1.5 py-0.5 font-mono text-[10.5px]">
@@ -228,7 +235,7 @@ export default function SuperAdminTransactionsBoard() {
         },
         {
             id: "reference",
-            header: "Reference",
+            header: t("colReference"),
             sortValue: row => row.reference ?? "",
             cell: row => (
                 <span className="font-mono text-[11px] text-muted-foreground">
@@ -245,7 +252,7 @@ export default function SuperAdminTransactionsBoard() {
             <div className="flex flex-wrap items-end gap-2.5 rounded-xl border border-hairline bg-card p-3.5">
                 <div className="space-y-1">
                     <label className="text-[11px] font-medium text-slate-gray">
-                        Tenant
+                        {t("filterTenant")}
                     </label>
                     <select
                         className="h-9 min-w-[180px] rounded-lg border border-input bg-background px-2.5 text-[13px]"
@@ -256,10 +263,10 @@ export default function SuperAdminTransactionsBoard() {
                             setBranchId("");
                         }}
                     >
-                        <option value="">All tenants</option>
-                        {tenants.map(t => (
-                            <option key={t.id} value={t.id}>
-                                {t.name}
+                        <option value="">{t("allTenants")}</option>
+                        {tenants.map(tenant => (
+                            <option key={tenant.id} value={tenant.id}>
+                                {tenant.name}
                             </option>
                         ))}
                     </select>
@@ -267,14 +274,14 @@ export default function SuperAdminTransactionsBoard() {
 
                 <div className="space-y-1">
                     <label className="text-[11px] font-medium text-slate-gray">
-                        Branch
+                        {t("filterBranch")}
                     </label>
                     <select
                         className="h-9 min-w-[160px] rounded-lg border border-input bg-background px-2.5 text-[13px]"
                         value={branchId}
                         onChange={e => setBranchId(e.target.value)}
                     >
-                        <option value="">All branches</option>
+                        <option value="">{t("allBranches")}</option>
                         {branches.map(b => (
                             <option key={b.id} value={b.id}>
                                 {tenantId
@@ -287,16 +294,16 @@ export default function SuperAdminTransactionsBoard() {
 
                 <div className="space-y-1">
                     <label className="text-[11px] font-medium text-slate-gray">
-                        Range
+                        {t("filterRange")}
                     </label>
                     <div className="flex flex-wrap gap-1">
                         {(
                             [
-                                ["today", "Today"],
-                                ["yesterday", "Yesterday"],
-                                ["7d", "7d"],
-                                ["30d", "30d"],
-                                ["custom", "Custom"],
+                                ["today", t("presetToday")],
+                                ["yesterday", t("presetYesterday")],
+                                ["7d", t("preset7d")],
+                                ["30d", t("preset30d")],
+                                ["custom", t("presetCustom")],
                             ] as const
                         ).map(([id, label]) => (
                             <button
@@ -320,7 +327,7 @@ export default function SuperAdminTransactionsBoard() {
                     <div className="flex items-end gap-2">
                         <div className="space-y-1">
                             <label className="text-[11px] font-medium text-slate-gray">
-                                From
+                                {t("filterFrom")}
                             </label>
                             <Input
                                 type="date"
@@ -331,7 +338,7 @@ export default function SuperAdminTransactionsBoard() {
                         </div>
                         <div className="space-y-1">
                             <label className="text-[11px] font-medium text-slate-gray">
-                                To
+                                {t("filterTo")}
                             </label>
                             <Input
                                 type="date"
@@ -345,7 +352,7 @@ export default function SuperAdminTransactionsBoard() {
 
                 <div className="space-y-1">
                     <label className="text-[11px] font-medium text-slate-gray">
-                        Method
+                        {t("filterMethod")}
                     </label>
                     <select
                         className="h-9 rounded-lg border border-input bg-background px-2.5 text-[13px]"
@@ -356,21 +363,21 @@ export default function SuperAdminTransactionsBoard() {
                             )
                         }
                     >
-                        <option value="ALL">All methods</option>
-                        <option value="CASH">Cash</option>
-                        <option value="TRANSFER">Transfer</option>
+                        <option value="ALL">{t("allMethods")}</option>
+                        <option value="CASH">{t("methodCash")}</option>
+                        <option value="TRANSFER">{t("methodTransfer")}</option>
                     </select>
                 </div>
 
                 <div className="space-y-1 min-w-[200px] flex-1">
                     <label className="text-[11px] font-medium text-slate-gray">
-                        Search
+                        {t("filterSearch")}
                     </label>
                     <div className="relative">
                         <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
                         <Input
                             className="h-9 pl-8"
-                            placeholder="Bill #, waiter, tenant, bank…"
+                            placeholder={t("searchPlaceholder")}
                             value={search}
                             onChange={e => setSearch(e.target.value)}
                         />
@@ -388,7 +395,7 @@ export default function SuperAdminTransactionsBoard() {
                     <RefreshCw
                         className={cn("size-3.5", isFetching && "animate-spin")}
                     />
-                    Refresh
+                    {t("refresh")}
                 </Button>
             </div>
 
@@ -396,18 +403,18 @@ export default function SuperAdminTransactionsBoard() {
                 <div className="rounded-xl border border-hairline bg-card p-3.5">
                     <div className="flex items-center gap-2 text-[11px] font-medium text-slate-gray">
                         <Wallet className="size-3.5" />
-                        Total collected
+                        {t("kpiTotalCollected")}
                     </div>
                     <p className="mt-1 font-mono text-lg font-semibold tabular-nums">
                         {formatEtb(summary?.totalAmount ?? 0)}
                     </p>
                     <p className="text-[11px] text-muted-foreground">
-                        {summary?.count ?? 0} payments in range
+                        {t("kpiPaymentsCount", { count: summary?.count ?? 0 })}
                     </p>
                 </div>
                 <div className="rounded-xl border border-hairline bg-card p-3.5">
                     <div className="text-[11px] font-medium text-slate-gray">
-                        Cash
+                        {t("kpiCash")}
                     </div>
                     <p className="mt-1 font-mono text-lg font-semibold tabular-nums">
                         {formatEtb(summary?.cashAmount ?? 0)}
@@ -415,7 +422,7 @@ export default function SuperAdminTransactionsBoard() {
                 </div>
                 <div className="rounded-xl border border-hairline bg-card p-3.5">
                     <div className="text-[11px] font-medium text-slate-gray">
-                        Transfer / digital
+                        {t("kpiTransferDigital")}
                     </div>
                     <p className="mt-1 font-mono text-lg font-semibold tabular-nums">
                         {formatEtb(summary?.transferAmount ?? 0)}
@@ -427,11 +434,16 @@ export default function SuperAdminTransactionsBoard() {
                 <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
                         <Receipt className="size-4 text-brand" />
-                        <h3 className="text-sm font-semibold">Transactions</h3>
+                        <h3 className="text-sm font-semibold">
+                            {t("tableTitle")}
+                        </h3>
                     </div>
                     <span className="text-[11px] text-muted-foreground">
-                        Page {pagination?.page ?? page} of {totalPages} ·{" "}
-                        {pagination?.total ?? 0} total
+                        {t("tableMeta", {
+                            page: pagination?.page ?? page,
+                            totalPages,
+                            total: pagination?.total ?? 0,
+                        })}
                     </span>
                 </div>
 
@@ -450,9 +462,7 @@ export default function SuperAdminTransactionsBoard() {
                     }}
                     empty={
                         <div className="py-12 text-center text-xs text-muted-foreground">
-                            {isLoading
-                                ? "Loading transactions…"
-                                : "No payments found for these filters."}
+                            {isLoading ? t("loading") : t("empty")}
                         </div>
                     }
                 />

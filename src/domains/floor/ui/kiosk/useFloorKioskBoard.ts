@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useLocale } from "next-intl";
+import { useTranslations } from "next-intl";
 import { io } from "socket.io-client";
 import { SOCKET_BASE_URL } from "@/context/env";
 import { usePinLoginMutation } from "@/context/services/authApi";
@@ -26,8 +26,7 @@ import {
 } from "./kioskSupport";
 
 export function useFloorKioskBoard() {
-    const locale = useLocale();
-    const isAm = locale === "am";
+    const t = useTranslations("floorKiosk");
     const router = useRouter();
 
     const [loginWithPin] = usePinLoginMutation();
@@ -152,26 +151,24 @@ export function useFloorKioskBoard() {
         socket.on(
             "ops.notify",
             (event: { type?: string; title?: string; body?: string }) => {
-                const t = event?.type ?? "";
+                const eventType = event?.type ?? "";
                 if (
-                    t === "item.ready" ||
-                    t === "floor.updated" ||
-                    t === "ticket.queued" ||
-                    t === "ticket.updated" ||
-                    t === "bill.request.created" ||
-                    t === "bill.ready" ||
-                    t === "payment.settled"
+                    eventType === "item.ready" ||
+                    eventType === "floor.updated" ||
+                    eventType === "ticket.queued" ||
+                    eventType === "ticket.updated" ||
+                    eventType === "bill.request.created" ||
+                    eventType === "bill.ready" ||
+                    eventType === "payment.settled"
                 ) {
                     void loadBoard(true);
                 }
-                if (t === "item.ready") {
+                if (eventType === "item.ready") {
                     playReadyChime();
                     setReadyBanner(
                         event?.body ||
                             event?.title ||
-                            (isAm
-                                ? "ምግብ በማውጫው ዝግጁ ነው!"
-                                : "Food is ready at the kitchen pass!"),
+                            t("foodReadyBannerFallback"),
                     );
                     if (bannerTimerRef.current !== null) {
                         window.clearTimeout(bannerTimerRef.current);
@@ -191,7 +188,7 @@ export function useFloorKioskBoard() {
             }
             socket.disconnect();
         };
-    }, [kioskToken, loadBoard, isAm]);
+    }, [kioskToken, loadBoard, t]);
 
     // Retry failed HTTP reads even if the socket is still connected.
     useEffect(() => {
@@ -209,9 +206,7 @@ export function useFloorKioskBoard() {
         if (!selectedTable || !kioskToken) return;
         const pin = pinToUse ?? waiterPin;
         if (pin.length !== 4) {
-            setWaiterPinError(
-                isAm ? "ባለ 4 አሃዝ ፒን ያስገቡ።" : "Enter your 4-digit PIN.",
-            );
+            setWaiterPinError(t("enter4DigitPinError"));
             return;
         }
         setIsVerifyingWaiter(true);
@@ -231,9 +226,7 @@ export function useFloorKioskBoard() {
             const msg =
                 asApiError(err).data?.message ||
                 asApiError(err).message ||
-                (isAm
-                    ? "ይህ ጠረጴዛ ለእርስዎ አልተመደበም ወይም ፒኑ ስህተት ነው።"
-                    : "Invalid PIN or table not assigned to you in this shift.");
+                t("invalidPinOrTableError");
             setWaiterPinError(String(msg));
             setWaiterPin("");
         } finally {
@@ -254,9 +247,7 @@ export function useFloorKioskBoard() {
         setKioskToken(null);
         setIsPaired(false);
         setShowExitModal(false);
-        toast.success(
-            isAm ? "ታብሌቱ በተሳካ ሁኔታ ተለያይቷል" : "Tablet unpaired successfully.",
-        );
+        toast.success(t("tabletUnpairedToast"));
         router.replace("/sign-in");
     };
 
@@ -298,11 +289,10 @@ export function useFloorKioskBoard() {
     const waiterGroups = useMemo<WaiterKioskGroup[]>(() => {
         const map = new Map<string, WaiterKioskGroup>();
 
-        for (const t of enrichedTables) {
-            const isUnassigned = !t.assignedWaiterId;
-            const key = t.assignedWaiterId || "__UNASSIGNED__";
-            const name =
-                t.assignedWaiterName || (isAm ? "ያልተመደበ" : "Unassigned");
+        for (const tbl of enrichedTables) {
+            const isUnassigned = !tbl.assignedWaiterId;
+            const key = tbl.assignedWaiterId || "__UNASSIGNED__";
+            const name = tbl.assignedWaiterName || t("unassignedLabel");
             let group = map.get(key);
             if (!group) {
                 group = {
@@ -319,25 +309,25 @@ export function useFloorKioskBoard() {
                 };
                 map.set(key, group);
             }
-            group.tables.push(t);
-            if (t.status === "OCCUPIED" || t.status === "BILL_REQUESTED") {
+            group.tables.push(tbl);
+            if (tbl.status === "OCCUPIED" || tbl.status === "BILL_REQUESTED") {
                 group.occupiedCount += 1;
             }
-            if (t.status === "BILL_REQUESTED") {
+            if (tbl.status === "BILL_REQUESTED") {
                 group.billRequestedCount += 1;
             }
-            if (t.hasReady) {
+            if (tbl.hasReady) {
                 group.readyTablesCount += 1;
-                group.readyItemsCount += t.readyItems.length;
+                group.readyItemsCount += tbl.readyItems.length;
                 if (
-                    t.readySince !== null &&
+                    tbl.readySince !== null &&
                     (group.oldestReadyMs === null ||
-                        t.readySince < group.oldestReadyMs)
+                        tbl.readySince < group.oldestReadyMs)
                 ) {
-                    group.oldestReadyMs = t.readySince;
+                    group.oldestReadyMs = tbl.readySince;
                 }
             }
-            if (t.isOverdue) {
+            if (tbl.isOverdue) {
                 group.overdueCount += 1;
             }
         }
@@ -357,7 +347,7 @@ export function useFloorKioskBoard() {
             }
             return a.name.localeCompare(b.name);
         });
-    }, [enrichedTables, isAm]);
+    }, [enrichedTables, t]);
 
     const activeWaiterGroup = useMemo(
         () =>
@@ -386,7 +376,7 @@ export function useFloorKioskBoard() {
     const overdueCount = visibleTablesSource.filter(t => t.isOverdue).length;
 
     return {
-        isAm,
+        t,
         kioskToken,
         branchName,
         isPaired,

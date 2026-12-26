@@ -36,6 +36,7 @@ function DishRow({
     role: StationRole;
     workflowMode?: string | null;
 }) {
+    const tQ = useTranslations("stationQueue");
     const _tStations = useTranslations("stations");
     const { cleanInstruction } = parseServingGroup(ticket.specialInstruction);
     const modifiersText = ticket.modifiers.map(m => m.name).join(" · ");
@@ -91,7 +92,7 @@ function DishRow({
                             {isReady && (
                                 <span className="inline-flex items-center gap-1 rounded-full bg-secondary border border-hairline text-emerald-700 dark:text-emerald-400 px-2 py-0.5 text-[10.5px] font-semibold tracking-wide">
                                     <CheckCircle2 className="size-2.5 text-emerald-600" />
-                                    Ready
+                                    {tQ("readyBadge")}
                                 </span>
                             )}
                         </div>
@@ -104,7 +105,7 @@ function DishRow({
 
                         {cleanInstruction ? (
                             <p className="mt-1 inline-flex items-center gap-1 rounded-md bg-amber-500/10 border border-amber-500/25 px-2 py-0.5 text-[11.5px] font-semibold text-amber-900 dark:text-amber-200">
-                                📝 Note: {cleanInstruction}
+                                📝 {tQ("noteColon")} {cleanInstruction}
                             </p>
                         ) : null}
 
@@ -137,6 +138,7 @@ export default function TableOrderCard({
     role: StationRole;
     workflowMode?: string | null;
 }) {
+    const tQ = useTranslations("stationQueue");
     const _tStations = useTranslations("stations");
 
     const readyCount = group.allTickets.filter(t => t.state === "READY").length;
@@ -170,23 +172,25 @@ export default function TableOrderCard({
                         {group.hasFresh ? (
                             <span className="inline-flex items-center gap-1 rounded bg-brand-soft text-brand border border-brand-border px-1.5 py-0.2 text-[10px] font-bold uppercase tracking-wider">
                                 <Sparkles className="size-2.5" />
-                                New
+                                {tQ("newBadge")}
                             </span>
                         ) : null}
                         {group.isDelayed ? (
                             <span className="inline-flex items-center gap-1 text-[11px] font-medium text-destructive">
                                 <AlertCircle className="size-3" />
-                                Delayed
+                                {tQ("delayedBadge")}
                             </span>
                         ) : null}
                     </div>
                     <p className="mt-0.5 text-[12px] text-muted-foreground">
-                        Server:{" "}
+                        {tQ("serverColon")}{" "}
                         <strong className="text-foreground font-semibold">
                             {group.waiterName}
                         </strong>{" "}
                         · {group.allTickets.length}{" "}
-                        {group.allTickets.length === 1 ? "dish" : "dishes"}
+                        {group.allTickets.length === 1
+                            ? tQ("dishSingular")
+                            : tQ("dishesPlural")}
                     </p>
                 </div>
 
@@ -195,17 +199,20 @@ export default function TableOrderCard({
                         {allAreReady ? (
                             <span className="text-emerald-700 dark:text-emerald-400 font-bold inline-flex items-center gap-1">
                                 <CheckCircle2 className="size-3" />
-                                {readyCount}/{totalCount} Ready
+                                {readyCount}/{totalCount} {tQ("readyLabel")}
                             </span>
                         ) : (
                             <span>
-                                {readyCount}/{totalCount} Ready
+                                {readyCount}/{totalCount} {tQ("readyLabel")}
                             </span>
                         )}
                     </span>
                     <div className="flex items-center gap-1.5 rounded-full bg-card border border-hairline px-2.5 py-1 font-mono text-[12px] font-semibold text-muted-foreground shadow-2xs">
                         <Clock className="size-3 text-muted-foreground" />
-                        <span>{elapsedMinutes}m</span>
+                        <span>
+                            {elapsedMinutes}
+                            {tQ("minutesShort")}
+                        </span>
                     </div>
                 </div>
             </div>
@@ -217,13 +224,13 @@ export default function TableOrderCard({
                     <section className="space-y-2">
                         <div className="flex items-center justify-between border-b border-hairline/60 pb-1.5 px-0.5">
                             <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
-                                🍱 Tray 1 · Shared Platter
+                                🍱 {tQ("tray1CardTitle")}
                             </span>
                             <span className="text-[11px] text-muted-foreground">
                                 {group.tray1Items.length}{" "}
                                 {group.tray1Items.length === 1
-                                    ? "dish"
-                                    : "dishes"}
+                                    ? tQ("dishSingular")
+                                    : tQ("dishesPlural")}
                             </span>
                         </div>
                         <div className="space-y-2 pl-0.5">
@@ -244,10 +251,10 @@ export default function TableOrderCard({
                     <section className="space-y-2">
                         <div className="flex items-center justify-between border-b border-hairline/60 pb-1.5 px-0.5">
                             <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
-                                🍱 Tray 2 · Shared Platter
+                                🍱 {tQ("tray2CardTitle")}
                             </span>
                             <span className="text-[11px] text-muted-foreground">
-                                {group.tray2Items.length} dishes
+                                {group.tray2Items.length} {tQ("dishesPlural")}
                             </span>
                         </div>
                         <div className="space-y-2 pl-0.5">
@@ -268,10 +275,10 @@ export default function TableOrderCard({
                     <section className="space-y-2">
                         <div className="flex items-center justify-between border-b border-hairline/60 pb-1.5 px-0.5">
                             <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
-                                🍱 Tray 3 · Shared Platter
+                                🍱 {tQ("tray3CardTitle")}
                             </span>
                             <span className="text-[11px] text-muted-foreground">
-                                {group.tray3Items.length} dishes
+                                {group.tray3Items.length} {tQ("dishesPlural")}
                             </span>
                         </div>
                         <div className="space-y-2 pl-0.5">
@@ -292,13 +299,13 @@ export default function TableOrderCard({
                     <section className="space-y-2">
                         <div className="flex items-center justify-between border-b border-hairline/60 pb-1.5 px-0.5">
                             <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
-                                🍽️ Separate Plates
+                                🍽️ {tQ("separatePlatesTitle")}
                             </span>
                             <span className="text-[11px] text-muted-foreground">
                                 {group.separateItems.length}{" "}
                                 {group.separateItems.length === 1
-                                    ? "plate"
-                                    : "plates"}
+                                    ? tQ("plateSingular")
+                                    : tQ("platesPlural")}
                             </span>
                         </div>
                         <div className="space-y-2 pl-0.5">
@@ -321,12 +328,14 @@ export default function TableOrderCard({
                     {allAreReady ? (
                         <span className="text-emerald-700 dark:text-emerald-400 font-semibold inline-flex items-center gap-1">
                             <CheckCircle2 className="size-3.5" />
-                            Table completely ready
+                            {tQ("tableCompletelyReady")}
                         </span>
                     ) : (
                         <span>
-                            {pendingItems.length} of {group.allTickets.length}{" "}
-                            remaining
+                            {tQ("itemsRemaining", {
+                                pending: pendingItems.length,
+                                total: group.allTickets.length,
+                            })}
                         </span>
                     )}
                 </span>

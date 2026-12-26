@@ -10,7 +10,7 @@ export default function WaiterBalances({
 }: {
     custody: CashCustodyState;
 }) {
-    const { isAmharic, activeTab, isLoading, waiters, formatTime } = custody;
+    const { t, activeTab, isLoading, waiters, formatTime } = custody;
     return (
         <>
             {activeTab === "waiters" && (
@@ -18,14 +18,10 @@ export default function WaiterBalances({
                     <div className="p-4 border-b border-hairline/60 bg-muted/20 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
                         <div>
                             <h3 className="text-sm font-bold text-foreground">
-                                {isAmharic
-                                    ? "የአስተናጋጆች የቀጥታ የጥሬ ገንዘብ ሁኔታ"
-                                    : "Live Waiter Cash-in-Hand Monitor"}
+                                {t("waiterMonitorTitle")}
                             </h3>
                             <p className="text-xs text-muted-foreground">
-                                {isAmharic
-                                    ? "በአሁኑ ሰዓት በስራ ላይ ያሉ አስተናጋጆች ከጠረጴዛዎች የሰበሰቡት እና በእጃቸው ያለው ገንዘብ"
-                                    : "Active waiters on shift, total cash collected from tables, and current pocket balance."}
+                                {t("waiterMonitorSubtitle")}
                             </p>
                         </div>
                     </div>
@@ -33,23 +29,15 @@ export default function WaiterBalances({
                     {isLoading ? (
                         <div className="p-12 text-center text-sm text-muted-foreground">
                             <RestorchSpinner className="size-6 mx-auto text-primary mb-2" />
-                            {isAmharic
-                                ? "የአስተናጋጆች መረጃ በመጫን ላይ..."
-                                : "Loading waiter cash pouches..."}
+                            {t("loadingWaiters")}
                         </div>
                     ) : waiters.length === 0 ? (
                         <div className="p-12 text-center text-sm text-muted-foreground">
                             <User className="size-8 mx-auto text-muted-foreground/40 mb-2 stroke-[1.5]" />
                             <p className="font-medium text-foreground">
-                                {isAmharic
-                                    ? "በአሁኑ ሰዓት በስራ ላይ ያለ አስተናጋጅ የለም"
-                                    : "No waiters currently on active shift"}
+                                {t("noWaitersTitle")}
                             </p>
-                            <p className="text-xs mt-1">
-                                {isAmharic
-                                    ? "አስተናጋጆች ሲገቡ እዚህ በቀጥታ ይታያሉ።"
-                                    : "Waiters will appear here as soon as they clock in."}
-                            </p>
+                            <p className="text-xs mt-1">{t("noWaitersDesc")}</p>
                         </div>
                     ) : (
                         <>
@@ -91,33 +79,25 @@ export default function WaiterBalances({
                                                         className="shrink-0 gap-1 px-2 py-0.5 text-[10px] font-semibold"
                                                     >
                                                         <ShieldAlert className="size-3" />
-                                                        {isAmharic
-                                                            ? "ከፍተኛ"
-                                                            : "High"}
+                                                        {t("riskHighShort")}
                                                     </Badge>
                                                 ) : waiter.riskLevel ===
                                                   "ELEVATED" ? (
                                                     <Badge className="shrink-0 gap-1 border border-amber-300 bg-amber-500/15 px-2 py-0.5 text-[10px] font-semibold text-amber-700 dark:border-amber-800 dark:text-amber-400">
                                                         <AlertTriangle className="size-3" />
-                                                        {isAmharic
-                                                            ? "ማስጠንቀቂያ"
-                                                            : "Advise"}
+                                                        {t("riskAdviseShort")}
                                                     </Badge>
                                                 ) : (
                                                     <Badge className="shrink-0 gap-1 border border-emerald-300 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 dark:border-emerald-800 dark:text-emerald-400">
                                                         <ShieldCheck className="size-3" />
-                                                        {isAmharic
-                                                            ? "ደህንነት"
-                                                            : "Safe"}
+                                                        {t("riskSafeShort")}
                                                     </Badge>
                                                 )}
                                             </div>
                                             <dl className="mt-2.5 grid grid-cols-2 gap-x-3 gap-y-1.5 text-[11px]">
                                                 <div>
                                                     <dt className="text-muted-foreground">
-                                                        {isAmharic
-                                                            ? "የተሰበሰበ"
-                                                            : "Collected"}
+                                                        {t("collectedShort")}
                                                     </dt>
                                                     <dd className="font-medium tabular-nums text-foreground">
                                                         {formatEtb(
@@ -129,9 +109,7 @@ export default function WaiterBalances({
                                                 </div>
                                                 <div>
                                                     <dt className="text-muted-foreground">
-                                                        {isAmharic
-                                                            ? "የተረከበ"
-                                                            : "Dropped"}
+                                                        {t("droppedShort")}
                                                     </dt>
                                                     <dd className="font-medium tabular-nums text-emerald-600 dark:text-emerald-400">
                                                         {formatEtb(
@@ -143,9 +121,7 @@ export default function WaiterBalances({
                                                 </div>
                                                 <div>
                                                     <dt className="text-muted-foreground">
-                                                        {isAmharic
-                                                            ? "በሂደት"
-                                                            : "Pending"}
+                                                        {t("pendingShort")}
                                                     </dt>
                                                     <dd className="font-medium tabular-nums text-amber-600 dark:text-amber-400">
                                                         {Number(
@@ -161,9 +137,7 @@ export default function WaiterBalances({
                                                 </div>
                                                 <div>
                                                     <dt className="text-muted-foreground">
-                                                        {isAmharic
-                                                            ? "በእጅ"
-                                                            : "In pocket"}
+                                                        {t("inPocketShort")}
                                                     </dt>
                                                     <dd
                                                         className={cn(
@@ -191,42 +165,28 @@ export default function WaiterBalances({
                                     <thead>
                                         <tr className="border-b border-hairline bg-muted/40 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                                             <th className="px-4 py-3">
-                                                {isAmharic
-                                                    ? "አስተናጋጅ"
-                                                    : "Waiter"}
+                                                {t("colWaiter")}
                                             </th>
                                             <th className="px-4 py-3">
-                                                {isAmharic ? "ቅርንጫፍ" : "Branch"}
+                                                {t("colBranch")}
                                             </th>
                                             <th className="px-4 py-3">
-                                                {isAmharic
-                                                    ? "የገባበት ሰዓት"
-                                                    : "Clocked In"}
+                                                {t("colClockedIn")}
                                             </th>
                                             <th className="px-4 py-3 text-right">
-                                                {isAmharic
-                                                    ? "የተሰበሰበ"
-                                                    : "Cash Collected"}
+                                                {t("colCashCollected")}
                                             </th>
                                             <th className="px-4 py-3 text-right">
-                                                {isAmharic
-                                                    ? "የተረከበ"
-                                                    : "Dropped to Cashier"}
+                                                {t("colDroppedToCashier")}
                                             </th>
                                             <th className="px-4 py-3 text-right">
-                                                {isAmharic
-                                                    ? "በሂደት ላይ ያለ"
-                                                    : "Pending Drop"}
+                                                {t("colPendingDrop")}
                                             </th>
                                             <th className="px-4 py-3 text-right">
-                                                {isAmharic
-                                                    ? "በእጅ ያለ ገንዘብ"
-                                                    : "Cash in Pocket"}
+                                                {t("colCashInPocket")}
                                             </th>
                                             <th className="px-4 py-3 text-center">
-                                                {isAmharic
-                                                    ? "ሁኔታ"
-                                                    : "Risk Level"}
+                                                {t("colRiskLevel")}
                                             </th>
                                         </tr>
                                     </thead>
@@ -312,24 +272,22 @@ export default function WaiterBalances({
                                                                 className="gap-1 px-2 py-0.5 text-[10px] font-semibold"
                                                             >
                                                                 <ShieldAlert className="size-3" />
-                                                                {isAmharic
-                                                                    ? "ከፍተኛ ጥሬ ገንዘብ"
-                                                                    : "High Cash (>5k)"}
+                                                                {t(
+                                                                    "riskHighCash",
+                                                                )}
                                                             </Badge>
                                                         ) : waiter.riskLevel ===
                                                           "ELEVATED" ? (
                                                             <Badge className="gap-1 border border-amber-300 bg-amber-500/15 px-2 py-0.5 text-[10px] font-semibold text-amber-700 dark:border-amber-800 dark:text-amber-400">
                                                                 <AlertTriangle className="size-3" />
-                                                                {isAmharic
-                                                                    ? "ማስጠንቀቂያ (>2k)"
-                                                                    : "Drop Advised"}
+                                                                {t(
+                                                                    "riskDropAdvised",
+                                                                )}
                                                             </Badge>
                                                         ) : (
                                                             <Badge className="gap-1 border border-emerald-300 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 dark:border-emerald-800 dark:text-emerald-400">
                                                                 <ShieldCheck className="size-3" />
-                                                                {isAmharic
-                                                                    ? "ደህንነቱ የተጠበቀ"
-                                                                    : "Safe"}
+                                                                {t("riskSafe")}
                                                             </Badge>
                                                         )}
                                                     </td>

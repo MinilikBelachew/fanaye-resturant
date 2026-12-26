@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import {
     useGetSuperAdminTenantActivityQuery,
     useGetSuperAdminTenantOptionsQuery,
@@ -12,7 +12,6 @@ import { daysAgoYmd, toYmd } from "./tenantActivitySupport";
 
 export function useTenantActivityBoard(fixedTenantId?: string) {
     const t = useTranslations("tenantActivity");
-    const isAm = useLocale() === "am";
     const todayStr = useMemo(() => toYmd(new Date()), []);
 
     const [selectedTenantId, setSelectedTenantId] = useState<string>(
@@ -159,7 +158,6 @@ export function useTenantActivityBoard(fixedTenantId?: string) {
 
     return {
         t,
-        isAm,
         effectiveTenantId,
         tenants,
         selectedTenantId,

@@ -39,44 +39,61 @@ export function galleryPoolOrFallback(
     return list.length > 0 ? list : [heroImageUrl];
 }
 
-export function buildCoffeeMarqueePairs(config: PerTemplateConfig) {
+export type CoffeeTranslator = (
+    key: string,
+    values?: Record<string, string | number>,
+) => string;
+
+export function buildCoffeeMarqueePairs(
+    config: PerTemplateConfig,
+    t: CoffeeTranslator,
+) {
     const cc = config.customCopy ?? {};
+    const italics = [
+        t("italicWarm"),
+        t("italicFresh"),
+        t("italicSlow"),
+        t("italicHandcrafted"),
+    ];
     if (cc.marqueeItems && cc.marqueeItems.length > 0) {
         return cc.marqueeItems.map((text, idx) => ({
             bold: text,
-            italic: ["warm", "fresh", "slow", "handcrafted"][idx % 4],
+            italic: italics[idx % 4],
         }));
     }
     return [
-        { bold: "Single-origin pour-overs", italic: "warm" },
-        { bold: "Artisan croissants & sourdough", italic: "fresh" },
-        { bold: "Small-batch espresso", italic: "slow" },
-        { bold: "Morning bakes from 4:30 AM", italic: "handcrafted" },
+        { bold: t("marquee1"), italic: t("italicWarm") },
+        { bold: t("marquee2"), italic: t("italicFresh") },
+        { bold: t("marquee3"), italic: t("italicSlow") },
+        { bold: t("marquee4"), italic: t("italicHandcrafted") },
     ];
 }
 
-export function buildCoffeeTimelineStages(config: PerTemplateConfig) {
+export function buildCoffeeTimelineStages(
+    config: PerTemplateConfig,
+    t: CoffeeTranslator,
+) {
     const cc = config.customCopy ?? {};
     const defaults = [
         {
-            time: "6:30 AM",
-            title: "First Crack & Oven",
-            desc: "Laminated butter croissants and country sourdough pulled golden from the deck oven.",
+            time: t("stage1Time"),
+            title: t("stage1Title"),
+            desc: t("stage1Desc"),
         },
         {
-            time: "9:00 AM",
-            title: "Single-Origin Pour",
-            desc: "Washed Ethiopian highland beans ground to order and brewed slow over glass.",
+            time: t("stage2Time"),
+            title: t("stage2Title"),
+            desc: t("stage2Desc"),
         },
         {
-            time: "2:00 PM",
-            title: "Afternoon Pastry",
-            desc: "Cardamom buns, tartlets, and velvety flat whites for unhurried conversation.",
+            time: t("stage3Time"),
+            title: t("stage3Title"),
+            desc: t("stage3Desc"),
         },
         {
-            time: "6:00 PM",
-            title: "Evening Espresso",
-            desc: "Rich dark-roast pulls, warm cakes, and a quiet corner as the lights dim.",
+            time: t("stage4Time"),
+            title: t("stage4Title"),
+            desc: t("stage4Desc"),
         },
     ];
     return (
@@ -92,40 +109,44 @@ export function buildCoffeeTimelineStages(config: PerTemplateConfig) {
     }));
 }
 
-export function buildCoffeeCraftDeck(config: PerTemplateConfig) {
+export function buildCoffeeCraftDeck(
+    config: PerTemplateConfig,
+    t: CoffeeTranslator,
+) {
     const cc = config.customCopy ?? {};
     const defaults = [
         {
-            tag: "Small-batch roast",
-            title: "Single-origin highland beans",
-            desc: "Roasted in small batches for bright floral aromatics, cocoa sweetness, and zero bitterness.",
+            tag: t("craft1Tag"),
+            title: t("craft1Title"),
+            desc: t("craft1Desc"),
         },
         {
-            tag: "Deck oven",
-            title: "72-hour laminated pastry",
-            desc: "Cultured butter folded into crisp, honeycombed layers and baked fresh before sunrise.",
+            tag: t("craft2Tag"),
+            title: t("craft2Title"),
+            desc: t("craft2Desc"),
         },
         {
-            tag: "Pour-over bar",
-            title: "Hand-poured filter coffee",
-            desc: "Water temperature, grind size, and bloom timed to the second for clean clarity in every cup.",
+            tag: t("craft3Tag"),
+            title: t("craft3Title"),
+            desc: t("craft3Desc"),
         },
         {
-            tag: "Sweet table",
-            title: "Warm tarts & seasonal cakes",
-            desc: "Roasted nuts, caramelized honey, and seasonal fruit folded into light, balanced bakes.",
+            tag: t("craft4Tag"),
+            title: t("craft4Title"),
+            desc: t("craft4Desc"),
         },
+    ];
+    const eyebrows = [
+        t("craftEyebrow1"),
+        t("craftEyebrow2"),
+        t("craftEyebrow3"),
+        t("craftEyebrow4"),
     ];
     return (
         cc.highlights && cc.highlights.length > 0 ? cc.highlights : defaults
     ).map((c, idx) => ({
-        tag: c.tag || "House Craft",
-        eyebrow: [
-            "ROASTERY · DAILY",
-            "BAKERY · 4:30 AM",
-            "BREW · PRECISION",
-            "PASTRY · HOUSE-MADE",
-        ][idx % 4],
+        tag: c.tag || t("craftTagDefault"),
+        eyebrow: eyebrows[idx % 4],
         title: c.title,
         desc: c.desc,
         img:
@@ -141,41 +162,41 @@ export function buildCoffeeReviewCards(
         comment?: string | null;
         customerName?: string | null;
     }>,
+    t: CoffeeTranslator,
+    tCommon: CoffeeTranslator,
 ) {
     if (approvedReviews.length > 0) {
         return approvedReviews.slice(0, 5).map(r => ({
             id: r.id,
-            quote:
-                r.comment ||
-                "Best morning coffee and flaky pastries in the neighborhood.",
-            source: (r.customerName || "VERIFIED GUEST").toUpperCase(),
+            quote: r.comment || t("reviewCommentFallback"),
+            source: (r.customerName || tCommon("verifiedGuest")).toUpperCase(),
         }));
     }
     return [
         {
             id: "sumac-c-1",
-            quote: "The espresso has remarkable clarity and the croissants arrive still warm from the deck oven.",
-            source: "MORNING COFFEE JOURNAL",
+            quote: t("rev1Quote"),
+            source: t("rev1Source"),
         },
         {
             id: "sumac-c-2",
-            quote: "A calm, architectural room filled with the aroma of roasted beans and browned butter.",
-            source: "CITY PLATE",
+            quote: t("rev2Quote"),
+            source: t("rev2Source"),
         },
         {
             id: "sumac-c-3",
-            quote: "Every detail—from the pour-over timing to the sourdough crust—feels deeply intentional.",
-            source: "THE TABLE REVIEW",
+            quote: t("rev3Quote"),
+            source: t("rev3Source"),
         },
         {
             id: "sumac-c-4",
-            quote: "Our favorite morning ritual in town. Unhurried hospitality and extraordinary pastries.",
-            source: "LOCAL ROAST GUIDE",
+            quote: t("rev4Quote"),
+            source: t("rev4Source"),
         },
         {
             id: "sumac-c-5",
-            quote: "Rich single-origin brews paired with honest, handcrafted baking. Worth planning your morning around.",
-            source: "EAT LOCAL WEEKLY",
+            quote: t("rev5Quote"),
+            source: t("rev5Source"),
         },
     ];
 }

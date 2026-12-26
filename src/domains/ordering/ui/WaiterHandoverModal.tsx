@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
 import {
     ArrowRight,
     CheckCircle2,
@@ -35,6 +36,7 @@ export default function WaiterHandoverModal({
     openTablesNames = [],
     cashOnHand = 0,
 }: WaiterHandoverModalProps) {
+    const t = useTranslations("waiterHandover");
     const { data: candidates, isLoading: candidatesLoading } =
         useWaiterHandoverCandidatesQuery(undefined, { skip: !isOpen });
     const [executeHandover, { isLoading: submitting }] =
@@ -65,12 +67,15 @@ export default function WaiterHandoverModal({
     const handleContinueToPin = () => {
         setError("");
         if (!selectedCandidateId) {
-            setError("Please select the incoming waiter who will take over.");
+            setError(t("selectIncomingError"));
             return;
         }
         if (cashAmount > cashOnHand + 0.01) {
             setError(
-                `Transferred cash (ETB ${cashAmount.toFixed(2)}) cannot exceed cash on hand (ETB ${cashOnHand.toFixed(2)}).`,
+                t("cashExceedsError", {
+                    amount: cashAmount.toFixed(2),
+                    max: cashOnHand.toFixed(2),
+                }),
             );
             return;
         }
@@ -80,7 +85,7 @@ export default function WaiterHandoverModal({
     const handleConfirmHandover = async () => {
         setError("");
         if (!incomingPin || incomingPin.trim().length < 4) {
-            setError("Incoming waiter must enter their 4 digit security PIN.");
+            setError(t("pinRequiredError"));
             return;
         }
 
@@ -95,10 +100,9 @@ export default function WaiterHandoverModal({
 
             setCompletedSummary(res);
             setStep("complete");
-            toast.success(
-                "Shift & tables successfully handed over to next waiter!",
-            );
+            toast.success(t("successToast"));
         } catch (err: unknown) {
+            const fallback = t("failedError");
             const msg =
                 err && typeof err === "object" && "data" in err
                     ? (
@@ -116,8 +120,8 @@ export default function WaiterHandoverModal({
                               };
                           }
                       ).data?.errors?.transferredCashAmount ||
-                      "Failed to complete shift handover."
-                    : "Failed to complete shift handover.";
+                      fallback
+                    : fallback;
             setError(msg);
             toast.error(msg);
         }
@@ -143,21 +147,21 @@ export default function WaiterHandoverModal({
                     <div>
                         <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-soft px-2.5 py-0.5 text-xs font-normal text-brand">
                             <ShieldCheck className="size-3.5" />
-                            Shift Handover & Custody Transfer
+                            {t("badgeTitle")}
                         </span>
                         <h3 className="mt-1.5 text-base font-normal tracking-tight text-foreground">
                             {step === "complete"
-                                ? "Handover Completed"
+                                ? t("titleComplete")
                                 : step === "incoming_pin"
-                                  ? "Incoming Waiter PIN Confirmation"
-                                  : "Handover Shift to Next Waiter"}
+                                  ? t("titlePin")
+                                  : t("titleActive")}
                         </h3>
                     </div>
                     <button
                         type="button"
                         onClick={handleClose}
                         className="rounded-lg p-1.5 text-muted-foreground hover:bg-secondary hover:text-foreground transition-colors cursor-pointer"
-                        aria-label="Close"
+                        aria-label={t("closeAria")}
                     >
                         <X className="size-5" />
                     </button>
@@ -177,18 +181,18 @@ export default function WaiterHandoverModal({
                             <div className="flex items-center justify-between">
                                 <span className="flex items-center gap-1.5 text-xs font-normal text-foreground">
                                     <UtensilsCrossed className="size-4 text-brand" />
-                                    Active Tables
+                                    {t("activeTablesLabel")}
                                 </span>
                                 <span className="rounded-full bg-brand-soft px-2 py-0.5 text-xs font-normal text-brand">
-                                    {openTablesCount}{" "}
-                                    {openTablesCount === 1 ? "Table" : "Tables"}
+                                    {t("tablesCountBadge", {
+                                        count: openTablesCount,
+                                    })}
                                 </span>
                             </div>
                             {openTablesCount > 0 ? (
                                 <>
                                     <p className="text-[11px] text-muted-foreground">
-                                        Active floor sessions will be reassigned
-                                        directly to the incoming waiter:
+                                        {t("activeTablesHint")}
                                     </p>
                                     <div className="flex flex-wrap gap-1.5 pt-1">
                                         {openTablesNames.map((name, i) => (
@@ -203,8 +207,7 @@ export default function WaiterHandoverModal({
                                 </>
                             ) : (
                                 <p className="text-[11px] text-muted-foreground">
-                                    You have no open tables. Ready to hand over
-                                    cash and clock out cleanly.
+                                    {t("noOpenTablesHint")}
                                 </p>
                             )}
                         </div>
@@ -214,10 +217,11 @@ export default function WaiterHandoverModal({
                             <div className="flex items-center justify-between">
                                 <label className="text-xs font-normal text-foreground flex items-center gap-1.5">
                                     <DollarSign className="size-4 text-emerald-600 dark:text-emerald-400" />
-                                    Physical Cash Handed Over (ETB)
+                                    {t("cashHandedOverLabel")}
                                 </label>
                                 <span className="text-[11px] font-normal text-muted-foreground">
-                                    Pouch: ETB {cashOnHand.toFixed(2)}
+                                    {t("pouchPrefix")} ETB{" "}
+                                    {cashOnHand.toFixed(2)}
                                 </span>
                             </div>
                             <div className="relative">
@@ -233,26 +237,22 @@ export default function WaiterHandoverModal({
                                 />
                             </div>
                             <p className="text-[11px] text-muted-foreground">
-                                Declare the physical cash you are handing to the
-                                next waiter. Cash drop liability will transfer
-                                directly to them upon confirmation.
+                                {t("cashHandedOverHint")}
                             </p>
                         </div>
 
                         {/* Incoming Waiter Selector */}
                         <div>
                             <label className="block text-xs font-normal text-foreground mb-1.5">
-                                Select Incoming Waiter
+                                {t("selectIncomingLabel")}
                             </label>
                             {candidatesLoading ? (
                                 <div className="rounded-xl border border-hairline bg-secondary/20 p-3 text-center text-xs text-muted-foreground">
-                                    Loading active servers...
+                                    {t("loadingWaiters")}
                                 </div>
                             ) : !candidates || candidates.length === 0 ? (
                                 <div className="rounded-xl border border-amber-500/20 bg-amber-500/10 p-3 text-xs text-amber-700 dark:text-amber-400">
-                                    No other active servers available in this
-                                    branch. Only staff with the Waiter role can
-                                    take over.
+                                    {t("noOtherWaiters")}
                                 </div>
                             ) : (
                                 <div className="grid gap-2 max-h-48 overflow-y-auto pr-1">
@@ -296,7 +296,7 @@ export default function WaiterHandoverModal({
                                                             }
                                                         </p>
                                                         <span className="inline-block rounded-md bg-secondary px-1.5 py-0.2 text-[10px] font-normal text-muted-foreground">
-                                                            Waiter
+                                                            {t("waiterBadge")}
                                                         </span>
                                                     </div>
                                                 </div>
@@ -313,13 +313,13 @@ export default function WaiterHandoverModal({
                         {/* Optional Notes */}
                         <div>
                             <label className="block text-xs font-normal text-foreground mb-1">
-                                Handover Notes (Optional)
+                                {t("notesOptional")}
                             </label>
                             <input
                                 type="text"
                                 value={notes}
                                 onChange={e => setNotes(e.target.value)}
-                                placeholder="e.g., Table 4 requested separate checks when ready"
+                                placeholder={t("notesPlaceholder")}
                                 className="w-full rounded-xl border border-hairline bg-card px-3 py-2 text-xs text-foreground focus:border-brand focus:outline-none"
                             />
                         </div>
@@ -332,7 +332,7 @@ export default function WaiterHandoverModal({
                                 disabled={!selectedCandidateId}
                                 className="w-full flex items-center justify-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-xs font-normal text-white hover:bg-brand/90 transition-colors cursor-pointer disabled:opacity-50"
                             >
-                                Continue to Waiter PIN Confirmation
+                                {t("continueToPinBtn")}
                                 <ArrowRight className="size-4" />
                             </button>
                         </div>
@@ -351,7 +351,7 @@ export default function WaiterHandoverModal({
                                     )}
                                     alt={
                                         selectedCandidate?.displayName ||
-                                        "Waiter"
+                                        t("waiterBadge")
                                     }
                                     className="size-full object-cover"
                                 />
@@ -360,23 +360,24 @@ export default function WaiterHandoverModal({
                                 {selectedCandidate?.displayName}
                             </h4>
                             <p className="text-xs text-muted-foreground">
-                                Please enter your 4 digit security PIN to
-                                confirm acceptance of:
+                                {t("pinPromptDesc")}
                             </p>
                             <div className="mt-2 flex items-center justify-center gap-4 text-xs font-normal text-foreground">
                                 <span className="rounded-md border border-hairline bg-card px-2.5 py-1">
-                                    {openTablesCount} Active Table
-                                    {openTablesCount === 1 ? "" : "s"}
+                                    {t("activeTablesCard", {
+                                        count: openTablesCount,
+                                    })}
                                 </span>
                                 <span className="rounded-md border border-hairline bg-card px-2.5 py-1">
-                                    ETB {cashAmount.toFixed(2)} Cash
+                                    ETB {cashAmount.toFixed(2)}{" "}
+                                    {t("cashSuffix")}
                                 </span>
                             </div>
                         </div>
 
                         <div>
                             <label className="block text-xs font-normal text-foreground mb-1 text-center">
-                                Incoming Waiter PIN
+                                {t("incomingPinLabel")}
                             </label>
                             <input
                                 type="password"
@@ -390,9 +391,7 @@ export default function WaiterHandoverModal({
                                 className="w-full rounded-xl border border-hairline bg-card px-4 py-2.5 text-center text-xl tracking-widest font-mono font-normal text-foreground focus:border-brand focus:outline-none"
                             />
                             <p className="mt-1 text-center text-[11px] text-muted-foreground">
-                                By entering your PIN, you confirm receiving the
-                                open tables and cash liability into your shift
-                                custody.
+                                {t("pinLegalNote")}
                             </p>
                         </div>
 
@@ -403,7 +402,7 @@ export default function WaiterHandoverModal({
                                 disabled={submitting}
                                 className="flex-1 rounded-xl border border-hairline px-4 py-2.5 text-xs font-normal text-foreground hover:bg-secondary transition-colors cursor-pointer"
                             >
-                                Back
+                                {t("backBtn")}
                             </button>
                             <button
                                 type="button"
@@ -412,8 +411,8 @@ export default function WaiterHandoverModal({
                                 className="flex-2 flex items-center justify-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-xs font-normal text-white hover:bg-brand/90 transition-colors cursor-pointer disabled:opacity-50"
                             >
                                 {submitting
-                                    ? "Confirming Handover..."
-                                    : "Confirm & Transfer Custody"}
+                                    ? t("confirmingBtn")
+                                    : t("confirmTransferBtn")}
                             </button>
                         </div>
                     </div>
@@ -427,18 +426,17 @@ export default function WaiterHandoverModal({
                         </div>
                         <div>
                             <h4 className="text-base font-normal text-foreground">
-                                Handover Completed Successfully!
+                                {t("completedHeading")}
                             </h4>
                             <p className="text-xs text-muted-foreground mt-0.5">
-                                Shift custody and active table sessions have
-                                been transferred. Your shift is now closed.
+                                {t("completedDesc")}
                             </p>
                         </div>
 
                         <div className="rounded-xl border border-hairline bg-secondary/30 p-3.5 space-y-2 text-left text-xs">
                             <div className="flex justify-between">
                                 <span className="text-muted-foreground">
-                                    Outgoing Server:
+                                    {t("outgoingServerRow")}
                                 </span>
                                 <span className="font-normal text-foreground">
                                     {completedSummary.outgoingWaiterName}
@@ -446,7 +444,7 @@ export default function WaiterHandoverModal({
                             </div>
                             <div className="flex justify-between">
                                 <span className="text-muted-foreground">
-                                    Incoming Server:
+                                    {t("incomingServerRow")}
                                 </span>
                                 <span className="font-normal text-foreground">
                                     {completedSummary.incomingWaiterName}
@@ -454,14 +452,12 @@ export default function WaiterHandoverModal({
                             </div>
                             <div className="flex justify-between">
                                 <span className="text-muted-foreground">
-                                    Tables Transferred:
+                                    {t("tablesTransferredRow")}
                                 </span>
                                 <span className="font-normal text-brand">
-                                    {completedSummary.tablesTransferredCount}{" "}
-                                    {completedSummary.tablesTransferredCount ===
-                                    1
-                                        ? "Table"
-                                        : "Tables"}
+                                    {t("tablesCountBadge", {
+                                        count: completedSummary.tablesTransferredCount,
+                                    })}
                                 </span>
                             </div>
                             {completedSummary.tablesTransferredNames?.length >
@@ -474,7 +470,7 @@ export default function WaiterHandoverModal({
                             )}
                             <div className="flex justify-between border-t border-hairline pt-1.5">
                                 <span className="text-muted-foreground">
-                                    Cash Transferred:
+                                    {t("cashTransferredRow")}
                                 </span>
                                 <span className="font-normal text-emerald-600 dark:text-emerald-400">
                                     {completedSummary.cashTransferredFormatted}
@@ -487,7 +483,7 @@ export default function WaiterHandoverModal({
                             onClick={handleClose}
                             className="w-full rounded-xl bg-brand px-4 py-2.5 text-xs font-normal text-white hover:bg-brand/90 transition-colors cursor-pointer"
                         >
-                            Done
+                            {t("doneBtn")}
                         </button>
                     </div>
                 )}

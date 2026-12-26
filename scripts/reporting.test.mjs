@@ -167,6 +167,10 @@ test("DailyClosePanel manager mode renders summary, approves recon, switches dat
             RestorchLoader: ({ label }) => h("div", null, label),
         },
         "@/lib/money": { formatEtb: v => `ETB ${Number(v).toFixed(2)}` },
+        "@/lib/i18nRuntime": { tRuntime: () => null },
+        "@/lib/localizeApiError": {
+            localizeApiError: v => String(v?.message ?? ""),
+        },
         "@/lib/toast": {
             toast: {
                 success: m => calls.push(["toast.success", m]),
@@ -330,6 +334,10 @@ test("DailyClosePanel cashier mode hides manager-only steps and force controls",
         },
         "@/components/common/RestorchLoader": { RestorchLoader: noop },
         "@/lib/money": { formatEtb: String },
+        "@/lib/i18nRuntime": { tRuntime: () => null },
+        "@/lib/localizeApiError": {
+            localizeApiError: v => String(v?.message ?? ""),
+        },
         "@/lib/toast": { toast: { success: noop, error: noop } },
         "@/lib/utils": { cn: (...xs) => xs.filter(Boolean).join(" ") },
         "next-intl": { useTranslations: ns => makeTranslations(ns) },
@@ -589,6 +597,7 @@ test("FbReportView switches tabs, filters categories, opens DishDetailView, and 
     };
 
     const mocks = {
+        "next-intl": { useTranslations: ns => makeTranslations(ns) },
         "@/components/custom/organisms/DataTable": ({
             data,
             columns,
@@ -615,6 +624,10 @@ test("FbReportView switches tabs, filters categories, opens DishDetailView, and 
         },
         "@/domains/catalog/application/menuImages": { imageForDish: () => "" },
         "@/lib/money": { formatEtb: v => `ETB ${Number(v).toFixed(2)}` },
+        "@/lib/i18nRuntime": { tRuntime: () => null },
+        "@/lib/localizeApiError": {
+            localizeApiError: v => String(v?.message ?? ""),
+        },
         "@/lib/utils": { cn: (...xs) => xs.filter(Boolean).join(" ") },
     };
 
@@ -637,7 +650,7 @@ test("FbReportView switches tabs, filters categories, opens DishDetailView, and 
         ),
     );
 
-    assert.ok(el.textContent.includes("Total F&B Revenue"));
+    assert.ok(el.textContent.includes("fbReport.overview.totalRevenue"));
     assert.ok(el.textContent.includes("ETB 15000.00"));
     assert.ok(el.textContent.includes("Doro Wat"));
 
@@ -648,7 +661,7 @@ test("FbReportView switches tabs, filters categories, opens DishDetailView, and 
 
     // Switch to Category Sales and filter category
     await act(async () => {
-        findButton(/Category Sales/).click();
+        findButton(/fbReport\.tabCategorySales/).click();
     });
     assert.equal(
         el.querySelector("[data-table-rows]")?.getAttribute("data-table-rows"),
@@ -664,29 +677,29 @@ test("FbReportView switches tabs, filters categories, opens DishDetailView, and 
 
     // Inspect dish opens DishDetailView with recipe ingredients and order instances
     await act(async () => {
-        findButton(/Inspect/).click();
+        findButton(/fbReport\.columns\.inspect/).click();
     });
-    assert.ok(el.textContent.includes("Ingredients & Recipe Breakdown"));
+    assert.ok(el.textContent.includes("fbReport.dishDetail.ingredientsTitle"));
     assert.ok(el.textContent.includes("Table 3"));
     await act(async () => {
-        findButton(/Back to F&B Report/).click();
+        findButton(/fbReport\.dishDetail\.backToReport/).click();
     });
 
     // Daily Volume -> "View 35 orders" -> Order Audit filtered to 2026-12-22
     await act(async () => {
-        findButton(/Daily Volume/).click();
+        findButton(/fbReport\.tabDailyVolume/).click();
     });
     await act(async () => {
-        findButton(/View 35 orders/).click();
+        findButton(/fbReport\.columns\.viewOrders/).click();
     });
-    assert.ok(el.textContent.includes("Filtered by Date:"));
+    assert.ok(el.textContent.includes("fbReport.tabs.filteredByDate"));
     assert.ok(el.textContent.includes("2026-12-22"));
     assert.equal(
         el.querySelector("[data-table-rows]")?.getAttribute("data-table-rows"),
         "1",
     );
     await act(async () => {
-        findButton(/Clear Filter/).click();
+        findButton(/fbReport\.tabs\.clearFilter/).click();
     });
     // Selected category filter ("Ethiopian Mains") still applies across tabs
     assert.equal(
@@ -696,13 +709,13 @@ test("FbReportView switches tabs, filters categories, opens DishDetailView, and 
 
     // Resetting category filter to All Categories restores both order audit rows
     await act(async () => {
-        findButton(/Category Sales/).click();
+        findButton(/fbReport\.tabCategorySales/).click();
     });
     await act(async () => {
-        findButton(/All Categories \(2\)/).click();
+        findButton(/fbReport\.tabs\.allCategories/).click();
     });
     await act(async () => {
-        findButton(/Order Audit/).click();
+        findButton(/fbReport\.tabOrderAudit/).click();
     });
     assert.equal(
         el.querySelector("[data-table-rows]")?.getAttribute("data-table-rows"),
@@ -711,12 +724,12 @@ test("FbReportView switches tabs, filters categories, opens DishDetailView, and 
 
     // Peak Hours & Stock Variance tabs render
     await act(async () => {
-        findButton(/Peak Hours/).click();
+        findButton(/fbReport\.tabPeakHours/).click();
     });
-    assert.ok(el.textContent.includes("14 min"));
+    assert.ok(el.textContent.includes("fbReport.columns.minValue"));
 
     await act(async () => {
-        findButton(/Stock Variance/).click();
+        findButton(/fbReport\.tabStockVariance/).click();
     });
     assert.ok(el.textContent.includes("+ETB 220.00"));
 });
@@ -724,6 +737,7 @@ test("FbReportView switches tabs, filters categories, opens DishDetailView, and 
 test("FbReportView handles loading and error states with retry callback", async t => {
     let retries = 0;
     const mocks = {
+        "next-intl": { useTranslations: ns => makeTranslations(ns) },
         "@/components/custom/organisms/DataTable": noop,
         "@/components/ui/badge": {
             Badge: ({ children }) => h("span", null, children),
@@ -733,6 +747,10 @@ test("FbReportView handles loading and error states with retry callback", async 
         },
         "@/domains/catalog/application/menuImages": { imageForDish: () => "" },
         "@/lib/money": { formatEtb: String },
+        "@/lib/i18nRuntime": { tRuntime: () => null },
+        "@/lib/localizeApiError": {
+            localizeApiError: v => String(v?.message ?? ""),
+        },
         "@/lib/utils": { cn: (...xs) => xs.filter(Boolean).join(" ") },
     };
 
@@ -748,7 +766,7 @@ test("FbReportView handles loading and error states with retry callback", async 
     await act(() =>
         root.render(h(FbReportView, { isLoading: true, isError: false })),
     );
-    assert.ok(el.textContent.includes("Calculating F&B metrics..."));
+    assert.ok(el.textContent.includes("fbReport.loadingTitle"));
 
     await act(() =>
         root.render(
@@ -761,7 +779,7 @@ test("FbReportView handles loading and error states with retry callback", async 
             }),
         ),
     );
-    assert.ok(el.textContent.includes("Failed to load Food & Beverage report"));
+    assert.ok(el.textContent.includes("fbReport.loadErrorTitle"));
     await act(async () => {
         el.querySelector("button").click();
     });

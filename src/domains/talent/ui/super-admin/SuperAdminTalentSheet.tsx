@@ -7,12 +7,7 @@ import type {
     TalentRoleCategory,
 } from "@/context/services/talentApi";
 import { filePublicUrl } from "@/domains/catalog/application/mapAdminMenu";
-import {
-    TALENT_AVAILABILITY_LABELS,
-    TALENT_AVAILABILITY_LABELS_AM,
-    TALENT_ROLE_LABELS,
-    TALENT_ROLE_LABELS_AM,
-} from "../TalentShared";
+import { TALENT_AVAILABILITIES, TALENT_ROLE_CATEGORIES } from "../TalentShared";
 import type { SuperAdminTalentState } from "./useSuperAdminTalent";
 
 export function SuperAdminTalentSheet({
@@ -21,7 +16,7 @@ export function SuperAdminTalentSheet({
     tState: SuperAdminTalentState;
 }) {
     if (!tState.sheetOpen) return null;
-    const { isAm, editing } = tState;
+    const { t, editing } = tState;
 
     return (
         <div className="fixed inset-0 z-50 flex justify-end bg-black/50 backdrop-blur-xs">
@@ -34,21 +29,13 @@ export function SuperAdminTalentSheet({
                     <div>
                         <h2 className="text-lg font-semibold text-foreground">
                             {editing
-                                ? isAm
-                                    ? "የባለሙያ መረጃ ማስተካከያ"
-                                    : "Edit Candidate"
-                                : isAm
-                                  ? "አዲስ ባለሙያ መዝግብ"
-                                  : "Add Talent"}
+                                ? t("sheet.editTitle")
+                                : t("sheet.addTitle")}
                         </h2>
                         <p className="text-xs text-muted-foreground">
                             {editing
-                                ? isAm
-                                    ? "የባለሙያውን መረጃ እና የሥራ ዝግጁነት ያድሱ።"
-                                    : "Update candidate profile details and availability."
-                                : isAm
-                                  ? "አዲስ የተረጋገጠ ባለሙያ ወደ ገበያው ይመዝግቡ።"
-                                  : "Add a candidate to the verified talent pool."}
+                                ? t("sheet.editSubtitle")
+                                : t("sheet.addSubtitle")}
                         </p>
                     </div>
                     <button
@@ -67,9 +54,7 @@ export function SuperAdminTalentSheet({
                     <div className="flex-1 space-y-4">
                         <div>
                             <label className="mb-1.5 block text-xs font-medium text-foreground">
-                                {isAm
-                                    ? "የባለሙያ ፎቶ (አማራጭ)"
-                                    : "Candidate Photo (Optional)"}
+                                {t("sheet.photoLabel")}
                             </label>
                             {tState.photoUrl ? (
                                 <div className="group relative h-44 w-full overflow-hidden rounded-2xl border border-border bg-muted">
@@ -78,7 +63,7 @@ export function SuperAdminTalentSheet({
                                             filePublicUrl(tState.photoUrl) ??
                                             tState.photoUrl
                                         }
-                                        alt="Candidate preview"
+                                        alt={t("sheet.photoPreviewAlt")}
                                         className="h-full w-full object-cover"
                                     />
                                     <div className="absolute inset-x-3 bottom-3 flex items-center justify-end gap-2">
@@ -86,12 +71,8 @@ export function SuperAdminTalentSheet({
                                             <Upload className="h-3.5 w-3.5" />
                                             <span>
                                                 {tState.isUploadingPhoto
-                                                    ? isAm
-                                                        ? "በመጫን ላይ..."
-                                                        : "Uploading..."
-                                                    : isAm
-                                                      ? "ቀይር"
-                                                      : "Change"}
+                                                    ? t("sheet.uploading")
+                                                    : t("sheet.changePhoto")}
                                             </span>
                                             <input
                                                 type="file"
@@ -116,7 +97,7 @@ export function SuperAdminTalentSheet({
                                         >
                                             <Trash2 className="h-3.5 w-3.5" />
                                             <span>
-                                                {isAm ? "አስወግድ" : "Remove"}
+                                                {t("sheet.removePhoto")}
                                             </span>
                                         </button>
                                     </div>
@@ -129,15 +110,11 @@ export function SuperAdminTalentSheet({
                                     <div>
                                         <p className="text-xs font-semibold text-foreground">
                                             {tState.isUploadingPhoto
-                                                ? isAm
-                                                    ? "ፎቶ በመጫን ላይ..."
-                                                    : "Uploading photo..."
-                                                : isAm
-                                                  ? "ፎቶ ለመጫን እዚህ ይጫኑ"
-                                                  : "Click to upload candidate photo"}
+                                                ? t("sheet.uploadingPhoto")
+                                                : t("sheet.uploadClick")}
                                         </p>
                                         <p className="mt-0.5 text-[11px] text-muted-foreground">
-                                            PNG, JPG or WebP
+                                            {t("sheet.photoFormats")}
                                         </p>
                                     </div>
                                     <input
@@ -155,7 +132,7 @@ export function SuperAdminTalentSheet({
 
                         <div>
                             <label className="mb-1 block text-xs font-medium text-foreground">
-                                {isAm ? "ሙሉ ስም" : "Full Name"}
+                                {t("sheet.fullNameLabel")}
                             </label>
                             <input
                                 type="text"
@@ -164,9 +141,7 @@ export function SuperAdminTalentSheet({
                                 onChange={e =>
                                     tState.setFullName(e.target.value)
                                 }
-                                placeholder={
-                                    isAm ? "ለምሳሌ አበበ ከበደ" : "e.g. Abebe Kebede"
-                                }
+                                placeholder={t("sheet.fullNamePlaceholder")}
                                 className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground"
                             />
                         </div>
@@ -174,7 +149,7 @@ export function SuperAdminTalentSheet({
                         <div className="grid grid-cols-2 gap-3">
                             <div>
                                 <label className="mb-1 block text-xs font-medium text-foreground">
-                                    {isAm ? "ስልክ ቁጥር" : "Phone"}
+                                    {t("sheet.phoneLabel")}
                                 </label>
                                 <input
                                     type="text"
@@ -189,7 +164,7 @@ export function SuperAdminTalentSheet({
                             </div>
                             <div>
                                 <label className="mb-1 block text-xs font-medium text-foreground">
-                                    {isAm ? "ኢሜይል (አማራጭ)" : "Email (Optional)"}
+                                    {t("sheet.emailLabel")}
                                 </label>
                                 <input
                                     type="email"
@@ -206,7 +181,7 @@ export function SuperAdminTalentSheet({
                         <div className="grid grid-cols-2 gap-3">
                             <div>
                                 <label className="mb-1 block text-xs font-medium text-foreground">
-                                    {isAm ? "የሥራ ዘርፍ" : "Category"}
+                                    {t("sheet.categoryLabel")}
                                 </label>
                                 <select
                                     value={tState.roleCategory}
@@ -218,22 +193,16 @@ export function SuperAdminTalentSheet({
                                     }
                                     className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground"
                                 >
-                                    {Object.entries(TALENT_ROLE_LABELS).map(
-                                        ([k, v]) => (
-                                            <option key={k} value={k}>
-                                                {isAm
-                                                    ? TALENT_ROLE_LABELS_AM[
-                                                          k as TalentRoleCategory
-                                                      ]
-                                                    : v}
-                                            </option>
-                                        ),
-                                    )}
+                                    {TALENT_ROLE_CATEGORIES.map(k => (
+                                        <option key={k} value={k}>
+                                            {t(`roles.${k}`)}
+                                        </option>
+                                    ))}
                                 </select>
                             </div>
                             <div>
                                 <label className="mb-1 block text-xs font-medium text-foreground">
-                                    {isAm ? "የሥራ መደብ መጠሪያ" : "Role Title"}
+                                    {t("sheet.roleTitleLabel")}
                                 </label>
                                 <input
                                     type="text"
@@ -242,9 +211,9 @@ export function SuperAdminTalentSheet({
                                     onChange={e =>
                                         tState.setRoleTitle(e.target.value)
                                     }
-                                    placeholder={
-                                        isAm ? "ለምሳሌ ዋና ሼፍ" : "e.g. Grill Chef"
-                                    }
+                                    placeholder={t(
+                                        "sheet.roleTitlePlaceholder",
+                                    )}
                                     className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground"
                                 />
                             </div>
@@ -253,7 +222,7 @@ export function SuperAdminTalentSheet({
                         <div className="grid grid-cols-2 gap-3">
                             <div>
                                 <label className="mb-1 block text-xs font-medium text-foreground">
-                                    {isAm ? "አድራሻ" : "Location"}
+                                    {t("sheet.locationLabel")}
                                 </label>
                                 <input
                                     type="text"
@@ -267,9 +236,7 @@ export function SuperAdminTalentSheet({
                             </div>
                             <div>
                                 <label className="mb-1 block text-xs font-medium text-foreground">
-                                    {isAm
-                                        ? "የሥራ ልምድ (በዓመት)"
-                                        : "Years Experience"}
+                                    {t("sheet.yearsExpLabel")}
                                 </label>
                                 <input
                                     type="number"
@@ -291,7 +258,7 @@ export function SuperAdminTalentSheet({
                         >
                             <div>
                                 <label className="mb-1 block text-xs font-medium text-foreground">
-                                    {isAm ? "የሥራ ዝግጁነት" : "Availability"}
+                                    {t("sheet.availabilityLabel")}
                                 </label>
                                 <select
                                     value={tState.availability}
@@ -303,15 +270,9 @@ export function SuperAdminTalentSheet({
                                     }
                                     className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground"
                                 >
-                                    {Object.entries(
-                                        TALENT_AVAILABILITY_LABELS,
-                                    ).map(([k, v]) => (
+                                    {TALENT_AVAILABILITIES.map(k => (
                                         <option key={k} value={k}>
-                                            {isAm
-                                                ? TALENT_AVAILABILITY_LABELS_AM[
-                                                      k as TalentAvailability
-                                                  ]
-                                                : v}
+                                            {t(`availability.${k}`)}
                                         </option>
                                     ))}
                                 </select>
@@ -319,7 +280,7 @@ export function SuperAdminTalentSheet({
                             {editing ? (
                                 <div>
                                     <label className="mb-1 block text-xs font-medium text-foreground">
-                                        {isAm ? "ሁኔታ" : "Status"}
+                                        {t("sheet.statusLabel")}
                                     </label>
                                     <select
                                         value={tState.profileStatus}
@@ -332,16 +293,16 @@ export function SuperAdminTalentSheet({
                                         className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground"
                                     >
                                         <option value="AVAILABLE">
-                                            {isAm ? "ክፍት / ዝግጁ" : "Available"}
+                                            {t("profileStatus.AVAILABLE")}
                                         </option>
                                         <option value="IN_PROCESS">
-                                            {isAm ? "በሂደት ላይ" : "In Process"}
+                                            {t("profileStatus.IN_PROCESS")}
                                         </option>
                                         <option value="HIRED">
-                                            {isAm ? "የተቀጠረ" : "Hired"}
+                                            {t("profileStatus.HIRED")}
                                         </option>
                                         <option value="ARCHIVED">
-                                            {isAm ? "በማህደር" : "Archived"}
+                                            {t("profileStatus.ARCHIVED")}
                                         </option>
                                     </select>
                                 </div>
@@ -350,9 +311,7 @@ export function SuperAdminTalentSheet({
 
                         <div>
                             <label className="mb-1 block text-xs font-medium text-foreground">
-                                {isAm
-                                    ? "ዋና ዋና ችሎታዎች (በነጠላ ሰረዝ ይለዩ)"
-                                    : "Skills (comma separated)"}
+                                {t("sheet.skillsLabel")}
                             </label>
                             <input
                                 type="text"
@@ -360,23 +319,19 @@ export function SuperAdminTalentSheet({
                                 onChange={e =>
                                     tState.setSkillsText(e.target.value)
                                 }
-                                placeholder="Tibs, Grill, POS, English"
+                                placeholder={t("sheet.skillsPlaceholder")}
                                 className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground"
                             />
                         </div>
                         <div>
                             <label className="mb-1 block text-xs font-medium text-foreground">
-                                {isAm ? "የሙያ ማብራሪያ (አማራጭ)" : "Bio (Optional)"}
+                                {t("sheet.bioLabel")}
                             </label>
                             <textarea
                                 rows={3}
                                 value={tState.bio}
                                 onChange={e => tState.setBio(e.target.value)}
-                                placeholder={
-                                    isAm
-                                        ? "የልምድ፣ ቋንቋ ወይም የፈረቃ ፍላጎት አጭር መግለጫ..."
-                                        : "Short summary of experience, languages, or shift preferences..."
-                                }
+                                placeholder={t("sheet.bioPlaceholder")}
                                 className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground"
                             />
                         </div>
@@ -388,7 +343,7 @@ export function SuperAdminTalentSheet({
                             onClick={() => tState.setSheetOpen(false)}
                             className="rounded-xl border border-border px-4 py-2 text-sm font-medium text-foreground hover:bg-muted"
                         >
-                            {isAm ? "ይቅር" : "Cancel"}
+                            {t("sheet.cancel")}
                         </button>
                         <button
                             type="submit"
@@ -396,12 +351,8 @@ export function SuperAdminTalentSheet({
                             className="rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-50"
                         >
                             {tState.isCreating || tState.isSaving
-                                ? isAm
-                                    ? "በማስቀመጥ ላይ..."
-                                    : "Saving..."
-                                : isAm
-                                  ? "ባለሙያ መዝግብ"
-                                  : "Save Candidate"}
+                                ? t("sheet.saving")
+                                : t("sheet.saveCandidate")}
                         </button>
                     </div>
                 </form>

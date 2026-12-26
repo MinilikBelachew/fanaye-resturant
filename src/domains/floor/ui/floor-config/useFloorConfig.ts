@@ -17,10 +17,10 @@ import type { AdminDiningTable } from "@/domains/floor/domain/floorLayoutApi";
 import { usePathname } from "@/i18n/navigation";
 import { toast } from "@/lib/toast";
 import {
-    diningTableBulkCreateSchema,
-    diningTableCreateSchema,
-    diningTableEditSchema,
-    placeSchema,
+    buildDiningTableBulkCreateSchema,
+    buildDiningTableCreateSchema,
+    buildDiningTableEditSchema,
+    buildPlaceSchema,
     type DiningTableBulkCreateValues,
     type DiningTableCreateValues,
     type DiningTableEditValues,
@@ -31,6 +31,7 @@ export function useFloorConfig() {
     const t = useTranslations("managerTables");
     const tDetail = useTranslations("managerTableDetail");
     const tCommon = useTranslations("common");
+    const tValidation = useTranslations("validation");
     const pathname = usePathname();
     const basePath = pathname.startsWith("/owner/") ? "/owner" : "/manager";
     const [selectedShiftId, _setSelectedShiftId] = useState<string>("");
@@ -179,13 +180,30 @@ export function useFloorConfig() {
         };
     }, [locations]);
 
+    const placeResolver = useMemo(
+        () => zodResolver(buildPlaceSchema(tValidation)),
+        [tValidation],
+    );
+    const createTableResolver = useMemo(
+        () => zodResolver(buildDiningTableCreateSchema(tValidation)),
+        [tValidation],
+    );
+    const bulkTableResolver = useMemo(
+        () => zodResolver(buildDiningTableBulkCreateSchema(tValidation)),
+        [tValidation],
+    );
+    const editTableResolver = useMemo(
+        () => zodResolver(buildDiningTableEditSchema(tValidation)),
+        [tValidation],
+    );
+
     const placeForm = useForm<PlaceFormValues>({
-        resolver: zodResolver(placeSchema),
+        resolver: placeResolver,
         defaultValues: { name: "", isVip: false },
     });
 
     const tableForm = useForm<DiningTableCreateValues>({
-        resolver: zodResolver(diningTableCreateSchema),
+        resolver: createTableResolver,
         defaultValues: {
             displayName: "",
             displayNumber: "",
@@ -196,7 +214,7 @@ export function useFloorConfig() {
     });
 
     const bulkForm = useForm<DiningTableBulkCreateValues>({
-        resolver: zodResolver(diningTableBulkCreateSchema),
+        resolver: bulkTableResolver,
         defaultValues: {
             locationId: "",
             startNumber: 1,
@@ -207,7 +225,7 @@ export function useFloorConfig() {
     });
 
     const editForm = useForm<DiningTableEditValues>({
-        resolver: zodResolver(diningTableEditSchema),
+        resolver: editTableResolver,
         defaultValues: {
             displayNumber: "",
             displayName: "",
@@ -273,7 +291,8 @@ export function useFloorConfig() {
 
     async function onCreateTable(values: DiningTableCreateValues) {
         const number = values.displayNumber.trim();
-        const label = values.displayName?.trim() || `Table ${number}`;
+        const label =
+            values.displayName?.trim() || t("defaultTableLabel", { number });
         try {
             await createTable({
                 locationId: values.locationId,

@@ -175,7 +175,7 @@ export function useSendTransfer() {
             return;
         }
         if (!selectedDriverId) {
-            toast.error("Pick a driver to assign this transfer");
+            toast.error(t("transfers.pickDriverErr"));
             return;
         }
         if (directLines.length === 0) {
@@ -204,9 +204,7 @@ export function useSendTransfer() {
                     id: res.data.id,
                     body: { driverId: selectedDriverId },
                 }).unwrap();
-                toast.success(
-                    "Transfer sent — driver assigned, awaiting their acceptance.",
-                );
+                toast.success(t("transfers.toastSentWithDriver"));
             } else {
                 toast.success(t("toastTransferSent"));
             }

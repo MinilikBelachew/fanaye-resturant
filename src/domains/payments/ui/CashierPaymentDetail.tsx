@@ -21,6 +21,7 @@ export default function CashierPaymentDetail({
     backHref?: string;
 }) {
     const t = useTranslations("cashier");
+    const tBanks = useTranslations("paymentBanks");
     const tCommon = useTranslations("common");
     const isBakery =
         useAppSelector(state => state.identity.session?.serviceMode) ===
@@ -121,9 +122,9 @@ export default function CashierPaymentDetail({
         payment.method === "CASH"
             ? t("cash")
             : payment.bankProvider
-              ? paymentBankLabel(payment.bankProvider)
+              ? paymentBankLabel(payment.bankProvider, undefined, tBanks)
               : payment.transferChannel === "TELEBIRR"
-                ? paymentBankLabel("telebirr")
+                ? paymentBankLabel("telebirr", undefined, tBanks)
                 : t("transfer");
 
     return (

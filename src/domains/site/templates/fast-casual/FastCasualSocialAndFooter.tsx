@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { motion } from "framer-motion";
 import {
     ChevronLeft,
@@ -30,16 +31,17 @@ export function FastCasualWhyChooseSection({
     cc: NonNullable<SiteTemplateRenderProps["config"]["customCopy"]>;
     whyCards: Array<{ title: string; desc: string }>;
 }) {
+    const t = useTranslations("siteTemplates.fastCasual");
     return (
         <section className="bg-[#920711] text-white py-16 sm:py-24 px-5 sm:px-8">
             <div className="mx-auto max-w-6xl space-y-12">
                 <div className="text-center space-y-2">
                     <p className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-white/85">
                         <span className="size-1.5 rounded-full bg-white" />
-                        {cc.whyChooseEyebrow || "Why Choose Us"}
+                        {cc.whyChooseEyebrow || t("whyChooseEyebrow")}
                     </p>
                     <h2 className="freshbox-display text-4xl sm:text-5xl uppercase text-white">
-                        {cc.whyChooseTitle || "LOVED BY FOOD LOVERS"}
+                        {cc.whyChooseTitle || t("whyChooseTitle")}
                     </h2>
                 </div>
 
@@ -82,6 +84,7 @@ export function FastCasualReviewsSection({
     cc: NonNullable<SiteTemplateRenderProps["config"]["customCopy"]>;
     testimonials: FastCasualTestimonial[];
 }) {
+    const t = useTranslations("siteTemplates.fastCasual");
     const [activeReviewIdx, setActiveReviewIdx] = useState(0);
     const currentReview = testimonials[activeReviewIdx % testimonials.length];
     const nextReview =
@@ -107,10 +110,10 @@ export function FastCasualReviewsSection({
                     <div className="lg:col-span-5 space-y-4">
                         <p className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-white/85">
                             <span className="size-1.5 rounded-full bg-white" />
-                            {cc.reviewsEyebrow || "Testimonials"}
+                            {cc.reviewsEyebrow || t("reviewsEyebrow")}
                         </p>
                         <h2 className="freshbox-display text-4xl sm:text-5xl uppercase">
-                            {cc.reviewsTitle || "WHAT OUR CUSTOMERS SAY"}
+                            {cc.reviewsTitle || t("reviewsTitle")}
                         </h2>
                         <Quote className="size-8 text-[#FFC226]" />
                         <p className="text-base sm:text-lg text-white/90 leading-relaxed">
@@ -136,7 +139,7 @@ export function FastCasualReviewsSection({
                                     )
                                 }
                                 className="flex size-11 items-center justify-center rounded-xl bg-white text-[#920711] hover:bg-[#FFC226] transition-colors cursor-pointer"
-                                aria-label="Previous review"
+                                aria-label={t("prevReviewAria")}
                             >
                                 <ChevronLeft className="size-5" />
                             </button>
@@ -149,7 +152,7 @@ export function FastCasualReviewsSection({
                                     )
                                 }
                                 className="flex size-11 items-center justify-center rounded-xl bg-white text-[#920711] hover:bg-[#FFC226] transition-colors cursor-pointer"
-                                aria-label="Next review"
+                                aria-label={t("nextReviewAria")}
                             >
                                 <ChevronRight className="size-5" />
                             </button>
@@ -177,7 +180,7 @@ export function FastCasualReviewsSection({
 }
 
 export function FastCasualFaqAndGallerySection({
-    tenantName,
+    tenantName: _tenantName,
     config,
     cc,
     faqs,
@@ -189,6 +192,8 @@ export function FastCasualFaqAndGallerySection({
     faqs: FastCasualFaqItem[];
     gallerySix: string[];
 }) {
+    const t = useTranslations("siteTemplates.fastCasual");
+    const tc = useTranslations("siteTemplates.common");
     const [openFaq, setOpenFaq] = useState<number | null>(0);
 
     return (
@@ -198,10 +203,10 @@ export function FastCasualFaqAndGallerySection({
                 <div className="lg:col-span-5 space-y-2">
                     <p className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#920711]">
                         <span className="size-1.5 rounded-full bg-[#920711]" />
-                        FAQ
+                        {t("faqEyebrow")}
                     </p>
                     <h2 className="freshbox-display text-4xl sm:text-5xl uppercase text-[#482820]">
-                        FREQUENTLY ASKED QUESTIONS
+                        {t("faqTitle")}
                     </h2>
                 </div>
 
@@ -241,10 +246,10 @@ export function FastCasualFaqAndGallerySection({
                     <div className="text-center space-y-2">
                         <p className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#920711]">
                             <span className="size-1.5 rounded-full bg-[#920711]" />
-                            {cc.galleryEyebrow || "Gallery"}
+                            {cc.galleryEyebrow || t("galleryEyebrow")}
                         </p>
                         <h2 className="freshbox-display text-4xl sm:text-5xl uppercase text-[#482820]">
-                            {cc.galleryTitle || "A FEAST FOR YOUR EYES"}
+                            {cc.galleryTitle || t("galleryTitle")}
                         </h2>
                     </div>
 
@@ -261,7 +266,9 @@ export function FastCasualFaqAndGallerySection({
                             >
                                 <img
                                     src={src}
-                                    alt={`${tenantName} gallery ${idx + 1}`}
+                                    alt={tc("guestPhotoAlt", {
+                                        index: idx + 1,
+                                    })}
                                     className="h-full w-full object-cover"
                                 />
                             </motion.div>
@@ -278,25 +285,26 @@ export function FastCasualCtaAndFooterSection({
     config,
     profile,
 }: Pick<SiteTemplateRenderProps, "tenantName" | "config" | "profile">) {
+    const t = useTranslations("siteTemplates.fastCasual");
+    const tc = useTranslations("siteTemplates.common");
     return (
         <>
             <section className="relative bg-[#FFC226] text-[#482820] pt-16 pb-24 px-5 sm:px-8 text-center overflow-hidden">
                 <div className="mx-auto max-w-3xl space-y-5 relative z-10">
                     <h2 className="freshbox-display text-5xl sm:text-6xl uppercase text-[#920711] leading-[1.02]">
-                        HUNGRY? WE&apos;RE READY
+                        {t("ctaHeadingLine1")}
                         <br />
-                        COME AND ENJOY
+                        {t("ctaHeadingLine2")}
                     </h2>
                     <p className="text-sm sm:text-base font-medium text-[#482820]/85">
-                        Freshly grilled burgers, platters, and bold house
-                        flavors waiting for you at {tenantName}.
+                        {t("ctaSubtitle", { tenantName })}
                     </p>
                     <a
                         href="#menu"
                         className={`${FAST_CASUAL_LEAF_BTN} px-8 py-3.5 text-sm font-semibold text-white`}
                         style={{ backgroundColor: FAST_CASUAL_COLORS.maroon }}
                     >
-                        <span>View Menu</span>
+                        <span>{tc("viewMenu")}</span>
                         <span>↗</span>
                     </a>
                 </div>
@@ -335,10 +343,12 @@ export function FastCasualCtaAndFooterSection({
 
                         <div className="border-t border-white/20 pt-6 flex flex-wrap items-center justify-between gap-4 text-xs text-white/75">
                             <span>
-                                © {new Date().getFullYear()} {tenantName}. All
-                                rights reserved.
+                                © {new Date().getFullYear()} {tenantName}.{" "}
+                                {tc("allRightsReserved")}
                             </span>
-                            <span>Crafted for {tenantName}</span>
+                            <span>
+                                {tc("craftedFor", { name: tenantName })}
+                            </span>
                         </div>
                     </div>
                 </footer>

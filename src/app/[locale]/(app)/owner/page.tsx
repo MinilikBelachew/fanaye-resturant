@@ -48,6 +48,7 @@ export default function OwnerPage() {
     const tManager = useTranslations("manager");
     const tOwner = useTranslations("owner");
     const tCommon = useTranslations("common");
+    const tHdr = useTranslations("pageHeaders");
     const session = useAppSelector(state => state.identity.session);
 
     const [period, setPeriod] = useState<ManagerDashboardPeriod>("today");
@@ -134,13 +135,17 @@ export default function OwnerPage() {
     const statusItems = [
         {
             title: tManager("needsAttention"),
-            meta: `${dash?.kpis.pendingActionsFormatted ?? "0"} pending`,
+            meta: tOwner("pendingCountMeta", {
+                count: dash?.kpis.pendingActionsFormatted ?? "0",
+            }),
             tone: pendingCount > 0 ? ("warn" as const) : ("ok" as const),
             href: "/owner/live",
         },
         {
             title: tManager("stationBacklog"),
-            meta: `${dash?.kpis.stationBacklogFormatted ?? "0"} tickets`,
+            meta: tOwner("ticketsCountMeta", {
+                count: dash?.kpis.stationBacklogFormatted ?? "0",
+            }),
             tone: backlogCount > 5 ? ("warn" as const) : ("ok" as const),
             href: "/owner/live",
         },
@@ -152,7 +157,8 @@ export default function OwnerPage() {
         },
         {
             title: tManager("collectionGap"),
-            meta: dash?.kpis.collectionGapFormatted ?? "ETB 0",
+            meta:
+                dash?.kpis.collectionGapFormatted ?? tOwner("zeroEtbFallback"),
             tone: "ok" as const,
             href: "/owner/branches",
         },
@@ -169,8 +175,8 @@ export default function OwnerPage() {
             <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                 <PageHeader
                     compact
-                    eyebrow="Business"
-                    title="Owner Dashboard"
+                    eyebrow={tHdr("businessEyebrow")}
+                    title={tHdr("ownerDashboardTitle")}
                     description={
                         dash
                             ? tOwner("dashboardRange", {
@@ -423,8 +429,8 @@ export default function OwnerPage() {
                                             )}
                                         >
                                             {item.tone === "ok"
-                                                ? "Clear"
-                                                : "Watch"}
+                                                ? tManager("insightClear")
+                                                : tManager("insightWatch")}
                                         </span>
                                     </div>
                                     <p className="mt-1 text-[11px] text-muted-foreground">

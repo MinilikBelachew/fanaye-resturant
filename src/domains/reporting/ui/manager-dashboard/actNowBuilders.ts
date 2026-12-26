@@ -95,6 +95,7 @@ export function buildManagerStatusItems(
 
 export function buildLatePrepInspect(
     dish: LatePrepItemDetail,
+    tManager: ManagerTranslateFn,
 ): ManagerInspectItem {
     return {
         kind: "latePrep",
@@ -102,20 +103,31 @@ export function buildLatePrepInspect(
         badge: dish.tableDisplayName,
         badgeTone: "bad",
         details: [
-            { label: "Table", value: dish.tableDisplayName },
-            { label: "Station", value: dish.stationName },
-            { label: "Assigned Waiter", value: dish.waiterName },
-            { label: "State", value: dish.state },
-            { label: "Queued Time", value: formatShortTime(dish.queuedAt) },
+            { label: tManager("hoverTable"), value: dish.tableDisplayName },
+            { label: tManager("hoverStation"), value: dish.stationName },
+            { label: tManager("hoverWaiter"), value: dish.waiterName },
+            { label: tManager("actState"), value: dish.state },
+            {
+                label: tManager("actQueuedTime"),
+                value: formatShortTime(dish.queuedAt),
+            },
             ...(dish.modifiersSummary
-                ? [{ label: "Modifiers", value: dish.modifiersSummary }]
+                ? [
+                      {
+                          label: tManager("hoverModifiers"),
+                          value: dish.modifiersSummary,
+                      },
+                  ]
                 : []),
         ],
         notes: dish.specialInstruction,
         alertBox: {
-            title: "Preparation Time Delay",
-            value: `+${dish.overdueMinutes} min overdue`,
-            description: `Target: ${dish.targetMinutes}m · Elapsed: ${dish.elapsedMinutes}m`,
+            title: tManager("actPrepDelay"),
+            value: tManager("actOverdueMin", { minutes: dish.overdueMinutes }),
+            description: tManager("actTargetElapsedDesc", {
+                target: dish.targetMinutes,
+                elapsed: dish.elapsedMinutes,
+            }),
             progressPercent: Math.min(
                 100,
                 Math.round(
@@ -129,6 +141,7 @@ export function buildLatePrepInspect(
 
 export function buildReadyTooLongInspect(
     dish: ReadyTooLongItemDetail,
+    tManager: ManagerTranslateFn,
 ): ManagerInspectItem {
     return {
         kind: "readyTooLong",
@@ -136,15 +149,18 @@ export function buildReadyTooLongInspect(
         badge: dish.tableDisplayName,
         badgeTone: "warn",
         details: [
-            { label: "Table", value: dish.tableDisplayName },
-            { label: "Station", value: dish.stationName },
-            { label: "Assigned Waiter", value: dish.waiterName },
-            { label: "Ready Since", value: formatShortTime(dish.readyAt) },
+            { label: tManager("hoverTable"), value: dish.tableDisplayName },
+            { label: tManager("hoverStation"), value: dish.stationName },
+            { label: tManager("hoverWaiter"), value: dish.waiterName },
+            {
+                label: tManager("actReadySince"),
+                value: formatShortTime(dish.readyAt),
+            },
         ],
         alertBox: {
-            title: "Food Sitting on Pass",
-            value: `Ready for ${dish.readyMinutes} min`,
-            description: "Waiting for pickup / delivery to guest table",
+            title: tManager("actFoodOnPass"),
+            value: tManager("actReadyForMin", { minutes: dish.readyMinutes }),
+            description: tManager("actWaitingPickup"),
         },
     };
 }
@@ -162,6 +178,7 @@ export function pendingKindShortLabel(
 
 export function buildPendingActionInspect(
     req: PendingActionItemDetail,
+    tManager: ManagerTranslateFn,
 ): ManagerInspectItem {
     return {
         kind: "needsAttention",
@@ -169,21 +186,39 @@ export function buildPendingActionInspect(
         badge: req.kind.replace("_", " "),
         badgeTone: "warn",
         details: [
-            { label: "Request Type", value: req.title },
+            { label: tManager("actRequestType"), value: req.title },
             ...(req.tableDisplayName
-                ? [{ label: "Table", value: req.tableDisplayName }]
+                ? [
+                      {
+                          label: tManager("hoverTable"),
+                          value: req.tableDisplayName,
+                      },
+                  ]
                 : []),
             ...(req.staffName
-                ? [{ label: "Requested By", value: req.staffName }]
+                ? [
+                      {
+                          label: tManager("actRequestedBy"),
+                          value: req.staffName,
+                      },
+                  ]
                 : []),
             ...(req.amountFormatted
-                ? [{ label: "Amount", value: req.amountFormatted }]
+                ? [
+                      {
+                          label: tManager("hoverAmount"),
+                          value: req.amountFormatted,
+                      },
+                  ]
                 : []),
-            { label: "Time", value: formatShortTime(req.createdAt) },
+            {
+                label: tManager("hoverTime"),
+                value: formatShortTime(req.createdAt),
+            },
         ],
         notes: req.description,
         alertBox: {
-            title: "Manager Action Required",
+            title: tManager("actActionRequired"),
             value: req.title,
             description: req.description,
         },
@@ -196,8 +231,10 @@ export function buildStationBacklogInspect(
 ): ManagerInspectItem {
     return {
         kind: "stationBacklog",
-        title: `${st.stationName} Queue`,
-        badge: `${st.queuedCount + st.inPrepCount} Active`,
+        title: tManager("actQueueTitle", { station: st.stationName }),
+        badge: tManager("actActiveBadge", {
+            count: st.queuedCount + st.inPrepCount,
+        }),
         badgeTone: "warn",
         details: [
             { label: tManager("hoverStation"), value: st.stationName },
@@ -244,6 +281,7 @@ export function buildStationBacklogInspect(
 
 export function buildStaffOfflineInspect(
     staff: StaffOfflineItemDetail,
+    tManager: ManagerTranslateFn,
 ): ManagerInspectItem {
     return {
         kind: "staffOffline",
@@ -251,42 +289,59 @@ export function buildStaffOfflineInspect(
         badge: staff.role,
         badgeTone: "bad",
         details: [
-            { label: "Employee", value: staff.staffName },
-            { label: "Scheduled Role", value: staff.role },
-            { label: "Shift Start", value: staff.shiftStartFormatted },
-            { label: "Delay", value: `+${staff.minutesLate} min late` },
+            { label: tManager("actEmployee"), value: staff.staffName },
+            { label: tManager("actScheduledRole"), value: staff.role },
+            {
+                label: tManager("actShiftStart"),
+                value: staff.shiftStartFormatted,
+            },
+            {
+                label: tManager("hoverDelay"),
+                value: tManager("hoverMinutesLate", {
+                    minutes: staff.minutesLate,
+                }),
+            },
         ],
         alertBox: {
-            title: "Scheduled Staff Not Clocked In",
-            value: `+${staff.minutesLate} min late`,
-            description: `Shift was scheduled to begin at ${staff.shiftStartFormatted}`,
+            title: tManager("actNotClockedIn"),
+            value: tManager("hoverMinutesLate", { minutes: staff.minutesLate }),
+            description: tManager("actScheduledAt", {
+                time: staff.shiftStartFormatted,
+            }),
         },
     };
 }
 
 export function buildLowStockInspect(
     ing: LowStockItemDetail,
+    tManager: ManagerTranslateFn,
 ): ManagerInspectItem {
     return {
         kind: "lowStock",
         title: ing.ingredientName,
-        badge: "Low Stock",
+        badge: tManager("lowStock"),
         badgeTone: "warn",
         details: [
-            { label: "Ingredient", value: ing.ingredientName },
+            { label: tManager("actIngredient"), value: ing.ingredientName },
             {
-                label: "Current On Hand",
+                label: tManager("actCurrentOnHand"),
                 value: `${ing.onHandQty} ${ing.unit}`,
             },
             {
-                label: "Reorder Par Level",
+                label: tManager("actReorderPar"),
                 value: `${ing.parLevel} ${ing.unit}`,
             },
         ],
         alertBox: {
-            title: "Stock At or Below Par Level",
-            value: `${ing.onHandQty} ${ing.unit} remaining`,
-            description: `Par level is ${ing.parLevel} ${ing.unit}. Consider reordering or prep stock transfer.`,
+            title: tManager("actAtBelowPar"),
+            value: tManager("actRemainingUnit", {
+                qty: ing.onHandQty,
+                unit: ing.unit,
+            }),
+            description: tManager("actParSuggestion", {
+                par: ing.parLevel,
+                unit: ing.unit,
+            }),
             progressPercent: Math.min(
                 100,
                 Math.round((ing.onHandQty / Math.max(0.1, ing.parLevel)) * 100),
@@ -297,22 +352,34 @@ export function buildLowStockInspect(
 
 export function buildUnpaidBillInspect(
     bill: UnpaidBillItemDetail,
+    tManager: ManagerTranslateFn,
 ): ManagerInspectItem {
     return {
         kind: "unpaidToday",
-        title: `Bill ${bill.tableDisplayName}`,
-        badge: "Unpaid Balance",
+        title: tManager("actBillTitle", { table: bill.tableDisplayName }),
+        badge: tManager("actUnpaidBalance"),
         badgeTone: "warn",
         details: [
-            { label: "Table", value: bill.tableDisplayName },
-            { label: "Total Check", value: bill.totalAmountFormatted },
-            { label: "Unpaid Gap", value: bill.unpaidAmountFormatted },
-            { label: "Billed At", value: formatShortTime(bill.billedAt) },
+            { label: tManager("hoverTable"), value: bill.tableDisplayName },
+            {
+                label: tManager("actTotalCheck"),
+                value: bill.totalAmountFormatted,
+            },
+            {
+                label: tManager("actUnpaidGap"),
+                value: bill.unpaidAmountFormatted,
+            },
+            {
+                label: tManager("actBilledAt"),
+                value: formatShortTime(bill.billedAt),
+            },
         ],
         alertBox: {
-            title: "Uncollected Bill Amount",
+            title: tManager("actUncollectedAmount"),
             value: bill.unpaidAmountFormatted,
-            description: `Total check amount: ${bill.totalAmountFormatted}`,
+            description: tManager("actTotalCheckDesc", {
+                amount: bill.totalAmountFormatted,
+            }),
         },
     };
 }

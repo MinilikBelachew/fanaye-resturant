@@ -51,7 +51,7 @@ export function usePrintMenuStudio() {
     );
     const slug = tablesData?.slug?.trim() || "";
     const tenantLogoUrl = siteData?.data?.theme?.logoUrl || null;
-    const tenantName = siteData?.data?.tenantName || "Restaurant & Lounge";
+    const tenantName = siteData?.data?.tenantName || t("defaultRestaurantName");
 
     const allItems = useMemo(() => menuData?.data || [], [menuData?.data]);
 
@@ -59,7 +59,7 @@ export function usePrintMenuStudio() {
     const categoriesWithItems = useMemo<PrintMenuCategoryGroup[]>(() => {
         const map = new Map<string, typeof allItems>();
         for (const item of allItems) {
-            const cat = item.categoryName || "Main Menu";
+            const cat = item.categoryName || t("defaultCategoryName");
             if (!map.has(cat)) {
                 map.set(cat, []);
             }
@@ -69,10 +69,14 @@ export function usePrintMenuStudio() {
             name,
             items,
         }));
-    }, [allItems]);
+    }, [allItems, t]);
 
     const [settings, setSettings] = useState<PrintMenuSettings>(() =>
-        createDefaultPrintMenuSettings(tenantName),
+        createDefaultPrintMenuSettings(tenantName, {
+            subtitle: t("defaultSubtitle"),
+            qrHeadline: t("defaultQrHeadline"),
+            qrSubtext: t("defaultQrSubtext"),
+        }),
     );
     const [selectedTableId, setSelectedTableId] = useState<string>("ALL");
     const [zoomLevel, setZoomLevel] = useState<number>(100);
@@ -126,9 +130,9 @@ export function usePrintMenuStudio() {
                 customLogoUrl: publicUrl || "",
                 logoSource: "custom",
             }));
-            toast.success("Logo uploaded!", "Custom restaurant logo attached.");
+            toast.success(t("logoUploadedTitle"), t("logoUploadedDesc"));
         } catch {
-            toast.error("Failed to upload logo image.");
+            toast.error(t("logoUploadError"));
         }
     }
 
@@ -176,12 +180,9 @@ export function usePrintMenuStudio() {
                 welcomeMessage: settings.title,
                 subtitle: settings.subtitle,
             }).unwrap();
-            toast.success(
-                "Print Menu Settings Saved",
-                "Template preferences have been recorded.",
-            );
+            toast.success(t("savedToastTitle"), t("savedToastDesc"));
         } catch {
-            toast.error("Failed to save settings");
+            toast.error(t("saveError"));
         }
     }
 

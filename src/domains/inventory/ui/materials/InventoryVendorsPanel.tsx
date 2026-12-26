@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { RestorchSpinner } from "@/components/common/RestorchSpinner";
-import { useLocale } from "next-intl";
+import { useTranslations } from "next-intl";
 import {
     AlertTriangle,
     Globe,
@@ -31,24 +31,20 @@ import { useAppSelector } from "@/context/hooks";
 import { InventoryNiceSelect } from "@/domains/inventory/ui/board/InventoryFormControls";
 import { toast } from "@/lib/toast";
 
-const VENDOR_TYPES = [
-    { value: "FARM", label: "Direct Farm / Grower" },
-    { value: "SUPPLIER", label: "Food Distributor / Wholesale" },
-    { value: "MARKET", label: "Local Produce Market" },
-    { value: "CENTRAL_WAREHOUSE", label: "Central Commissary / Warehouse" },
-];
-
-const VENDOR_TYPES_AM = [
-    { value: "FARM", label: "ቀጥታ ከእርሻ / አምራች" },
-    { value: "SUPPLIER", label: "አከፋፋይ / ጅምላ ሻጭ" },
-    { value: "MARKET", label: "የአካባቢ ገበያ" },
-    { value: "CENTRAL_WAREHOUSE", label: "ማዕከላዊ መጋዘን" },
-];
-
 export function InventoryVendorsPanel() {
-    const locale = useLocale();
-    const isAm = locale === "am";
-    const vendorTypes = isAm ? VENDOR_TYPES_AM : VENDOR_TYPES;
+    const t = useTranslations("inventory.vendors");
+    const vendorTypes = useMemo(
+        () => [
+            { value: "FARM", label: t("types.FARM") },
+            { value: "SUPPLIER", label: t("types.SUPPLIER") },
+            { value: "MARKET", label: t("types.MARKET") },
+            {
+                value: "CENTRAL_WAREHOUSE",
+                label: t("types.CENTRAL_WAREHOUSE"),
+            },
+        ],
+        [t],
+    );
 
     const staff = useAppSelector(selectCurrentStaff);
     const { data: networkRes } = useGetInventoryNetworkStatusQuery();
@@ -110,15 +106,11 @@ export function InventoryVendorsPanel() {
         const opts = [
             {
                 value: "ALL",
-                label: isAm
-                    ? "ሁሉም ወሰኖች (ማዕከላዊ እና ቅርንጫፎች)"
-                    : "All Scopes (Central & Branches)",
+                label: t("scopeAllOption"),
             },
             {
                 value: "CENTRAL",
-                label: isAm
-                    ? "🌐 ማዕከላዊ / ኩባንያ አቀፍ ብቻ"
-                    : "🌐 Company-Wide (Central Only)",
+                label: t("scopeCentralOnlyOption"),
             },
         ];
         branches.forEach(b => {
@@ -128,7 +120,7 @@ export function InventoryVendorsPanel() {
             });
         });
         return opts;
-    }, [branches, isAm]);
+    }, [branches, t]);
 
     const filteredVendors = vendors;
     const companyWideCount = vendorMeta?.central ?? 0;
@@ -169,9 +161,7 @@ export function InventoryVendorsPanel() {
         e.preventDefault();
         const trimmedName = formData.name.trim();
         if (!trimmedName) {
-            toast.error(
-                isAm ? "የአቅራቢ ስም ማስገባት ግዴታ ነው" : "Vendor name is required",
-            );
+            toast.error(t("nameRequired"));
             return;
         }
 
@@ -192,11 +182,7 @@ export function InventoryVendorsPanel() {
                         branchId: branchIdPayload,
                     },
                 }).unwrap();
-                toast.success(
-                    isAm
-                        ? `አቅራቢ "${trimmedName}" ተሻሽሏል`
-                        : `Vendor "${trimmedName}" updated`,
-                );
+                toast.success(t("toastUpdated", { name: trimmedName }));
             } else {
                 await createVendor({
                     type: formData.type,
@@ -206,18 +192,11 @@ export function InventoryVendorsPanel() {
                     address: formData.address.trim() || undefined,
                     branchId: branchIdPayload,
                 }).unwrap();
-                toast.success(
-                    isAm
-                        ? `አቅራቢ "${trimmedName}" ተመዝግቧል`
-                        : `Vendor "${trimmedName}" registered`,
-                );
+                toast.success(t("toastCreated", { name: trimmedName }));
             }
             closeSideSheet();
         } catch (err) {
-            toast.fromUnknown(
-                err,
-                isAm ? "አቅራቢውን ማስቀመጥ አልተቻለም" : "Failed to save vendor",
-            );
+            toast.fromUnknown(err, t("toastSaveFailed"));
         }
     }
 
@@ -225,17 +204,10 @@ export function InventoryVendorsPanel() {
         if (!deletingVendor) return;
         try {
             await deleteVendor(deletingVendor.id).unwrap();
-            toast.success(
-                isAm
-                    ? `አቅራቢ "${deletingVendor.name}" ተሰርዟል`
-                    : `Vendor "${deletingVendor.name}" deleted`,
-            );
+            toast.success(t("toastDeleted", { name: deletingVendor.name }));
             setDeletingVendor(null);
         } catch (err) {
-            toast.fromUnknown(
-                err,
-                isAm ? "አቅራቢውን መሰረዝ አልተቻለም" : "Failed to delete vendor",
-            );
+            toast.fromUnknown(err, t("toastDeleteFailed"));
         }
     }
 
@@ -245,39 +217,35 @@ export function InventoryVendorsPanel() {
             <div className="grid grid-cols-1 gap-4 border-t border-hairline pt-4 sm:grid-cols-3">
                 <div>
                     <p className="text-[13px] text-slate-gray">
-                        {isAm ? "ጠቅላላ አቅራቢዎች" : "Total suppliers"}
+                        {t("totalSuppliers")}
                     </p>
                     <p className="mt-1 text-[24px] font-medium tabular-nums tracking-tight text-foreground">
                         {vendorMeta?.total ?? 0}
                     </p>
                     <p className="mt-0.5 text-[12px] text-slate-gray">
-                        {isAm ? "የተመዘገቡ አቅራቢዎች" : "All registered suppliers"}
+                        {t("allRegistered")}
                     </p>
                 </div>
                 <div>
                     <p className="text-[13px] text-slate-gray">
-                        {isAm ? "ኩባንያ አቀፍ (ማዕከላዊ)" : "Company-wide (central)"}
+                        {t("companyWideTitle")}
                     </p>
                     <p className="mt-1 text-[24px] font-medium tabular-nums tracking-tight text-foreground">
                         {companyWideCount}
                     </p>
                     <p className="mt-0.5 text-[12px] text-slate-gray">
-                        {isAm
-                            ? "ለሁሉም ቅርንጫፎች የሚገኝ"
-                            : "Available to all locations"}
+                        {t("availableAllLocations")}
                     </p>
                 </div>
                 <div>
                     <p className="text-[13px] text-slate-gray">
-                        {isAm ? "ቅርንጫፍ ተኮር" : "Branch-specific"}
+                        {t("branchSpecificTitle")}
                     </p>
                     <p className="mt-1 text-[24px] font-medium tabular-nums tracking-tight text-foreground">
                         {branchSpecificCount}
                     </p>
                     <p className="mt-0.5 text-[12px] text-slate-gray">
-                        {isAm
-                            ? "ለተወሰኑ ቅርንጫፎች ብቻ"
-                            : "Scoped to specific branches"}
+                        {t("scopedSpecificBranches")}
                     </p>
                 </div>
             </div>
@@ -294,11 +262,7 @@ export function InventoryVendorsPanel() {
                                 setSearchQuery(e.target.value);
                                 setPage(1);
                             }}
-                            placeholder={
-                                isAm
-                                    ? "አቅራቢዎችን በስም፣ አድራሻ፣ ስልክ ይፈልጉ..."
-                                    : "Search vendors by name, contact, phone..."
-                            }
+                            placeholder={t("searchPlaceholder")}
                             className="h-10 w-full rounded-md border border-hairline bg-background pl-9 pr-3 text-[13px] text-foreground placeholder:text-slate-gray shadow-none focus:outline-none focus:ring-1 focus:ring-amber-500/40"
                         />
                     </div>
@@ -306,7 +270,7 @@ export function InventoryVendorsPanel() {
                     <div className="w-56 min-w-[180px]">
                         <InventoryNiceSelect
                             value={scopeFilter}
-                            placeholder={isAm ? "ወሰን ይምረጡ" : "Filter by Scope"}
+                            placeholder={t("filterByScope")}
                             onChange={value => {
                                 setScopeFilter(value);
                                 setPage(1);
@@ -318,9 +282,7 @@ export function InventoryVendorsPanel() {
                     <div className="w-48 min-w-[160px]">
                         <InventoryNiceSelect
                             value={typeFilter}
-                            placeholder={
-                                isAm ? "ሁሉም የአቅራቢ ዓይነቶች" : "All Vendor Types"
-                            }
+                            placeholder={t("allVendorTypes")}
                             onChange={value => {
                                 setTypeFilter(value);
                                 setPage(1);
@@ -328,7 +290,7 @@ export function InventoryVendorsPanel() {
                             options={[
                                 {
                                     value: "ALL",
-                                    label: isAm ? "ሁሉም ዓይነቶች" : "All Types",
+                                    label: t("allTypes"),
                                 },
                                 ...vendorTypes,
                             ]}
@@ -342,7 +304,7 @@ export function InventoryVendorsPanel() {
                     className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-brand px-4 text-[13px] font-medium text-white shadow-none transition-colors hover:opacity-90"
                 >
                     <Plus className="size-4" />
-                    <span>{isAm ? "አቅራቢ ጨምር" : "Add vendor"}</span>
+                    <span>{t("addVendor")}</span>
                 </button>
             </div>
 
@@ -352,26 +314,14 @@ export function InventoryVendorsPanel() {
                     <table className="w-full border-collapse text-left text-[14px]">
                         <thead>
                             <tr className="border-b border-hairline text-[12px] font-medium uppercase tracking-wide text-slate-gray">
-                                <th className="px-2 py-3">
-                                    {isAm ? "አቅራቢ / ኩባንያ" : "Vendor / Supplier"}
-                                </th>
-                                <th className="px-2 py-3">
-                                    {isAm ? "ወሰን / ቅርንጫፍ" : "Scope / Branch"}
-                                </th>
-                                <th className="px-2 py-3">
-                                    {isAm ? "ዓይነት" : "Type"}
-                                </th>
-                                <th className="px-2 py-3">
-                                    {isAm ? "ተጠሪ ሰው" : "Contact Person"}
-                                </th>
-                                <th className="px-2 py-3">
-                                    {isAm ? "ስልክ ቁጥር" : "Phone"}
-                                </th>
-                                <th className="px-2 py-3">
-                                    {isAm ? "አድራሻ / ክልል" : "Address / Region"}
-                                </th>
+                                <th className="px-2 py-3">{t("colVendor")}</th>
+                                <th className="px-2 py-3">{t("colScope")}</th>
+                                <th className="px-2 py-3">{t("colType")}</th>
+                                <th className="px-2 py-3">{t("colContact")}</th>
+                                <th className="px-2 py-3">{t("colPhone")}</th>
+                                <th className="px-2 py-3">{t("colAddress")}</th>
                                 <th className="px-2 py-3 text-right">
-                                    {isAm ? "ተግባራት" : "Actions"}
+                                    {t("colActions")}
                                 </th>
                             </tr>
                         </thead>
@@ -383,11 +333,7 @@ export function InventoryVendorsPanel() {
                                         className="py-12 text-center text-slate-gray"
                                     >
                                         <RestorchSpinner className="mx-auto size-6 text-emerald-600 mb-2" />
-                                        <span>
-                                            {isAm
-                                                ? "አቅራቢዎች በመጫን ላይ..."
-                                                : "Loading vendors..."}
-                                        </span>
+                                        <span>{t("loading")}</span>
                                     </td>
                                 </tr>
                             ) : filteredVendors.length === 0 ? (
@@ -398,14 +344,10 @@ export function InventoryVendorsPanel() {
                                     >
                                         <Store className="mx-auto size-10 stroke-[1.2] opacity-30 text-emerald-600 mb-2" />
                                         <p className="text-[14px] font-medium text-foreground">
-                                            {isAm
-                                                ? "ምንም አቅራቢ አልተገኘም"
-                                                : "No vendors found"}
+                                            {t("emptyTitle")}
                                         </p>
                                         <p className="text-[12px] text-slate-gray mt-0.5">
-                                            {isAm
-                                                ? "አቅራቢዎችን፣ የአካባቢ ገበሬዎችን ወይም አከፋፋዮችን ይመዝግቡ።"
-                                                : "Register suppliers, local farms, or central distributors."}
+                                            {t("emptyDesc")}
                                         </p>
                                     </td>
                                 </tr>
@@ -437,16 +379,14 @@ export function InventoryVendorsPanel() {
                                                 <span className="inline-flex items-center gap-1 text-[12px]">
                                                     <Globe className="size-3 text-slate-gray" />
                                                     <span>
-                                                        {isAm
-                                                            ? "ኩባንያ አቀፍ"
-                                                            : "Company-wide"}
+                                                        {t("companyWideBadge")}
                                                     </span>
                                                 </span>
                                             )}
                                         </td>
                                         <td className="px-2 py-3.5 text-[12px] text-slate-gray">
-                                            {VENDOR_TYPES.find(
-                                                t => t.value === vendor.type,
+                                            {vendorTypes.find(
+                                                vt => vt.value === vendor.type,
                                             )?.label ?? vendor.type}
                                         </td>
                                         <td className="px-2 py-3.5 text-slate-gray">
@@ -494,11 +434,7 @@ export function InventoryVendorsPanel() {
                                                         openEdit(vendor)
                                                     }
                                                     className="p-1.5 rounded-lg text-slate-gray hover:text-foreground hover:bg-secondary transition-colors"
-                                                    title={
-                                                        isAm
-                                                            ? "አቅራቢ አስተካክል"
-                                                            : "Edit vendor"
-                                                    }
+                                                    title={t("editTooltip")}
                                                 >
                                                     <Pencil className="size-4" />
                                                 </button>
@@ -510,11 +446,7 @@ export function InventoryVendorsPanel() {
                                                         )
                                                     }
                                                     className="p-1.5 rounded-lg text-slate-gray hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors"
-                                                    title={
-                                                        isAm
-                                                            ? "አቅራቢ ሰርዝ"
-                                                            : "Delete vendor"
-                                                    }
+                                                    title={t("deleteTooltip")}
                                                 >
                                                     <Trash2 className="size-4" />
                                                 </button>
@@ -529,8 +461,10 @@ export function InventoryVendorsPanel() {
                 {(vendorMeta?.totalPages ?? 1) > 1 ? (
                     <div className="flex items-center justify-between border-t border-hairline px-4 py-3 text-[12px] text-slate-gray">
                         <span>
-                            Page {vendorMeta?.page ?? page} of{" "}
-                            {vendorMeta?.totalPages ?? 1}
+                            {t("pageOf", {
+                                page: vendorMeta?.page ?? page,
+                                totalPages: vendorMeta?.totalPages ?? 1,
+                            })}
                         </span>
                         <div className="flex gap-2">
                             <button
@@ -539,7 +473,7 @@ export function InventoryVendorsPanel() {
                                 onClick={() => setPage(p => Math.max(1, p - 1))}
                                 className="rounded-full border border-hairline px-3 py-1 disabled:opacity-50"
                             >
-                                Prev
+                                {t("prev")}
                             </button>
                             <button
                                 type="button"
@@ -554,7 +488,7 @@ export function InventoryVendorsPanel() {
                                 }
                                 className="rounded-full border border-hairline px-3 py-1 disabled:opacity-50"
                             >
-                                Next
+                                {t("next")}
                             </button>
                         </div>
                     </div>
@@ -573,12 +507,8 @@ export function InventoryVendorsPanel() {
                                 </div>
                                 <h3 className="text-[16px] font-bold text-foreground">
                                     {editingVendor
-                                        ? isAm
-                                            ? "አቅራቢ አስተካክል"
-                                            : "Edit Vendor"
-                                        : isAm
-                                          ? "አዲስ አቅራቢ መዝግብ"
-                                          : "Add Vendor"}
+                                        ? t("editHeader")
+                                        : t("addHeader")}
                                 </h3>
                             </div>
                             <button
@@ -597,26 +527,16 @@ export function InventoryVendorsPanel() {
                             {/* Scope / Branch Selection */}
                             <div className="space-y-1.5 text-[12px]">
                                 <span className="font-semibold text-foreground flex items-center justify-between">
-                                    <span>
-                                        {isAm
-                                            ? "የአቅርቦት ወሰን / ቅርንጫፍ"
-                                            : "Supplier Scope & Branch"}
-                                    </span>
+                                    <span>{t("scopeBranchLabel")}</span>
                                     <span className="text-[11px] font-normal text-slate-gray">
                                         {formData.branchId
-                                            ? isAm
-                                                ? "ለተመረጠው ቅርንጫፍ ብቻ"
-                                                : "Branch-specific"
-                                            : isAm
-                                              ? "ለሁሉም ቅርንጫፎች"
-                                              : "Company-wide"}
+                                            ? t("scopeBranchSpecificBadge")
+                                            : t("scopeCompanyWideBadge")}
                                     </span>
                                 </span>
                                 <InventoryNiceSelect
                                     value={formData.branchId || "CENTRAL"}
-                                    placeholder={
-                                        isAm ? "ወሰን ይምረጡ" : "Select scope"
-                                    }
+                                    placeholder={t("selectScope")}
                                     onChange={v =>
                                         setFormData(s => ({
                                             ...s,
@@ -626,46 +546,30 @@ export function InventoryVendorsPanel() {
                                     options={[
                                         {
                                             value: "CENTRAL",
-                                            label: isAm
-                                                ? "🌐 ኩባንያ አቀፍ / ማዕከላዊ (ለሁሉም ቅርንጫፎች)"
-                                                : "🌐 Company-Wide (All Branches & Central)",
-                                            hint: isAm
-                                                ? "ማዕከላዊ መጋዘን እና ሁሉም ቅርንጫፎች ሊጠቀሙበት ይችላሉ"
-                                                : "Available to Main Warehouse and all branches",
+                                            label: t("centralAllBranchesLabel"),
+                                            hint: t("centralAllBranchesHint"),
                                         },
                                         ...branches.map(b => ({
                                             value: b.id,
                                             label: `📍 ${b.name}${b.displayCode ? ` (${b.displayCode})` : ""}`,
-                                            hint: isAm
-                                                ? "ለዚህ ቅርንጫፍ ብቻ የተወሰነ"
-                                                : "Local branch supplier only",
+                                            hint: t("localBranchHint"),
                                         })),
                                     ]}
                                 />
                                 <p className="text-[11px] text-slate-gray leading-relaxed">
                                     {formData.branchId
-                                        ? isAm
-                                            ? "ይህ አቅራቢ በዚህ ቅርንጫፍ ብቻ ይታያል እንዲሁም እቃዎች ሲገቡ ይገኛል።"
-                                            : "This supplier will only be visible and usable for receiving purchases at this specific branch."
-                                        : isAm
-                                          ? "ይህ አቅራቢ ለማዕከላዊ መጋዘን እና ለሁሉም ቅርንጫፎች በእኩል ይቀርባል (ኩባንያ አቀፍ)።"
-                                          : "This supplier will be accessible to the Main Warehouse and all branch locations for receiving purchases."}
+                                        ? t("branchScopeHelp")
+                                        : t("centralScopeHelp")}
                                 </p>
                             </div>
 
                             <div className="space-y-1.5 text-[12px]">
                                 <span className="font-semibold text-foreground">
-                                    {isAm
-                                        ? "የአቅራቢ ዓይነት / ምድብ"
-                                        : "Vendor Category / Type"}
+                                    {t("vendorCategoryLabel")}
                                 </span>
                                 <InventoryNiceSelect
                                     value={formData.type}
-                                    placeholder={
-                                        isAm
-                                            ? "የአቅራቢ ዓይነት ይምረጡ"
-                                            : "Select vendor type"
-                                    }
+                                    placeholder={t("selectVendorType")}
                                     onChange={v =>
                                         setFormData(s => ({ ...s, type: v }))
                                     }
@@ -675,9 +579,7 @@ export function InventoryVendorsPanel() {
 
                             <label className="block space-y-1.5 text-[12px]">
                                 <span className="font-semibold text-foreground">
-                                    {isAm
-                                        ? "የአቅራቢ / ድርጅት ስም"
-                                        : "Vendor / Business Name"}{" "}
+                                    {t("vendorNameLabel")}{" "}
                                     <span className="text-rose-500">*</span>
                                 </span>
                                 <input
@@ -689,11 +591,7 @@ export function InventoryVendorsPanel() {
                                             name: e.target.value,
                                         }))
                                     }
-                                    placeholder={
-                                        isAm
-                                            ? "ለምሳሌ፦ ወንጂ እርሻ፣ መርካቶ ጅምላ አከፋፋይ"
-                                            : "e.g. Wenji Farm, Green Valley Produce"
-                                    }
+                                    placeholder={t("vendorNamePlaceholder")}
                                     required
                                     className="h-10 w-full rounded-xl border border-hairline bg-background px-3 text-[13px] text-foreground focus:outline-none focus:ring-1 focus:ring-emerald-500"
                                 />
@@ -701,7 +599,7 @@ export function InventoryVendorsPanel() {
 
                             <label className="block space-y-1.5 text-[12px]">
                                 <span className="font-semibold text-foreground">
-                                    {isAm ? "ተጠሪ ሰው" : "Contact Person"}
+                                    {t("contactPersonLabel")}
                                 </span>
                                 <input
                                     type="text"
@@ -712,18 +610,14 @@ export function InventoryVendorsPanel() {
                                             contactPerson: e.target.value,
                                         }))
                                     }
-                                    placeholder={
-                                        isAm
-                                            ? "ለምሳሌ፦ አቶ በቀለ"
-                                            : "e.g. Ato Bekele"
-                                    }
+                                    placeholder={t("contactPersonPlaceholder")}
                                     className="h-10 w-full rounded-xl border border-hairline bg-background px-3 text-[13px] text-foreground focus:outline-none focus:ring-1 focus:ring-emerald-500"
                                 />
                             </label>
 
                             <label className="block space-y-1.5 text-[12px]">
                                 <span className="font-semibold text-foreground">
-                                    {isAm ? "ስልክ ቁጥር" : "Phone Number"}
+                                    {t("phoneLabel")}
                                 </span>
                                 <input
                                     type="text"
@@ -741,9 +635,7 @@ export function InventoryVendorsPanel() {
 
                             <label className="block space-y-1.5 text-[12px]">
                                 <span className="font-semibold text-foreground">
-                                    {isAm
-                                        ? "አድራሻ / የመረከቢያ ቦታ"
-                                        : "Address / Delivery Point"}
+                                    {t("addressLabel")}
                                 </span>
                                 <textarea
                                     rows={3}
@@ -754,11 +646,7 @@ export function InventoryVendorsPanel() {
                                             address: e.target.value,
                                         }))
                                     }
-                                    placeholder={
-                                        isAm
-                                            ? "ለምሳሌ፦ አዲስ አበባ፣ ቦሌ ክ/ከተማ፣ ወረዳ 03"
-                                            : "e.g. Addis Ababa, Bole Sub-city, Woreda 03"
-                                    }
+                                    placeholder={t("addressPlaceholder")}
                                     className="w-full rounded-xl border border-hairline bg-background p-3 text-[13px] text-foreground focus:outline-none focus:ring-1 focus:ring-emerald-500"
                                 />
                             </label>
@@ -769,7 +657,7 @@ export function InventoryVendorsPanel() {
                                     onClick={closeSideSheet}
                                     className="h-10 rounded-xl border border-hairline px-4 text-[13px] font-medium text-slate-gray hover:bg-secondary hover:text-foreground transition-colors"
                                 >
-                                    {isAm ? "ተመለስ" : "Cancel"}
+                                    {t("cancel")}
                                 </button>
                                 <button
                                     type="submit"
@@ -781,12 +669,8 @@ export function InventoryVendorsPanel() {
                                     )}
                                     <span>
                                         {editingVendor
-                                            ? isAm
-                                                ? "አቅራቢ አድስ"
-                                                : "Update Vendor"
-                                            : isAm
-                                              ? "አቅራቢ መዝግብ"
-                                              : "Save Vendor"}
+                                            ? t("updateVendor")
+                                            : t("saveVendor")}
                                     </span>
                                 </button>
                             </div>
@@ -805,26 +689,12 @@ export function InventoryVendorsPanel() {
                             </div>
                             <div>
                                 <h3 className="text-[16px] font-bold text-foreground">
-                                    {isAm ? "አቅራቢ ሰርዝ" : "Delete Vendor"}
+                                    {t("deleteTitle")}
                                 </h3>
                                 <p className="text-[12px] text-slate-gray mt-0.5">
-                                    {isAm ? (
-                                        <>
-                                            በእርግጥ አቅራቢ{" "}
-                                            <strong className="text-foreground">
-                                                {deletingVendor.name}
-                                            </strong>
-                                            ን ከአቅራቢዎች ዝርዝር ማስወገድ ይፈልጋሉ?
-                                        </>
-                                    ) : (
-                                        <>
-                                            Are you sure you want to remove{" "}
-                                            <strong className="text-foreground">
-                                                {deletingVendor.name}
-                                            </strong>{" "}
-                                            from suppliers list?
-                                        </>
-                                    )}
+                                    {t("deleteConfirmMsg", {
+                                        name: deletingVendor.name,
+                                    })}
                                 </p>
                             </div>
                         </div>
@@ -836,7 +706,7 @@ export function InventoryVendorsPanel() {
                                 onClick={() => setDeletingVendor(null)}
                                 className="h-10 rounded-xl border border-hairline px-4 text-[13px] font-medium text-slate-gray hover:bg-secondary hover:text-foreground transition-colors"
                             >
-                                {isAm ? "አትሰርዝ" : "Cancel"}
+                                {t("keepCancel")}
                             </button>
                             <button
                                 type="button"
@@ -847,7 +717,7 @@ export function InventoryVendorsPanel() {
                                 {isDeleting && (
                                     <RestorchSpinner className="size-4 " />
                                 )}
-                                <span>{isAm ? "አዎ ሰርዝ" : "Delete Vendor"}</span>
+                                <span>{t("deleteConfirmBtn")}</span>
                             </button>
                         </div>
                     </div>

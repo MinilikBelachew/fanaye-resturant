@@ -15,6 +15,7 @@ import {
     X,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { validateStrongPassword } from "@/domains/identity/ui/staff-sheet/helpers/staffValidation";
 import { toast } from "sonner";
 import { useTheme, type ThemeMode } from "@/components/theme/ThemeProvider";
 import { Button } from "@/components/ui/button";
@@ -29,16 +30,6 @@ import { useAppDispatch, useAppSelector } from "@/context/hooks";
 import { useUpdateMeMutation } from "@/context/services/authApi";
 import { useRouter } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
-
-function validateStrongPassword(pass: string): string | null {
-    if (pass.length < 8) return "Password must be at least 8 characters long.";
-    if (!/[A-Z]/.test(pass))
-        return "Must include at least one uppercase letter (A-Z).";
-    if (!/[a-z]/.test(pass))
-        return "Must include at least one lowercase letter (a-z).";
-    if (!/[0-9]/.test(pass)) return "Must include at least one number (0-9).";
-    return null;
-}
 
 const THEMES: {
     id: ThemeMode;
@@ -72,7 +63,8 @@ export default function AccountMenu({
 
     const [updateMe, { isLoading: isUpdatingPassword }] = useUpdateMeMutation();
     const rootRef = useRef<HTMLDivElement>(null);
-    const tRoles = useTranslations("roles");
+    const tValidation = useTranslations("validation");
+    const tRoles = useTranslations("roleLabels");
     const tTopBar = useTranslations("topbar");
     const tNav = useTranslations("appNav");
 
@@ -95,7 +87,7 @@ export default function AccountMenu({
     const roleLabel =
         isStationRole(staff.role) && sessionStationName?.trim()
             ? sessionStationName.trim()
-            : tRoles.has(staff.role)
+            : typeof tRoles.has === "function" && tRoles.has(staff.role)
               ? tRoles(staff.role)
               : ROLE_LABELS[staff.role];
 
@@ -118,7 +110,10 @@ export default function AccountMenu({
             toast.error(tTopBar("enterCurrentPassword"));
             return;
         }
-        const strongErr = validateStrongPassword(newPassword.trim());
+        const strongErr = validateStrongPassword(
+            newPassword.trim(),
+            tValidation,
+        );
         if (strongErr) {
             toast.error(strongErr);
             return;
@@ -150,8 +145,8 @@ export default function AccountMenu({
             )?.data;
             const message =
                 errData?.errors?.oldPassword === "incorrectOldPassword"
-                    ? "Current password is incorrect."
-                    : errData?.message || "Failed to update password.";
+                    ? tTopBar("incorrectOldPassword")
+                    : errData?.message || tTopBar("passwordUpdateFailed");
             toast.error(message);
         }
     }

@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { StaffWaiterCoveragePanelProps } from "../types/staffSheet.types";
@@ -22,13 +23,14 @@ export default function TableRangeSelector({
     | "setRangeTo"
     | "selectByPositionRange"
 >) {
+    const t = useTranslations("managerStaff");
     return (
         <>
             {shiftFloor?.locations?.length ? (
                 <div className="flex flex-col gap-1.5 rounded-xl border border-hairline bg-card/50 px-3 py-2.5">
                     <div className="flex flex-wrap items-center gap-2">
                         <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-gray">
-                            By order
+                            {t("byOrder")}
                         </span>
                         <select
                             value={rangeLocationId}
@@ -42,7 +44,7 @@ export default function TableRangeSelector({
                             ))}
                         </select>
                         <span className="text-[12px] text-slate-gray">
-                            from
+                            {t("rangeFromLabel")}
                         </span>
                         <Input
                             type="number"
@@ -51,9 +53,11 @@ export default function TableRangeSelector({
                             value={rangeFrom}
                             onChange={e => setRangeFrom(e.target.value)}
                             className="h-8 w-14 px-2 text-[12px] text-center"
-                            aria-label="From position"
+                            aria-label={t("rangeFromAria")}
                         />
-                        <span className="text-[12px] text-slate-gray">to</span>
+                        <span className="text-[12px] text-slate-gray">
+                            {t("rangeToLabel")}
+                        </span>
                         <Input
                             type="number"
                             min={1}
@@ -61,7 +65,7 @@ export default function TableRangeSelector({
                             value={rangeTo}
                             onChange={e => setRangeTo(e.target.value)}
                             className="h-8 w-14 px-2 text-[12px] text-center"
-                            aria-label="To position"
+                            aria-label={t("rangeToAria")}
                         />
                         <Button
                             type="button"
@@ -69,12 +73,11 @@ export default function TableRangeSelector({
                             className="h-8 px-3 text-[12px]"
                             onClick={() => void selectByPositionRange()}
                         >
-                            Select
+                            {t("rangeSelectBtn")}
                         </Button>
                     </div>
                     <p className="text-[11px] text-slate-gray">
-                        1 = first table in that place’s list — works with any
-                        name (1, bb, B3…).
+                        {t("rangeHelperText")}
                     </p>
                 </div>
             ) : null}

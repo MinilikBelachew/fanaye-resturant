@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { Copy, X } from "lucide-react";
 import { severityBadge } from "./monitoringFormatters";
 import type { SystemMonitoringState } from "./useSystemMonitoring";
@@ -24,6 +25,7 @@ export function MonitoringErrorDetailModal({
     onCopyStack,
     onUpdateErrorStatus,
 }: MonitoringErrorDetailModalProps) {
+    const t = useTranslations("superAdmin.monitoring");
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
             <div className="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-xl dark:border-stone-800 dark:bg-stone-900">
@@ -51,7 +53,7 @@ export function MonitoringErrorDetailModal({
                 <div className="space-y-4 overflow-y-auto p-5 text-sm">
                     <div>
                         <div className="text-xs uppercase text-stone-500">
-                            Message
+                            {t("detailModal.message")}
                         </div>
                         <div className="mt-1 font-medium text-stone-900 dark:text-stone-100">
                             {selectedDetail.message}
@@ -60,30 +62,39 @@ export function MonitoringErrorDetailModal({
 
                     <div className="grid grid-cols-2 gap-3 rounded-xl bg-stone-50 p-3 text-xs dark:bg-stone-950">
                         <div>
-                            <span className="text-stone-500">Endpoint: </span>
+                            <span className="text-stone-500">
+                                {t("detailModal.endpoint")}{" "}
+                            </span>
                             <span className="font-mono">
                                 {selectedDetail.method}{" "}
                                 {selectedDetail.path || "—"}
                             </span>
                         </div>
                         <div>
-                            <span className="text-stone-500">Code: </span>
+                            <span className="text-stone-500">
+                                {t("detailModal.code")}{" "}
+                            </span>
                             <span className="font-mono">
                                 {selectedDetail.errorCode || "—"} (
                                 {selectedDetail.statusCode ?? "—"})
                             </span>
                         </div>
                         <div>
-                            <span className="text-stone-500">Tenant: </span>
+                            <span className="text-stone-500">
+                                {t("detailModal.tenant")}{" "}
+                            </span>
                             <span>
-                                {selectedDetail.tenantName || "Global"}
+                                {selectedDetail.tenantName ||
+                                    t("errors.globalScope")}
                                 {selectedDetail.branchName
                                     ? ` · ${selectedDetail.branchName}`
                                     : ""}
                             </span>
                         </div>
                         <div>
-                            <span className="text-stone-500">User: </span>
+                            <span className="text-stone-500">
+                                {t("detailModal.user")}{" "}
+                            </span>
                             <span>
                                 {selectedDetail.userDisplayName ||
                                     selectedDetail.userContact ||
@@ -96,7 +107,7 @@ export function MonitoringErrorDetailModal({
                         <div>
                             <div className="mb-1 flex items-center justify-between">
                                 <span className="text-xs uppercase text-stone-500">
-                                    Stack Trace
+                                    {t("detailModal.stackTrace")}
                                 </span>
                                 <button
                                     type="button"
@@ -106,7 +117,9 @@ export function MonitoringErrorDetailModal({
                                     className="inline-flex items-center gap-1 text-xs text-stone-600 hover:text-stone-900 dark:text-stone-400"
                                 >
                                     <Copy className="h-3 w-3" />
-                                    {copiedStack ? "Copied!" : "Copy"}
+                                    {copiedStack
+                                        ? t("detailModal.copied")
+                                        : t("detailModal.copy")}
                                 </button>
                             </div>
                             <pre className="max-h-64 overflow-auto rounded-xl bg-stone-950 p-3 font-mono text-xs text-stone-100">
@@ -129,7 +142,7 @@ export function MonitoringErrorDetailModal({
                             }
                             className="rounded-lg border border-sky-200 bg-sky-50 px-3 py-1.5 text-xs font-medium text-sky-700 hover:bg-sky-100"
                         >
-                            Acknowledge
+                            {t("detailModal.acknowledge")}
                         </button>
                     )}
                     {selectedDetail.status !== "RESOLVED" ? (
@@ -144,7 +157,7 @@ export function MonitoringErrorDetailModal({
                             }
                             className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-emerald-700"
                         >
-                            Mark Resolved
+                            {t("detailModal.markResolved")}
                         </button>
                     ) : (
                         <button
@@ -155,7 +168,7 @@ export function MonitoringErrorDetailModal({
                             }
                             className="rounded-lg border border-stone-300 px-3 py-1.5 text-xs font-medium"
                         >
-                            Reopen
+                            {t("detailModal.reopen")}
                         </button>
                     )}
                 </div>

@@ -33,18 +33,20 @@ import { useAppSelector } from "@/context/hooks";
 import { cn } from "@/lib/utils";
 
 // ── Zod schema for inline edits ───────────────────────────────────────────────
-const editSchema = z.object({
-    name: z.string().trim().min(2, "Name is required").max(80),
-    displayCode: z
-        .string()
-        .trim()
-        .max(8, "Max 8 characters")
-        .regex(/^[A-Za-z0-9]*$/, "Letters and numbers only")
-        .optional()
-        .or(z.literal("")),
-    serviceMode: z.enum(["RESTAURANT", "BAKERY"]),
-});
-type EditValues = z.infer<typeof editSchema>;
+function createEditSchema(t: (key: string) => string) {
+    return z.object({
+        name: z.string().trim().min(2, t("nameRequired")).max(80),
+        displayCode: z
+            .string()
+            .trim()
+            .max(8, t("max8Chars"))
+            .regex(/^[A-Za-z0-9]*$/, t("lettersNumbersOnly"))
+            .optional()
+            .or(z.literal("")),
+        serviceMode: z.enum(["RESTAURANT", "BAKERY"]),
+    });
+}
+type EditValues = z.infer<ReturnType<typeof createEditSchema>>;
 
 // ── Small reusable inline-edit row ───────────────────────────────────────────
 function DetailRow({
@@ -87,8 +89,9 @@ export default function BranchDetailPage({
     params: Promise<{ branchId: string }>;
 }) {
     const { branchId } = use(params);
-    const _t = useTranslations("owner");
+    const t = useTranslations("owner");
     const tCommon = useTranslations("common");
+    const tHdr = useTranslations("pageHeaders");
     const router = useRouter();
     const session = useAppSelector(state => state.identity.session);
 
@@ -109,7 +112,7 @@ export default function BranchDetailPage({
         reset,
         formState: { errors },
     } = useForm<EditValues>({
-        resolver: zodResolver(editSchema),
+        resolver: zodResolver(createEditSchema(t)),
         defaultValues: {
             name: branch?.name ?? "",
             displayCode: branch?.displayCode ?? "",
@@ -142,10 +145,10 @@ export default function BranchDetailPage({
                     serviceMode: data.serviceMode,
                 },
             }).unwrap();
-            toast.success("Branch updated");
+            toast.success(t("branchUpdated"));
             setEditing(false);
         } catch (err) {
-            toast.fromUnknown(err, "Could not update branch");
+            toast.fromUnknown(err, t("branchUpdateError"));
         }
     }
 
@@ -158,7 +161,7 @@ export default function BranchDetailPage({
             <DashboardFrame>
                 <div className="flex min-h-[200px] items-center justify-center gap-2 text-[13px] text-slate-gray">
                     <RestorchSpinner className="size-4 " />
-                    Loading…
+                    {tCommon("loading")}
                 </div>
             </DashboardFrame>
         );
@@ -169,7 +172,7 @@ export default function BranchDetailPage({
         return (
             <DashboardFrame>
                 <div className="rounded-2xl border border-destructive-border bg-destructive-soft p-6 text-[13px] text-destructive">
-                    Branch not found.
+                    {t("branchNotFound")}
                 </div>
             </DashboardFrame>
         );
@@ -184,7 +187,7 @@ export default function BranchDetailPage({
                 className="inline-flex items-center gap-1.5 text-[13px] text-slate-gray hover:text-foreground"
             >
                 <ArrowLeft className="size-4" />
-                Branches
+                {tHdr("ownerBranchesTitle")}
             </button>
 
             {/* Hero card */}
@@ -219,13 +222,15 @@ export default function BranchDetailPage({
                                 {branch.status === "ACTIVE" &&
                                     !isActiveBranch && (
                                         <span className="rounded-full bg-secondary px-2 py-0.5 text-[11px] text-slate-gray">
-                                            Active
+                                            {t("statusActive")}
                                         </span>
                                     )}
                             </div>
                             <p className="mt-1 text-[13px] text-slate-gray">
-                                {branch.displayCode || "No code"} ·{" "}
-                                {isBakery ? "Bakery" : "Restaurant"}
+                                {branch.displayCode || t("noCode")} ·{" "}
+                                {isBakery
+                                    ? t("branchTypeBakery")
+                                    : t("branchTypeRestaurant")}
                             </p>
                         </div>
                     </div>
@@ -238,7 +243,7 @@ export default function BranchDetailPage({
                             className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-hairline bg-card px-4 text-[13px] font-medium hover:border-foreground/20"
                         >
                             <Pencil className="size-3.5" />
-                            Edit
+                            {tCommon("edit")}
                         </button>
                     ) : (
                         <div className="flex items-center gap-2">
@@ -260,7 +265,7 @@ export default function BranchDetailPage({
                                 ) : (
                                     <Check className="size-3.5" />
                                 )}
-                                Save
+                                {tCommon("save")}
                             </button>
                         </div>
                     )}
@@ -269,12 +274,18 @@ export default function BranchDetailPage({
                 {/* Stats strip */}
                 <div className="mt-5 grid grid-cols-3 gap-3 border-t border-hairline pt-5">
                     {[
-                        { label: "Tables", value: String(branch.tableCount) },
                         {
-                            label: "Stations",
+                            label: t("tablesPlainLabel"),
+                            value: String(branch.tableCount),
+                        },
+                        {
+                            label: t("stationsPlainLabel"),
                             value: String(branch.stationCount),
                         },
-                        { label: "Staff", value: String(branch.staffCount) },
+                        {
+                            label: tCommon("staff"),
+                            value: String(branch.staffCount),
+                        },
                     ].map(s => (
                         <div key={s.label} className="text-center">
                             <p className="text-[22px] font-semibold text-foreground">
@@ -293,7 +304,7 @@ export default function BranchDetailPage({
                 <section className="rounded-2xl border border-hairline bg-card">
                     <div className="border-b border-hairline px-5 py-4">
                         <h2 className="text-[14px] font-semibold">
-                            Branch Info
+                            {t("branchInfoTitle")}
                         </h2>
                     </div>
                     <div className="divide-y divide-hairline px-5">
@@ -301,28 +312,32 @@ export default function BranchDetailPage({
                             <>
                                 <DetailRow
                                     icon={Building2}
-                                    label="Branch name"
+                                    label={t("branchName")}
                                     value={branch.name}
                                 />
                                 <DetailRow
                                     icon={Hash}
-                                    label="Branch code"
+                                    label={t("branchCode")}
                                     value={branch.displayCode ?? "—"}
                                     muted={!branch.displayCode}
                                 />
                                 <DetailRow
                                     icon={isBakery ? ChefHat : Store}
-                                    label="Type"
-                                    value={isBakery ? "Bakery" : "Restaurant"}
+                                    label={t("branchType")}
+                                    value={
+                                        isBakery
+                                            ? t("branchTypeBakery")
+                                            : t("branchTypeRestaurant")
+                                    }
                                 />
                                 <DetailRow
                                     icon={Globe}
-                                    label="Timezone"
+                                    label={t("timezoneLabel")}
                                     value={branch.timezone}
                                 />
                                 <DetailRow
                                     icon={Clock}
-                                    label="Created"
+                                    label={t("createdLabel")}
                                     value={new Date(
                                         branch.createdAt,
                                     ).toLocaleDateString("en-GB", {
@@ -340,7 +355,7 @@ export default function BranchDetailPage({
                                 {/* Name */}
                                 <div className="space-y-1.5">
                                     <Label htmlFor="edit-name">
-                                        Branch name
+                                        {t("branchName")}
                                     </Label>
                                     <Input
                                         id="edit-name"
@@ -358,21 +373,21 @@ export default function BranchDetailPage({
                                 <div className="space-y-1.5">
                                     <div className="flex items-center gap-1.5">
                                         <Label htmlFor="edit-code">
-                                            Branch code
+                                            {t("branchCode")}
                                         </Label>
                                         <span className="rounded-full bg-secondary px-1.5 py-0.5 text-[10px] text-slate-gray">
-                                            optional
+                                            {t("optionalLabel")}
                                         </span>
                                     </div>
                                     <Input
                                         id="edit-code"
                                         className="h-10 rounded-xl border-hairline uppercase tracking-widest"
                                         maxLength={8}
-                                        placeholder="e.g. BOLE"
+                                        placeholder={t("codePlaceholder")}
                                         {...register("displayCode")}
                                     />
                                     <p className="text-[11px] text-slate-gray">
-                                        Used on bill numbers & inventory labels
+                                        {t("codeUsedHint")}
                                     </p>
                                     {errors.displayCode && (
                                         <p className="text-[11px] text-destructive">
@@ -383,18 +398,22 @@ export default function BranchDetailPage({
 
                                 {/* Type */}
                                 <div className="space-y-1.5">
-                                    <Label>Type</Label>
+                                    <Label>{t("branchType")}</Label>
                                     <div className="grid grid-cols-2 gap-2">
                                         {(
                                             [
                                                 {
                                                     mode: "RESTAURANT",
-                                                    label: "Restaurant",
+                                                    label: t(
+                                                        "branchTypeRestaurant",
+                                                    ),
                                                     icon: Store,
                                                 },
                                                 {
                                                     mode: "BAKERY",
-                                                    label: "Bakery",
+                                                    label: t(
+                                                        "branchTypeBakery",
+                                                    ),
                                                     icon: ChefHat,
                                                 },
                                             ] as const
@@ -430,7 +449,7 @@ export default function BranchDetailPage({
                 <section className="rounded-2xl border border-hairline bg-card">
                     <div className="border-b border-hairline px-5 py-4">
                         <h2 className="text-[14px] font-semibold">
-                            Branch Manager
+                            {t("managerSection")}
                         </h2>
                     </div>
                     <div className="divide-y divide-hairline px-5">
@@ -445,14 +464,14 @@ export default function BranchDetailPage({
                                             {branch.manager.name}
                                         </p>
                                         <p className="text-[12px] text-slate-gray">
-                                            Branch Manager
+                                            {t("managerSection")}
                                         </p>
                                     </div>
                                 </div>
                                 {branch.manager.email && (
                                     <div className="py-3">
                                         <p className="text-[11px] text-slate-gray">
-                                            Email
+                                            {t("emailLabel")}
                                         </p>
                                         <p className="mt-0.5 text-[14px] font-medium text-foreground">
                                             {branch.manager.email}
@@ -462,7 +481,7 @@ export default function BranchDetailPage({
                                 {branch.manager.phone && (
                                     <div className="py-3">
                                         <p className="text-[11px] text-slate-gray">
-                                            Phone
+                                            {t("phoneLabel")}
                                         </p>
                                         <p className="mt-0.5 text-[14px] font-medium text-foreground">
                                             {branch.manager.phone}
@@ -472,7 +491,7 @@ export default function BranchDetailPage({
                             </>
                         ) : (
                             <div className="py-8 text-center text-[13px] text-slate-gray">
-                                No manager assigned
+                                {t("noManagerAssigned")}
                             </div>
                         )}
                     </div>

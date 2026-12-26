@@ -214,12 +214,13 @@ export default function TableDialogs({ floor }: { floor: FloorConfigState }) {
                                     )}
                                 />
                                 <p className="text-[11px] text-slate-gray">
-                                    Waiter table assignments are managed by
-                                    shift in{" "}
-                                    <span className="font-semibold text-foreground">
-                                        HR → Directory
-                                    </span>
-                                    .
+                                    {t.rich("tableDialogHrHint", {
+                                        strong: chunks => (
+                                            <span className="font-semibold text-foreground">
+                                                {chunks}
+                                            </span>
+                                        ),
+                                    })}
                                 </p>
                             </div>
                             <div className="flex flex-col gap-2 border-t border-hairline px-5 py-4">

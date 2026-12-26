@@ -45,12 +45,14 @@ export default function WaiterCoveragePanel({
                         <CalendarOff className="size-5" />
                     </div>
                     <p className="text-[13px] font-semibold text-foreground">
-                        {coverageDayCode} is a Scheduled Day Off
+                        {t("dayScheduledOff", { day: coverageDayCode })}
                     </p>
                     <p className="text-[11px] text-slate-gray max-w-xs mt-1">
                         {rosterMode
-                            ? `Mark ${coverageDayCode} as a work day to assign tables.`
-                            : `Select a shift above (e.g. Morning or Evening) to assign tables for ${coverageDayCode}.`}
+                            ? t("markDayWorkHint", { day: coverageDayCode })
+                            : t("selectShiftForDayHint", {
+                                  day: coverageDayCode,
+                              })}
                     </p>
                     {rosterMode ? (
                         <Button
@@ -60,7 +62,7 @@ export default function WaiterCoveragePanel({
                             onClick={handleEnableRosterDay}
                             disabled={!primaryShiftId}
                         >
-                            Work this day
+                            {t("workThisDay")}
                         </Button>
                     ) : null}
                 </div>
@@ -68,9 +70,9 @@ export default function WaiterCoveragePanel({
                 <div className="space-y-3 rounded-xl border border-hairline bg-card/60 p-3.5">
                     <div className="flex items-center justify-between">
                         <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-gray">
-                            {rosterMode
-                                ? "2. Table Assignment"
-                                : "3. Table Assignment"}{" "}
+                            {t("tableAssignmentStep", {
+                                step: rosterMode ? 2 : 3,
+                            })}{" "}
                             · {coverageDayCode}
                             {!rosterMode ? ` ${selectedShift?.name ?? ""}` : ""}
                         </span>
@@ -79,10 +81,12 @@ export default function WaiterCoveragePanel({
                                 type="button"
                                 onClick={handleCopyDayToAllDays}
                                 className="inline-flex items-center gap-1 text-[11px] font-medium text-foreground hover:text-foreground/80 hover:underline cursor-pointer"
-                                title={`Copy ${coverageDayCode} tables to all working days`}
+                                title={t("copyDayToAllTitle", {
+                                    day: coverageDayCode,
+                                })}
                             >
                                 <Copy className="size-3" />
-                                Copy {coverageDayCode} to all
+                                {t("copyDayToAllBtn", { day: coverageDayCode })}
                             </button>
                             <span className="text-slate-300 dark:text-slate-600">
                                 ·
@@ -93,9 +97,9 @@ export default function WaiterCoveragePanel({
                                     void selectFreeTables("all", false)
                                 }
                                 className="inline-flex items-center gap-1 text-[11px] font-medium text-foreground hover:text-foreground/80 hover:underline cursor-pointer"
-                                title="Select every free table for this day"
+                                title={t("selectAllFreeTitle")}
                             >
-                                All free
+                                {t("allFreeBtn")}
                             </button>
                             <span className="text-slate-300 dark:text-slate-600">
                                 ·
@@ -104,10 +108,12 @@ export default function WaiterCoveragePanel({
                                 type="button"
                                 onClick={handleClearDayTables}
                                 className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-gray hover:text-destructive cursor-pointer"
-                                title={`Clear tables for ${coverageDayCode}`}
+                                title={t("clearDayTitle", {
+                                    day: coverageDayCode,
+                                })}
                             >
                                 <RotateCcw className="size-3" />
-                                Clear {coverageDayCode}
+                                {t("clearDayBtn", { day: coverageDayCode })}
                             </button>
                         </div>
                     </div>

@@ -45,6 +45,7 @@ export const CashierReceiptModal: React.FC<CashierReceiptModalProps> = ({
     const tReceipt = useTranslations("receipt");
     const tCommon = useTranslations("common");
     const tCashier = useTranslations("cashier");
+    const tExtra = useTranslations("cashierExtra");
     const locale = useLocale();
     const receiptRef = useRef<HTMLDivElement>(null);
     const [paperWidth, setPaperWidth] = useState<"58mm" | "80mm">("58mm");
@@ -61,13 +62,13 @@ export const CashierReceiptModal: React.FC<CashierReceiptModalProps> = ({
             ? branchName
             : null) ||
         sessionBranchName ||
-        "Main Branch";
+        tExtra("mainBranchFallback");
     const effectiveRestaurantName =
         bill?.restaurantName ||
         (restaurantName && restaurantName !== "Restaurant & Lounge"
             ? restaurantName
             : null) ||
-        "Restaurant";
+        tExtra("restaurantFallback");
     const effectiveAddress = bill?.address || null;
     const effectivePhone = bill?.phone || null;
 
@@ -165,7 +166,7 @@ export const CashierReceiptModal: React.FC<CashierReceiptModalProps> = ({
 <html>
 <head>
     <meta charset="utf-8" />
-    <title>${locale === "am" ? "ደረሰኝ" : "Receipt"}</title>
+    <title>${tExtra("receiptDocTitle")}</title>
     <style>
         @page {
             size: ${pageMm} ${calculatedHeightMm}mm;
@@ -358,8 +359,14 @@ export const CashierReceiptModal: React.FC<CashierReceiptModalProps> = ({
                             </h3>
                             <p className="text-[11px] text-slate-500">
                                 {hideTable
-                                    ? `${paperWidth} Thermal POS`
-                                    : `${paperWidth} Thermal POS · ${tCommon("table")} ${displayTable}`}
+                                    ? tExtra("thermalSubtitleNoTable", {
+                                          width: paperWidth,
+                                      })
+                                    : tExtra("thermalSubtitleWithTable", {
+                                          width: paperWidth,
+                                          tableLabel: tCommon("table"),
+                                          table: displayTable,
+                                      })}
                             </p>
                         </div>
                     </div>
@@ -375,7 +382,7 @@ export const CashierReceiptModal: React.FC<CashierReceiptModalProps> = ({
                                         ? "bg-white text-slate-900 shadow-xs font-bold"
                                         : "text-slate-600 hover:text-slate-900"
                                 }`}
-                                title="58mm Mobile Thermal (ATP-BP21 / MPT-II)"
+                                title={tExtra("thermal58Title")}
                             >
                                 58mm
                             </button>
@@ -387,7 +394,7 @@ export const CashierReceiptModal: React.FC<CashierReceiptModalProps> = ({
                                         ? "bg-white text-slate-900 shadow-xs font-bold"
                                         : "text-slate-600 hover:text-slate-900"
                                 }`}
-                                title="80mm Desktop Counter POS"
+                                title={tExtra("thermal80Title")}
                             >
                                 80mm
                             </button>
@@ -495,7 +502,7 @@ export const CashierReceiptModal: React.FC<CashierReceiptModalProps> = ({
                             ) : null}
                             {effectivePhone ? (
                                 <p className="text-[9.5px] text-slate-500 font-sans">
-                                    Tel: {effectivePhone}
+                                    {tExtra("telPrefix")} {effectivePhone}
                                 </p>
                             ) : null}
                         </div>
@@ -624,14 +631,14 @@ export const CashierReceiptModal: React.FC<CashierReceiptModalProps> = ({
                                 {tReceipt("thankYou")}
                             </p>
                             <p className="text-[9px] text-slate-400 font-sans mt-0.5">
-                                Restaurant POS System
+                                {tExtra("posFooterSystem")}
                             </p>
                         </div>
 
                         {/* Bottom Disclaimer */}
                         <div className="pt-2 mt-1 border-t border-dashed border-slate-300 text-left">
                             <p className="text-[9px] font-bold tracking-wider uppercase text-slate-700 font-mono">
-                                *** FOR INTERNAL USE ONLY ***
+                                {tExtra("internalUseOnly")}
                             </p>
                         </div>
                     </div>
@@ -643,16 +650,12 @@ export const CashierReceiptModal: React.FC<CashierReceiptModalProps> = ({
                         <Lightbulb className="size-3.5 text-amber-500 shrink-0 mt-0.5" />
                         {showSendToWaiter ? (
                             <span>
-                                Click{" "}
-                                <strong>&ldquo;Send to Waiter&rdquo;</strong> to
-                                dispatch an instant alert to the server to
-                                collect the bill.
+                                {tExtra.rich("sendToWaiterHint", {
+                                    strong: chunks => <strong>{chunks}</strong>,
+                                })}
                             </span>
                         ) : (
-                            <span>
-                                Present this digital receipt to the guest to
-                                scan and verify or collect payment.
-                            </span>
+                            <span>{tExtra("presentDigitalReceiptHint")}</span>
                         )}
                     </span>
                     <Button
@@ -661,7 +664,7 @@ export const CashierReceiptModal: React.FC<CashierReceiptModalProps> = ({
                         onClick={() => onOpenChange(false)}
                         className="text-xs h-7 self-end sm:self-auto"
                     >
-                        Close
+                        {tExtra("closeAria")}
                     </Button>
                 </div>
             </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { AlertTriangle, Clock3, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { ManagerTranslateFn } from "./actNowBuilders";
@@ -13,6 +14,7 @@ export function ManagerHoverTooltip({
 }: {
     hoverTooltip: ManagerHoverTooltipState | null;
 }) {
+    const tManager = useTranslations("manager");
     if (!hoverTooltip) return null;
 
     return (
@@ -86,7 +88,7 @@ export function ManagerHoverTooltip({
                 ))}
             </div>
             <p className="mt-2 pt-1.5 border-t border-border/40 text-[10px] text-muted-foreground text-center font-medium">
-                {hoverTooltip.hint ?? "Click to inspect details"}
+                {hoverTooltip.hint ?? tManager("clickToInspect")}
             </p>
         </div>
     );
@@ -101,6 +103,7 @@ export function ManagerInspectModal({
     tManager: ManagerTranslateFn;
     onClose: () => void;
 }) {
+    const tCommon = useTranslations("common");
     if (!inspectItem) return null;
 
     return (
@@ -137,7 +140,7 @@ export function ManagerInspectModal({
                         type="button"
                         onClick={onClose}
                         className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors cursor-pointer"
-                        aria-label="Close"
+                        aria-label={tCommon("close")}
                     >
                         <X className="size-5" />
                     </button>
@@ -234,10 +237,10 @@ export function ManagerInspectModal({
                     {inspectItem.notes && (
                         <div className="space-y-1 rounded-xl border border-border bg-muted/20 p-3">
                             <span className="text-[11px] font-medium text-muted-foreground">
-                                Notes / Description:{" "}
+                                {tManager("notesDescriptionLabel")}{" "}
                             </span>
                             <p className="text-[11px] italic text-foreground mt-0.5">
-                                &quot;{inspectItem.notes}&quot;
+                                &ldquo;{inspectItem.notes}&rdquo;
                             </p>
                         </div>
                     )}
@@ -300,7 +303,7 @@ export function ManagerInspectModal({
                         onClick={onClose}
                         className="rounded-xl bg-primary px-5 py-2 text-xs font-semibold text-primary-foreground hover:bg-primary/90 transition-colors shadow-xs cursor-pointer"
                     >
-                        Close
+                        {tCommon("close")}
                     </button>
                 </div>
             </div>

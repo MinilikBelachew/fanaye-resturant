@@ -82,7 +82,37 @@ test("SuperAdminMarketPricesBoard renders matrix, history, items, taxonomy, and 
     const mocks = {
         "next-intl": {
             useLocale: () => "en",
-            useTranslations: () => key => key,
+            useTranslations: ns => {
+                const enOps = JSON.parse(
+                    readFileSync(
+                        new URL("../src/locales/en/ops.json", import.meta.url),
+                        "utf8",
+                    ),
+                );
+                const enShared = JSON.parse(
+                    readFileSync(
+                        new URL("../src/locales/en/shared.json", import.meta.url),
+                        "utf8",
+                    ),
+                );
+                const dicts = { ...enShared, ...enOps };
+                const base = ns ? dicts[ns] : dicts;
+                return (key, values) => {
+                    let cur = base;
+                    for (const part of String(key).split(".")) {
+                        cur =
+                            cur && typeof cur === "object"
+                                ? cur[part]
+                                : undefined;
+                    }
+                    if (typeof cur !== "string") return key;
+                    return cur.replace(/\{(\w+)\}/g, (_, k) =>
+                        values && values[k] !== undefined
+                            ? String(values[k])
+                            : `{${k}}`,
+                    );
+                };
+            },
         },
         "@/hooks/useCalendarMode": {
             useCalendarMode: () => ({ calendarMode: "gregorian" }),
@@ -282,8 +312,37 @@ test("SuperAdminQuantro exports all chart widgets and trend helper", async t => 
 });
 
 test("SuperAdminTalentBoard switches tabs and opens Add Talent sheet", async t => {
+    const enShared = JSON.parse(
+        readFileSync(
+            new URL("../src/locales/en/shared.json", import.meta.url),
+            "utf8",
+        ),
+    );
     const mocks = {
-        "next-intl": { useLocale: () => "en" },
+        "next-intl": {
+            useLocale: () => "en",
+            useTranslations: ns => {
+                const section = enShared[ns] ?? {};
+                return (key, params) => {
+                    let msg =
+                        key
+                            .split(".")
+                            .reduce(
+                                (acc, part) =>
+                                    acc && typeof acc === "object"
+                                        ? acc[part]
+                                        : undefined,
+                                section,
+                            ) ?? key;
+                    if (typeof msg === "string" && params) {
+                        for (const [k, v] of Object.entries(params)) {
+                            msg = msg.replaceAll(`{${k}}`, String(v));
+                        }
+                    }
+                    return msg;
+                };
+            },
+        },
         "@/i18n/navigation": { Link: ({ children, href }) => h("a", { href }, children) },
         "@/lib/toast": { toast: { success: noop, error: noop } },
         "@/domains/catalog/application/mapAdminMenu": { filePublicUrl: p => p },

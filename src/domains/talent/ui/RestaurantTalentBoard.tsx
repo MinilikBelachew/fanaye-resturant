@@ -30,41 +30,24 @@ import {
 } from "lucide-react";
 import {
     ALLOWED_TALENT_REQUEST_TRANSITIONS,
-    TALENT_AVAILABILITY_LABELS,
-    TALENT_REQUEST_STATUS_META,
-    TALENT_ROLE_LABELS,
+    TALENT_AVAILABILITIES,
+    TALENT_ROLE_CATEGORIES,
     TalentPagination,
     TalentRequestStatusBadge,
 } from "./TalentShared";
 
-const ROLE_OPTIONS: Array<{
-    value: "ALL" | TalentRoleCategory;
-    label: string;
-}> = [
-    { value: "ALL", label: "All Roles" },
-    { value: "CHEF", label: "Chef" },
-    { value: "WAITER", label: "Waiter" },
-    { value: "BARISTA", label: "Barista" },
-    { value: "CASHIER", label: "Cashier" },
-    { value: "BAKER", label: "Baker" },
-    { value: "STORE_MANAGER", label: "Store Manager" },
-    { value: "RECEPTIONIST", label: "Receptionist" },
-    { value: "DRIVER", label: "Driver" },
-    { value: "CLEANER", label: "Cleaner" },
-    { value: "OTHER", label: "Other" },
-];
-
-const POS_ROLES = [
-    { value: "WAITER", label: "Waiter" },
-    { value: "CASHIER", label: "Cashier" },
-    { value: "STORE_MANAGER", label: "Store Manager" },
-    { value: "RECEPTIONIST", label: "Receptionist" },
-    { value: "DRIVER", label: "Driver" },
-    { value: "MANAGER", label: "Manager" },
-];
+const POS_ROLE_KEYS = [
+    "WAITER",
+    "CASHIER",
+    "STORE_MANAGER",
+    "RECEPTIONIST",
+    "DRIVER",
+    "MANAGER",
+] as const;
 
 export default function RestaurantTalentBoard() {
     const t = useTranslations("talent");
+    const tExtra = useTranslations("talentExtra");
     const tCommon = useTranslations("common");
     const [tab, setTab] = useState<"browse" | "requests">("browse");
 
@@ -174,7 +157,7 @@ export default function RestaurantTalentBoard() {
         } catch (err: unknown) {
             const msg =
                 (err as { data?: { message?: string } })?.data?.message ??
-                "Failed to hire & onboard candidate.";
+                t("toasts.hireFailed");
             toast.error(msg);
         }
     };
@@ -186,12 +169,14 @@ export default function RestaurantTalentBoard() {
         try {
             await updateRequest({ id, status }).unwrap();
             toast.success(
-                `Updated to ${TALENT_REQUEST_STATUS_META[status].label}.`,
+                t("toasts.statusUpdated", {
+                    status: tExtra(`requestStatus.${status}`),
+                }),
             );
         } catch (err: unknown) {
             const msg =
                 (err as { data?: { message?: string } })?.data?.message ??
-                "Failed to update status.";
+                t("toasts.statusUpdateFailed");
             toast.error(msg);
         }
     };
@@ -214,7 +199,7 @@ export default function RestaurantTalentBoard() {
                     }`}
                 >
                     <UserPlus className="h-4 w-4" />
-                    Browse Talent
+                    {t("tabs.browse")}
                 </button>
                 <button
                     type="button"
@@ -226,7 +211,7 @@ export default function RestaurantTalentBoard() {
                     }`}
                 >
                     <UserCheck className="h-4 w-4" />
-                    My Requests
+                    {t("tabs.requests")}
                     <span
                         className={`rounded-full px-2 py-0.5 text-xs font-semibold ${
                             tab === "requests"
@@ -282,13 +267,11 @@ export default function RestaurantTalentBoard() {
                                 <option value="ALL">
                                     {t("allAvailability")}
                                 </option>
-                                {Object.entries(TALENT_AVAILABILITY_LABELS).map(
-                                    ([k, v]) => (
-                                        <option key={k} value={k}>
-                                            {v}
-                                        </option>
-                                    ),
-                                )}
+                                {TALENT_AVAILABILITIES.map(k => (
+                                    <option key={k} value={k}>
+                                        {tExtra(`availability.${k}`)}
+                                    </option>
+                                ))}
                             </select>
                             <input
                                 type="number"
@@ -298,40 +281,44 @@ export default function RestaurantTalentBoard() {
                                     setMinExperience(e.target.value);
                                     setBrowsePage(1);
                                 }}
-                                placeholder="Min years experience"
+                                placeholder={t("filters.minExperience")}
                                 className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground outline-none focus:border-primary"
                             />
                         </div>
 
                         <div className="flex flex-wrap gap-1.5">
-                            {ROLE_OPTIONS.map(opt => (
-                                <button
-                                    key={opt.value}
-                                    type="button"
-                                    onClick={() => {
-                                        setRoleCategory(opt.value);
-                                        setBrowsePage(1);
-                                    }}
-                                    className={`rounded-lg border px-3 py-1 text-xs font-medium transition ${
-                                        roleCategory === opt.value
-                                            ? "border-primary bg-primary text-primary-foreground"
-                                            : "border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground"
-                                    }`}
-                                >
-                                    {opt.label}
-                                </button>
-                            ))}
+                            {(["ALL", ...TALENT_ROLE_CATEGORIES] as const).map(
+                                opt => (
+                                    <button
+                                        key={opt}
+                                        type="button"
+                                        onClick={() => {
+                                            setRoleCategory(opt);
+                                            setBrowsePage(1);
+                                        }}
+                                        className={`rounded-lg border px-3 py-1 text-xs font-medium transition ${
+                                            roleCategory === opt
+                                                ? "border-primary bg-primary text-primary-foreground"
+                                                : "border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground"
+                                        }`}
+                                    >
+                                        {opt === "ALL"
+                                            ? t("filters.allRoles")
+                                            : tExtra(`roles.${opt}`)}
+                                    </button>
+                                ),
+                            )}
                         </div>
                     </div>
 
                     {/* Grid */}
                     {isLoadingBrowse ? (
                         <div className="rounded-xl border border-border bg-card p-10 text-center text-sm text-muted-foreground">
-                            Loading talent pool...
+                            {t("cards.loading")}
                         </div>
                     ) : profiles.length === 0 ? (
                         <div className="rounded-xl border border-border bg-card p-10 text-center text-sm text-muted-foreground">
-                            No candidates match your filters right now.
+                            {t("cards.empty")}
                         </div>
                     ) : (
                         <div className="space-y-4">
@@ -362,16 +349,14 @@ export default function RestaurantTalentBoard() {
 
                                             <div className="absolute inset-x-3 top-3 flex items-center justify-between gap-2">
                                                 <span className="rounded-full bg-background/90 px-2.5 py-1 text-[11px] font-medium text-foreground shadow-xs backdrop-blur-xs">
-                                                    {
-                                                        TALENT_AVAILABILITY_LABELS[
-                                                            p.availability
-                                                        ]
-                                                    }
+                                                    {tExtra(
+                                                        `availability.${p.availability}`,
+                                                    )}
                                                 </span>
                                                 {p.isVerified ? (
                                                     <span className="inline-flex items-center gap-1 rounded-full bg-sky-500/95 px-2.5 py-1 text-[11px] font-medium text-white shadow-xs">
                                                         <BadgeCheck className="h-3.5 w-3.5" />
-                                                        Verified
+                                                        {t("cards.verified")}
                                                     </span>
                                                 ) : null}
                                             </div>
@@ -386,12 +371,9 @@ export default function RestaurantTalentBoard() {
                                                         </h3>
                                                         <p className="truncate text-xs font-medium text-primary">
                                                             {p.roleTitle} •{" "}
-                                                            {
-                                                                TALENT_ROLE_LABELS[
-                                                                    p
-                                                                        .roleCategory
-                                                                ]
-                                                            }
+                                                            {tExtra(
+                                                                `roles.${p.roleCategory}`,
+                                                            )}
                                                         </p>
                                                     </div>
                                                 </div>
@@ -403,8 +385,9 @@ export default function RestaurantTalentBoard() {
                                                     </span>
                                                     <span className="inline-flex items-center gap-1">
                                                         <Briefcase className="h-3.5 w-3.5" />
-                                                        {p.yearsExperience} yrs
-                                                        exp
+                                                        {t("cards.yrsExp", {
+                                                            count: p.yearsExperience,
+                                                        })}
                                                     </span>
                                                 </div>
 
@@ -445,7 +428,7 @@ export default function RestaurantTalentBoard() {
                                                     }
                                                     className="w-full rounded-xl bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground transition hover:opacity-90"
                                                 >
-                                                    View & Contact
+                                                    {t("cards.viewAndContact")}
                                                 </button>
                                             </div>
                                         </div>
@@ -478,7 +461,7 @@ export default function RestaurantTalentBoard() {
                                     setReqSearch(e.target.value);
                                     setReqPage(1);
                                 }}
-                                placeholder="Search candidate..."
+                                placeholder={t("requests.searchPlaceholder")}
                                 className="w-full rounded-lg border border-border bg-background py-2 pr-3 pl-9 text-sm text-foreground outline-none focus:border-primary"
                             />
                         </div>
@@ -506,9 +489,8 @@ export default function RestaurantTalentBoard() {
                                     }`}
                                 >
                                     {st === "ALL"
-                                        ? "All"
-                                        : TALENT_REQUEST_STATUS_META[st]
-                                              .label}{" "}
+                                        ? t("requests.all")
+                                        : tExtra(`requestStatus.${st}`)}{" "}
                                     ({reqCounts ? reqCounts[st] : 0})
                                 </button>
                             ))}
@@ -521,19 +503,19 @@ export default function RestaurantTalentBoard() {
                                 <thead className="border-b border-border bg-muted/40 text-xs uppercase text-muted-foreground">
                                     <tr>
                                         <th className="px-4 py-3 font-medium">
-                                            Candidate
+                                            {t("requests.colCandidate")}
                                         </th>
                                         <th className="px-4 py-3 font-medium">
-                                            Contact
+                                            {t("requests.colContact")}
                                         </th>
                                         <th className="px-4 py-3 font-medium">
-                                            Branch
+                                            {t("requests.colBranch")}
                                         </th>
                                         <th className="px-4 py-3 font-medium">
-                                            Status
+                                            {t("requests.colStatus")}
                                         </th>
                                         <th className="px-4 py-3 text-right font-medium">
-                                            Action
+                                            {t("requests.colAction")}
                                         </th>
                                     </tr>
                                 </thead>
@@ -544,7 +526,7 @@ export default function RestaurantTalentBoard() {
                                                 colSpan={5}
                                                 className="px-4 py-10 text-center text-muted-foreground"
                                             >
-                                                Loading requests...
+                                                {t("requests.loading")}
                                             </td>
                                         </tr>
                                     ) : requests.length === 0 ? (
@@ -553,7 +535,7 @@ export default function RestaurantTalentBoard() {
                                                 colSpan={5}
                                                 className="px-4 py-10 text-center text-muted-foreground"
                                             >
-                                                No logged contacts or hires yet.
+                                                {t("requests.empty")}
                                             </td>
                                         </tr>
                                     ) : (
@@ -621,12 +603,9 @@ export default function RestaurantTalentBoard() {
                                                                         r.status
                                                                     }
                                                                 >
-                                                                    {
-                                                                        TALENT_REQUEST_STATUS_META[
-                                                                            r
-                                                                                .status
-                                                                        ].label
-                                                                    }
+                                                                    {tExtra(
+                                                                        `requestStatus.${r.status}`,
+                                                                    )}
                                                                 </option>
                                                                 {nextLegal.map(
                                                                     st => (
@@ -639,12 +618,9 @@ export default function RestaurantTalentBoard() {
                                                                             }
                                                                         >
                                                                             →{" "}
-                                                                            {
-                                                                                TALENT_REQUEST_STATUS_META[
-                                                                                    st
-                                                                                ]
-                                                                                    .label
-                                                                            }
+                                                                            {tExtra(
+                                                                                `requestStatus.${st}`,
+                                                                            )}
                                                                         </option>
                                                                     ),
                                                                 )}
@@ -670,12 +646,16 @@ export default function RestaurantTalentBoard() {
                                                                 }
                                                                 className="rounded-md bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-emerald-700"
                                                             >
-                                                                Hire to Staff
+                                                                {t(
+                                                                    "requests.hireToStaff",
+                                                                )}
                                                             </button>
                                                         ) : r.onboardedMembershipId ? (
                                                             <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-600">
                                                                 <CheckCircle2 className="h-3.5 w-3.5" />
-                                                                Onboarded
+                                                                {t(
+                                                                    "requests.onboarded",
+                                                                )}
                                                             </span>
                                                         ) : null}
                                                     </td>
@@ -735,23 +715,20 @@ export default function RestaurantTalentBoard() {
                                     </div>
                                     <p className="text-xs font-medium text-primary">
                                         {selectedProfile.roleTitle} •{" "}
-                                        {
-                                            TALENT_ROLE_LABELS[
-                                                selectedProfile.roleCategory
-                                            ]
-                                        }
+                                        {tExtra(
+                                            `roles.${selectedProfile.roleCategory}`,
+                                        )}
                                     </p>
                                     <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                                         <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-foreground">
-                                            {
-                                                TALENT_AVAILABILITY_LABELS[
-                                                    selectedProfile.availability
-                                                ]
-                                            }
+                                            {tExtra(
+                                                `availability.${selectedProfile.availability}`,
+                                            )}
                                         </span>
                                         <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] text-muted-foreground">
-                                            {selectedProfile.yearsExperience}{" "}
-                                            yrs exp
+                                            {t("profileSheet.yrsExpShort", {
+                                                count: selectedProfile.yearsExperience,
+                                            })}
                                         </span>
                                     </div>
                                 </div>
@@ -769,7 +746,7 @@ export default function RestaurantTalentBoard() {
                             {/* Contact Info (visible immediately, NOT logged until user clicks an action) */}
                             <div className="rounded-xl border border-border bg-muted/30 p-3.5">
                                 <div className="text-xs font-semibold uppercase text-muted-foreground">
-                                    Direct Contact
+                                    {t("profileSheet.directContact")}
                                 </div>
                                 <div className="mt-2 space-y-1.5">
                                     <a
@@ -794,7 +771,7 @@ export default function RestaurantTalentBoard() {
                             <div className="grid grid-cols-2 gap-2 text-xs">
                                 <div className="rounded-lg border border-border p-2.5">
                                     <span className="text-muted-foreground">
-                                        Location:
+                                        {t("profileSheet.locationLabel")}
                                     </span>{" "}
                                     <strong className="text-foreground">
                                         {selectedProfile.location}
@@ -802,10 +779,12 @@ export default function RestaurantTalentBoard() {
                                 </div>
                                 <div className="rounded-lg border border-border p-2.5">
                                     <span className="text-muted-foreground">
-                                        Experience:
+                                        {t("profileSheet.experienceLabel")}
                                     </span>{" "}
                                     <strong className="text-foreground">
-                                        {selectedProfile.yearsExperience} years
+                                        {t("profileSheet.experienceYears", {
+                                            count: selectedProfile.yearsExperience,
+                                        })}
                                     </strong>
                                 </div>
                             </div>
@@ -819,7 +798,7 @@ export default function RestaurantTalentBoard() {
                             {selectedProfile.skills.length > 0 ? (
                                 <div>
                                     <div className="mb-1.5 text-xs font-medium text-foreground">
-                                        Skills
+                                        {t("profileSheet.skillsTitle")}
                                     </div>
                                     <div className="flex flex-wrap gap-1.5">
                                         {selectedProfile.skills.map(s => (
@@ -843,7 +822,7 @@ export default function RestaurantTalentBoard() {
                                     }
                                     className="w-full rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-700"
                                 >
-                                    Hire & Add to Staff
+                                    {t("profileSheet.hireAndAdd")}
                                 </button>
                             </div>
                         </div>
@@ -865,7 +844,7 @@ export default function RestaurantTalentBoard() {
                                     type="button"
                                     onClick={() => setHireTarget(null)}
                                     className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted"
-                                    title="Back to profile"
+                                    title={t("profileSheet.backToProfile")}
                                 >
                                     <ArrowLeft className="h-4 w-4" />
                                 </button>
@@ -956,12 +935,9 @@ export default function RestaurantTalentBoard() {
                                         }
                                         className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground"
                                     >
-                                        {POS_ROLES.map(r => (
-                                            <option
-                                                key={r.value}
-                                                value={r.value}
-                                            >
-                                                {r.label}
+                                        {POS_ROLE_KEYS.map(r => (
+                                            <option key={r} value={r}>
+                                                {t(`posRoles.${r}`)}
                                             </option>
                                         ))}
                                     </select>

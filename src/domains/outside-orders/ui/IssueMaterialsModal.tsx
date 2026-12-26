@@ -42,6 +42,7 @@ export default function IssueMaterialsModal({
     onSuccess: () => void;
 }) {
     const t = useTranslations("materialsModal");
+    const tExt = useTranslations("outsideExtra");
     const branchId = useAppSelector(state => state.identity.session?.branchId);
 
     const { data: materialsRes, isLoading: loadingMaterials } =
@@ -160,7 +161,7 @@ export default function IssueMaterialsModal({
 
     async function handleSubmit() {
         if (selected.size === 0) {
-            toast.error("Please select at least one material.");
+            toast.error(tExt("selectAtLeastOne"));
             return;
         }
 
@@ -179,13 +180,11 @@ export default function IssueMaterialsModal({
                 lines,
             }).unwrap();
 
-            toast.success("Materials assigned successfully.");
+            toast.success(tExt("assignedSuccess"));
             onSuccess();
             onClose();
         } catch (err: unknown) {
-            toast.error(
-                asApiError(err).data?.message || "Failed to assign materials.",
-            );
+            toast.error(asApiError(err).data?.message || tExt("assignFailed"));
         }
     }
 
@@ -199,7 +198,7 @@ export default function IssueMaterialsModal({
         <div className="fixed inset-0 z-[60] flex justify-end">
             <button
                 type="button"
-                aria-label="Close"
+                aria-label={tExt("closeAria")}
                 className="absolute inset-0 bg-black/50 backdrop-blur-[2px]"
                 onClick={onClose}
             />
@@ -497,14 +496,15 @@ export default function IssueMaterialsModal({
                 <div className="flex shrink-0 flex-col gap-2 border-t border-border/70 bg-card px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:px-5">
                     <div className="text-[11px] font-medium text-foreground/80 sm:text-xs">
                         {selected.size > 0 ? (
-                            <span>
-                                <span className="font-bold text-foreground">
-                                    {totalSelectedUnits}
-                                </span>{" "}
-                                piece{totalSelectedUnits !== 1 ? "s" : ""} (
-                                {selected.size} unique item
-                                {selected.size !== 1 ? "s" : ""}) selected
-                            </span>
+                            tExt.rich("selectedUnitsSummary", {
+                                units: totalSelectedUnits,
+                                unique: selected.size,
+                                bold: chunks => (
+                                    <span className="font-bold text-foreground">
+                                        {chunks}
+                                    </span>
+                                ),
+                            })
                         ) : (
                             <span className="text-muted-foreground">
                                 {t("clickToSelect")}

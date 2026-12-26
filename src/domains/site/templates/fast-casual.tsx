@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
+import { useTranslations } from "next-intl";
 import { useGetPublicApprovedFeedbackQuery } from "@/context/services/feedbackApi";
 import type { SiteTemplateRenderProps } from "./restaurantTemplates";
 import {
@@ -35,11 +36,13 @@ export default function FastCasualSite({
     profile,
     menuItems,
 }: SiteTemplateRenderProps) {
+    const t = useTranslations("siteTemplates.fastCasual");
+    const tc = useTranslations("siteTemplates.common");
     const cc = config.customCopy ?? {};
 
     const popularDishCards = useMemo(
-        () => buildFastCasualPopularDishes(menuItems),
-        [menuItems],
+        () => buildFastCasualPopularDishes(menuItems, t),
+        [menuItems, t],
     );
 
     const { data: approvedFeedback } = useGetPublicApprovedFeedbackQuery(
@@ -50,10 +53,12 @@ export default function FastCasualSite({
     const testimonials = buildFastCasualTestimonials(
         approvedFeedback?.reviews ?? [],
         config,
+        t,
+        tc,
     );
-    const faqs = buildFastCasualFaqs(profile?.hours);
-    const statsList = buildFastCasualStats(cc, menuItems.length);
-    const whyCards = buildFastCasualWhyCards(cc);
+    const faqs = buildFastCasualFaqs(t, profile?.hours);
+    const statsList = buildFastCasualStats(cc, menuItems.length, t);
+    const whyCards = buildFastCasualWhyCards(cc, t);
     const gallerySix = buildFastCasualGallerySix(config);
 
     return (

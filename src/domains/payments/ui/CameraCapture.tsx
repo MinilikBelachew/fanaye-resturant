@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import { RestorchSpinner } from "@/components/common/RestorchSpinner";
 import { Button } from "@/components/ui/button";
 import { Camera, Image as ImageIcon, RotateCcw, Check, X } from "lucide-react";
@@ -11,9 +12,9 @@ export default function CameraCapture({
     onCancel,
     isProcessing = false,
     controlsSlot,
-    eyebrow = "Receipt Verification",
-    confirmLabel = "Scan & Verify Payment",
-    processingLabel = "Scanning & Verifying...",
+    eyebrow,
+    confirmLabel,
+    processingLabel,
 }: {
     title: string;
     onCapture: (dataUrl: string) => void;
@@ -24,6 +25,11 @@ export default function CameraCapture({
     confirmLabel?: string;
     processingLabel?: string;
 }) {
+    const t = useTranslations("cameraCapture");
+    const effectiveEyebrow = eyebrow ?? t("defaultEyebrow");
+    const effectiveConfirmLabel = confirmLabel ?? t("defaultConfirmLabel");
+    const effectiveProcessingLabel =
+        processingLabel ?? t("defaultProcessingLabel");
     const videoRef = useRef<HTMLVideoElement>(null);
     const streamRef = useRef<MediaStream | null>(null);
     const cameraInputRef = useRef<HTMLInputElement>(null);
@@ -114,7 +120,7 @@ export default function CameraCapture({
                 <div className="flex items-center justify-between border-b border-hairline px-5 py-4">
                     <div>
                         <p className="text-[11px] font-semibold tracking-[0.08em] text-steel-gray uppercase">
-                            {eyebrow}
+                            {effectiveEyebrow}
                         </p>
                         <h2 className="text-[17px] font-semibold text-foreground">
                             {title}
@@ -137,7 +143,7 @@ export default function CameraCapture({
                     {preview ? (
                         <img
                             src={preview}
-                            alt="Receipt preview"
+                            alt={t("receiptPreviewAlt")}
                             className="max-h-[50vh] w-full object-contain"
                         />
                     ) : cameraActive ? (
@@ -153,11 +159,10 @@ export default function CameraCapture({
                                 <Camera className="h-8 w-8 text-white/80" />
                             </div>
                             <p className="text-[14px] font-medium text-white/90">
-                                Snap or attach payment receipt
+                                {t("snapOrAttach")}
                             </p>
                             <p className="max-w-xs text-[12px] text-white/60">
-                                The transaction number will be scanned and
-                                verified with the bank automatically.
+                                {t("autoScanVerifyDesc")}
                             </p>
                         </div>
                     )}
@@ -176,12 +181,12 @@ export default function CameraCapture({
                                 {isProcessing ? (
                                     <>
                                         <RestorchSpinner className="h-4 w-4 " />
-                                        {processingLabel}
+                                        {effectiveProcessingLabel}
                                     </>
                                 ) : (
                                     <>
                                         <Check className="h-4 w-4" />
-                                        {confirmLabel}
+                                        {effectiveConfirmLabel}
                                     </>
                                 )}
                             </Button>
@@ -195,7 +200,7 @@ export default function CameraCapture({
                                 }}
                             >
                                 <RotateCcw className="h-4 w-4" />
-                                Retake photo
+                                {t("retakePhoto")}
                             </Button>
                         </>
                     ) : (
@@ -211,7 +216,7 @@ export default function CameraCapture({
                                 }}
                             >
                                 <Camera className="h-4 w-4" />
-                                Take photo
+                                {t("takePhoto")}
                             </Button>
                             <Button
                                 variant="outline"
@@ -219,7 +224,7 @@ export default function CameraCapture({
                                 onClick={() => galleryInputRef.current?.click()}
                             >
                                 <ImageIcon className="h-4 w-4" />
-                                From gallery
+                                {t("fromGallery")}
                             </Button>
                         </div>
                     )}
@@ -233,7 +238,7 @@ export default function CameraCapture({
                             onCancel();
                         }}
                     >
-                        Cancel
+                        {t("cancel")}
                     </button>
 
                     {/* Native Camera Capture (works directly on mobile phones over HTTP & HTTPS) */}

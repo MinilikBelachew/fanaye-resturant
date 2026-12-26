@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import { GoldenClocheLogo } from "@/components/common/GoldenClocheLogo";
 
 export default function LogoMark({
@@ -11,6 +12,7 @@ export default function LogoMark({
     size?: number;
     className?: string;
 }) {
+    const t = useTranslations("printMenuStudio");
     if (!showLogo) return null;
     return (
         <div
@@ -20,7 +22,7 @@ export default function LogoMark({
             {logoUrl ? (
                 <img
                     src={logoUrl}
-                    alt="Logo"
+                    alt={t("logoAlt")}
                     className="size-full object-contain"
                     crossOrigin="anonymous"
                 />

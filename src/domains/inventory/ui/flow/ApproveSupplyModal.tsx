@@ -36,6 +36,7 @@ export function ApproveSupplyModal({
     onClose,
 }: ApproveSupplyModalProps) {
     const t = useTranslations("inventory");
+    const ts = useTranslations("inventory.supply");
     const tCommon = useTranslations("common");
     const driverLookup = useDriverLookup(!open);
     const driversLoading = driverLookup.isLoading;
@@ -81,16 +82,12 @@ export function ApproveSupplyModal({
         if (!request) return;
 
         if (requireDriver && deliveryMode === "direct") {
-            toast.error(
-                "Restaurant policy requires assigning a fleet driver for dispatch.",
-            );
+            toast.error(ts("policyRequireDriverErr"));
             return;
         }
 
         if (deliveryMode === "driver" && !selectedDriverId) {
-            toast.error(
-                "Please select a fleet driver or choose Direct Handover.",
-            );
+            toast.error(ts("selectDriverOrDirectErr"));
             return;
         }
 
@@ -106,13 +103,13 @@ export function ApproveSupplyModal({
             toast.success(
                 deliveryMode === "driver"
                     ? immediateTransit
-                        ? "Shipment dispatched — driver in transit!"
-                        : "Shipment dispatched — driver assigned!"
-                    : "Shipment dispatched for direct branch handover!",
+                        ? ts("toastDispatchedInTransit")
+                        : ts("toastDispatchedDriver")
+                    : ts("toastDispatchedDirect"),
             );
             onClose();
         } catch (err) {
-            toast.fromUnknown(err, "Failed to dispatch supply transfer.");
+            toast.fromUnknown(err, ts("errDispatch"));
         }
     }
 
@@ -128,7 +125,7 @@ export function ApproveSupplyModal({
                             </div>
                             <div>
                                 <h3 className="text-base font-semibold text-foreground">
-                                    Approve & Dispatch Supply
+                                    {ts("modalTitle")}
                                 </h3>
                                 <div className="mt-0.5 flex items-center gap-1.5 text-xs text-slate-gray">
                                     <span className="font-medium text-foreground">
@@ -154,7 +151,9 @@ export function ApproveSupplyModal({
                         {/* Requested items summary */}
                         <div>
                             <p className="text-xs font-semibold text-slate-gray uppercase tracking-wider mb-1.5">
-                                Items to Dispatch ({request.lines.length})
+                                {ts("itemsToDispatch", {
+                                    count: request.lines.length,
+                                })}
                             </p>
                             <div className="max-h-32 overflow-y-auto rounded-2xl border border-hairline bg-surface-ivory/50 p-3 space-y-1.5 text-xs">
                                 {request.lines.map(line => (
@@ -177,7 +176,7 @@ export function ApproveSupplyModal({
                         {/* Delivery Method Selection */}
                         <div>
                             <p className="text-xs font-semibold text-slate-gray uppercase tracking-wider mb-2">
-                                Fulfillment & Delivery Method
+                                {ts("deliveryMethodHeading")}
                             </p>
                             <div className="grid grid-cols-2 gap-2.5">
                                 <button
@@ -200,10 +199,10 @@ export function ApproveSupplyModal({
                                         )}
                                     </div>
                                     <span className="mt-1 text-xs font-semibold text-foreground">
-                                        Fleet Driver
+                                        {ts("modeFleetDriver")}
                                     </span>
                                     <span className="text-[11px] text-slate-gray leading-tight">
-                                        Assign driver with vehicle tracking
+                                        {ts("modeFleetDriverDesc")}
                                     </span>
                                 </button>
 
@@ -227,10 +226,10 @@ export function ApproveSupplyModal({
                                         )}
                                     </div>
                                     <span className="mt-1 text-xs font-semibold text-foreground">
-                                        Direct Handover
+                                        {ts("modeDirectHandover")}
                                     </span>
                                     <span className="text-[11px] text-slate-gray leading-tight">
-                                        Branch staff self-pickup at warehouse
+                                        {ts("modeDirectHandoverDesc")}
                                     </span>
                                 </button>
                             </div>
@@ -241,7 +240,7 @@ export function ApproveSupplyModal({
                             <div className="space-y-3 rounded-2xl border border-hairline bg-surface-ivory/30 p-3.5">
                                 <div className="flex items-center justify-between">
                                     <label className="text-xs font-semibold text-foreground">
-                                        Assigned Driver
+                                        {ts("assignedDriverLabel")}
                                     </label>
                                     <button
                                         type="button"
@@ -251,7 +250,7 @@ export function ApproveSupplyModal({
                                         className="flex items-center gap-1 text-[11px] font-semibold text-brand hover:underline"
                                     >
                                         <Plus className="size-3" />
-                                        Manage Drivers
+                                        {ts("manageDriversBtn")}
                                     </button>
                                 </div>
 
@@ -259,17 +258,15 @@ export function ApproveSupplyModal({
                                 {driversLoading ? (
                                     <div className="flex items-center gap-2 py-2 text-xs text-slate-gray">
                                         <RestorchSpinner className="size-3.5 " />
-                                        Loading drivers...
+                                        {ts("loadingDrivers")}
                                     </div>
                                 ) : activeDrivers.length === 0 ? (
                                     <div className="rounded-xl border border-dashed border-amber-500/40 bg-amber-500/5 p-3 text-xs text-amber-700">
                                         <p className="font-medium">
-                                            No active drivers found.
+                                            {ts("noActiveDrivers")}
                                         </p>
                                         <p className="mt-0.5 text-[11px] text-amber-600/90">
-                                            Please add a driver to assign fleet
-                                            transit, or switch to Direct
-                                            Handover.
+                                            {ts("noActiveDriversHint")}
                                         </p>
                                         <button
                                             type="button"
@@ -278,8 +275,8 @@ export function ApproveSupplyModal({
                                             }
                                             className="mt-2 inline-flex items-center gap-1 rounded-lg bg-amber-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-amber-700"
                                         >
-                                            <Plus className="size-3" /> Add
-                                            Driver
+                                            <Plus className="size-3" />{" "}
+                                            {ts("addDriverBtn")}
                                         </button>
                                     </div>
                                 ) : (
@@ -327,7 +324,9 @@ export function ApproveSupplyModal({
                                                         </p>
                                                         <p className="text-[11px] text-slate-gray">
                                                             {selectedDriver.vehicleDesc ||
-                                                                "No vehicle description"}
+                                                                ts(
+                                                                    "noVehicleDesc",
+                                                                )}
                                                         </p>
                                                     </div>
                                                 </div>
@@ -367,14 +366,10 @@ export function ApproveSupplyModal({
                                     />
                                     <div>
                                         <p className="text-xs font-medium text-foreground">
-                                            Skip driver acceptance (mark
-                                            IN_TRANSIT immediately)
+                                            {ts("skipAcceptanceLabel")}
                                         </p>
                                         <p className="text-[11px] text-slate-gray">
-                                            Use only when the driver is already
-                                            on-site. Otherwise the trip starts
-                                            when the driver accepts it in their
-                                            portal.
+                                            {ts("skipAcceptanceHint")}
                                         </p>
                                     </div>
                                 </label>
@@ -383,19 +378,15 @@ export function ApproveSupplyModal({
                             <div className="rounded-2xl border border-hairline bg-surface-ivory/40 p-3.5 text-xs text-slate-gray">
                                 <div className="flex items-center gap-2 text-foreground font-medium">
                                     <UserCheck className="size-4 text-brand" />
-                                    Branch Direct Handover
+                                    {ts("directHandoverTitle")}
                                 </div>
                                 <p className="mt-1 text-[11px]">
-                                    Goods are given directly to branch staff. No
-                                    driver assignment is made, and the
-                                    destination branch can accept immediately
-                                    once loaded.
+                                    {ts("directHandoverDesc")}
                                 </p>
                                 {requireDriver && (
                                     <div className="mt-2 flex items-center gap-1.5 text-[11px] text-amber-600 font-medium">
                                         <AlertCircle className="size-3.5" />
-                                        Note: Company transit policy recommends
-                                        fleet drivers for tracking.
+                                        {ts("policyRecommendsDriver")}
                                     </div>
                                 )}
                             </div>
@@ -440,12 +431,12 @@ export function ApproveSupplyModal({
                             {isApproving ? (
                                 <>
                                     <RestorchSpinner className="size-3.5 " />
-                                    Approving & Dispatching...
+                                    {ts("approvingBtn")}
                                 </>
                             ) : (
                                 <>
                                     <Truck className="size-3.5" />
-                                    Approve & Dispatch
+                                    {ts("approveDispatchBtn")}
                                 </>
                             )}
                         </button>

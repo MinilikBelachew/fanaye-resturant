@@ -48,6 +48,7 @@ export default function StaffLeaveBoard({
     basePath?: string;
 }) {
     const t = useTranslations("staffHr");
+    const tCommon = useTranslations("common");
     const locale = useLocale();
     const isAmharic = locale === "am";
     const pollMs = useRealtimePollMs(20_000);
@@ -652,8 +653,10 @@ export default function StaffLeaveBoard({
             {(pagination?.totalPages ?? 1) > 1 ? (
                 <div className="mt-3 flex items-center justify-between text-[12px] text-slate-gray">
                     <span>
-                        Page {pagination?.page ?? page} of{" "}
-                        {pagination?.totalPages ?? 1}
+                        {t("pageOf", {
+                            page: pagination?.page ?? page,
+                            totalPages: pagination?.totalPages ?? 1,
+                        })}
                     </span>
                     <div className="flex gap-2">
                         <button
@@ -662,7 +665,7 @@ export default function StaffLeaveBoard({
                             onClick={() => setPage(p => Math.max(1, p - 1))}
                             className="rounded-full border border-hairline px-3 py-1 disabled:opacity-50"
                         >
-                            Prev
+                            {tCommon("prev")}
                         </button>
                         <button
                             type="button"
@@ -677,7 +680,7 @@ export default function StaffLeaveBoard({
                             }
                             className="rounded-full border border-hairline px-3 py-1 disabled:opacity-50"
                         >
-                            Next
+                            {tCommon("next")}
                         </button>
                     </div>
                 </div>

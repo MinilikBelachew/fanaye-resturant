@@ -23,6 +23,41 @@ const { act, createElement: h } = require("react");
 const { createRoot } = require("react-dom/client");
 const noop = () => null;
 const REPO_SRC = new URL("../src/", import.meta.url);
+const enShared = JSON.parse(
+    readFileSync(new URL("../src/locales/en/shared.json", import.meta.url), "utf8"),
+);
+
+function getByPath(obj, path) {
+    return path
+        .split(".")
+        .reduce((acc, part) => (acc && typeof acc === "object" ? acc[part] : undefined), obj);
+}
+
+function makeTranslator(ns) {
+    const base = ns ? getByPath(enShared, ns) : enShared;
+    const format = (tmpl, values) =>
+        typeof tmpl === "string" && values
+            ? tmpl.replace(/\{(\w+)\}/g, (_, k) => String(values[k] ?? `{${k}}`))
+            : tmpl;
+    const fn = (key, values) => {
+        const val = base && typeof base === "object" ? getByPath(base, key) : undefined;
+        return typeof val === "string" ? format(val, values) : key;
+    };
+    fn.has = key =>
+        Boolean(base && typeof base === "object" && getByPath(base, key) !== undefined);
+    fn.rich = (key, values = {}) => {
+        const val = base && typeof base === "object" ? getByPath(base, key) : undefined;
+        if (typeof val !== "string") return key;
+        const formatted = format(val, values);
+        const parts = formatted.split(/(<strong>.*?<\/strong>)/g);
+        return parts.map((part, idx) =>
+            part.startsWith("<strong>") && part.endsWith("</strong>") && typeof values.strong === "function"
+                ? h("span", { key: idx }, values.strong(part.slice(8, -9)))
+                : part,
+        );
+    };
+    return fn;
+}
 
 function loadModule(entryRelOrUrl, mocks, cache = new Map()) {
     const fileUrl =
@@ -92,7 +127,7 @@ test("SignInPage preserves terminal pairing, PIN keypad/kiosk flow, multi-tenant
     const mocks = {
         "next-intl": {
             useLocale: () => "en",
-            useTranslations: () => key => key,
+            useTranslations: makeTranslator,
         },
         "@/context/hooks": {
             useAppDispatch: () => () => {},
@@ -304,7 +339,7 @@ test("SignInPage preserves terminal pairing, PIN keypad/kiosk flow, multi-tenant
 
     // Test floor kiosk PIN unlock -> shows Keep paired dialog -> Yes, Pair This Device
     const btnClear = Array.from(container.querySelectorAll("button")).find(
-        b => b.textContent === "clear",
+        b => b.textContent === "Clear",
     );
     await act(async () => {
         btnClear.click();
@@ -334,7 +369,7 @@ test("SignInPage preserves terminal pairing, PIN keypad/kiosk flow, multi-tenant
     // Switch to Manager credentials tab & submit
     await act(async () => {
         Array.from(container.querySelectorAll("button"))
-            .find(b => b.textContent.includes("managerTab"))
+            .find(b => b.textContent.includes("Manager & Admin"))
             .click();
     });
     const emailInput = container.querySelector(

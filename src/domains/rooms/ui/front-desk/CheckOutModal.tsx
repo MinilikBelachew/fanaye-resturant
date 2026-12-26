@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { RestorchSpinner } from "@/components/common/RestorchSpinner";
 import { AlertTriangle, LogOut, X } from "lucide-react";
+import { useTranslations } from "next-intl";
 import {
     useCheckOutStayMutation,
     type RoomStay,
@@ -26,6 +27,7 @@ export default function CheckOutModal({
     onClose: () => void;
     onOpenFolio: (stayId: string) => void;
 }) {
+    const t = useTranslations("rooms");
     const [checkOut, { isLoading }] = useCheckOutStayMutation();
     const [collectFinal, setCollectFinal] = useState(true);
     const [payDraft, setPayDraft] = useState(() => emptyPaymentDraft());
@@ -66,11 +68,17 @@ export default function CheckOutModal({
                 overrideReason: overrideReason.trim() || undefined,
             }).unwrap();
             toast.success(
-                `${stay.guestName} checked out · Room ${stay.roomNumber} marked ${markCleanImmediately ? "Available" : "Cleaning"}`,
+                t("frontDesk.checkedOutToast", {
+                    guest: stay.guestName,
+                    room: stay.roomNumber,
+                    status: markCleanImmediately
+                        ? t("statuses.AVAILABLE")
+                        : t("statuses.CLEANING"),
+                }),
             );
             onClose();
         } catch (err) {
-            toast.fromUnknown(err, "Check-out failed");
+            toast.fromUnknown(err, t("frontDesk.checkOutFailed"));
         }
     }
 
@@ -80,7 +88,7 @@ export default function CheckOutModal({
                 type="button"
                 className="absolute inset-0 bg-black/60 backdrop-blur-[2px]"
                 onClick={onClose}
-                aria-label="Close"
+                aria-label={t("closeAria")}
             />
             <form
                 onSubmit={handleConfirm}
@@ -89,13 +97,19 @@ export default function CheckOutModal({
                 <div className="flex items-start justify-between border-b border-hairline px-5 py-4">
                     <div>
                         <h3 className="text-[16px] font-semibold">
-                            Check Out · Room {stay.roomNumber}
+                            {t("frontDesk.checkOutTitle", {
+                                room: stay.roomNumber,
+                            })}
                         </h3>
                         <p className="text-[12px] text-slate-gray">
                             {stay.guestName} ·{" "}
                             {stay.stayMode === "DAY_USE"
-                                ? `Day-Use (${Math.max(1, stay.hours || 1)} hr)`
-                                : `${stay.nights} night(s)`}
+                                ? t("frontDesk.dayUseFlatDesc", {
+                                      hours: Math.max(1, stay.hours || 1),
+                                  })
+                                : t("duration.nightsCount", {
+                                      count: stay.nights,
+                                  })}
                         </p>
                     </div>
                     <button
@@ -112,12 +126,12 @@ export default function CheckOutModal({
                         <div className="rounded-xl border border-amber-400/60 bg-amber-50 p-3 text-[12px] text-amber-900 dark:bg-amber-950/30 dark:text-amber-200">
                             <div className="flex items-center gap-1.5 font-semibold">
                                 <AlertTriangle className="size-4" />
-                                Open room service order (
-                                {stay.openSessionStatus})
+                                {t("frontDesk.openFoodOrderTitle", {
+                                    status: stay.openSessionStatus ?? "",
+                                })}
                             </div>
                             <p className="mt-1">
-                                Post the food order to the room folio or close
-                                the paid session before checking out.
+                                {t("frontDesk.openFoodOrderDesc")}
                             </p>
                             <button
                                 type="button"
@@ -127,7 +141,7 @@ export default function CheckOutModal({
                                 }}
                                 className="mt-2 text-[12px] font-semibold underline"
                             >
-                                Open Folio to resolve →
+                                {t("frontDesk.openFolioToResolve")}
                             </button>
                         </div>
                     )}
@@ -137,9 +151,22 @@ export default function CheckOutModal({
                             <span className="text-slate-gray">
                                 {stay.stayMode === "DAY_USE"
                                     ? stay.hourlyBilling
-                                        ? `Day-Use (${Math.max(1, stay.hours || 1)} hr × ${formatEtb(stay.ratePerNight)}/hr)`
-                                        : `Day-Use (${Math.max(1, stay.hours || 1)} hr)`
-                                    : "Room nights"}
+                                        ? t("frontDesk.dayUseHourlyDesc", {
+                                              hours: Math.max(
+                                                  1,
+                                                  stay.hours || 1,
+                                              ),
+                                              rate: formatEtb(
+                                                  stay.ratePerNight,
+                                              ),
+                                          })
+                                        : t("frontDesk.dayUseFlatDesc", {
+                                              hours: Math.max(
+                                                  1,
+                                                  stay.hours || 1,
+                                              ),
+                                          })
+                                    : t("frontDesk.roomNightsLabel")}
                             </span>
                             <span className="tabular-nums">
                                 {formatEtb(stay.roomChargesTotal)}
@@ -148,7 +175,7 @@ export default function CheckOutModal({
                         {stay.breakfastChargesTotal > 0 && (
                             <div className="flex justify-between">
                                 <span className="text-slate-gray">
-                                    Breakfast
+                                    {t("frontDesk.breakfastLabel")}
                                 </span>
                                 <span className="tabular-nums">
                                     {formatEtb(stay.breakfastChargesTotal)}
@@ -158,7 +185,7 @@ export default function CheckOutModal({
                         {stay.foodChargesTotal > 0 && (
                             <div className="flex justify-between">
                                 <span className="text-slate-gray">
-                                    Room service food posted
+                                    {t("frontDesk.roomServiceFoodLabel")}
                                 </span>
                                 <span className="tabular-nums">
                                     {formatEtb(stay.foodChargesTotal)}
@@ -167,7 +194,9 @@ export default function CheckOutModal({
                         )}
                         {stay.extraChargesTotal > 0 && (
                             <div className="flex justify-between">
-                                <span className="text-slate-gray">Extras</span>
+                                <span className="text-slate-gray">
+                                    {t("frontDesk.extrasLabel")}
+                                </span>
                                 <span className="tabular-nums">
                                     {formatEtb(stay.extraChargesTotal)}
                                 </span>
@@ -175,20 +204,20 @@ export default function CheckOutModal({
                         )}
                         {stay.discountTotal > 0 && (
                             <div className="flex justify-between text-emerald-700 dark:text-emerald-400">
-                                <span>Discount</span>
+                                <span>{t("frontDesk.discountLabel")}</span>
                                 <span className="tabular-nums">
                                     -{formatEtb(stay.discountTotal)}
                                 </span>
                             </div>
                         )}
                         <div className="flex justify-between border-t border-hairline pt-1.5 font-semibold">
-                            <span>Total due</span>
+                            <span>{t("frontDesk.totalDueLabel")}</span>
                             <span className="tabular-nums">
                                 {formatEtb(stay.totalDue)}
                             </span>
                         </div>
                         <div className="flex justify-between text-emerald-700 dark:text-emerald-400">
-                            <span>Already paid</span>
+                            <span>{t("frontDesk.alreadyPaidLabel")}</span>
                             <span className="tabular-nums">
                                 {formatEtb(stay.amountPaid)}
                             </span>
@@ -196,8 +225,8 @@ export default function CheckOutModal({
                         <div className="flex justify-between border-t border-hairline pt-1.5 text-[14px] font-bold">
                             <span>
                                 {stay.balanceRemaining < -0.01
-                                    ? "Credit owed to guest"
-                                    : "Remaining balance"}
+                                    ? t("frontDesk.creditOwedToGuest")
+                                    : t("frontDesk.remainingBalance")}
                             </span>
                             <span
                                 className={cn(
@@ -215,7 +244,9 @@ export default function CheckOutModal({
                     {owes && (
                         <div className="space-y-3 rounded-xl border border-hairline p-3">
                             <label className="flex cursor-pointer items-center justify-between text-[13px] font-semibold">
-                                <span>Collect final payment now</span>
+                                <span>
+                                    {t("frontDesk.collectFinalPayment")}
+                                </span>
                                 <input
                                     type="checkbox"
                                     checked={collectFinal}
@@ -231,7 +262,9 @@ export default function CheckOutModal({
                                     value={payDraft}
                                     onChange={setPayDraft}
                                     suggestedFull={stay.balanceRemaining}
-                                    amountLabel="Final payment (ETB)"
+                                    amountLabel={t(
+                                        "frontDesk.finalPaymentLabel",
+                                    )}
                                 />
                             )}
                             {canUnpaidOverride && (
@@ -247,8 +280,7 @@ export default function CheckOutModal({
                                             }
                                             className="size-3.5"
                                         />
-                                        Manager override: check out with unpaid
-                                        balance
+                                        {t("frontDesk.managerOverrideLabel")}
                                     </label>
                                     {allowOverride && (
                                         <Input
@@ -258,7 +290,9 @@ export default function CheckOutModal({
                                                     e.target.value,
                                                 )
                                             }
-                                            placeholder="e.g. Company invoice billing"
+                                            placeholder={t(
+                                                "frontDesk.overridePlaceholder",
+                                            )}
                                             className="h-8 rounded-xl text-[12px]"
                                         />
                                     )}
@@ -276,7 +310,7 @@ export default function CheckOutModal({
                             }
                             className="size-4 accent-brand"
                         />
-                        Mark room Available immediately (skip Cleaning queue)
+                        {t("frontDesk.markCleanImmediately")}
                     </label>
                 </div>
 
@@ -286,7 +320,7 @@ export default function CheckOutModal({
                         onClick={onClose}
                         className="h-9 rounded-xl px-4 text-[13px] font-medium text-slate-gray hover:bg-secondary"
                     >
-                        Cancel
+                        {t("cancel")}
                     </button>
                     <button
                         type="submit"
@@ -298,7 +332,7 @@ export default function CheckOutModal({
                         ) : (
                             <LogOut className="size-3.5" />
                         )}
-                        Complete check out
+                        {t("frontDesk.completeCheckOutBtn")}
                     </button>
                 </div>
             </form>

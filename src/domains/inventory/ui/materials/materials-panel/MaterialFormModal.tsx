@@ -96,19 +96,19 @@ export function MaterialFormModal({
         const file = e.target.files?.[0];
         if (!file) return;
         if (!file.type.startsWith("image/")) {
-            toast.error("Please select a valid image file (PNG, JPG, WEBP).");
+            toast.error(t("invalidImageToast"));
             return;
         }
         try {
             const res = await uploadImage(file).unwrap();
             if (res?.file?.path) {
                 setImageUrl(res.file.path);
-                toast.success("Photo uploaded");
+                toast.success(t("photoUploadedToast"));
             }
         } catch (err: unknown) {
             const message =
                 (err as { data?: { message?: string } })?.data?.message ||
-                "Upload failed.";
+                t("uploadFailedToast");
             toast.error(message);
         } finally {
             if (fileInputRef.current) fileInputRef.current.value = "";
@@ -135,7 +135,7 @@ export function MaterialFormModal({
                         description: description.trim() || undefined,
                     },
                 }).unwrap();
-                toast.success("Material updated.");
+                toast.success(t("updatedToast"));
             } else {
                 const res = await createMaterial({
                     name: name.trim(),
@@ -154,14 +154,14 @@ export function MaterialFormModal({
                         onHandQty: stockQty,
                     }).unwrap();
                 }
-                toast.success("Material saved.");
+                toast.success(t("savedToast"));
             }
             onSaved?.();
             onClose();
         } catch (err: unknown) {
             const message =
                 (err as { data?: { message?: string } })?.data?.message ||
-                "Failed to save material.";
+                t("saveFailedToast");
             toast.error(message);
         }
     }
@@ -189,14 +189,12 @@ export function MaterialFormModal({
                                 id={sheetTitleId}
                                 className="text-[15px] font-semibold tracking-tight text-foreground"
                             >
-                                {isEdit
-                                    ? "Edit material"
-                                    : "Register returnable material"}
+                                {isEdit ? t("editTitle") : t("createTitle")}
                             </h2>
                             <p className="mt-0.5 text-[12px] text-slate-gray">
                                 {isEdit
-                                    ? "Update picture, names, and how you count stock."
-                                    : "Pick a picture, name it, then save."}
+                                    ? t("editSubtitle")
+                                    : t("createSubtitle")}
                             </p>
                         </div>
                     </div>
@@ -216,16 +214,20 @@ export function MaterialFormModal({
                     <div className="app-scroll flex-1 space-y-4 overflow-y-auto px-5 py-5">
                         <div>
                             <span className="text-[12px] font-medium text-slate-gray">
-                                1. Pick a picture
+                                {t("step1Title")}
                             </span>
                             <p className="mt-0.5 text-[12px] text-slate-gray">
-                                Tap a preset — we fill the English name if you
-                                have not typed your own.
+                                {t("step1Hint")}
                             </p>
                             <div className="mt-2 max-h-44 overflow-y-auto rounded-md border border-hairline">
                                 <div className="grid grid-cols-5 gap-px bg-border/50 sm:grid-cols-6">
                                     {PRESET_MATERIAL_IMAGES.map(preset => {
                                         const active = imageUrl === preset.url;
+                                        const translatedPreset = t(
+                                            `presetItems.${preset.key}` as Parameters<
+                                                typeof t
+                                            >[0],
+                                        );
                                         return (
                                             <button
                                                 key={preset.url}
@@ -241,13 +243,13 @@ export function MaterialFormModal({
                                             >
                                                 <img
                                                     src={preset.url}
-                                                    alt={preset.label}
+                                                    alt={translatedPreset}
                                                     loading="lazy"
                                                     decoding="async"
                                                     className="size-9 object-cover"
                                                 />
                                                 <span className="line-clamp-2 max-w-full text-[8px] font-medium leading-tight text-foreground">
-                                                    {preset.label}
+                                                    {translatedPreset}
                                                 </span>
                                                 {active ? (
                                                     <span className="absolute right-0.5 top-0.5 rounded-full bg-brand p-0.5 text-white">
@@ -283,18 +285,18 @@ export function MaterialFormModal({
                                     ) : (
                                         <Upload className="size-3.5" />
                                     )}
-                                    Upload your photo
+                                    {t("uploadPhotoBtn")}
                                 </Button>
                             </div>
                             {showCustomPreview ? (
                                 <div className="mt-2 flex items-center gap-2 rounded-md border border-hairline bg-secondary/30 p-2">
                                     <img
                                         src={imageUrl}
-                                        alt="Uploaded"
+                                        alt={t("uploadedAlt")}
                                         className="size-14 shrink-0 rounded-md border border-hairline object-cover"
                                     />
                                     <p className="text-[11px] text-slate-gray">
-                                        Custom photo selected
+                                        {t("customPhotoSelected")}
                                     </p>
                                 </div>
                             ) : null}
@@ -302,12 +304,12 @@ export function MaterialFormModal({
 
                         <div>
                             <span className="text-[12px] font-medium text-slate-gray">
-                                2. Name &amp; details
+                                {t("step2Title")}
                             </span>
                             <div className="mt-2 grid grid-cols-2 gap-3">
                                 <div>
                                     <label className="mb-1 block text-[11px] font-medium text-muted-foreground">
-                                        Name (English) *
+                                        {t("nameEnLabel")}
                                     </label>
                                     <input
                                         type="text"
@@ -323,7 +325,7 @@ export function MaterialFormModal({
                                 </div>
                                 <div>
                                     <label className="mb-1 block text-[11px] font-medium text-muted-foreground">
-                                        Name (Amharic)
+                                        {t("nameAmLabel")}
                                     </label>
                                     <input
                                         type="text"
@@ -341,18 +343,18 @@ export function MaterialFormModal({
 
                             {isEdit && material?.code ? (
                                 <p className="mt-2 text-[11px] text-slate-gray">
-                                    Item code:{" "}
+                                    {t("itemCodeLabel")}{" "}
                                     <span className="font-mono text-foreground">
                                         {material.code}
                                     </span>{" "}
-                                    (auto)
+                                    {t("itemCodeAuto")}
                                 </p>
                             ) : null}
 
                             <div className="mt-3 grid grid-cols-2 gap-3">
                                 <div>
                                     <label className="mb-1 block text-[11px] font-medium text-muted-foreground">
-                                        Category
+                                        {t("categoryLabel")}
                                     </label>
                                     <select
                                         value={category}
@@ -386,7 +388,7 @@ export function MaterialFormModal({
                                 </div>
                                 <div>
                                     <label className="mb-1 block text-[11px] font-medium text-muted-foreground">
-                                        Unit
+                                        {t("unitLabel")}
                                     </label>
                                     <select
                                         value={unit}
@@ -400,8 +402,7 @@ export function MaterialFormModal({
                                         ))}
                                     </select>
                                     <p className="mt-1 text-[10px] leading-snug text-slate-gray">
-                                        How you count this material in stock —
-                                        not the Units manager.
+                                        {t("unitCountingHint")}
                                     </p>
                                 </div>
                             </div>
@@ -409,7 +410,7 @@ export function MaterialFormModal({
                             {!isEdit ? (
                                 <div className="mt-3">
                                     <label className="mb-1 block text-[11px] font-medium text-muted-foreground">
-                                        Opening available stock (on hand)
+                                        {t("openingStockLabel")}
                                     </label>
                                     <input
                                         type="number"
@@ -425,7 +426,7 @@ export function MaterialFormModal({
 
                             <div className="mt-3">
                                 <label className="mb-1 block text-[11px] font-medium text-muted-foreground">
-                                    Description / specification
+                                    {t("descriptionLabel")}
                                 </label>
                                 <textarea
                                     rows={2}
@@ -452,8 +453,7 @@ export function MaterialFormModal({
                                     htmlFor={reusableId}
                                     className="cursor-pointer text-[12px] leading-snug text-foreground"
                                 >
-                                    Returnable asset (mandatory return checklist
-                                    on outside orders)
+                                    {t("reusableCheckboxLabel")}
                                 </label>
                             </div>
                         </div>
@@ -461,7 +461,7 @@ export function MaterialFormModal({
 
                     <div className="border-t border-hairline px-5 py-4">
                         <p className="mb-3 text-[12px] font-medium text-slate-gray">
-                            3. Save
+                            {t("step3Title")}
                         </p>
                         <div className="flex items-center justify-end gap-2">
                             <Button
@@ -471,7 +471,7 @@ export function MaterialFormModal({
                                 onClick={onClose}
                                 className="h-9 border-hairline px-3 text-xs"
                             >
-                                Cancel
+                                {t("cancelBtn")}
                             </Button>
                             <Button
                                 type="submit"
@@ -483,9 +483,7 @@ export function MaterialFormModal({
                                     <RestorchSpinner className="size-3" />
                                 )}
                                 <span>
-                                    {isEdit
-                                        ? "Update material"
-                                        : "Save material"}
+                                    {isEdit ? t("updateBtn") : t("saveBtn")}
                                 </span>
                             </Button>
                         </div>

@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import { Truck } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import {
@@ -13,6 +14,7 @@ export default function VehicleInfoSection({
     form,
     role,
 }: Pick<StaffPersonalSectionProps, "form" | "role">) {
+    const t = useTranslations("managerStaff");
     return (
         <>
             {role === "driver" ? (
@@ -23,12 +25,10 @@ export default function VehicleInfoSection({
                         </div>
                         <div>
                             <h4 className="text-[14px] font-semibold text-foreground">
-                                Driver Fleet & Transit Registration
+                                {t("driverFleetTitle")}
                             </h4>
                             <p className="text-[12px] text-slate-gray">
-                                Drivers operate company-wide across all branches
-                                for inter-branch stock transfers and warehouse
-                                pickups.
+                                {t("driverFleetDesc")}
                             </p>
                         </div>
                     </div>
@@ -40,7 +40,7 @@ export default function VehicleInfoSection({
                             render={({ field }) => (
                                 <FormItem>
                                     <FormLabel>
-                                        Licence Plate{" "}
+                                        {t("licencePlateLabel")}{" "}
                                         <span className="text-primary">*</span>
                                     </FormLabel>
                                     <FormControl>
@@ -59,10 +59,14 @@ export default function VehicleInfoSection({
                             name="vehicleDesc"
                             render={({ field }) => (
                                 <FormItem>
-                                    <FormLabel>Vehicle Model & Type</FormLabel>
+                                    <FormLabel>
+                                        {t("vehicleModelLabel")}
+                                    </FormLabel>
                                     <FormControl>
                                         <Input
-                                            placeholder="e.g. Toyota Hilux Van (White)"
+                                            placeholder={t(
+                                                "vehicleModelPlaceholder",
+                                            )}
                                             className="h-10 rounded-[10px]"
                                             {...field}
                                         />
@@ -75,8 +79,7 @@ export default function VehicleInfoSection({
 
                     <div className="rounded-xl border border-hairline bg-card/70 px-3.5 py-2.5 text-[12px] text-slate-gray flex items-center justify-between">
                         <span>
-                            Assigned runs are delivered via the mobile Driver
-                            Portal at{" "}
+                            {t("driverPortalNotice")}
                             <span className="font-semibold text-foreground">
                                 /driver
                             </span>

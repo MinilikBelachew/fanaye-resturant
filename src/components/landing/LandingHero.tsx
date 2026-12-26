@@ -1,14 +1,14 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { ArrowRight, Play } from "lucide-react";
 import RestorchGlassHeroMark from "./RestorchGlassHeroMark";
 
 export default function LandingHero() {
     const t = useTranslations("hero");
-    const isAm = useLocale() === "am";
+    const tExtra = useTranslations("landingExtra");
 
     return (
         <section
@@ -97,7 +97,7 @@ export default function LandingHero() {
                     className="mt-14 lg:mt-20 border-t border-border/70 pt-6 flex flex-wrap items-center gap-x-8 gap-y-3 text-xs sm:text-[13px]"
                 >
                     <span className="font-mono text-[11px] tracking-widest uppercase text-muted-foreground">
-                        {isAm ? "ለመስተንግዶ የተዘጋጀ" : "Built for hospitality"}
+                        {tExtra("heroBottomLabel")}
                     </span>
                     <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-foreground/90 font-medium">
                         <span className="inline-flex items-center gap-2">

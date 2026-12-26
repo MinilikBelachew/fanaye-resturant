@@ -31,6 +31,7 @@ import { cn } from "@/lib/utils";
 export default function ManagerWaitersPage() {
     const locale = useLocale();
     const isAmharic = locale === "am";
+    const tHdr = useTranslations("pageHeaders");
     const t = useTranslations("managerWaiters");
     const tDetail = useTranslations("managerWaiterDetail");
     const tManager = useTranslations("manager");
@@ -110,16 +111,16 @@ export default function ManagerWaitersPage() {
             calendarMode,
             isAmharic,
         );
-        return `${rangeText} · ${isAmharic ? "የሽፍት ሽፋን፣ የሰዓት ስራ እና ገንዘብ" : "shift coverage, hours, and money"}`;
-    }, [data, calendarMode, isAmharic, t]);
+        return `${rangeText} · ${tHdr("waiterCoverageSuffix")}`;
+    }, [data, calendarMode, isAmharic, t, tHdr]);
 
     return (
         <DashboardFrame>
             <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
                 <PageHeader
                     compact
-                    eyebrow="House"
-                    title="Waiters"
+                    eyebrow={tHdr("houseEyebrow")}
+                    title={tHdr("managerWaitersTitle")}
                     description={headerDescription}
                 />
                 <div className="flex flex-wrap items-center gap-2">

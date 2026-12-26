@@ -2,7 +2,7 @@
 
 import { usePollingOptions } from "@/domains/notifications/application/useRealtimePollMs";
 import { useEffect, useState } from "react";
-import { useLocale } from "next-intl";
+import { useTranslations } from "next-intl";
 import {
     AlertTriangle,
     CheckCircle2,
@@ -37,7 +37,7 @@ function crossCheckBadge(status: CashierLiveTable["crossCheckStatus"]) {
 }
 
 export default function CashierLiveTablesPage() {
-    const isAm = useLocale() === "am";
+    const t = useTranslations("cashierTables");
     const [search, setSearch] = useState("");
     const [filter, setFilter] = useState<
         "ALL" | "MISMATCH" | "NO_BILL" | "MATCHED"
@@ -75,17 +75,9 @@ export default function CashierLiveTablesPage() {
         <DashboardFrame>
             <PageHeader
                 compact
-                eyebrow={isAm ? "መስተንግዶ እና ኦዲት" : "Floor & Audit"}
-                title={
-                    isAm
-                        ? "ቀጥታ ጠረጴዛዎች እና የትዕዛዝ ማመሳከሪያ"
-                        : "Live Tables & Order Cross-Check"
-                }
-                description={
-                    isAm
-                        ? "ክፍት ጠረጴዛዎችን፣ የታዘዙ ምግቦችን እና የትዕዛዝ ድምርን ከተዘጋጀው ሂሳብ ጋር ያመሳክሩ።"
-                        : "Inspect all open tables, ordered items, and compare active order totals against generated bills."
-                }
+                eyebrow={t("eyebrow")}
+                title={t("title")}
+                description={t("description")}
                 action={
                     <button
                         type="button"
@@ -96,7 +88,7 @@ export default function CashierLiveTablesPage() {
                         <RefreshCw
                             className={`h-3.5 w-3.5 ${isFetching ? "animate-spin" : ""}`}
                         />
-                        {isAm ? "አድስ" : "Refresh"}
+                        {t("refresh")}
                     </button>
                 }
             />
@@ -105,7 +97,7 @@ export default function CashierLiveTablesPage() {
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 <div className="rounded-xl border border-stone-200 bg-white p-4 dark:border-stone-800 dark:bg-stone-900">
                     <div className="flex items-center justify-between text-xs text-stone-500">
-                        <span>{isAm ? "ክፍት ጠረጴዛዎች" : "Open Tables"}</span>
+                        <span>{t("openTablesKpi")}</span>
                         <Utensils className="h-4 w-4 text-stone-400" />
                     </div>
                     <div className="mt-2 text-2xl font-bold">
@@ -114,9 +106,7 @@ export default function CashierLiveTablesPage() {
                 </div>
                 <div className="rounded-xl border border-stone-200 bg-white p-4 dark:border-stone-800 dark:bg-stone-900">
                     <div className="flex items-center justify-between text-xs text-stone-500">
-                        <span>
-                            {isAm ? "የሚሰራ ትዕዛዝ ድምር" : "Running Order Total"}
-                        </span>
+                        <span>{t("runningOrderTotalKpi")}</span>
                         <Receipt className="h-4 w-4 text-stone-400" />
                     </div>
                     <div className="mt-2 text-2xl font-bold">
@@ -125,7 +115,7 @@ export default function CashierLiveTablesPage() {
                 </div>
                 <div className="rounded-xl border border-stone-200 bg-white p-4 dark:border-stone-800 dark:bg-stone-900">
                     <div className="flex items-center justify-between text-xs text-stone-500">
-                        <span>{isAm ? "የሂሳብ ልዩነቶች" : "Bill Mismatches"}</span>
+                        <span>{t("billMismatchesKpi")}</span>
                         <AlertTriangle className="h-4 w-4 text-rose-500" />
                     </div>
                     <div
@@ -140,11 +130,7 @@ export default function CashierLiveTablesPage() {
                 </div>
                 <div className="rounded-xl border border-stone-200 bg-white p-4 dark:border-stone-800 dark:bg-stone-900">
                     <div className="flex items-center justify-between text-xs text-stone-500">
-                        <span>
-                            {isAm
-                                ? "ሂሳብ ያልተዘጋጀላቸው ጠረጴዛዎች"
-                                : "Unbilled Open Tables"}
-                        </span>
+                        <span>{t("unbilledOpenTablesKpi")}</span>
                         <Clock className="h-4 w-4 text-amber-500" />
                     </div>
                     <div className="mt-2 text-2xl font-bold text-amber-600">
@@ -161,29 +147,25 @@ export default function CashierLiveTablesPage() {
                         type="text"
                         value={search}
                         onChange={e => setSearch(e.target.value)}
-                        placeholder={
-                            isAm
-                                ? "ጠረጴዛ፣ አስተናጋጅ፣ አዳራሽ ወይም የሂሳብ ቁጥር ይፈልጉ..."
-                                : "Search table, waiter, location, or bill number..."
-                        }
+                        placeholder={t("searchPlaceholder")}
                         className="w-full rounded-lg border border-stone-200 bg-stone-50 py-1.5 pl-9 pr-3 text-sm outline-none focus:border-stone-400 dark:border-stone-700 dark:bg-stone-950"
                     />
                 </div>
                 <div className="flex flex-wrap gap-1.5">
                     {(
                         [
-                            { id: "ALL", label: isAm ? "ሁሉም" : "All" },
+                            { id: "ALL", label: t("filterAll") },
                             {
                                 id: "MISMATCH",
-                                label: isAm ? "ልዩነት ያላቸው" : "Mismatches",
+                                label: t("filterMismatch"),
                             },
                             {
                                 id: "NO_BILL",
-                                label: isAm ? "ሂሳብ የሌላቸው" : "No Bill Yet",
+                                label: t("filterNoBill"),
                             },
                             {
                                 id: "MATCHED",
-                                label: isAm ? "የተመሳከሩ" : "Matched",
+                                label: t("filterMatched"),
                             },
                         ] as const
                     ).map(tab => (
@@ -212,26 +194,20 @@ export default function CashierLiveTablesPage() {
                     <table className="w-full text-left text-sm">
                         <thead className="border-b border-stone-200 bg-stone-50 text-xs uppercase text-stone-500 dark:border-stone-800 dark:bg-stone-950">
                             <tr>
-                                <th className="px-4 py-3">
-                                    {isAm ? "ጠረጴዛ" : "Table"}
-                                </th>
-                                <th className="px-4 py-3">
-                                    {isAm ? "አስተናጋጅ" : "Waiter"}
-                                </th>
-                                <th className="px-4 py-3">
-                                    {isAm ? "ንጥሎች" : "Items"}
+                                <th className="px-4 py-3">{t("colTable")}</th>
+                                <th className="px-4 py-3">{t("colWaiter")}</th>
+                                <th className="px-4 py-3">{t("colItems")}</th>
+                                <th className="px-4 py-3 text-right">
+                                    {t("colOrderTotal")}
                                 </th>
                                 <th className="px-4 py-3 text-right">
-                                    {isAm ? "የትዕዛዝ ድምር" : "Order Total"}
-                                </th>
-                                <th className="px-4 py-3 text-right">
-                                    {isAm ? "የሂሳብ ድምር" : "Bill Total"}
+                                    {t("colBillTotal")}
                                 </th>
                                 <th className="px-4 py-3">
-                                    {isAm ? "ማመሳከሪያ" : "Cross-Check"}
+                                    {t("colCrossCheck")}
                                 </th>
                                 <th className="px-4 py-3 text-right">
-                                    {isAm ? "ድርጊት" : "Action"}
+                                    {t("colAction")}
                                 </th>
                             </tr>
                         </thead>
@@ -242,9 +218,7 @@ export default function CashierLiveTablesPage() {
                                         colSpan={7}
                                         className="px-4 py-10 text-center text-sm text-stone-500"
                                     >
-                                        {isAm
-                                            ? "ከዚህ ማጣሪያ ጋር የሚዛመድ ክፍት ጠረጴዛ የለም።"
-                                            : "No open tables match this filter."}
+                                        {t("emptyFiltered")}
                                     </td>
                                 </tr>
                             ) : (
@@ -256,7 +230,7 @@ export default function CashierLiveTablesPage() {
                                     >
                                         <td className="px-4 py-3">
                                             <div className="font-semibold text-stone-900 dark:text-stone-100">
-                                                {isAm ? "ጠረጴዛ" : "Table"}{" "}
+                                                {t("tablePrefix")}{" "}
                                                 {row.tableDisplayName}
                                             </div>
                                             <div className="text-xs text-stone-500">
@@ -270,15 +244,12 @@ export default function CashierLiveTablesPage() {
                                         <td className="px-4 py-3 text-xs">
                                             <span>
                                                 {row.activeItemCount}{" "}
-                                                {isAm ? "ንቁ" : "active"}
+                                                {t("activeSuffix")}
                                             </span>
                                             {row.cancelledItemCount > 0 && (
                                                 <span className="ml-1.5 text-stone-400">
                                                     ({row.cancelledItemCount}{" "}
-                                                    {isAm
-                                                        ? "የተሰረዙ"
-                                                        : "cancelled"}
-                                                    )
+                                                    {t("cancelledSuffix")})
                                                 </span>
                                             )}
                                         </td>
@@ -300,9 +271,7 @@ export default function CashierLiveTablesPage() {
                                                 </div>
                                             ) : (
                                                 <span className="text-xs text-stone-400">
-                                                    {isAm
-                                                        ? "ሂሳብ የለም"
-                                                        : "Not billed"}
+                                                    {t("notBilled")}
                                                 </span>
                                             )}
                                         </td>
@@ -319,15 +288,11 @@ export default function CashierLiveTablesPage() {
                                                 ) : null}
                                                 {row.crossCheckStatus ===
                                                 "MISMATCH"
-                                                    ? `${isAm ? "ልዩነት" : "Diff"} ${row.difference > 0 ? "+" : ""}${formatEtb(row.difference)}`
+                                                    ? `${t("diffPrefix")} ${row.difference > 0 ? "+" : ""}${formatEtb(row.difference)}`
                                                     : row.crossCheckStatus ===
                                                         "MATCHED"
-                                                      ? isAm
-                                                          ? "ተመሳክሯል"
-                                                          : "Matched"
-                                                      : isAm
-                                                        ? "ሂሳብ የለም"
-                                                        : "No Bill"}
+                                                      ? t("matchedBadge")
+                                                      : t("noBillBadge")}
                                             </span>
                                         </td>
                                         <td className="px-4 py-3 text-right">
@@ -339,7 +304,7 @@ export default function CashierLiveTablesPage() {
                                                 }}
                                                 className="rounded-lg border border-stone-200 px-2.5 py-1 text-xs font-medium hover:bg-stone-100 dark:border-stone-700"
                                             >
-                                                {isAm ? "ዝርዝር" : "Inspect"}
+                                                {t("inspectBtn")}
                                             </button>
                                         </td>
                                     </tr>
@@ -351,9 +316,11 @@ export default function CashierLiveTablesPage() {
                 {data?.meta && data.meta.totalPages > 1 && (
                     <div className="flex items-center justify-between border-t border-stone-200 px-4 py-3 text-xs text-stone-600 dark:border-stone-800 dark:text-stone-400">
                         <span>
-                            {isAm
-                                ? `ገጽ ${data.meta.page} ከ ${data.meta.totalPages} (${data.meta.total})`
-                                : `Page ${data.meta.page} of ${data.meta.totalPages} (${data.meta.total})`}
+                            {t("pageSummary", {
+                                page: data.meta.page,
+                                totalPages: data.meta.totalPages,
+                                total: data.meta.total,
+                            })}
                         </span>
                         <div className="flex items-center gap-2">
                             <button
@@ -362,7 +329,7 @@ export default function CashierLiveTablesPage() {
                                 onClick={() => setPage(p => Math.max(1, p - 1))}
                                 className="rounded-lg border border-stone-200 px-2.5 py-1 disabled:opacity-40 dark:border-stone-700"
                             >
-                                {isAm ? "ቀዳሚ" : "Prev"}
+                                {t("prevBtn")}
                             </button>
                             <button
                                 type="button"
@@ -370,7 +337,7 @@ export default function CashierLiveTablesPage() {
                                 onClick={() => setPage(p => p + 1)}
                                 className="rounded-lg border border-stone-200 px-2.5 py-1 disabled:opacity-40 dark:border-stone-700"
                             >
-                                {isAm ? "ቀጣይ" : "Next"}
+                                {t("nextBtn")}
                             </button>
                         </div>
                     </div>
@@ -390,17 +357,17 @@ export default function CashierLiveTablesPage() {
                         <div className="flex items-center justify-between border-b border-stone-200 px-5 py-4 dark:border-stone-800">
                             <div>
                                 <h3 className="text-base font-semibold">
-                                    {isAm ? "ጠረጴዛ" : "Table"}{" "}
-                                    {selected.tableDisplayName} —{" "}
-                                    {isAm ? "ትዕዛዝ ከሂሳብ ጋር" : "Order vs Bill"}
+                                    {t("drawerTitle", {
+                                        name: selected.tableDisplayName,
+                                    })}
                                 </h3>
                                 <p className="text-xs text-stone-500">
-                                    {isAm ? "አስተናጋጅ" : "Waiter"}:{" "}
-                                    {selected.waiterName} ·{" "}
-                                    {isAm ? "ተከፍቷል" : "Opened"}{" "}
-                                    {new Date(
-                                        selected.openedAt,
-                                    ).toLocaleTimeString()}
+                                    {t("drawerMeta", {
+                                        waiter: selected.waiterName,
+                                        time: new Date(
+                                            selected.openedAt,
+                                        ).toLocaleTimeString(),
+                                    })}
                                 </p>
                             </div>
                             <button
@@ -417,9 +384,7 @@ export default function CashierLiveTablesPage() {
                             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                                 <div className="rounded-xl bg-stone-50 p-3 dark:bg-stone-950">
                                     <div className="text-xs text-stone-500">
-                                        {isAm
-                                            ? "ንቁ የትዕዛዝ ድምር"
-                                            : "Active Orders Total"}
+                                        {t("activeOrdersTotal")}
                                     </div>
                                     <div className="mt-1 font-mono text-lg font-bold">
                                         {formatEtb(selected.orderTotal)}
@@ -427,22 +392,18 @@ export default function CashierLiveTablesPage() {
                                 </div>
                                 <div className="rounded-xl bg-stone-50 p-3 dark:bg-stone-950">
                                     <div className="text-xs text-stone-500">
-                                        {isAm
-                                            ? "የተዘጋጀ ሂሳብ ድምር"
-                                            : "Generated Bill Total"}
+                                        {t("generatedBillTotal")}
                                     </div>
                                     <div className="mt-1 font-mono text-lg font-bold">
                                         {selected.bill
                                             ? formatEtb(
                                                   selected.bill.totalAmount,
                                               )
-                                            : isAm
-                                              ? "አልተዘጋጀም"
-                                              : "Not generated"}
+                                            : t("notGenerated")}
                                     </div>
                                     {selected.bill && (
                                         <div className="text-[11px] text-stone-500">
-                                            {isAm ? "የተከፈለ" : "Paid"}:{" "}
+                                            {t("paidLabel")}:{" "}
                                             {formatEtb(
                                                 selected.bill.amountPaid,
                                             )}
@@ -451,9 +412,7 @@ export default function CashierLiveTablesPage() {
                                 </div>
                                 <div className="rounded-xl bg-stone-50 p-3 dark:bg-stone-950">
                                     <div className="text-xs text-stone-500">
-                                        {isAm
-                                            ? "ልዩነት (ትዕዛዝ - ሂሳብ)"
-                                            : "Difference (Order - Bill)"}
+                                        {t("diffFormula")}
                                     </div>
                                     <div
                                         className={`mt-1 font-mono text-lg font-bold ${
@@ -476,21 +435,19 @@ export default function CashierLiveTablesPage() {
                                     <thead className="border-b border-stone-200 bg-stone-50 uppercase text-stone-500 dark:border-stone-800 dark:bg-stone-950">
                                         <tr>
                                             <th className="px-3 py-2">
-                                                {isAm ? "ምግብ/መጠጥ" : "Item"}
+                                                {t("colDishItem")}
                                             </th>
                                             <th className="px-3 py-2 text-right">
-                                                {isAm ? "ብዛት" : "Qty"}
+                                                {t("colQty")}
                                             </th>
                                             <th className="px-3 py-2 text-right">
-                                                {isAm
-                                                    ? "የአንዱ ዋጋ"
-                                                    : "Unit Price"}
+                                                {t("colUnitPrice")}
                                             </th>
                                             <th className="px-3 py-2 text-right">
-                                                {isAm ? "ድምር" : "Total"}
+                                                {t("colTotal")}
                                             </th>
                                             <th className="px-3 py-2">
-                                                {isAm ? "ሁኔታ" : "State"}
+                                                {t("colState")}
                                             </th>
                                         </tr>
                                     </thead>

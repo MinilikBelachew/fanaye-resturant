@@ -14,6 +14,7 @@ import { type OrderMenuState } from "./useOrderMenu";
 export default function MenuGrid({ order }: { order: OrderMenuState }) {
     const {
         tCommon,
+        tExtra,
         isDispatcher,
         data,
         isLoading,
@@ -31,33 +32,31 @@ export default function MenuGrid({ order }: { order: OrderMenuState }) {
                 <div className="flex h-72 flex-col items-center justify-center gap-3">
                     <RestorchLoader
                         size="lg"
-                        label="Loading restaurant catalog…"
+                        label={tExtra("loadingCatalog")}
                     />
                 </div>
             ) : isError ? (
                 <div className="flex h-64 flex-col items-center justify-center gap-3 text-destructive">
                     <p className="font-semibold">
                         {isDispatcher
-                            ? "Could not load the menu for this call."
-                            : "Could not load the menu for this table."}
+                            ? tExtra("loadMenuCallError")
+                            : tExtra("loadMenuTableError")}
                     </p>
                     <Button
                         variant="outline"
                         size="sm"
                         onClick={() => window.location.reload()}
                     >
-                        Retry
+                        {tExtra("retry")}
                     </Button>
                 </div>
             ) : filteredItems.length === 0 ? (
                 <div className="flex h-64 flex-col items-center justify-center gap-2 text-center text-slate-gray">
                     <UtensilsCrossed className="size-8 opacity-40" />
                     <p className="text-[15px] font-medium text-foreground">
-                        No dishes found
+                        {tExtra("noDishesFound")}
                     </p>
-                    <p className="text-[13px]">
-                        Try clearing your search or switching categories.
-                    </p>
+                    <p className="text-[13px]">{tExtra("tryClearSearch")}</p>
                 </div>
             ) : (
                 <div className="grid grid-cols-2 gap-2 sm:gap-2.5 md:grid-cols-3 md:gap-3 xl:grid-cols-4">
@@ -97,7 +96,7 @@ export default function MenuGrid({ order }: { order: OrderMenuState }) {
                                         type="button"
                                         onClick={() => openCustomize(item)}
                                         className="flex size-7 items-center justify-center rounded-full border border-hairline bg-secondary/50 text-slate-gray transition-colors hover:bg-accent hover:text-foreground"
-                                        title="Dish Options & Customizations"
+                                        title={tExtra("dishOptionsTitle")}
                                     >
                                         <SlidersHorizontal className="size-3.5" />
                                     </button>
@@ -111,7 +110,7 @@ export default function MenuGrid({ order }: { order: OrderMenuState }) {
                                             onClick={() =>
                                                 changeQty(item.id, -1)
                                             }
-                                            aria-label="Decrease"
+                                            aria-label={tExtra("decreaseQty")}
                                         >
                                             <Minus className="size-3.5" />
                                         </button>
@@ -124,7 +123,7 @@ export default function MenuGrid({ order }: { order: OrderMenuState }) {
                                             onClick={() =>
                                                 changeQty(item.id, 1)
                                             }
-                                            aria-label="Increase"
+                                            aria-label={tExtra("increaseQty")}
                                         >
                                             <Plus className="size-3.5" />
                                         </button>
@@ -199,14 +198,18 @@ export default function MenuGrid({ order }: { order: OrderMenuState }) {
 
                                         {inTicket ? (
                                             <div className="absolute top-1.5 right-1.5 flex items-center gap-1 rounded-full bg-primary px-1.5 py-0.5 text-[9px] font-bold text-primary-foreground shadow-sm sm:text-[10px]">
-                                                <span>{count} in order</span>
+                                                <span>
+                                                    {tExtra("inOrderBadge", {
+                                                        count,
+                                                    })}
+                                                </span>
                                             </div>
                                         ) : null}
 
                                         {!item.available ? (
                                             <div className="absolute inset-0 flex items-center justify-center bg-black/60 font-bold text-destructive backdrop-blur-[2px]">
                                                 <span className="rounded-full bg-destructive/20 px-2.5 py-0.5 text-[10px] tracking-wider uppercase text-white">
-                                                    Sold Out
+                                                    {tExtra("soldOut")}
                                                 </span>
                                             </div>
                                         ) : null}
@@ -225,11 +228,14 @@ export default function MenuGrid({ order }: { order: OrderMenuState }) {
                                                 </span>
                                                 {!item.available ? (
                                                     <span className="shrink-0 rounded-full bg-destructive/15 px-1.5 py-0.5 text-[9.5px] font-bold tracking-wider uppercase text-destructive">
-                                                        Sold Out
+                                                        {tExtra("soldOut")}
                                                     </span>
                                                 ) : inTicket ? (
                                                     <span className="shrink-0 rounded-full bg-primary px-1.5 py-0.5 text-[9.5px] font-bold text-primary-foreground">
-                                                        {count} in order
+                                                        {tExtra(
+                                                            "inOrderBadge",
+                                                            { count },
+                                                        )}
                                                     </span>
                                                 ) : null}
                                             </div>
@@ -240,14 +246,15 @@ export default function MenuGrid({ order }: { order: OrderMenuState }) {
                                         <p className="mt-0.5 line-clamp-1 text-[10.5px] leading-snug text-slate-gray sm:text-[11px]">
                                             {item.description || (
                                                 <span className="italic opacity-50">
-                                                    Freshly prepared
+                                                    {tExtra("freshlyPrepared")}
                                                 </span>
                                             )}
                                         </p>
                                         {item.available &&
                                         item.remainingQty != null ? (
                                             <p className="mt-0.5 text-[10px] font-semibold text-amber-700">
-                                                {item.remainingQty} left
+                                                {item.remainingQty}{" "}
+                                                {tExtra("leftSuffix")}
                                             </p>
                                         ) : null}
                                     </div>

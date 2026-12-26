@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
+import { useTranslations } from "next-intl";
 import {
     AlertCircle,
     Calendar,
@@ -45,19 +46,23 @@ export default function FbReportView({
     isError,
     onRetry,
 }: FbReportViewProps) {
+    const t = useTranslations("fbReport");
     const state = useFbReport(data);
     const { onInspectDish, onViewDateOrders } = state;
 
-    const varianceColumns = useMemo(() => buildVarianceColumns(), []);
-    const hourlyColumns = useMemo(() => buildHourlyColumns(), []);
-    const orderInstanceColumns = useMemo(() => buildOrderInstanceColumns(), []);
+    const varianceColumns = useMemo(() => buildVarianceColumns(t), [t]);
+    const hourlyColumns = useMemo(() => buildHourlyColumns(t), [t]);
+    const orderInstanceColumns = useMemo(
+        () => buildOrderInstanceColumns(t),
+        [t],
+    );
     const soldItemsColumns = useMemo(
-        () => buildSoldItemsColumns(onInspectDish),
-        [onInspectDish],
+        () => buildSoldItemsColumns(onInspectDish, t),
+        [onInspectDish, t],
     );
     const dailyVolumeColumns = useMemo(
-        () => buildDailyVolumeColumns(onViewDateOrders),
-        [onViewDateOrders],
+        () => buildDailyVolumeColumns(onViewDateOrders, t),
+        [onViewDateOrders, t],
     );
 
     if (isLoading) {
@@ -68,10 +73,10 @@ export default function FbReportView({
                 </div>
                 <div className="space-y-1">
                     <p className="text-sm font-medium text-foreground">
-                        Calculating F&B metrics...
+                        {t("loadingTitle")}
                     </p>
                     <p className="text-xs text-muted-foreground">
-                        Aggregating food, beverage, dish sales, and recipe costs
+                        {t("loadingDesc")}
                     </p>
                 </div>
             </div>
@@ -84,10 +89,10 @@ export default function FbReportView({
                 <AlertCircle className="size-7 text-destructive" />
                 <div className="space-y-1">
                     <p className="text-sm font-medium text-foreground">
-                        Failed to load Food & Beverage report
+                        {t("loadErrorTitle")}
                     </p>
                     <p className="text-xs text-muted-foreground">
-                        Please check your connection and retry.
+                        {t("loadErrorDesc")}
                     </p>
                 </div>
                 {onRetry && (
@@ -97,7 +102,7 @@ export default function FbReportView({
                         onClick={onRetry}
                         className="mt-2 h-8 text-xs"
                     >
-                        Try Again
+                        {t("tryAgain")}
                     </Button>
                 )}
             </div>
@@ -145,7 +150,7 @@ export default function FbReportView({
             <div className="flex flex-col gap-2 border-b border-hairline/80 pb-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:pb-3">
                 <nav
                     className="no-scrollbar flex items-center gap-1 overflow-x-auto rounded-xl border border-hairline/60 bg-secondary/50 p-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-                    aria-label="F&B sections"
+                    aria-label={t("sectionsAria")}
                 >
                     <button
                         type="button"
@@ -153,7 +158,7 @@ export default function FbReportView({
                         className={fbTabBtn(state.subTab === "overview")}
                     >
                         <PieChart className="size-3 sm:size-3.5" />
-                        <span>Overview</span>
+                        <span>{t("tabOverview")}</span>
                     </button>
 
                     <button
@@ -162,7 +167,7 @@ export default function FbReportView({
                         className={fbTabBtn(state.subTab === "sold-items")}
                     >
                         <Layers className="size-3 sm:size-3.5" />
-                        <span>Category Sales</span>
+                        <span>{t("tabCategorySales")}</span>
                         <span className="rounded-full bg-secondary px-1.5 py-0.2 text-[10px] font-mono text-muted-foreground sm:text-[10.5px]">
                             {state.soldItems.length}
                         </span>
@@ -174,9 +179,9 @@ export default function FbReportView({
                         className={fbTabBtn(state.subTab === "daily-volume")}
                     >
                         <Calendar className="size-3 sm:size-3.5" />
-                        <span>Daily Volume</span>
+                        <span>{t("tabDailyVolume")}</span>
                         <span className="rounded-full bg-secondary px-1.5 py-0.2 text-[10px] font-mono text-muted-foreground sm:text-[10.5px]">
-                            {dailyVolumes.length}d
+                            {t("daysBadge", { count: dailyVolumes.length })}
                         </span>
                     </button>
 
@@ -186,7 +191,7 @@ export default function FbReportView({
                         className={fbTabBtn(state.subTab === "order-audit")}
                     >
                         <FileSpreadsheet className="size-3 sm:size-3.5" />
-                        <span>Order Audit</span>
+                        <span>{t("tabOrderAudit")}</span>
                     </button>
 
                     <button
@@ -195,7 +200,7 @@ export default function FbReportView({
                         className={fbTabBtn(state.subTab === "hourly")}
                     >
                         <Clock className="size-3 sm:size-3.5" />
-                        <span>Peak Hours</span>
+                        <span>{t("tabPeakHours")}</span>
                     </button>
 
                     <button
@@ -204,7 +209,7 @@ export default function FbReportView({
                         className={fbTabBtn(state.subTab === "variance")}
                     >
                         <Scale className="size-3 sm:size-3.5" />
-                        <span>Stock Variance</span>
+                        <span>{t("tabStockVariance")}</span>
                         {stockVariance.length > 0 ? (
                             <span className="rounded-full bg-secondary px-1.5 py-0.2 text-[10px] font-mono text-muted-foreground sm:text-[10.5px]">
                                 {stockVariance.length}
@@ -214,7 +219,7 @@ export default function FbReportView({
                 </nav>
 
                 <div className="flex items-center gap-1.5 text-[10px] font-normal text-muted-foreground font-mono sm:gap-2 sm:text-xs">
-                    <span>Range:</span>
+                    <span>{t("rangePrefix")}</span>
                     <span className="rounded-md border border-hairline bg-secondary/60 px-2 py-0.5 font-normal text-foreground sm:font-medium">
                         {data.from} → {data.to}
                     </span>

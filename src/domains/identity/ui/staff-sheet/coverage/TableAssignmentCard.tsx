@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import DiningTableVisualCard from "@/domains/identity/ui/scheduling/DiningTableVisualCard";
 import type {
     StaffWaiterCoveragePanelProps,
@@ -17,6 +18,7 @@ export default function TableAssignmentCard({
     | "editingMembershipId"
     | "handleToggleTable"
 > & { table: ShiftFloorLocation["tables"][number] }) {
+    const t = useTranslations("managerStaff");
     const selected = assignedTableIds.includes(table.tableId);
     const ownerId = table.assignedWaiterMembershipId;
     const ownerName = table.assignedWaiterName;
@@ -41,12 +43,15 @@ export default function TableAssignmentCard({
                 void handleToggleTable(table.tableId, ownerId, ownerName)
             }
             labels={{
-                mine:
-                    "Assigned to " +
-                    (nameValue?.trim().split(" ")[0] || "Waiter"),
-                free: "Available",
-                assigned: name => "Taken by " + name.split(" ")[0],
-                thisWaiter: nameValue?.trim() || "Waiter",
+                mine: t("assignedToPrefix", {
+                    name:
+                        nameValue?.trim().split(" ")[0] ||
+                        t("waiterRoleFallback"),
+                }),
+                free: t("availableStatus"),
+                assigned: name =>
+                    t("takenPrefix", { name: name.split(" ")[0] }),
+                thisWaiter: nameValue?.trim() || t("waiterRoleFallback"),
             }}
         />
     );

@@ -11,6 +11,7 @@ import {
     X,
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
+import { useTranslations } from "next-intl";
 import type {
     PublicActiveSession,
     PublicMenuItem,
@@ -21,7 +22,6 @@ import { formatDietaryTagLabel } from "@/domains/catalog/application/dietaryTags
 import { formatEtb } from "@/lib/money";
 
 export function GuestMenuHeaderAndStatus({
-    isAm,
     tenant,
     table,
     config,
@@ -37,7 +37,6 @@ export function GuestMenuHeaderAndStatus({
     onOpenService,
     onItemClick,
 }: {
-    isAm: boolean;
     tenant?: PublicTableMenuResponse["tenant"];
     table?: PublicTableMenuResponse["table"];
     config?: QrMenuConfig;
@@ -53,6 +52,14 @@ export function GuestMenuHeaderAndStatus({
     onOpenService: () => void;
     onItemClick: (item: PublicMenuItem) => void;
 }) {
+    const t = useTranslations("guestMenu");
+    const tDietary = useTranslations("dietaryTags");
+    const dietaryLabels = {
+        FASTING: tDietary("FASTING"),
+        VEGETARIAN: tDietary("VEGETARIAN"),
+        SPICY: tDietary("SPICY"),
+        CHEF_PICK: tDietary("CHEF_PICK"),
+    };
     return (
         <>
             {/* Top Cover Banner */}
@@ -60,7 +67,7 @@ export function GuestMenuHeaderAndStatus({
                 {config?.coverImageUrl ? (
                     <img
                         src={config.coverImageUrl}
-                        alt="Restaurant Cover"
+                        alt={t("coverAlt")}
                         className="h-full w-full object-cover brightness-[0.65]"
                     />
                 ) : (
@@ -88,7 +95,7 @@ export function GuestMenuHeaderAndStatus({
                         <button
                             onClick={onOpenFeedback}
                             className="flex size-9 items-center justify-center rounded-full bg-white/20 text-white backdrop-blur-md hover:bg-white/30 transition-colors"
-                            title={isAm ? "አስተያየት ይስጡ" : "Leave feedback"}
+                            title={t("feedbackBtnTitle")}
                         >
                             <Star className="size-4" />
                         </button>
@@ -97,9 +104,7 @@ export function GuestMenuHeaderAndStatus({
                             <button
                                 onClick={onOpenWifi}
                                 className="flex size-9 items-center justify-center rounded-full bg-white/20 text-white backdrop-blur-md hover:bg-white/30 transition-colors"
-                                title={
-                                    isAm ? "የእንግዳ ዋይፋይ እይ" : "View Guest Wi-Fi"
-                                }
+                                title={t("viewGuestWifi")}
                             >
                                 <Wifi className="size-4" />
                             </button>
@@ -110,7 +115,7 @@ export function GuestMenuHeaderAndStatus({
                             className="flex items-center gap-1.5 rounded-full bg-amber-500 hover:bg-amber-400 px-3.5 py-1.5 text-xs font-bold text-slate-950 shadow-md active:scale-95 transition-all"
                         >
                             <BellRing className="size-3.5" />
-                            <span>{isAm ? "አገልግሎት" : "Service"}</span>
+                            <span>{t("serviceBtn")}</span>
                         </button>
                     </div>
                 </div>
@@ -122,14 +127,10 @@ export function GuestMenuHeaderAndStatus({
                         <span>{tenant?.name}</span>
                     </div>
                     <h1 className="mt-1 text-2xl sm:text-3xl font-black leading-tight drop-shadow-sm">
-                        {config?.welcomeMessage ||
-                            (isAm ? "የመመገቢያ ሜኑ" : "Dine-In Menu")}
+                        {config?.welcomeMessage || t("defaultWelcome")}
                     </h1>
                     <p className="mt-0.5 text-xs sm:text-sm text-white/80 line-clamp-1 max-w-xl">
-                        {config?.subtitle ||
-                            (isAm
-                                ? "ማንኛውንም ምግብ በመንካት በቀጥታ ከጠረጴዛዎ ያዙ"
-                                : "Tap any dish to customize & order directly from your table")}
+                        {config?.subtitle || t("defaultSubtitle")}
                     </p>
                 </div>
             </header>
@@ -141,9 +142,9 @@ export function GuestMenuHeaderAndStatus({
                         <div className="flex items-center gap-2 font-bold">
                             <Clock className="size-4 text-amber-600 animate-spin dark:text-amber-400" />
                             <span>
-                                {isAm
-                                    ? `ጠረጴዛ ${table?.displayNumber || ""} ንቁ ትዕዛዝ`
-                                    : `Table ${table?.displayNumber || ""} Active Order`}
+                                {t("activeOrderTitle", {
+                                    number: table?.displayNumber || "",
+                                })}
                             </span>
                         </div>
                         <span className="rounded-full bg-amber-600 px-2.5 py-0.5 text-[10px] font-bold text-white uppercase dark:bg-amber-500 dark:text-slate-950">
@@ -166,9 +167,9 @@ export function GuestMenuHeaderAndStatus({
                         ))}
                         {activeSession.items.length > 3 ? (
                             <p className="text-[10px] text-slate-500 pt-0.5 dark:text-slate-400">
-                                {isAm
-                                    ? `+ ${activeSession.items.length - 3} ተጨማሪ በኩሽና ውስጥ`
-                                    : `+ ${activeSession.items.length - 3} more item(s) in kitchen`}
+                                {t("moreInKitchen", {
+                                    count: activeSession.items.length - 3,
+                                })}
                             </p>
                         ) : null}
                     </div>
@@ -183,11 +184,7 @@ export function GuestMenuHeaderAndStatus({
                         type="search"
                         value={search}
                         onChange={e => onChangeSearch(e.target.value)}
-                        placeholder={
-                            isAm
-                                ? "ጥብስ፣ ቡና፣ ፓስታ፣ መጠጦች ይፈልጉ..."
-                                : "Search tibs, buna, pasta, cocktails…"
-                        }
+                        placeholder={t("searchPlaceholder")}
                         className="w-full rounded-2xl border border-slate-200/80 bg-white py-2.5 pr-4 pl-10 text-xs sm:text-sm shadow-xs placeholder:text-slate-400 focus-visible:ring-amber-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500"
                     />
                     {search ? (
@@ -207,11 +204,11 @@ export function GuestMenuHeaderAndStatus({
                     {[
                         {
                             id: "ALL",
-                            label: isAm ? "ሁሉም ምግቦች" : "All Items",
+                            label: t("allItemsFilter"),
                         },
                         ...dietaryTags.map(tag => ({
                             id: tag,
-                            label: formatDietaryTagLabel(tag),
+                            label: formatDietaryTagLabel(tag, dietaryLabels),
                         })),
                     ].map(filter => (
                         <button
@@ -235,10 +232,10 @@ export function GuestMenuHeaderAndStatus({
                     <div className="flex items-center justify-between">
                         <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5 dark:text-slate-400">
                             <Sparkles className="size-3.5 text-amber-500" />
-                            {isAm ? "የሼፉ ምርጦች" : "Chef's Recommendations"}
+                            {t("chefRecsHeading")}
                         </h2>
                         <span className="text-[11px] font-semibold text-amber-600 dark:text-amber-400">
-                            {isAm ? "ይሞክሩት" : "Must Try"}
+                            {t("mustTryBadge")}
                         </span>
                     </div>
 
@@ -264,7 +261,7 @@ export function GuestMenuHeaderAndStatus({
                                         </div>
                                     )}
                                     <span className="absolute top-1.5 left-1.5 rounded-md bg-amber-600 px-1.5 py-0.5 text-[9px] font-bold text-white shadow-xs">
-                                        {isAm ? "ልዩ" : "Special"}
+                                        {t("specialBadge")}
                                     </span>
                                 </div>
                                 <h3 className="mt-2 text-xs sm:text-sm font-bold text-slate-900 truncate dark:text-slate-100">

@@ -94,13 +94,8 @@ export function useStaffRoles() {
                 ? [
                       {
                           id: "manager",
-                          label: t("roleManager", {
-                              defaultValue: "Branch Manager",
-                          }),
-                          description: t("roleManagerDesc", {
-                              defaultValue:
-                                  "Full branch operations, floor oversight, approvals, cash custody drops & daily close",
-                          }),
+                          label: t("roleManager"),
+                          description: t("roleManagerDesc"),
                       },
                   ]
                 : []),
@@ -110,37 +105,22 @@ export function useStaffRoles() {
                           id: "store_manager",
                           label: hasMainWarehouse
                               ? t("roleStoreManager")
-                              : t("roleBranchStorekeeper", {
-                                    defaultValue: "Branch Storekeeper",
-                                }),
+                              : t("roleBranchStorekeeper"),
                           description: hasMainWarehouse
                               ? t("roleStoreManagerDesc")
-                              : t("roleBranchStorekeeperDesc", {
-                                    defaultValue:
-                                        "Manages this branch's inventory, supplier receiving, stock counts, and materials",
-                                }),
+                              : t("roleBranchStorekeeperDesc"),
                       },
                   ]
                 : []),
             {
                 id: "fnb_manager",
-                label: t("roleFnbManager", {
-                    defaultValue: "F&B Manager",
-                }),
-                description: t("roleFnbManagerDesc", {
-                    defaultValue:
-                        "Live floor, menu & engineering, kitchen/bar stations, table coverage, order approvals & F&B reports",
-                }),
+                label: t("roleFnbManager"),
+                description: t("roleFnbManagerDesc"),
             },
             {
                 id: "supervisor",
-                label: t("roleSupervisor", {
-                    defaultValue: "Supervisor",
-                }),
-                description: t("roleSupervisorDesc", {
-                    defaultValue:
-                        "Lean floor role. Manager can grant assign-tables and live floor manage via settings.",
-                }),
+                label: t("roleSupervisor"),
+                description: t("roleSupervisorDesc"),
             },
             {
                 id: "waiter",
@@ -159,34 +139,26 @@ export function useStaffRoles() {
             },
             {
                 id: "receptionist",
-                label: "Receptionist",
-                description:
-                    "Hotel front desk — guest check-in, check-out, and breakfast redemption",
+                label: t("roleReceptionist"),
+                description: t("roleReceptionistDesc"),
             },
             {
                 id: "driver",
-                label: "Driver / Transit",
-                description:
-                    "Inter-branch stock delivery & fleet transport across all branches",
+                label: t("roleDriver"),
+                description: t("roleDriverDesc"),
             },
             {
                 id: "purchaser",
-                label: t("rolePurchaser", {
-                    defaultValue: "Purchaser",
-                }),
-                description: t("rolePurchaserDesc", {
-                    defaultValue:
-                        "Buys goods, registers vendors & new catalog items, and hands deliveries to the Storekeeper",
-                }),
+                label: t("rolePurchaser"),
+                description: t("rolePurchaserDesc"),
             },
             ...(chefSettings?.chefAssignmentEnabled ||
             editingStaff?.role === "chef"
                 ? [
                       {
                           id: "chef",
-                          label: "Chef",
-                          description:
-                              "Kitchen chef assigned dishes by the Station Operator (PIN optional for future screen)",
+                          label: t("roleChef"),
+                          description: t("roleChefDesc"),
                       },
                   ]
                 : []),
@@ -195,9 +167,8 @@ export function useStaffRoles() {
                 ? [
                       {
                           id: "butcher",
-                          label: "Butcher",
-                          description:
-                              "Butchery counter — sells takeaway meat by kg, approves 2nd-butcher sales, and sends dine-in meat to kitchen",
+                          label: t("roleButcher"),
+                          description: t("roleButcherDesc"),
                       },
                   ]
                 : []),

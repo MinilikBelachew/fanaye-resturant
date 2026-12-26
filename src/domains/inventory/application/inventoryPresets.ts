@@ -22,38 +22,16 @@ export interface InventoryPreset {
 
 export const PRESET_CATEGORIES: {
     id: PresetCategory;
-    label: string;
-    amharic: string;
 }[] = [
-    {
-        id: "ETHIOPIAN_SPICES",
-        label: "Ethiopian Staples & Spices",
-        amharic: "የኢትዮጵያ እህሎች እና ቅመሞች",
-    },
-    { id: "MEAT_POULTRY", label: "Meat & Poultry", amharic: "ስጋ እና ዶሮ" },
-    { id: "FISH_SEAFOOD", label: "Fish & Seafood", amharic: "ዓሳ እና የባህር ምግቦች" },
-    {
-        id: "PRODUCE",
-        label: "Fresh Produce & Vegetables",
-        amharic: "ትኩስ አትክልትና ፍራፍሬ",
-    },
-    { id: "DAIRY_EGGS", label: "Dairy & Eggs", amharic: "የወተት ተዋጽኦ እና እንቁላል" },
-    {
-        id: "DRY_GOODS",
-        label: "Grains, Flours & Dry Goods",
-        amharic: "እህሎች፣ ዱቄት እና ጥራጥሬ",
-    },
-    {
-        id: "OILS_CONDIMENTS",
-        label: "Oils, Sauces & Condiments",
-        amharic: "ዘይት፣ ማጣፈጫ እና መረቆች",
-    },
-    { id: "BAKERY", label: "Bakery & Bread", amharic: "ዳቦ እና ኬክ" },
-    {
-        id: "BEVERAGES",
-        label: "Coffee, Tea & Beverages",
-        amharic: "ቡና፣ ሻይ እና መጠጦች",
-    },
+    { id: "ETHIOPIAN_SPICES" },
+    { id: "MEAT_POULTRY" },
+    { id: "FISH_SEAFOOD" },
+    { id: "PRODUCE" },
+    { id: "DAIRY_EGGS" },
+    { id: "DRY_GOODS" },
+    { id: "OILS_CONDIMENTS" },
+    { id: "BAKERY" },
+    { id: "BEVERAGES" },
 ];
 
 export interface StandardCategoryPreset {
@@ -61,8 +39,6 @@ export interface StandardCategoryPreset {
     name: string;
     amharicName: string;
     description: string;
-    sampleItems: string[];
-    sampleItemsAmharic: string[];
     sortOrder: number;
     icon: string;
 }
@@ -74,22 +50,6 @@ export const STANDARD_CATEGORY_PRESETS: StandardCategoryPreset[] = [
         amharicName: "የኢትዮጵያ እህሎች እና ቅመሞች",
         description:
             "Traditional grains, ground spices, clarified butters, and flatbreads.",
-        sampleItems: [
-            "Teff Flour",
-            "Berbere Blend",
-            "Shiro Powder",
-            "Mitmita",
-            "Niter Kibbeh",
-            "Fresh Injera",
-        ],
-        sampleItemsAmharic: [
-            "ጤፍ ዱቄት",
-            "በርበሬ",
-            "ሽሮ ዱቄት",
-            "ሚጥሚጣ",
-            "የተነጠረ ቅቤ",
-            "እንጀራ",
-        ],
         sortOrder: 1,
         icon: "🌾",
     },
@@ -99,13 +59,6 @@ export const STANDARD_CATEGORY_PRESETS: StandardCategoryPreset[] = [
         amharicName: "ስጋ እና ዶሮ",
         description:
             "Fresh beef cuts, butchered chicken, lamb, goat, and ground meats.",
-        sampleItems: [
-            "Beef Ribeye",
-            "Whole Doro (Chicken)",
-            "Minced Beef",
-            "Lamb Meat",
-        ],
-        sampleItemsAmharic: ["የበሬ ስጋ", "ዶሮ", "የተፈጨ ስጋ", "የበግ ስጋ"],
         sortOrder: 2,
         icon: "🥩",
     },
@@ -115,13 +68,6 @@ export const STANDARD_CATEGORY_PRESETS: StandardCategoryPreset[] = [
         amharicName: "ዓሳ እና የባህር ምግቦች",
         description:
             "Fresh local tilapia, Lake Tana fish fillets, salmon, and seafood.",
-        sampleItems: [
-            "Tilapia Fillet",
-            "Lake Tana Fish",
-            "Fresh Salmon",
-            "Shrimp",
-        ],
-        sampleItemsAmharic: ["ትኩስ አሳ", "የጣና አሳ", "ሳልሞን", "ሽሪምፕ"],
         sortOrder: 3,
         icon: "🐟",
     },
@@ -130,22 +76,6 @@ export const STANDARD_CATEGORY_PRESETS: StandardCategoryPreset[] = [
         name: "Fresh Produce & Vegetables",
         amharicName: "ትኩስ አትክልትና ፍራፍሬ",
         description: "Fresh vegetables, tubers, aromatics, herbs, and citrus.",
-        sampleItems: [
-            "Red Onion",
-            "Fresh Garlic",
-            "Tomatoes",
-            "Gomen (Collard)",
-            "Potatoes",
-            "Green Peppers",
-        ],
-        sampleItemsAmharic: [
-            "ቀይ ሽንኩርት",
-            "ነጭ ሽንኩርት",
-            "ቲማቲም",
-            "ጎመን",
-            "ድንች",
-            "ቃሪያ",
-        ],
         sortOrder: 4,
         icon: "🥬",
     },
@@ -155,14 +85,6 @@ export const STANDARD_CATEGORY_PRESETS: StandardCategoryPreset[] = [
         amharicName: "የወተት ተዋጽኦ እና እንቁላል",
         description:
             "Pasteurized whole milk, fresh eggs, Ayib (cheese), table butter, and cooking cream.",
-        sampleItems: [
-            "Whole Milk",
-            "Fresh Eggs",
-            "Ayib (Cottage Cheese)",
-            "Table Butter",
-            "Heavy Cream",
-        ],
-        sampleItemsAmharic: ["ወተት", "እንቁላል", "አይብ", "የገበታ ቅቤ", "ክሬም"],
         sortOrder: 5,
         icon: "🧀",
     },
@@ -172,22 +94,6 @@ export const STANDARD_CATEGORY_PRESETS: StandardCategoryPreset[] = [
         amharicName: "እህሎች፣ ዱቄት እና ጥራጥሬ",
         description:
             "Flours, basmati and white rice, lentils, dry beans, sugar, salt, and pasta.",
-        sampleItems: [
-            "Basmati Rice",
-            "Red Lentils (Misir)",
-            "Wheat Flour",
-            "Sugar",
-            "Table Salt",
-            "Pasta",
-        ],
-        sampleItemsAmharic: [
-            "ባስማቲ ሩዝ",
-            "ቀይ ምስር",
-            "የስንዴ ዱቄት",
-            "ስኳር",
-            "ጨው",
-            "ፓስታ",
-        ],
         sortOrder: 6,
         icon: "🍚",
     },
@@ -197,20 +103,6 @@ export const STANDARD_CATEGORY_PRESETS: StandardCategoryPreset[] = [
         amharicName: "ዘይት፣ ማጣፈጫ እና መረቆች",
         description:
             "Cooking oils, olive oils, tomato pastes, soy sauce, vinegars, and condiments.",
-        sampleItems: [
-            "Vegetable Cooking Oil",
-            "Olive Oil",
-            "Tomato Paste",
-            "Soy Sauce",
-            "White Vinegar",
-        ],
-        sampleItemsAmharic: [
-            "የምግብ ዘይት",
-            "የወይራ ዘይት",
-            "የቲማቲም ድልህ",
-            "ሶይ ሶስ",
-            "ኮምጣጤ",
-        ],
         sortOrder: 7,
         icon: "🫒",
     },
@@ -220,13 +112,6 @@ export const STANDARD_CATEGORY_PRESETS: StandardCategoryPreset[] = [
         amharicName: "ዳቦ እና ኬክ",
         description:
             "Freshly baked sandwich breads, buns, baguettes, yeast, and bakery supplies.",
-        sampleItems: [
-            "Burger Buns",
-            "French Baguette",
-            "Sliced Toast Bread",
-            "Baking Yeast",
-        ],
-        sampleItemsAmharic: ["የበርገር ዳቦ", "ባጌት ዳቦ", "ቶስት ዳቦ", "እርሾ"],
         sortOrder: 8,
         icon: "🥖",
     },
@@ -236,18 +121,6 @@ export const STANDARD_CATEGORY_PRESETS: StandardCategoryPreset[] = [
         amharicName: "ቡና፣ ሻይ እና መጠጦች",
         description:
             "Single-origin coffee beans, traditional black tea, herbal infusions, and honey.",
-        sampleItems: [
-            "Yirgacheffe Coffee Beans",
-            "Black Tea Leaves",
-            "Natural Honey",
-            "Soft Drinks",
-        ],
-        sampleItemsAmharic: [
-            "የይርጋጨፌ ቡና",
-            "ጥቁር ሻይ ቅጠል",
-            "የተፈጥሮ ማር",
-            "ለስላሳ መጠጦች",
-        ],
         sortOrder: 9,
         icon: "☕",
     },

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import {
     useGetSuperAdminMarketingCampaignQuery,
     useUpdateSuperAdminMarketingCampaignMutation,
@@ -22,7 +23,6 @@ import {
 import {
     ALLOWED_ADMIN_STATUS_TRANSITIONS,
     MarketingStatusBadge,
-    STATUS_META,
 } from "./MarketingStatusBadge";
 
 function formatDateTime(iso: string | null) {
@@ -35,6 +35,7 @@ function formatDateTime(iso: string | null) {
 }
 
 export default function SuperAdminMarketingDetail({ id }: { id: string }) {
+    const t = useTranslations("marketing");
     const {
         data: campaign,
         isLoading,
@@ -63,7 +64,7 @@ export default function SuperAdminMarketingDetail({ id }: { id: string }) {
     if (isLoading) {
         return (
             <div className="rounded-xl border border-border bg-card p-10 text-center text-sm text-muted-foreground">
-                Loading promotion request details...
+                {t("adminDetail.loading")}
             </div>
         );
     }
@@ -72,14 +73,14 @@ export default function SuperAdminMarketingDetail({ id }: { id: string }) {
         return (
             <div className="space-y-4 rounded-xl border border-border bg-card p-8 text-center">
                 <p className="text-sm text-muted-foreground">
-                    Promotion request not found.
+                    {t("adminDetail.notFound")}
                 </p>
                 <Link
                     href="/super-admin/marketing"
                     className="inline-flex items-center gap-1.5 rounded-lg border border-border px-4 py-2 text-xs font-medium text-foreground hover:bg-muted"
                 >
                     <ArrowLeft className="h-3.5 w-3.5" />
-                    Back to Marketing Requests
+                    {t("adminDetail.backToRequests")}
                 </Link>
             </div>
         );
@@ -97,9 +98,7 @@ export default function SuperAdminMarketingDetail({ id }: { id: string }) {
     const handleSave = async (e: React.FormEvent) => {
         e.preventDefault();
         if (nextStatus === "DONE" && (!amountDue || Number(amountDue) < 0)) {
-            toast.error(
-                "Please enter the amount due based on delivered views.",
-            );
+            toast.error(t("adminDetail.amountDueRequired"));
             return;
         }
 
@@ -111,23 +110,38 @@ export default function SuperAdminMarketingDetail({ id }: { id: string }) {
                 ...(amountDue !== "" ? { amountDue: Number(amountDue) } : {}),
                 adminNotes: adminNotes.trim() || undefined,
             }).unwrap();
-            toast.success("Promotion request updated.");
+            toast.success(t("adminDetail.updatedSuccess"));
         } catch (err: unknown) {
             const msg =
                 (err as { data?: { message?: string } })?.data?.message ??
-                "Failed to update promotion request.";
+                t("adminDetail.updateFailed");
             toast.error(msg);
         }
     };
 
     const timeline = [
-        { label: "Requested", at: campaign.createdAt },
-        { label: "Confirmed", at: campaign.confirmedAt },
-        { label: "Promoting Started", at: campaign.promotedAt },
-        { label: "Marked Done", at: campaign.doneAt },
-        { label: "Payment Submitted", at: campaign.paymentSubmittedAt },
-        { label: "Paid", at: campaign.paidAt },
-        { label: "Cancelled", at: campaign.cancelledAt },
+        {
+            label: t("adminDetail.timelineSteps.requested"),
+            at: campaign.createdAt,
+        },
+        {
+            label: t("adminDetail.timelineSteps.confirmed"),
+            at: campaign.confirmedAt,
+        },
+        {
+            label: t("adminDetail.timelineSteps.promoting"),
+            at: campaign.promotedAt,
+        },
+        { label: t("adminDetail.timelineSteps.done"), at: campaign.doneAt },
+        {
+            label: t("adminDetail.timelineSteps.paymentSubmitted"),
+            at: campaign.paymentSubmittedAt,
+        },
+        { label: t("adminDetail.timelineSteps.paid"), at: campaign.paidAt },
+        {
+            label: t("adminDetail.timelineSteps.cancelled"),
+            at: campaign.cancelledAt,
+        },
     ].filter(item => item.at !== null);
 
     return (
@@ -138,7 +152,7 @@ export default function SuperAdminMarketingDetail({ id }: { id: string }) {
                     className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground transition hover:bg-muted"
                 >
                     <ArrowLeft className="h-3.5 w-3.5" />
-                    Back to Marketing Requests
+                    {t("adminDetail.backToRequests")}
                 </Link>
                 <MarketingStatusBadge status={campaign.status} />
             </div>
@@ -166,7 +180,8 @@ export default function SuperAdminMarketingDetail({ id }: { id: string }) {
                                 <div className="flex items-center gap-2 text-xs text-muted-foreground">
                                     <Building2 className="h-3.5 w-3.5" />
                                     <span>
-                                        {campaign.tenantName ?? "Restaurant"}
+                                        {campaign.tenantName ??
+                                            t("adminDetail.restaurantFallback")}
                                     </span>
                                     {campaign.branchName ? (
                                         <span>• {campaign.branchName}</span>
@@ -176,11 +191,15 @@ export default function SuperAdminMarketingDetail({ id }: { id: string }) {
                                     {campaign.menuItemName}
                                 </h2>
                                 <p className="text-xs text-muted-foreground">
-                                    Requested by{" "}
-                                    <strong className="text-foreground">
-                                        {campaign.requestedByName ?? "Manager"}
-                                    </strong>{" "}
-                                    on {formatDateTime(campaign.createdAt)}
+                                    {t("adminDetail.requestedByOn", {
+                                        name:
+                                            campaign.requestedByName ??
+                                            t("adminDetail.managerFallback"),
+                                        date:
+                                            formatDateTime(
+                                                campaign.createdAt,
+                                            ) ?? "",
+                                    })}
                                 </p>
                             </div>
                         </div>
@@ -189,7 +208,9 @@ export default function SuperAdminMarketingDetail({ id }: { id: string }) {
                             <div className="rounded-lg border border-border bg-muted/30 p-3">
                                 <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
                                     <MapPin className="h-3.5 w-3.5" />
-                                    <span>Target Location</span>
+                                    <span>
+                                        {t("adminDetail.targetLocation")}
+                                    </span>
                                 </div>
                                 <p className="mt-1 text-sm font-semibold text-foreground">
                                     {campaign.targetLocation}
@@ -198,17 +219,21 @@ export default function SuperAdminMarketingDetail({ id }: { id: string }) {
                             <div className="rounded-lg border border-border bg-muted/30 p-3">
                                 <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
                                     <Users className="h-3.5 w-3.5" />
-                                    <span>Age Group</span>
+                                    <span>{t("adminDetail.ageGroup")}</span>
                                 </div>
                                 <p className="mt-1 text-sm font-semibold text-foreground">
-                                    Ages {campaign.targetAgeMin}–
-                                    {campaign.targetAgeMax}
+                                    {t("adminDetail.agesRange", {
+                                        min: campaign.targetAgeMin,
+                                        max: campaign.targetAgeMax,
+                                    })}
                                 </p>
                             </div>
                             <div className="rounded-lg border border-border bg-muted/30 p-3">
                                 <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
                                     <Eye className="h-3.5 w-3.5" />
-                                    <span>Views Progress</span>
+                                    <span>
+                                        {t("adminDetail.viewsProgress")}
+                                    </span>
                                 </div>
                                 <p className="mt-1 text-sm font-semibold text-foreground">
                                     {campaign.deliveredViews.toLocaleString()} /{" "}
@@ -227,7 +252,7 @@ export default function SuperAdminMarketingDetail({ id }: { id: string }) {
                         {campaign.notes ? (
                             <div className="mt-4 rounded-lg border border-border bg-muted/20 p-3 text-xs">
                                 <span className="font-medium text-foreground">
-                                    Restaurant Notes:
+                                    {t("adminDetail.restaurantNotes")}
                                 </span>{" "}
                                 <span className="text-muted-foreground">
                                     {campaign.notes}
@@ -240,7 +265,7 @@ export default function SuperAdminMarketingDetail({ id }: { id: string }) {
                                 <div className="flex items-center gap-1.5 font-medium text-purple-700 dark:text-purple-300">
                                     <Receipt className="h-3.5 w-3.5" />
                                     <span>
-                                        Payment Reference:{" "}
+                                        {t("adminDetail.paymentReference")}{" "}
                                         {campaign.paymentReference}
                                     </span>
                                 </div>
@@ -256,7 +281,7 @@ export default function SuperAdminMarketingDetail({ id }: { id: string }) {
                     {/* Timeline */}
                     <div className="rounded-xl border border-border bg-card p-5">
                         <h3 className="text-sm font-semibold text-foreground">
-                            Timeline
+                            {t("adminDetail.timeline")}
                         </h3>
                         <div className="mt-3 space-y-2.5">
                             {timeline.map(step => (
@@ -280,17 +305,16 @@ export default function SuperAdminMarketingDetail({ id }: { id: string }) {
                 {/* Right: Status & Billing Update */}
                 <div className="rounded-xl border border-border bg-card p-5">
                     <h3 className="text-base font-semibold text-foreground">
-                        Status & Billing
+                        {t("adminDetail.statusBilling")}
                     </h3>
                     <p className="mt-0.5 text-xs text-muted-foreground">
-                        Select the next legal status and update views or amount
-                        due.
+                        {t("adminDetail.statusBillingDesc")}
                     </p>
 
                     <form onSubmit={handleSave} className="mt-4 space-y-4">
                         <div>
                             <label className="mb-1 block text-xs font-medium text-foreground">
-                                Status
+                                {t("adminDetail.statusLabel")}
                             </label>
                             <select
                                 disabled={isTerminal}
@@ -304,12 +328,15 @@ export default function SuperAdminMarketingDetail({ id }: { id: string }) {
                                 className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground outline-none focus:border-primary disabled:opacity-60"
                             >
                                 <option value={campaign.status}>
-                                    {STATUS_META[campaign.status].label}{" "}
-                                    (Current)
+                                    {t("adminDetail.currentTag", {
+                                        status: t(
+                                            `statuses.${campaign.status}`,
+                                        ),
+                                    })}
                                 </option>
                                 {nextLegal.map(st => (
                                     <option key={st} value={st}>
-                                        {STATUS_META[st].label}
+                                        {t(`statuses.${st}`)}
                                     </option>
                                 ))}
                             </select>
@@ -317,7 +344,7 @@ export default function SuperAdminMarketingDetail({ id }: { id: string }) {
 
                         <div>
                             <label className="mb-1 block text-xs font-medium text-foreground">
-                                Delivered Views
+                                {t("adminDetail.deliveredViewsLabel")}
                             </label>
                             <input
                                 type="number"
@@ -333,7 +360,9 @@ export default function SuperAdminMarketingDetail({ id }: { id: string }) {
 
                         <div>
                             <label className="mb-1 block text-xs font-medium text-foreground">
-                                Amount Due ({campaign.currencyCode})
+                                {t("adminDetail.amountDueLabel", {
+                                    currency: campaign.currencyCode,
+                                })}
                             </label>
                             <input
                                 type="number"
@@ -349,14 +378,16 @@ export default function SuperAdminMarketingDetail({ id }: { id: string }) {
 
                         <div>
                             <label className="mb-1 block text-xs font-medium text-foreground">
-                                Admin Notes (Optional)
+                                {t("adminDetail.adminNotesLabel")}
                             </label>
                             <textarea
                                 rows={3}
                                 disabled={isTerminal}
                                 value={adminNotes}
                                 onChange={e => setAdminNotes(e.target.value)}
-                                placeholder="Notes for the restaurant..."
+                                placeholder={t(
+                                    "adminDetail.adminNotesPlaceholder",
+                                )}
                                 className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground outline-none focus:border-primary disabled:opacity-60"
                             />
                         </div>
@@ -367,13 +398,15 @@ export default function SuperAdminMarketingDetail({ id }: { id: string }) {
                                 disabled={isUpdating}
                                 className="w-full rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground transition hover:opacity-90 disabled:opacity-50"
                             >
-                                {isUpdating ? "Saving..." : "Update Request"}
+                                {isUpdating
+                                    ? t("adminDetail.saving")
+                                    : t("adminDetail.updateRequest")}
                             </button>
                         ) : (
                             <div className="rounded-lg border border-border bg-muted/40 p-3 text-center text-xs text-muted-foreground">
-                                This request is{" "}
-                                {STATUS_META[campaign.status].label} and cannot
-                                be changed further.
+                                {t("adminDetail.finalNotice", {
+                                    status: t(`statuses.${campaign.status}`),
+                                })}
                             </div>
                         )}
                     </form>

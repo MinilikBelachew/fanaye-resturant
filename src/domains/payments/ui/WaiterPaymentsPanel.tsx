@@ -55,6 +55,7 @@ export default function WaiterPaymentsPanel({
 } = {}) {
     const t = useTranslations("waiter");
     const tCommon = useTranslations("common");
+    const tBanks = useTranslations("paymentBanks");
     const isAm = useLocale() === "am";
     const waiterCanGenerateBill = useAppSelector(
         state => state.identity.session?.waiterCanGenerateBill === true,
@@ -137,11 +138,12 @@ export default function WaiterPaymentsPanel({
         ) => {
             if (method === "CASH") return t("paymentsMethodCash");
             const key = (bankProvider || "").toLowerCase();
-            if (key) return paymentBankLabel(key);
-            if (channel === "TELEBIRR") return paymentBankLabel("telebirr");
+            if (key) return paymentBankLabel(key, undefined, tBanks);
+            if (channel === "TELEBIRR")
+                return paymentBankLabel("telebirr", undefined, tBanks);
             return t("paymentsMethodTransfer");
         },
-        [t],
+        [t, tBanks],
     );
 
     const columns = useMemo<DataTableColumn<CashierPaymentLogItem>[]>(

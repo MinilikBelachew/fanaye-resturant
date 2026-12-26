@@ -1,24 +1,20 @@
 "use client";
 
-import { useLocale } from "next-intl";
+import { useTranslations } from "next-intl";
 import DashboardFrame from "@/components/custom/organisms/DashboardFrame";
 import PageHeader from "@/components/custom/organisms/PageHeader";
 import CashierHomeStats from "@/domains/payments/ui/CashierHomeStats";
 
 export default function Page() {
-    const isAm = useLocale() === "am";
+    const t = useTranslations("cashierPages");
 
     return (
         <DashboardFrame>
             <PageHeader
                 compact
-                eyebrow={isAm ? "የካሸር ዴስክ" : "Cashier desk"}
-                title={isAm ? "የገንዘብ መቀበያ ሰሌዳ" : "Money desk"}
-                description={
-                    isAm
-                        ? "ለተመረጠው ቀን የተሰበሰቡ ክፍያዎች። የቀጥታ ተራዎች የሚሰሩት ለዛሬ ብቻ ነው።"
-                        : "Collections for the selected day. Desk queues are live for today only."
-                }
+                eyebrow={t("homeEyebrow")}
+                title={t("homeTitle")}
+                description={t("homeDesc")}
             />
             <CashierHomeStats />
         </DashboardFrame>

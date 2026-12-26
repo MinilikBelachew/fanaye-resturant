@@ -1,6 +1,7 @@
 "use client";
 
 import { Layers, RotateCcw } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -24,6 +25,7 @@ export function CustomizerTemplateSidebar({
     state: TemplateCustomizerState;
     branchData?: BranchFallbackData | null;
 }) {
+    const t = useTranslations("websiteStudio");
     const {
         templateMeta,
         config,
@@ -40,7 +42,7 @@ export function CustomizerTemplateSidebar({
             <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
                     <Label className="text-[11px] font-normal text-muted-foreground">
-                        Accent Color
+                        {t("accentColor")}
                     </Label>
                     <button
                         type="button"
@@ -48,7 +50,7 @@ export function CustomizerTemplateSidebar({
                         className="inline-flex items-center gap-1 text-[10px] font-normal text-muted-foreground hover:text-foreground"
                     >
                         <RotateCcw className="size-2.5" />
-                        <span>Reset defaults</span>
+                        <span>{t("resetDefaults")}</span>
                     </button>
                 </div>
                 <div className="flex items-center gap-2">
@@ -88,7 +90,7 @@ export function CustomizerTemplateSidebar({
             <div className="space-y-3 pt-2 border-t border-border">
                 <div>
                     <Label className="text-[11px] font-normal text-muted-foreground">
-                        Badge Text
+                        {t("badgeText")}
                     </Label>
                     <Input
                         value={config.badgeText}
@@ -103,7 +105,7 @@ export function CustomizerTemplateSidebar({
                 </div>
                 <div>
                     <Label className="text-[11px] font-normal text-muted-foreground">
-                        Hero Headline
+                        {t("heroHeadline")}
                     </Label>
                     <Input
                         value={config.heroHeadline}
@@ -118,7 +120,7 @@ export function CustomizerTemplateSidebar({
                 </div>
                 <div>
                     <Label className="text-[11px] font-normal text-muted-foreground">
-                        Hero Subheadline
+                        {t("heroSubheadline")}
                     </Label>
                     <Textarea
                         rows={2}
@@ -134,7 +136,7 @@ export function CustomizerTemplateSidebar({
                 </div>
                 <div>
                     <Label className="text-[11px] font-normal text-muted-foreground">
-                        Button Label
+                        {t("buttonLabel")}
                     </Label>
                     <Input
                         value={config.ctaLabel}
@@ -149,7 +151,7 @@ export function CustomizerTemplateSidebar({
                 </div>
                 <div>
                     <ImageUploadField
-                        label="Hero Photo (Placeholder — upload or paste URL)"
+                        label={t("heroPhotoLabel")}
                         value={config.heroImageUrl}
                         onChange={url =>
                             setConfig(prev => ({
@@ -168,13 +170,13 @@ export function CustomizerTemplateSidebar({
                                 heroImageUrl: e.target.value,
                             }))
                         }
-                        placeholder="Or paste image URL"
+                        placeholder={t("pasteImageUrlPlaceholder")}
                         className="mt-2 h-7 text-[11px] font-normal font-mono sm:h-8 sm:text-xs"
                     />
                 </div>
                 <div>
                     <Label className="text-[11px] font-normal text-muted-foreground">
-                        Branch Manager Name
+                        {t("branchManagerName")}
                     </Label>
                     <Input
                         value={config.managerName ?? ""}
@@ -185,7 +187,8 @@ export function CustomizerTemplateSidebar({
                             }))
                         }
                         placeholder={
-                            branchData?.managerName || "Branch Manager"
+                            branchData?.managerName ||
+                            t("branchManagerPlaceholder")
                         }
                         className="mt-1 h-7 text-[11px] font-normal sm:h-8 sm:text-xs"
                     />
@@ -195,7 +198,7 @@ export function CustomizerTemplateSidebar({
             <div className="space-y-3 pt-2 border-t border-border">
                 <div>
                     <Label className="text-[11px] font-normal text-muted-foreground">
-                        Highlight Title
+                        {t("highlightTitle")}
                     </Label>
                     <Input
                         value={config.spotlightTitle}
@@ -210,7 +213,7 @@ export function CustomizerTemplateSidebar({
                 </div>
                 <div>
                     <Label className="text-[11px] font-normal text-muted-foreground">
-                        Highlight Note
+                        {t("highlightNote")}
                     </Label>
                     <Textarea
                         rows={2}
@@ -226,7 +229,7 @@ export function CustomizerTemplateSidebar({
                 </div>
                 <div className="space-y-3 pt-2 border-t border-border">
                     <Label className="text-[11px] font-normal text-muted-foreground">
-                        Atmosphere Gallery Photos
+                        {t("atmosphereGalleryPhotos")}
                     </Label>
                     {[0, 1, 2].map(idx => (
                         <div
@@ -234,7 +237,7 @@ export function CustomizerTemplateSidebar({
                             className="rounded-xl border border-border p-2.5 space-y-2"
                         >
                             <ImageUploadField
-                                label={`Gallery Photo ${idx + 1}`}
+                                label={t("galleryPhotoN", { index: idx + 1 })}
                                 value={config.galleryImages[idx] ?? ""}
                                 onChange={url =>
                                     setConfig(prev => {
@@ -251,7 +254,7 @@ export function CustomizerTemplateSidebar({
 
             <div className="space-y-2 pt-2 border-t border-border">
                 <Label className="text-[11px] font-normal text-muted-foreground">
-                    Menu Display Style
+                    {t("menuDisplayStyle")}
                 </Label>
                 <div className="grid grid-cols-2 gap-1.5 sm:gap-2">
                     {MENU_LAYOUT_OPTIONS.map(opt => {
@@ -274,7 +277,7 @@ export function CustomizerTemplateSidebar({
                                         : "border-border bg-background text-muted-foreground hover:text-foreground",
                                 )}
                             >
-                                {opt.label}
+                                {t(opt.labelKey)}
                             </button>
                         );
                     })}
@@ -284,15 +287,15 @@ export function CustomizerTemplateSidebar({
             <div className="space-y-2 pt-2 border-t border-border">
                 <div className="flex items-center gap-1.5 text-[11px] font-normal text-muted-foreground">
                     <Layers className="size-3" />
-                    <span>Visible Sections</span>
+                    <span>{t("visibleSections")}</span>
                 </div>
                 <div className="space-y-1.5">
-                    {SECTION_LABELS.map(({ key, label }) => (
+                    {SECTION_LABELS.map(({ key, labelKey }) => (
                         <label
                             key={key}
                             className="flex items-center justify-between rounded-lg border border-border px-2.5 py-1.5 text-[11px] font-normal cursor-pointer hover:bg-muted/40 sm:px-3 sm:py-2 sm:text-xs"
                         >
-                            <span>{label}</span>
+                            <span>{t(labelKey)}</span>
                             <input
                                 type="checkbox"
                                 checked={config.sections[key] !== false}
@@ -314,40 +317,38 @@ export function CustomizerTemplateSidebar({
 
             <div className="space-y-3 pt-3 border-t border-border">
                 <Label className="text-[11px] font-normal text-muted-foreground">
-                    All Section Texts &amp; Labels
+                    {t("allSectionTexts")}
                 </Label>
                 <p className="text-[10px] font-normal text-muted-foreground">
-                    Leave any field blank to use the template default.
+                    {t("leaveBlankHint")}
                 </p>
 
                 <div className="grid grid-cols-1 gap-2.5">
-                    {CUSTOM_COPY_TEXT_FIELDS.map(
-                        ([field, label, placeholder]) => (
-                            <div key={field}>
-                                <Label className="text-[10px] font-normal text-muted-foreground">
-                                    {label}
-                                </Label>
-                                <Input
-                                    value={
-                                        (customCopy[
-                                            field as keyof TemplateCustomCopy
-                                        ] as string) ?? ""
-                                    }
-                                    onChange={e =>
-                                        updateCustomCopy({
-                                            [field]: e.target.value,
-                                        })
-                                    }
-                                    placeholder={placeholder}
-                                    className="mt-1 h-7 text-[11px] font-normal sm:h-8 sm:text-xs"
-                                />
-                            </div>
-                        ),
-                    )}
+                    {CUSTOM_COPY_TEXT_FIELDS.map(([field, labelKey, phKey]) => (
+                        <div key={field}>
+                            <Label className="text-[10px] font-normal text-muted-foreground">
+                                {t(labelKey)}
+                            </Label>
+                            <Input
+                                value={
+                                    (customCopy[
+                                        field as keyof TemplateCustomCopy
+                                    ] as string) ?? ""
+                                }
+                                onChange={e =>
+                                    updateCustomCopy({
+                                        [field]: e.target.value,
+                                    })
+                                }
+                                placeholder={t(phKey)}
+                                className="mt-1 h-7 text-[11px] font-normal sm:h-8 sm:text-xs"
+                            />
+                        </div>
+                    ))}
 
                     <div>
                         <Label className="text-[10px] font-normal text-muted-foreground">
-                            Marquee Phrases (one per line)
+                            {t("marqueePhrasesLabel")}
                         </Label>
                         <Textarea
                             rows={3}
@@ -359,16 +360,14 @@ export function CustomizerTemplateSidebar({
                                     .filter(Boolean);
                                 updateCustomCopy({ marqueeItems: lines });
                             }}
-                            placeholder={
-                                "Single-origin pour-overs\nArtisan croissants & sourdough"
-                            }
+                            placeholder={t("marqueePhrasesPlaceholder")}
                             className="mt-1 text-[11px] font-normal sm:text-xs"
                         />
                     </div>
 
                     <div className="space-y-2 pt-1">
                         <Label className="text-[10px] font-normal text-muted-foreground">
-                            Stats (Number &amp; Label)
+                            {t("statsLabel")}
                         </Label>
                         {[0, 1, 2, 3].map(idx => {
                             const cur = customCopy.stats?.[idx] ?? {
@@ -389,7 +388,10 @@ export function CustomizerTemplateSidebar({
                                                 e.target.value,
                                             )
                                         }
-                                        placeholder={`#${idx + 1}`}
+                                        placeholder={t(
+                                            "statNumberPlaceholder",
+                                            { index: idx + 1 },
+                                        )}
                                         className="col-span-2 h-7 text-[11px] font-normal sm:h-8 sm:text-xs"
                                     />
                                     <Input
@@ -401,7 +403,7 @@ export function CustomizerTemplateSidebar({
                                                 e.target.value,
                                             )
                                         }
-                                        placeholder="Stat label"
+                                        placeholder={t("statLabelPlaceholder")}
                                         className="col-span-3 h-7 text-[11px] font-normal sm:h-8 sm:text-xs"
                                     />
                                 </div>
@@ -411,7 +413,7 @@ export function CustomizerTemplateSidebar({
 
                     <div className="space-y-2 pt-1">
                         <Label className="text-[10px] font-normal text-muted-foreground">
-                            Why Choose / Craft Cards (Title &amp; Description)
+                            {t("whyCardsLabel")}
                         </Label>
                         {[0, 1, 2, 3].map(idx => {
                             const cur = customCopy.highlights?.[idx] ?? {
@@ -433,7 +435,9 @@ export function CustomizerTemplateSidebar({
                                                 e.target.value,
                                             )
                                         }
-                                        placeholder={`Card ${idx + 1} title`}
+                                        placeholder={t("cardTitlePlaceholder", {
+                                            index: idx + 1,
+                                        })}
                                         className="h-7 text-[11px] font-normal"
                                     />
                                     <Input
@@ -445,7 +449,9 @@ export function CustomizerTemplateSidebar({
                                                 e.target.value,
                                             )
                                         }
-                                        placeholder={`Card ${idx + 1} description`}
+                                        placeholder={t("cardDescPlaceholder", {
+                                            index: idx + 1,
+                                        })}
                                         className="h-7 text-[11px] font-normal"
                                     />
                                 </div>

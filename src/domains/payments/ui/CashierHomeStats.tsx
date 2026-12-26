@@ -48,6 +48,8 @@ import { paymentBankLabel } from "@/lib/paymentBanks";
 
 export default function CashierHomeStats() {
     const t = useTranslations("cashier");
+    const tExtra = useTranslations("cashierExtra");
+    const tBanks = useTranslations("paymentBanks");
     const serviceMode = useAppSelector(
         state => state.identity.session?.serviceMode,
     );
@@ -178,12 +180,12 @@ export default function CashierHomeStats() {
                         <div>
                             <div className="flex flex-wrap items-center gap-2">
                                 <p className="text-sm font-bold text-foreground">
-                                    Cashier Off The Clock
+                                    {tExtra("cashierOffClockTitle")}
                                 </p>
                                 {currentShift.upcomingAssignment
                                     ?.definitionName ? (
                                     <span className="rounded-full bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 px-2.5 py-0.5 text-[10px] font-semibold">
-                                        Scheduled:{" "}
+                                        {tExtra("scheduledPrefix")}{" "}
                                         {
                                             currentShift.upcomingAssignment
                                                 .definitionName
@@ -192,9 +194,7 @@ export default function CashierHomeStats() {
                                 ) : null}
                             </div>
                             <p className="text-xs text-muted-foreground mt-0.5">
-                                You are not clocked in. Active cash drawer
-                                custody and bill processing requires an open
-                                shift session.
+                                {tExtra("cashierOffClockDesc")}
                             </p>
                         </div>
                     </div>
@@ -203,7 +203,7 @@ export default function CashierHomeStats() {
                         className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-amber-600 dark:bg-amber-500 px-3.5 py-2 text-xs font-bold text-white shadow-xs hover:bg-amber-700 dark:hover:bg-amber-600 transition-colors self-start sm:self-auto"
                     >
                         <LogIn className="size-3.5" />
-                        <span>Clock In / Open Drawer</span>
+                        <span>{tExtra("clockInOpenDrawer")}</span>
                         <ArrowRight className="size-3.5" />
                     </Link>
                 </div>
@@ -218,18 +218,17 @@ export default function CashierHomeStats() {
                         <div>
                             <div className="flex flex-wrap items-center gap-2">
                                 <p className="text-sm font-bold text-foreground">
-                                    Shift Ended at {shiftExpiry.endTime} (
-                                    {shiftExpiry.minutesOverdue}m Overtime)
+                                    {tExtra("shiftEndedOvertimeTitle", {
+                                        endTime: String(shiftExpiry.endTime),
+                                        minutes: shiftExpiry.minutesOverdue,
+                                    })}
                                 </p>
                                 <span className="rounded-full bg-rose-100 dark:bg-rose-950/60 text-rose-800 dark:text-rose-300 px-2.5 py-0.5 text-[10px] font-bold">
-                                    Handover Due
+                                    {tExtra("handoverDueBadge")}
                                 </span>
                             </div>
                             <p className="text-xs text-muted-foreground mt-0.5">
-                                Your scheduled shift window is complete. You can
-                                finish remaining pending bills, but please hand
-                                over the cash drawer to the next cashier or
-                                clock out.
+                                {tExtra("shiftOvertimeDesc")}
                             </p>
                         </div>
                     </div>
@@ -239,13 +238,13 @@ export default function CashierHomeStats() {
                             className="inline-flex items-center gap-1.5 rounded-xl bg-rose-600 dark:bg-rose-500 px-3.5 py-2 text-xs font-bold text-white shadow-xs hover:bg-rose-700 dark:hover:bg-rose-600 transition-colors"
                         >
                             <ArrowRightLeft className="size-3.5" />
-                            <span>Handover Drawer</span>
+                            <span>{tExtra("handoverDrawerBtn")}</span>
                         </Link>
                         <Link
                             href="/cashier/shift"
                             className="inline-flex items-center gap-1.5 rounded-xl border border-hairline bg-card px-3 py-2 text-xs font-semibold text-foreground hover:bg-secondary transition-colors"
                         >
-                            <span>Clock Out</span>
+                            <span>{tExtra("clockOutBtn")}</span>
                         </Link>
                     </div>
                 </div>
@@ -256,7 +255,7 @@ export default function CashierHomeStats() {
                     href="/cashier/sale"
                     className="flex h-11 items-center justify-between rounded-2xl border border-hairline bg-foreground px-4 text-[13px] font-medium text-background"
                 >
-                    New sale — tap bread and cakes
+                    {tExtra("bakeryQuickSaleBanner")}
                     <span>→</span>
                 </Link>
             ) : null}
@@ -356,7 +355,9 @@ export default function CashierHomeStats() {
                     hint={
                         topDigitalChannels.length > 0
                             ? topDigitalChannels
-                                  .map(([key]) => paymentBankLabel(key))
+                                  .map(([key]) =>
+                                      paymentBankLabel(key, undefined, tBanks),
+                                  )
                                   .join(" · ")
                             : t("telebirrAndBank")
                     }
@@ -374,7 +375,11 @@ export default function CashierHomeStats() {
                         compact
                         label={
                             topDigitalChannels[0]
-                                ? paymentBankLabel(topDigitalChannels[0][0])
+                                ? paymentBankLabel(
+                                      topDigitalChannels[0][0],
+                                      undefined,
+                                      tBanks,
+                                  )
                                 : t("bankTransfer")
                         }
                         value={formatEtb(
@@ -435,7 +440,11 @@ export default function CashierHomeStats() {
                         compact
                         label={
                             topDigitalChannels[0]
-                                ? paymentBankLabel(topDigitalChannels[0][0])
+                                ? paymentBankLabel(
+                                      topDigitalChannels[0][0],
+                                      undefined,
+                                      tBanks,
+                                  )
                                 : t("telebirr")
                         }
                         value={formatEtb(
@@ -448,7 +457,11 @@ export default function CashierHomeStats() {
                         compact
                         label={
                             topDigitalChannels[1]
-                                ? paymentBankLabel(topDigitalChannels[1][0])
+                                ? paymentBankLabel(
+                                      topDigitalChannels[1][0],
+                                      undefined,
+                                      tBanks,
+                                  )
                                 : t("bankTransfer")
                         }
                         value={formatEtb(

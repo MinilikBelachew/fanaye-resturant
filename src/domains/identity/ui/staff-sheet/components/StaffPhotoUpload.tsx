@@ -4,7 +4,6 @@ import type { StaffPersonalSectionProps } from "../types/staffSheet.types";
 
 export default function StaffPhotoUpload({
     t,
-    isAmharic,
     photoPreviewUrl,
     nameValue,
     uploadingPhoto,
@@ -14,7 +13,6 @@ export default function StaffPhotoUpload({
 }: Pick<
     StaffPersonalSectionProps,
     | "t"
-    | "isAmharic"
     | "photoPreviewUrl"
     | "nameValue"
     | "uploadingPhoto"
@@ -31,14 +29,14 @@ export default function StaffPhotoUpload({
                             {photoPreviewUrl ? (
                                 <img
                                     src={photoPreviewUrl}
-                                    alt={nameValue || "Staff"}
+                                    alt={nameValue || t("staffPhotoAlt")}
                                     className="size-full object-cover transition-transform duration-300 group-hover:scale-105"
                                 />
                             ) : (
                                 <div className="flex size-full flex-col items-center justify-center gap-1 text-slate-gray">
                                     <User className="size-8 stroke-[1.5] text-slate-400 dark:text-slate-500" />
                                     <span className="text-[10px] font-medium text-muted-foreground">
-                                        {isAmharic ? "ፎቶ የለም" : "No photo"}
+                                        {t("noPhoto")}
                                     </span>
                                 </div>
                             )}
@@ -87,18 +85,17 @@ export default function StaffPhotoUpload({
                                 {photoPreviewUrl ? (
                                     <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-600 dark:text-emerald-400">
                                         <span className="size-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                                        {isAmharic
-                                            ? "ፎቶ ተጭኗል"
-                                            : "Photo uploaded"}
+                                        {t("photoUploadedBadge")}
                                     </span>
                                 ) : (
                                     <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
-                                        {isAmharic ? "አማራጭ" : "Optional"}
+                                        {t("optional")}
                                     </span>
                                 )}
                             </div>
                             <p className="text-[12px] text-muted-foreground mt-0.5">
-                                {t("staffPhotoHint")} · JPG, PNG, WEBP (Max 5MB)
+                                {t("staffPhotoHint")} ·{" "}
+                                {t("photoFileTypesHint")}
                             </p>
                         </div>
 

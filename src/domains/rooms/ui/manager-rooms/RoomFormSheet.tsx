@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { BedDouble, Pencil, Plus, X } from "lucide-react";
+import { useTranslations } from "next-intl";
 import {
     useCreateHotelRoomMutation,
     useUpdateHotelRoomMutation,
@@ -14,7 +15,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
-import { ROOM_TYPE_OPTIONS } from "../RoomPaymentFields";
+import { formatRoomType, ROOM_TYPE_OPTIONS } from "../RoomPaymentFields";
 
 /** Reusable switch row for ManagerRoomsBoard settings. */
 export function ToggleRow({
@@ -74,6 +75,7 @@ export default function RoomFormSheet({
     waiters: BranchWaiterOption[];
     onClose: () => void;
 }) {
+    const t = useTranslations("rooms");
     const [createRoom, { isLoading: creating }] = useCreateHotelRoomMutation();
     const [updateRoom, { isLoading: updating }] = useUpdateHotelRoomMutation();
     const saving = creating || updating;
@@ -137,7 +139,7 @@ export default function RoomFormSheet({
         e.preventDefault();
         const number = roomNumber.trim();
         if (!number) {
-            setRoomNumberError("Room number is required");
+            setRoomNumberError(t("managerRooms.roomNumRequired"));
             return;
         }
         setRoomNumberError(null);
@@ -167,7 +169,7 @@ export default function RoomFormSheet({
                         notes: notes.trim() || null,
                     },
                 }).unwrap();
-                toast.success(`Room ${number} updated`);
+                toast.success(t("managerRooms.roomUpdatedToast", { number }));
             } else {
                 await createRoom({
                     roomNumber: number,
@@ -183,7 +185,7 @@ export default function RoomFormSheet({
                     sortOrder: sortOrder ? Number(sortOrder) : undefined,
                     notes: notes.trim() || undefined,
                 }).unwrap();
-                toast.success(`Room ${number} added`);
+                toast.success(t("managerRooms.roomAddedToast", { number }));
             }
             onClose();
         } catch (err: unknown) {
@@ -192,12 +194,14 @@ export default function RoomFormSheet({
             )?.data?.errors;
             if (errors?.roomNumber === "duplicate") {
                 setRoomNumberError(
-                    `Room ${number} already exists in this branch. Use a different number.`,
+                    t("managerRooms.duplicateRoomError", { number }),
                 );
             } else {
                 toast.fromUnknown(
                     err,
-                    editing ? "Could not update room" : "Could not create room",
+                    editing
+                        ? t("managerRooms.couldNotUpdateRoom")
+                        : t("managerRooms.couldNotCreateRoom"),
                 );
             }
         }
@@ -211,7 +215,7 @@ export default function RoomFormSheet({
                 type="button"
                 className="absolute inset-0 bg-black/50 backdrop-blur-[2px]"
                 onClick={onClose}
-                aria-label="Close"
+                aria-label={t("closeAria")}
             />
             <aside className="absolute inset-y-0 right-0 z-10 flex h-full w-[30rem] max-w-[calc(100vw-1rem)] flex-col border-l border-hairline bg-background shadow-2xl animate-in slide-in-from-right duration-300">
                 <div className="flex items-start justify-between border-b border-hairline px-6 py-4">
@@ -222,12 +226,13 @@ export default function RoomFormSheet({
                         <div>
                             <h2 className="text-[16px] font-semibold">
                                 {editing
-                                    ? `Edit Room ${editing.roomNumber}`
-                                    : "Add room"}
+                                    ? t("managerRooms.editRoomTitle", {
+                                          room: editing.roomNumber,
+                                      })
+                                    : t("managerRooms.addRoomTitle")}
                             </h2>
                             <p className="mt-0.5 text-[12px] text-slate-gray">
-                                Configure room type, nightly rate, and waiter
-                                assignment
+                                {t("managerRooms.formSubtitle")}
                             </p>
                         </div>
                     </div>
@@ -248,7 +253,7 @@ export default function RoomFormSheet({
                         <div className="grid grid-cols-2 gap-3">
                             <div className="space-y-1.5">
                                 <Label htmlFor="rn-number">
-                                    Room number{" "}
+                                    {t("managerRooms.roomNumberLabel")}{" "}
                                     <span className="text-destructive">*</span>
                                 </Label>
                                 <Input
@@ -258,7 +263,9 @@ export default function RoomFormSheet({
                                         setRoomNumber(e.target.value);
                                         setRoomNumberError(null);
                                     }}
-                                    placeholder="e.g. 101, 305"
+                                    placeholder={t(
+                                        "managerRooms.roomNumberPlaceholder",
+                                    )}
                                     className={cn(
                                         "h-10 rounded-xl",
                                         roomNumberError &&
@@ -268,7 +275,9 @@ export default function RoomFormSheet({
                                 />
                             </div>
                             <div className="space-y-1.5">
-                                <Label htmlFor="rn-type">Room type</Label>
+                                <Label htmlFor="rn-type">
+                                    {t("managerRooms.roomTypeLabel")}
+                                </Label>
                                 <select
                                     id="rn-type"
                                     value={roomType}
@@ -280,7 +289,7 @@ export default function RoomFormSheet({
                                             key={opt.value}
                                             value={opt.value}
                                         >
-                                            {opt.label}
+                                            {formatRoomType(opt.value, t)}
                                         </option>
                                     ))}
                                 </select>
@@ -296,7 +305,7 @@ export default function RoomFormSheet({
                         <div className="grid grid-cols-2 gap-3 rounded-2xl border border-hairline bg-secondary/30 p-3.5">
                             <div className="space-y-1.5">
                                 <Label htmlFor="rn-price">
-                                    Price / night (ETB)
+                                    {t("managerRooms.priceNightLabel")}
                                 </Label>
                                 <Input
                                     id="rn-price"
@@ -307,13 +316,15 @@ export default function RoomFormSheet({
                                     onChange={e =>
                                         setPricePerNight(e.target.value)
                                     }
-                                    placeholder="2500"
+                                    placeholder={t(
+                                        "managerRooms.pricePlaceholder",
+                                    )}
                                     className="h-10 rounded-xl bg-background tabular-nums"
                                 />
                             </div>
                             <div className="space-y-1.5">
                                 <Label htmlFor="rn-bf-price">
-                                    Breakfast extra / night
+                                    {t("managerRooms.bfExtraLabel")}
                                 </Label>
                                 <Input
                                     id="rn-bf-price"
@@ -324,13 +335,15 @@ export default function RoomFormSheet({
                                     onChange={e =>
                                         setBreakfastRatePerNight(e.target.value)
                                     }
-                                    placeholder="0 (if included)"
+                                    placeholder={t(
+                                        "managerRooms.bfPlaceholder",
+                                    )}
                                     className="h-10 rounded-xl bg-background tabular-nums"
                                 />
                             </div>
                             <div className="space-y-1.5">
                                 <Label htmlFor="rn-day-price">
-                                    Day-Use flat rate (ETB)
+                                    {t("managerRooms.dayUseFlatLabel")}
                                 </Label>
                                 <Input
                                     id="rn-day-price"
@@ -341,13 +354,15 @@ export default function RoomFormSheet({
                                     onChange={e =>
                                         setDayUseRate(e.target.value)
                                     }
-                                    placeholder="e.g. 1000"
+                                    placeholder={t(
+                                        "managerRooms.dayUsePlaceholder",
+                                    )}
                                     className="h-10 rounded-xl bg-background tabular-nums"
                                 />
                             </div>
                             <div className="space-y-1.5">
                                 <Label htmlFor="rn-hr-price">
-                                    Hourly rate (ETB / hr)
+                                    {t("managerRooms.hourlyRateLabel")}
                                 </Label>
                                 <Input
                                     id="rn-hr-price"
@@ -358,7 +373,9 @@ export default function RoomFormSheet({
                                     onChange={e =>
                                         setHourlyRate(e.target.value)
                                     }
-                                    placeholder="0 (use flat Day-Use)"
+                                    placeholder={t(
+                                        "managerRooms.hourlyPlaceholder",
+                                    )}
                                     className="h-10 rounded-xl bg-background tabular-nums"
                                 />
                             </div>
@@ -367,27 +384,37 @@ export default function RoomFormSheet({
                         {/* Floor + Wing + Max Guests */}
                         <div className="grid grid-cols-3 gap-3">
                             <div className="space-y-1.5">
-                                <Label htmlFor="rn-floor">Floor</Label>
+                                <Label htmlFor="rn-floor">
+                                    {t("managerRooms.floorLabel")}
+                                </Label>
                                 <Input
                                     id="rn-floor"
                                     value={floor}
                                     onChange={e => setFloor(e.target.value)}
-                                    placeholder="1"
+                                    placeholder={t(
+                                        "managerRooms.floorPlaceholderShort",
+                                    )}
                                     className="h-10 rounded-xl"
                                 />
                             </div>
                             <div className="space-y-1.5">
-                                <Label htmlFor="rn-wing">Wing</Label>
+                                <Label htmlFor="rn-wing">
+                                    {t("managerRooms.wingLabel")}
+                                </Label>
                                 <Input
                                     id="rn-wing"
                                     value={wing}
                                     onChange={e => setWing(e.target.value)}
-                                    placeholder="North"
+                                    placeholder={t(
+                                        "managerRooms.wingPlaceholder",
+                                    )}
                                     className="h-10 rounded-xl"
                                 />
                             </div>
                             <div className="space-y-1.5">
-                                <Label htmlFor="rn-guests">Max guests</Label>
+                                <Label htmlFor="rn-guests">
+                                    {t("managerRooms.maxGuestsLabel")}
+                                </Label>
                                 <Input
                                     id="rn-guests"
                                     type="number"
@@ -402,9 +429,9 @@ export default function RoomFormSheet({
                         {/* Default room-service waiter */}
                         <div className="space-y-1.5">
                             <Label htmlFor="rn-waiter">
-                                Default room-service waiter{" "}
+                                {t("managerRooms.defaultWaiterLabel")}{" "}
                                 <span className="text-[11px] text-slate-gray">
-                                    optional
+                                    {t("optional")}
                                 </span>
                             </Label>
                             <select
@@ -416,7 +443,7 @@ export default function RoomFormSheet({
                                 className="h-10 w-full rounded-xl border border-input bg-background px-3 text-[13px]"
                             >
                                 <option value="">
-                                    Unassigned (use floor coverage)
+                                    {t("managerRooms.unassignedWaiter")}
                                 </option>
                                 {waiters.map(w => (
                                     <option key={w.id} value={w.id}>
@@ -429,19 +456,23 @@ export default function RoomFormSheet({
                         {/* Status (only on edit when not occupied) */}
                         {editing && editing.status !== "OCCUPIED" && (
                             <div className="space-y-1.5">
-                                <Label htmlFor="rn-status">Room status</Label>
+                                <Label htmlFor="rn-status">
+                                    {t("managerRooms.roomStatusLabel")}
+                                </Label>
                                 <select
                                     id="rn-status"
                                     value={status}
                                     onChange={e => setStatus(e.target.value)}
                                     className="h-10 w-full rounded-xl border border-input bg-background px-3 text-[13px]"
                                 >
-                                    <option value="AVAILABLE">Available</option>
+                                    <option value="AVAILABLE">
+                                        {t("managerRooms.statusAvailable")}
+                                    </option>
                                     <option value="CLEANING">
-                                        Cleaning (needs housekeeping)
+                                        {t("managerRooms.statusCleaning")}
                                     </option>
                                     <option value="OOO">
-                                        Out of order (maintenance)
+                                        {t("managerRooms.statusOoo")}
                                     </option>
                                 </select>
                             </div>
@@ -449,17 +480,23 @@ export default function RoomFormSheet({
 
                         <div className="grid grid-cols-3 gap-3">
                             <div className="col-span-2 space-y-1.5">
-                                <Label htmlFor="rn-notes">Notes</Label>
+                                <Label htmlFor="rn-notes">
+                                    {t("managerRooms.notesLabel")}
+                                </Label>
                                 <Input
                                     id="rn-notes"
                                     value={notes}
                                     onChange={e => setNotes(e.target.value)}
-                                    placeholder="e.g. Balcony, king bed, AC"
+                                    placeholder={t(
+                                        "managerRooms.notesPlaceholder",
+                                    )}
                                     className="h-10 rounded-xl"
                                 />
                             </div>
                             <div className="space-y-1.5">
-                                <Label htmlFor="rn-sort">Sort order</Label>
+                                <Label htmlFor="rn-sort">
+                                    {t("managerRooms.sortOrderLabel")}
+                                </Label>
                                 <Input
                                     id="rn-sort"
                                     type="number"
@@ -479,7 +516,7 @@ export default function RoomFormSheet({
                             onClick={onClose}
                             className="h-9 rounded-xl px-4 text-[13px] font-medium text-slate-gray hover:bg-secondary"
                         >
-                            Cancel
+                            {t("cancel")}
                         </button>
                         <button
                             type="submit"
@@ -493,7 +530,9 @@ export default function RoomFormSheet({
                             ) : (
                                 <Plus className="size-4" />
                             )}
-                            {editing ? "Save changes" : "Add room"}
+                            {editing
+                                ? t("managerRooms.saveChanges")
+                                : t("managerRooms.addRoomBtn")}
                         </button>
                     </div>
                 </form>

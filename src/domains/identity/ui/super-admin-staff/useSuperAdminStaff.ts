@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useMemo, useState, type FormEvent } from "react";
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import {
     useCreateSuperAdminStaffMutation,
     useGetSuperAdminStaffQuery,
@@ -37,7 +37,6 @@ export function formatStaffLogin(
 }
 
 export function useSuperAdminStaff() {
-    const isAm = useLocale() === "am";
     const t = useTranslations("superAdmin");
     const tCommon = useTranslations("common");
     const tTenancy = useTranslations("tenancy");
@@ -282,7 +281,6 @@ export function useSuperAdminStaff() {
     }, []);
 
     return {
-        isAm,
         t,
         tCommon,
         tTenancy,

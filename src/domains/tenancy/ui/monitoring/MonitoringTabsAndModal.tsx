@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import type { ActiveTab } from "./monitoringFormatters";
 import { MonitoringErrorDetailModal } from "./MonitoringErrorDetailModal";
 import { MonitoringErrorsTab } from "./MonitoringErrorsTab";
@@ -73,14 +74,15 @@ export function MonitoringTabsAndModal({
     updatingStatus,
     onUpdateErrorStatus,
 }: MonitoringTabsAndModalProps) {
+    const t = useTranslations("superAdmin.monitoring");
     return (
         <>
             <div className="flex gap-2 border-b border-stone-200 dark:border-stone-800">
                 {(
                     [
-                        { id: "errors", label: "Errors & Bugs" },
-                        { id: "queues", label: "Queues & Integrations" },
-                        { id: "data", label: "Data Health" },
+                        { id: "errors", label: t("tabs.errors") },
+                        { id: "queues", label: t("tabs.queues") },
+                        { id: "data", label: t("tabs.data") },
                     ] as const
                 ).map(tab => (
                     <button

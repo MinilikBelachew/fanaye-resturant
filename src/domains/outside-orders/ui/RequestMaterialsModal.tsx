@@ -2,6 +2,7 @@
 
 import { asApiError } from "@/lib/apiError";
 import { useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
 import Image from "next/image";
 import {
     Boxes,
@@ -37,6 +38,7 @@ export default function RequestMaterialsModal({
     onClose,
     onSuccess,
 }: RequestMaterialsModalProps) {
+    const tExt = useTranslations("outsideExtra");
     const branchId = useAppSelector(state => state.identity.session?.branchId);
     const { data: materialsRes, isLoading: loadingMaterials } =
         useListInventoryMaterialsQuery(
@@ -110,7 +112,7 @@ export default function RequestMaterialsModal({
 
     async function handleSubmit() {
         if (selected.size === 0) {
-            toast.error("Please select at least one material.");
+            toast.error(tExt("selectAtLeastOne"));
             return;
         }
         try {
@@ -122,13 +124,11 @@ export default function RequestMaterialsModal({
                 lines,
                 note: note.trim() || undefined,
             }).unwrap();
-            toast.success("Material request sent to kitchen.");
+            toast.success(tExt("requestSent"));
             onSuccess();
             onClose();
         } catch (err: unknown) {
-            toast.error(
-                asApiError(err).data?.message || "Failed to send request.",
-            );
+            toast.error(asApiError(err).data?.message || tExt("requestFailed"));
         }
     }
 
@@ -141,7 +141,7 @@ export default function RequestMaterialsModal({
         <div className="fixed inset-0 z-[60] flex justify-end">
             <button
                 type="button"
-                aria-label="Close"
+                aria-label={tExt("closeAria")}
                 className="absolute inset-0 bg-black/50 backdrop-blur-[2px]"
                 onClick={onClose}
             />
@@ -151,10 +151,10 @@ export default function RequestMaterialsModal({
                         <MessageSquarePlus className="size-5 shrink-0 text-amber-600" />
                         <div className="min-w-0">
                             <h3 className="text-base font-semibold text-foreground">
-                                Request Materials
+                                {tExt("requestTitle")}
                             </h3>
                             <p className="text-xs text-muted-foreground truncate">
-                                For: {destinationName}
+                                {tExt("forPrefix")} {destinationName}
                             </p>
                         </div>
                     </div>
@@ -169,8 +169,7 @@ export default function RequestMaterialsModal({
 
                 <div className="border-b border-amber-500/20 bg-amber-500/10 px-4 py-2.5 shrink-0 sm:px-5">
                     <p className="text-[11px] text-amber-800 dark:text-amber-300 sm:text-xs">
-                        Select items and quantities. Chef will review and issue
-                        if approved.
+                        {tExt("requestSubtitleHint")}
                     </p>
                 </div>
 
@@ -178,7 +177,7 @@ export default function RequestMaterialsModal({
                     <div className="relative">
                         <Search className="absolute left-2.5 top-2.5 size-4 text-muted-foreground" />
                         <Input
-                            placeholder="Search plates, forks, warmers…"
+                            placeholder={tExt("requestSearchPlaceholder")}
                             value={search}
                             onChange={e => {
                                 setSearch(e.target.value);
@@ -190,7 +189,7 @@ export default function RequestMaterialsModal({
                     <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 scrollbar-none">
                         <span className="text-[11px] font-semibold text-foreground/80 mr-1 flex items-center gap-1 shrink-0">
                             <Filter className="size-3 text-muted-foreground" />
-                            Category
+                            {tExt("categoryLabel")}
                         </span>
                         {categories.map(cat => (
                             <button
@@ -207,7 +206,9 @@ export default function RequestMaterialsModal({
                                         : "bg-background border border-border text-foreground/80 hover:bg-muted",
                                 )}
                             >
-                                {cat === "ALL" ? "All" : cat.replace(/_/g, " ")}
+                                {cat === "ALL"
+                                    ? tExt("allLabel")
+                                    : cat.replace(/_/g, " ")}
                             </button>
                         ))}
                     </div>
@@ -222,11 +223,10 @@ export default function RequestMaterialsModal({
                         <div className="flex flex-col items-center justify-center py-12 text-center sm:py-16">
                             <Boxes className="mb-2 size-9 text-muted-foreground/50 sm:size-10" />
                             <p className="text-sm font-semibold text-foreground">
-                                No materials found
+                                {tExt("noMaterialsFound")}
                             </p>
                             <p className="mt-1 max-w-xs text-[11px] text-muted-foreground sm:text-xs">
-                                Reusable materials must exist for this branch
-                                (inventory materials marked reusable).
+                                {tExt("noMaterialsHint")}
                             </p>
                         </div>
                     ) : (
@@ -270,7 +270,7 @@ export default function RequestMaterialsModal({
                                                     {mat.name}
                                                 </p>
                                                 <p className="text-[11px] text-muted-foreground mt-1">
-                                                    Stock{" "}
+                                                    {tExt("stockLabel")}{" "}
                                                     <span className="font-semibold text-foreground">
                                                         {mat.onHandQty ?? 0}
                                                     </span>
@@ -323,12 +323,14 @@ export default function RequestMaterialsModal({
                 {totalPages > 1 ? (
                     <div className="flex items-center justify-between border-t border-border/70 px-5 py-2.5 bg-muted/20 text-xs shrink-0">
                         <span className="text-foreground/80">
-                            {(page - 1) * ITEMS_PER_PAGE + 1}–
-                            {Math.min(
-                                page * ITEMS_PER_PAGE,
-                                filteredMaterials.length,
-                            )}{" "}
-                            of {filteredMaterials.length}
+                            {tExt("rangeOf", {
+                                start: (page - 1) * ITEMS_PER_PAGE + 1,
+                                end: Math.min(
+                                    page * ITEMS_PER_PAGE,
+                                    filteredMaterials.length,
+                                ),
+                                total: filteredMaterials.length,
+                            })}
                         </span>
                         <div className="flex items-center gap-1.5">
                             <Button
@@ -363,7 +365,7 @@ export default function RequestMaterialsModal({
                 {selected.size > 0 ? (
                     <div className="border-t border-border/70 px-5 py-2.5 bg-muted/20 shrink-0">
                         <Input
-                            placeholder="Optional note for chef…"
+                            placeholder={tExt("optionalChefNote")}
                             value={note}
                             onChange={e => setNote(e.target.value)}
                             className="h-8 text-xs bg-background"
@@ -378,12 +380,13 @@ export default function RequestMaterialsModal({
                                 <span className="font-bold text-foreground">
                                     {totalSelectedUnits}
                                 </span>{" "}
-                                pcs · {selected.size} item
-                                {selected.size !== 1 ? "s" : ""}
+                                {tExt("pcsSelectedSummary", {
+                                    unique: selected.size,
+                                })}
                             </span>
                         ) : (
                             <span className="text-muted-foreground">
-                                Tap items to select
+                                {tExt("tapItemsSelect")}
                             </span>
                         )}
                     </div>
@@ -395,7 +398,7 @@ export default function RequestMaterialsModal({
                             onClick={onClose}
                             className="h-8 flex-1 text-xs sm:flex-none"
                         >
-                            Cancel
+                            {tExt("cancelBtn")}
                         </Button>
                         <Button
                             type="button"
@@ -407,10 +410,10 @@ export default function RequestMaterialsModal({
                             {isSubmitting ? (
                                 <>
                                     <RestorchSpinner className="mr-1.5 size-3.5" />
-                                    Sending…
+                                    {tExt("sendingBtn")}
                                 </>
                             ) : (
-                                "Send Request to Chef"
+                                tExt("sendRequestBtn")
                             )}
                         </Button>
                     </div>

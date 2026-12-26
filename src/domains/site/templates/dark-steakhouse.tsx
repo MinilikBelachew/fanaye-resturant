@@ -1,6 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
+import { useTranslations } from "next-intl";
 import {
     Clock,
     Flame,
@@ -27,8 +28,16 @@ export default function DarkSteakhouseSite({
     profile,
     menuItems,
 }: SiteTemplateRenderProps) {
+    const t = useTranslations("siteTemplates.darkSteakhouse");
+    const tc = useTranslations("siteTemplates.common");
     const accent = config.accentColor || "#9A6B43";
     const heroImg = resolveMediaUrl(config.heroImageUrl);
+    const badgeText = config.badgeText || t("badgeText");
+    const heroHeadline = config.heroHeadline || t("heroHeadline");
+    const heroSubheadline = config.heroSubheadline || t("heroSubheadline");
+    const ctaText = config.ctaLabel || t("ctaLabel");
+    const spotlightTitle = config.spotlightTitle || t("spotlightTitle");
+    const spotlightNote = config.spotlightNote || t("spotlightNote");
     const addressLine = [profile?.address, profile?.city]
         .filter(Boolean)
         .join(", ");
@@ -59,22 +68,22 @@ export default function DarkSteakhouseSite({
                     <nav className="hidden @md:flex items-center gap-7 text-[11px] font-bold uppercase tracking-[0.2em] text-[#362013]/75">
                         {config.sections.menu ? (
                             <a href="#menu" className="hover:text-[#362013]">
-                                Menu
+                                {tc("menu")}
                             </a>
                         ) : null}
                         {config.sections.story ? (
                             <a href="#story" className="hover:text-[#362013]">
-                                About
+                                {tc("about")}
                             </a>
                         ) : null}
                         {config.sections.gallery ? (
                             <a href="#gallery" className="hover:text-[#362013]">
-                                Gallery
+                                {tc("gallery")}
                             </a>
                         ) : null}
                         {config.sections.contact ? (
                             <a href="#contact" className="hover:text-[#362013]">
-                                Contact
+                                {tc("contact")}
                             </a>
                         ) : null}
                     </nav>
@@ -83,7 +92,7 @@ export default function DarkSteakhouseSite({
                         href="#menu"
                         className="shrink-0 rounded-full bg-[#362013] px-4 @sm:px-5 py-2 @sm:py-2.5 text-[11px] font-extrabold uppercase tracking-[0.16em] text-[#EFE7DA] transition hover:opacity-90"
                     >
-                        {config.ctaLabel}
+                        {ctaText}
                     </a>
                 </div>
             </header>
@@ -101,27 +110,27 @@ export default function DarkSteakhouseSite({
                             className="text-[11px] font-extrabold uppercase tracking-[0.25em]"
                             style={{ color: accent }}
                         >
-                            {config.badgeText}
+                            {badgeText}
                         </p>
                         <h1 className="text-4xl @sm:text-6xl @lg:text-[68px] font-black uppercase tracking-tight leading-[0.96] text-[#362013] break-words">
-                            {config.heroHeadline}
+                            {heroHeadline}
                         </h1>
                         <p className="text-sm @sm:text-lg text-[#362013]/80 leading-relaxed max-w-lg">
-                            {profile?.tagline || config.heroSubheadline}
+                            {profile?.tagline || heroSubheadline}
                         </p>
                         <div className="flex flex-col @sm:flex-row flex-wrap items-stretch @sm:items-center gap-3 pt-1">
                             <a
                                 href="#menu"
                                 className="rounded-full bg-[#362013] px-7 py-3.5 text-center text-xs font-extrabold uppercase tracking-[0.18em] text-[#EFE7DA] transition hover:opacity-90"
                             >
-                                {config.ctaLabel}
+                                {ctaText}
                             </a>
                             {profile?.phone ? (
                                 <a
                                     href={`tel:${profile.phone}`}
                                     className="rounded-full border border-[#362013]/30 bg-white/50 px-6 py-3.5 text-center text-xs font-bold uppercase tracking-[0.15em] text-[#362013] hover:bg-white/80"
                                 >
-                                    Call · {profile.phone}
+                                    {tc("callPrefix", { phone: profile.phone })}
                                 </a>
                             ) : null}
                         </div>
@@ -146,7 +155,9 @@ export default function DarkSteakhouseSite({
                                         style={{ color: accent }}
                                     />
                                     <span className="text-xs font-bold text-[#362013] truncate">
-                                        Open · {profile.hours}
+                                        {tc("openPrefix", {
+                                            hours: profile.hours,
+                                        })}
                                     </span>
                                 </div>
                             ) : null}
@@ -173,9 +184,9 @@ export default function DarkSteakhouseSite({
                         >
                             <span>{tenantName}</span>
                             <span style={{ color: accent }}>•</span>
-                            <span>{config.badgeText}</span>
+                            <span>{badgeText}</span>
                             <span style={{ color: accent }}>•</span>
-                            <span>{profile?.hours || "DINE-IN & TAKEOUT"}</span>
+                            <span>{profile?.hours || tc("dineInTakeout")}</span>
                             <span style={{ color: accent }}>•</span>
                         </span>
                     ))}
@@ -201,10 +212,10 @@ export default function DarkSteakhouseSite({
                                     />
                                     <div>
                                         <h2 className="text-sm font-black uppercase tracking-wider text-[#362013]">
-                                            {config.spotlightTitle}
+                                            {spotlightTitle}
                                         </h2>
                                         <p className="text-xs text-[#362013]/75">
-                                            {config.spotlightNote}
+                                            {spotlightNote}
                                         </p>
                                     </div>
                                 </div>
@@ -226,8 +237,8 @@ export default function DarkSteakhouseSite({
                         accentColor={accent}
                         variant="cream"
                         layout={config.menuLayout ?? "cards"}
-                        title="OUR MENU"
-                        subtitle="Freshly prepared dishes & drinks, updated live from our kitchen."
+                        title={t("menuTitleUpper")}
+                        subtitle={t("menuSubtitle")}
                     />
                 </motion.div>
             ) : null}
@@ -251,7 +262,7 @@ export default function DarkSteakhouseSite({
                                     <div className="overflow-hidden rounded-t-[140px] @sm:rounded-t-[200px] rounded-b-3xl border border-[#362013]/12 bg-[#E3D6C3] aspect-[4/5]">
                                         <img
                                             src={gallery[0] || heroImg}
-                                            alt={`${tenantName} story`}
+                                            alt={`${tenantName} ${tc("about")}`}
                                             className="h-full w-full object-cover transition duration-700 hover:scale-105"
                                         />
                                     </div>
@@ -269,23 +280,22 @@ export default function DarkSteakhouseSite({
                                             className="text-[11px] font-extrabold uppercase tracking-[0.25em]"
                                             style={{ color: accent }}
                                         >
-                                            OUR STORY
+                                            {t("ourStoryUpper")}
                                         </p>
                                         <h2 className="text-4xl @sm:text-5xl @lg:text-[54px] font-black uppercase tracking-tight leading-[0.96] text-[#362013]">
-                                            MORE THAN A RESTAURANT
+                                            {t("moreThanRestaurant")}
                                         </h2>
                                     </div>
 
                                     <p className="text-sm @sm:text-base text-[#362013]/80 leading-relaxed max-w-xl">
-                                        {profile?.story ||
-                                            "From fresh morning prep to evening table service, we bring warm hospitality, honest local ingredients, and memorable flavors to every guest."}
+                                        {profile?.story || t("storyFallback")}
                                     </p>
 
                                     <div className="flex flex-wrap gap-2">
                                         {[
-                                            "Dine-In",
-                                            "Takeout",
-                                            "Group Tables",
+                                            t("tagDineIn"),
+                                            t("tagTakeout"),
+                                            t("tagGroupTables"),
                                         ].map(tag => (
                                             <span
                                                 key={tag}
@@ -301,10 +311,10 @@ export default function DarkSteakhouseSite({
                                             <p className="text-2xl @sm:text-3xl font-black text-[#362013]">
                                                 {menuItems.length > 0
                                                     ? `${menuItems.length}+`
-                                                    : "FRESH"}
+                                                    : t("freshWord")}
                                             </p>
                                             <p className="mt-1 text-[10px] @sm:text-[11px] font-bold uppercase tracking-widest text-[#362013]/65">
-                                                Dishes &amp; Drinks
+                                                {t("dishesDrinksLabel")}
                                             </p>
                                         </div>
                                         <div>
@@ -312,19 +322,19 @@ export default function DarkSteakhouseSite({
                                                 100%
                                             </p>
                                             <p className="mt-1 text-[10px] @sm:text-[11px] font-bold uppercase tracking-widest text-[#362013]/65">
-                                                Made Fresh Daily
+                                                {t("madeFreshDailyLabel")}
                                             </p>
                                         </div>
                                         <div>
                                             <p className="text-2xl @sm:text-3xl font-black text-[#362013]">
                                                 {totalApproved > 0
                                                     ? `${averageApproved.toFixed(1)}★`
-                                                    : "DAILY"}
+                                                    : t("dailyWord")}
                                             </p>
                                             <p className="mt-1 text-[10px] @sm:text-[11px] font-bold uppercase tracking-widest text-[#362013]/65">
                                                 {totalApproved > 0
-                                                    ? "Guest Rating"
-                                                    : "Open Service"}
+                                                    ? t("guestRatingLabel")
+                                                    : t("openServiceLabel")}
                                             </p>
                                         </div>
                                     </div>
@@ -378,10 +388,10 @@ export default function DarkSteakhouseSite({
                                     className="text-[11px] font-extrabold uppercase tracking-[0.25em]"
                                     style={{ color: accent }}
                                 >
-                                    GUEST RATINGS &amp; REVIEWS
+                                    {t("reviewsEyebrow")}
                                 </p>
                                 <h2 className="mt-2 text-4xl @sm:text-5xl font-black uppercase tracking-tight leading-[0.98] text-[#362013]">
-                                    LOVED BY OUR GUESTS
+                                    {t("lovedByGuests")}
                                 </h2>
                             </div>
 
@@ -407,10 +417,15 @@ export default function DarkSteakhouseSite({
                                             ))}
                                         </div>
                                         <p className="mt-0.5 text-[11px] font-semibold text-[#362013]/70">
-                                            Based on {totalApproved} verified{" "}
-                                            {totalApproved === 1
-                                                ? "review"
-                                                : "reviews"}
+                                            {t("basedOnReviews", {
+                                                count: totalApproved,
+                                                word:
+                                                    totalApproved === 1
+                                                        ? t(
+                                                              "reviewWordSingular",
+                                                          )
+                                                        : t("reviewWordPlural"),
+                                            })}
                                         </p>
                                     </div>
                                 </div>
@@ -460,7 +475,7 @@ export default function DarkSteakhouseSite({
                                         <div className="pt-3 border-t border-[#362013]/10 flex items-center justify-between text-xs">
                                             <span className="font-bold text-[#362013]">
                                                 {rev.customerName ||
-                                                    "Verified Guest"}
+                                                    tc("verifiedGuest")}
                                             </span>
                                             <span className="text-[#362013]/55">
                                                 {new Date(
@@ -500,14 +515,13 @@ export default function DarkSteakhouseSite({
                                 className="text-[11px] font-extrabold uppercase tracking-[0.25em]"
                                 style={{ color: accent }}
                             >
-                                VISIT &amp; DIRECT CONTACT
+                                {t("visitContactEyebrow")}
                             </p>
                             <h2 className="text-4xl @sm:text-5xl font-black uppercase tracking-tight leading-[0.96] text-[#362013]">
-                                COME DINE WITH US
+                                {t("comeDine")}
                             </h2>
                             <p className="text-sm text-[#362013]/75 leading-relaxed">
-                                {profile?.tagline ||
-                                    "Reach out to our branch team directly by phone or email for table reservations, takeout, or group dining."}
+                                {profile?.tagline || t("contactDescFallback")}
                             </p>
 
                             <div className="space-y-3 pt-1">
@@ -520,7 +534,7 @@ export default function DarkSteakhouseSite({
                                             />
                                             <div>
                                                 <p className="text-[10px] font-bold uppercase tracking-widest text-[#362013]/55">
-                                                    Address
+                                                    {tc("addressLabel")}
                                                 </p>
                                                 <p className="text-sm font-bold text-[#362013]">
                                                     {addressLine}
@@ -534,7 +548,7 @@ export default function DarkSteakhouseSite({
                                                 rel="noreferrer"
                                                 className="shrink-0 rounded-full bg-[#362013] px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-[#EFE7DA]"
                                             >
-                                                Directions
+                                                {tc("directions")}
                                             </a>
                                         ) : null}
                                     </div>
@@ -548,7 +562,7 @@ export default function DarkSteakhouseSite({
                                         />
                                         <div>
                                             <p className="text-[10px] font-bold uppercase tracking-widest text-[#362013]/55">
-                                                Opening Hours
+                                                {tc("hoursLabel")}
                                             </p>
                                             <p className="text-sm font-bold text-[#362013]">
                                                 {profile.hours}
@@ -565,9 +579,9 @@ export default function DarkSteakhouseSite({
                             {[
                                 {
                                     key: "phone",
-                                    label: "Phone",
-                                    hint: "Tap to call",
-                                    value: profile?.phone || "Not set yet",
+                                    label: tc("phoneLabel"),
+                                    hint: tc("tapToCall"),
+                                    value: profile?.phone || tc("notSetYet"),
                                     href: profile?.phone
                                         ? `tel:${profile.phone}`
                                         : undefined,
@@ -575,9 +589,9 @@ export default function DarkSteakhouseSite({
                                 },
                                 {
                                     key: "email",
-                                    label: "Email",
-                                    hint: "Direct email",
-                                    value: profile?.email || "Not set yet",
+                                    label: tc("emailLabel"),
+                                    hint: tc("directEmail"),
+                                    value: profile?.email || tc("notSetYet"),
                                     href: profile?.email
                                         ? `mailto:${profile.email}`
                                         : undefined,
@@ -585,10 +599,11 @@ export default function DarkSteakhouseSite({
                                 },
                                 {
                                     key: "manager",
-                                    label: "Branch Manager",
-                                    hint: "On duty",
+                                    label: tc("branchManager"),
+                                    hint: tc("onDuty"),
                                     value:
-                                        config.managerName || "Floor Manager",
+                                        config.managerName ||
+                                        tc("floorManager"),
                                     href: undefined,
                                     Icon: UserCheck,
                                 },
@@ -646,7 +661,7 @@ export default function DarkSteakhouseSite({
                         <span>
                             © {new Date().getFullYear()} {tenantName}
                         </span>
-                        <span>Powered by Restorch</span>
+                        <span>{tc("poweredByRestorch")}</span>
                     </div>
                 </section>
             ) : null}

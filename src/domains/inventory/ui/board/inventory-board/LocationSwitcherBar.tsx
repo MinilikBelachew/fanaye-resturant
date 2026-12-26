@@ -158,10 +158,8 @@ export function LocationSwitcherBar({
                         )}
                         title={
                             isNetwork
-                                ? t("mainInventoryOnHint") ||
-                                  "Click to turn off main warehouse"
-                                : t("mainInventoryOffHint") ||
-                                  "Click to turn on main warehouse"
+                                ? t("mainInventoryOnHintDefault")
+                                : t("mainInventoryOffHintDefault")
                         }
                     >
                         {enablingMainIsLoading || disablingMainIsLoading ? (

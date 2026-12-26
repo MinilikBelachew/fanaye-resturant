@@ -8,10 +8,16 @@ import { formatEtb } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import type { TenantActivityBoardState } from "./useTenantActivityBoard";
 
+const KNOWN_DAILY_CLOSE_STATUSES = new Set([
+    "LOCKED",
+    "APPROVED",
+    "PENDING",
+    "OPEN",
+]);
+
 export function useDailyActivityColumns(
     effectiveTenantId: string | undefined,
     t: TenantActivityBoardState["t"],
-    isAm: boolean,
 ): DataTableColumn<TenantActivityDailyRow>[] {
     return useMemo(
         () => [
@@ -148,16 +154,12 @@ export function useDailyActivityColumns(
                             }
                             className="text-[11px]"
                         >
-                            {isAm
-                                ? row.dailyCloseStatus === "LOCKED"
-                                    ? "የተቆለፈ"
-                                    : row.dailyCloseStatus === "APPROVED"
-                                      ? "የጸደቀ"
-                                      : row.dailyCloseStatus === "PENDING"
-                                        ? "በመጠባበቅ ላይ"
-                                        : row.dailyCloseStatus === "OPEN"
-                                          ? "ክፍት"
-                                          : row.dailyCloseStatus
+                            {KNOWN_DAILY_CLOSE_STATUSES.has(
+                                row.dailyCloseStatus,
+                            )
+                                ? t(
+                                      `dailyCloseStatuses.${row.dailyCloseStatus}`,
+                                  )
                                 : row.dailyCloseStatus}
                         </Badge>
                         {row.cashVariance !== 0 ? (
@@ -177,6 +179,6 @@ export function useDailyActivityColumns(
                 ),
             },
         ],
-        [effectiveTenantId, t, isAm],
+        [effectiveTenantId, t],
     );
 }

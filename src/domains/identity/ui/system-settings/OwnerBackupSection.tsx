@@ -111,8 +111,7 @@ export default function OwnerBackupSection({
             setPreviewData(preview);
         } catch (err: unknown) {
             setPreviewError(
-                asApiError(err).data?.message ||
-                    "Failed to inspect the file. Please ensure it is a valid Restorch (.sql.gz or .sql) archive.",
+                asApiError(err).data?.message || t("inspectErrMsg"),
             );
         }
     }
@@ -121,18 +120,14 @@ export default function OwnerBackupSection({
         setSendSuccessMsg(null);
         try {
             const res = await sendToTelegram().unwrap();
-            setSendSuccessMsg(
-                `Backup file (${res.sizeKb} KB) was successfully sent to your Telegram! Check your Telegram app.`,
-            );
+            setSendSuccessMsg(t("sendSuccessBanner", { sizeKb: res.sizeKb }));
             refetch();
         } catch (err: unknown) {
             setMessageModal({
                 open: true,
                 type: "error",
-                title: "Telegram Send Failed",
-                message:
-                    asApiError(err).data?.message ||
-                    "Failed to send backup to Telegram.",
+                title: t("sendFailTitle"),
+                message: asApiError(err).data?.message || t("sendFailMsg"),
             });
         }
     }
@@ -146,17 +141,15 @@ export default function OwnerBackupSection({
             setMessageModal({
                 open: true,
                 type: "success",
-                title: "Telegram Disconnected",
-                message: "Automated Telegram backups have been disabled.",
+                title: t("unlinkSuccessTitle"),
+                message: t("unlinkSuccessMsg"),
             });
         } catch (err: unknown) {
             setMessageModal({
                 open: true,
                 type: "error",
-                title: "Disconnect Failed",
-                message:
-                    asApiError(err).data?.message ||
-                    "Failed to disconnect Telegram.",
+                title: t("unlinkFailTitle"),
+                message: asApiError(err).data?.message || t("unlinkFailMsg"),
             });
         }
     }
@@ -178,18 +171,19 @@ export default function OwnerBackupSection({
             setMessageModal({
                 open: true,
                 type: "success",
-                title: "Restaurant Restored Successfully!",
-                message: `Successfully synchronized and restored ${res.tenantName}! Executed ${res.statementsCount} SQL statements safely in an isolated PostgreSQL transaction.`,
+                title: t("restoreSuccessTitle"),
+                message: t("restoreSuccessMsg", {
+                    tenantName: res.tenantName,
+                    statementsCount: res.statementsCount,
+                }),
             });
         } catch (err: unknown) {
             setIsRestoreModalOpen(false);
             setMessageModal({
                 open: true,
                 type: "error",
-                title: "Restoration Failed",
-                message:
-                    asApiError(err).data?.message ||
-                    "Restoration failed. Please check the archive file.",
+                title: t("restoreFailTitle"),
+                message: asApiError(err).data?.message || t("restoreFailMsg"),
             });
         }
     }
@@ -211,7 +205,7 @@ export default function OwnerBackupSection({
             });
 
             if (!res.ok) {
-                let errorMsg = `Download failed (${res.status})`;
+                let errorMsg = t("downloadErrStatus", { status: res.status });
                 try {
                     const json = await res.json();
                     if (json.message) errorMsg = json.message;
@@ -242,10 +236,8 @@ export default function OwnerBackupSection({
             setMessageModal({
                 open: true,
                 type: "error",
-                title: "Download Failed",
-                message:
-                    asApiError(err).message ||
-                    "Failed to download backup archive.",
+                title: t("downloadFailTitle"),
+                message: asApiError(err).message || t("downloadFailMsg"),
             });
         } finally {
             setIsDownloading(false);
@@ -262,8 +254,7 @@ export default function OwnerBackupSection({
                             <span>{t("title")}</span>
                         </h2>
                         <p className="text-[12px] text-slate-gray">
-                            100% tenant-isolated database archives delivered to
-                            Telegram and on-demand recovery.
+                            {t("subtitle")}
                         </p>
                     </div>
                     <Button
@@ -279,7 +270,7 @@ export default function OwnerBackupSection({
                                 isLoading && "animate-spin",
                             )}
                         />
-                        Refresh
+                        {t("refreshBtn")}
                     </Button>
                 </div>
             )}
@@ -289,14 +280,10 @@ export default function OwnerBackupSection({
                 <ShieldCheck className="size-4 text-emerald-600 shrink-0 mt-0.5" />
                 <div className="space-y-0.5">
                     <p className="font-semibold text-emerald-950">
-                        Zero Data Leaks • 100% Tenant Isolated
+                        {t("securityBannerTitle")}
                     </p>
                     <p className="text-slate-600 text-[11px] leading-relaxed">
-                        Every backup contains exclusively your restaurant's
-                        tables (waiters, orders, bills, inventory, shifts,
-                        menus). Other restaurants' records are strictly
-                        excluded, and archives are compressed in standard
-                        PostgreSQL Gzip format.
+                        {t("securityBannerBody")}
                     </p>
                 </div>
             </div>
@@ -317,12 +304,14 @@ export default function OwnerBackupSection({
                                 </div>
                                 <div>
                                     <h3 className="text-xs font-bold text-foreground">
-                                        Telegram Auto-Backup
+                                        {t("telegramCardTitle")}
                                     </h3>
                                     <p className="text-[11px] text-slate-gray">
-                                        Bot: @
-                                        {status?.botUsername ||
-                                            "restorch_backup_bot"}
+                                        {t("botHandle", {
+                                            username:
+                                                status?.botUsername ||
+                                                "restorch_backup_bot",
+                                        })}
                                     </p>
                                 </div>
                             </div>
@@ -341,15 +330,16 @@ export default function OwnerBackupSection({
                                 )}
                             >
                                 {status?.telegramLinked
-                                    ? "Connected"
-                                    : "Not Linked"}
+                                    ? t("statusConnected")
+                                    : t("statusNotLinked")}
                             </Badge>
                         </div>
 
                         <p className="text-[12px] text-slate-gray leading-relaxed">
-                            Connect our official <b>{t("telegramBot")}</b> to
-                            receive your daily database backup directly in your
-                            Telegram chat every midnight.
+                            {t.rich("telegramDescRich", {
+                                botName: t("telegramBot"),
+                                bold: chunks => <b>{chunks}</b>,
+                            })}
                         </p>
 
                         {/* Connection Status Details */}
@@ -357,15 +347,17 @@ export default function OwnerBackupSection({
                             <div className="rounded-xl bg-muted/40 p-3 text-xs space-y-2 border border-border/40">
                                 <div className="flex items-center justify-between">
                                     <span className="text-slate-gray">
-                                        Telegram Username:
+                                        {t("telegramUsernameLabel")}
                                     </span>
                                     <span className="font-semibold text-foreground">
-                                        @{status.telegramUsername || "Linked"}
+                                        @
+                                        {status.telegramUsername ||
+                                            t("linkedFallback")}
                                     </span>
                                 </div>
                                 <div className="flex items-center justify-between">
                                     <span className="text-slate-gray">
-                                        Chat ID:
+                                        {t("chatIdLabel")}
                                     </span>
                                     <span className="font-mono text-muted-foreground text-[11px]">
                                         {status.telegramChatId}
@@ -373,22 +365,26 @@ export default function OwnerBackupSection({
                                 </div>
                                 <div className="flex items-center justify-between">
                                     <span className="text-slate-gray">
-                                        Schedule:
+                                        {t("scheduleLabel")}
                                     </span>
                                     <span className="font-semibold text-foreground">
-                                        Daily (Midnight 00:00 EAT)
+                                        {t("scheduleDailyValue")}
                                     </span>
                                 </div>
                                 {status.lastBackupAt && (
                                     <div className="flex items-center justify-between pt-1 border-t border-border/40 text-[11px]">
                                         <span className="text-slate-gray">
-                                            Last Sent:
+                                            {t("lastSentLabel")}
                                         </span>
                                         <span className="text-foreground font-medium">
-                                            {new Date(
-                                                status.lastBackupAt,
-                                            ).toLocaleString()}{" "}
-                                            ({status.lastBackupSizeKb} KB)
+                                            {t("lastSentValue", {
+                                                date: new Date(
+                                                    status.lastBackupAt,
+                                                ).toLocaleString(),
+                                                sizeKb:
+                                                    status.lastBackupSizeKb ??
+                                                    0,
+                                            })}
                                         </span>
                                     </div>
                                 )}
@@ -396,17 +392,16 @@ export default function OwnerBackupSection({
                         ) : (
                             <div className="rounded-xl bg-amber-500/10 p-3 text-xs text-amber-900 dark:text-amber-300 space-y-1 border border-amber-500/20">
                                 <p className="font-semibold text-[11px]">
-                                    Connect in 10 seconds:
+                                    {t("connectFastTitle")}
                                 </p>
                                 <ol className="list-decimal list-inside space-y-0.5 text-[11px] text-muted-foreground">
-                                    <li>Click "Connect Telegram Bot" below.</li>
+                                    <li>{t("connectStep1")}</li>
                                     <li>
-                                        Tap <b>START</b> in your Telegram app.
+                                        {t.rich("connectStep2Rich", {
+                                            bold: chunks => <b>{chunks}</b>,
+                                        })}
                                     </li>
-                                    <li>
-                                        Restorch links your restaurant
-                                        automatically.
-                                    </li>
+                                    <li>{t("connectStep3")}</li>
                                 </ol>
                             </div>
                         )}
@@ -478,27 +473,25 @@ export default function OwnerBackupSection({
                             </div>
                             <div>
                                 <h3 className="text-xs font-bold text-foreground">
-                                    Instant Database Archive
+                                    {t("instantArchiveTitle")}
                                 </h3>
                                 <p className="text-[11px] text-slate-gray">
-                                    Export full snapshot (.sql.gz)
+                                    {t("instantArchiveSubtitle")}
                                 </p>
                             </div>
                         </div>
 
                         <p className="text-[12px] text-slate-gray leading-relaxed">
-                            Generate and download a complete, standalone backup
-                            archive of your restaurant's database directly to
-                            your computer or phone.
+                            {t("instantArchiveDesc")}
                         </p>
 
                         <div className="rounded-xl bg-muted/40 p-3 text-xs space-y-2 border border-border/40">
                             <div className="flex items-center justify-between">
                                 <span className="text-slate-gray">
-                                    Tables Included:
+                                    {t("tablesIncludedLabel")}
                                 </span>
                                 <span className="font-semibold text-foreground">
-                                    48 Operational Tables
+                                    {t("tablesIncludedCount")}
                                 </span>
                             </div>
                             <div className="flex items-center justify-between">
@@ -506,15 +499,15 @@ export default function OwnerBackupSection({
                                     {t("format")}
                                 </span>
                                 <span className="font-mono text-muted-foreground text-[11px]">
-                                    PostgreSQL Gzip (.sql.gz)
+                                    {t("pgGzipFormat")}
                                 </span>
                             </div>
                             <div className="flex items-center justify-between">
                                 <span className="text-slate-gray">
-                                    Content:
+                                    {t("contentLabel")}
                                 </span>
                                 <span className="text-foreground text-[11px]">
-                                    Waiters, Orders, Bills, Menus, Inventory
+                                    {t("contentSummary")}
                                 </span>
                             </div>
                         </div>
@@ -534,8 +527,8 @@ export default function OwnerBackupSection({
                             )}
                             <span>
                                 {isDownloading
-                                    ? "Generating Archive..."
-                                    : "Download Full Archive (.sql.gz)"}
+                                    ? t("generatingArchive")
+                                    : t("downloadArchiveBtn")}
                             </span>
                         </Button>
                     </div>
@@ -551,11 +544,10 @@ export default function OwnerBackupSection({
                         </div>
                         <div>
                             <h3 className="text-xs font-bold text-foreground">
-                                Disaster Recovery & Pre-Import Inspection
+                                {t("recoveryTitle")}
                             </h3>
                             <p className="text-[11px] text-slate-gray">
-                                Inspect and preview backup file contents before
-                                re-importing into your restaurant
+                                {t("recoverySubtitle")}
                             </p>
                         </div>
                     </div>
@@ -575,12 +567,12 @@ export default function OwnerBackupSection({
                             {previewData.isTenantMatch ? (
                                 <>
                                     <ShieldCheck className="size-3" />
-                                    Restaurant Verified
+                                    {t("restaurantVerified")}
                                 </>
                             ) : (
                                 <>
                                     <AlertTriangle className="size-3" />
-                                    Tenant Mismatch
+                                    {t("tenantMismatch")}
                                 </>
                             )}
                         </Badge>
@@ -590,10 +582,7 @@ export default function OwnerBackupSection({
                 <div className="rounded-xl bg-amber-500/10 border border-amber-500/20 p-3 text-xs text-amber-900 dark:text-amber-300 flex items-start gap-2.5">
                     <AlertTriangle className="size-4 text-amber-600 shrink-0 mt-0.5" />
                     <p className="text-[11px] leading-relaxed">
-                        <b>{t("safety")}</b> Uploading a verified Restorch
-                        archive automatically verifies data integrity and runs
-                        strictly inside an isolated PostgreSQL transaction.
-                        Records from other tenants will never be touched.
+                        <b>{t("safety")}</b> {t("recoverySafetyNote")}
                     </p>
                 </div>
 
@@ -632,9 +621,7 @@ export default function OwnerBackupSection({
                     {isInspecting && (
                         <div className="rounded-xl border border-dashed border-primary-border bg-primary-soft p-4 flex items-center justify-center gap-2 text-xs text-primary font-medium animate-pulse">
                             <RestorchSpinner className="size-4 " />
-                            <span>
-                                Inspecting and verifying archive structure...
-                            </span>
+                            <span>{t("inspectingArchive")}</span>
                         </div>
                     )}
 
@@ -644,7 +631,7 @@ export default function OwnerBackupSection({
                             <AlertTriangle className="size-4 text-red-600 shrink-0 mt-0.5" />
                             <div>
                                 <p className="font-semibold">
-                                    Archive Verification Failed
+                                    {t("verificationFailedTitle")}
                                 </p>
                                 <p className="text-[11px] mt-0.5">
                                     {previewError}
@@ -661,16 +648,18 @@ export default function OwnerBackupSection({
                                     <div className="flex items-center gap-2">
                                         <FileCheck2 className="size-4 text-emerald-600" />
                                         <span className="font-semibold text-xs text-foreground">
-                                            Archive Verified:{" "}
-                                            {previewData.tenantName}
+                                            {t("archiveVerifiedBanner", {
+                                                name: previewData.tenantName,
+                                            })}
                                         </span>
                                     </div>
                                     <p className="text-[11px] text-muted-foreground">
-                                        Exported on:{" "}
-                                        {new Date(
-                                            previewData.exportedAt,
-                                        ).toLocaleString()}{" "}
-                                        ({previewData.fileSizeKb} KB compressed)
+                                        {t("exportedOn", {
+                                            date: new Date(
+                                                previewData.exportedAt,
+                                            ).toLocaleString(),
+                                            sizeKb: previewData.fileSizeKb,
+                                        })}
                                     </p>
                                 </div>
 
@@ -679,11 +668,14 @@ export default function OwnerBackupSection({
                                         variant="outline"
                                         className="text-[10px] font-mono"
                                     >
-                                        {previewData.totalStatements} SQL
-                                        Statements
+                                        {t("sqlStatementsCount", {
+                                            count: previewData.totalStatements,
+                                        })}
                                     </Badge>
                                     <Badge className="bg-primary-soft text-primary border-primary-border text-[10px]">
-                                        {previewData.totalRecords} Total Records
+                                        {t("totalRecordsCount", {
+                                            count: previewData.totalRecords,
+                                        })}
                                     </Badge>
                                 </div>
                             </div>
@@ -693,8 +685,9 @@ export default function OwnerBackupSection({
                                 <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
                                     <TableProperties className="size-3.5 text-primary" />
                                     <span>
-                                        Tables Included in Backup (
-                                        {previewData.tables.length})
+                                        {t("tablesBreakdownHeading", {
+                                            count: previewData.tables.length,
+                                        })}
                                     </span>
                                 </div>
 
@@ -739,13 +732,13 @@ export default function OwnerBackupSection({
                             </div>
                             <div>
                                 <DialogTitle>
-                                    Confirm Database Restore
+                                    {t("confirmRestoreTitle")}
                                 </DialogTitle>
                                 <DialogDescription className="text-xs">
-                                    Target Restaurant:{" "}
+                                    {t("targetRestaurantLabel")}{" "}
                                     <b>
                                         {status?.tenantName ||
-                                            "Active Restaurant"}
+                                            t("activeRestaurantFallback")}
                                     </b>
                                 </DialogDescription>
                             </div>
@@ -754,20 +747,17 @@ export default function OwnerBackupSection({
 
                     <div className="space-y-3 py-2 text-xs text-foreground">
                         <p className="leading-relaxed">
-                            You are about to restore{" "}
-                            <b>{previewData?.totalRecords ?? 0} records</b>{" "}
-                            across{" "}
-                            <b>
-                                {previewData?.tables?.length ?? 0} operational
-                                tables
-                            </b>{" "}
-                            from this archive:
+                            {t.rich("confirmRestoreBodyRich", {
+                                records: previewData?.totalRecords ?? 0,
+                                tables: previewData?.tables?.length ?? 0,
+                                bold: chunks => <b>{chunks}</b>,
+                            })}
                         </p>
 
                         <div className="rounded-xl bg-muted p-3 space-y-1.5 border font-mono text-[11px]">
                             <div className="flex justify-between">
                                 <span className="text-muted-foreground">
-                                    Archive Name:
+                                    {t("archiveNameLabel")}
                                 </span>
                                 <span className="font-semibold text-foreground truncate max-w-[200px]">
                                     {selectedFile?.name}
@@ -775,7 +765,7 @@ export default function OwnerBackupSection({
                             </div>
                             <div className="flex justify-between">
                                 <span className="text-muted-foreground">
-                                    Exported Date:
+                                    {t("exportedDateLabel")}
                                 </span>
                                 <span>
                                     {previewData
@@ -787,18 +777,18 @@ export default function OwnerBackupSection({
                             </div>
                             <div className="flex justify-between">
                                 <span className="text-muted-foreground">
-                                    Archive Size:
+                                    {t("archiveSizeLabel")}
                                 </span>
-                                <span>{previewData?.fileSizeKb} KB</span>
+                                <span>
+                                    {t("sizeKbValue", {
+                                        sizeKb: previewData?.fileSizeKb ?? 0,
+                                    })}
+                                </span>
                             </div>
                         </div>
 
                         <div className="rounded-xl bg-amber-500/10 border border-amber-500/20 p-2.5 text-[11px] text-amber-900 dark:text-amber-300">
-                            <p>
-                                ⚠️ Current database tables will be updated to
-                                match this archive. This action runs inside a
-                                protected transaction.
-                            </p>
+                            <p>{t("confirmRestoreWarning")}</p>
                         </div>
                     </div>
 
@@ -810,7 +800,7 @@ export default function OwnerBackupSection({
                             disabled={isRestoring}
                             className="rounded-xl text-xs h-9"
                         >
-                            Cancel
+                            {t("cancelBtn")}
                         </Button>
                         <Button
                             size="sm"
@@ -821,12 +811,12 @@ export default function OwnerBackupSection({
                             {isRestoring ? (
                                 <>
                                     <RestorchSpinner className="size-3.5 " />
-                                    Restoring Data...
+                                    {t("restoringBtn")}
                                 </>
                             ) : (
                                 <>
                                     <HardDriveDownload className="size-3.5" />
-                                    Yes, Restore Data Now
+                                    {t("confirmRestoreBtn")}
                                 </>
                             )}
                         </Button>
@@ -852,16 +842,14 @@ export default function OwnerBackupSection({
                                 <DialogDescription className="text-xs">
                                     @
                                     {status?.telegramUsername ||
-                                        "Linked account"}
+                                        t("unlinkModalSubtitleFallback")}
                                 </DialogDescription>
                             </div>
                         </div>
                     </DialogHeader>
 
                     <div className="py-2 text-xs text-muted-foreground leading-relaxed">
-                        Are you sure you want to disconnect automated Telegram
-                        backups? You will no longer receive daily database
-                        archives at midnight.
+                        {t("unlinkModalBody")}
                     </div>
 
                     <DialogFooter>
@@ -872,7 +860,7 @@ export default function OwnerBackupSection({
                             disabled={isUnlinking}
                             className="rounded-xl text-xs h-9"
                         >
-                            Keep Connected
+                            {t("keepConnectedBtn")}
                         </Button>
                         <Button
                             variant="destructive"
@@ -884,10 +872,10 @@ export default function OwnerBackupSection({
                             {isUnlinking ? (
                                 <>
                                     <RestorchSpinner className="size-3.5 " />
-                                    Disconnecting...
+                                    {t("disconnectingBtn")}
                                 </>
                             ) : (
-                                "Disconnect"
+                                t("disconnectConfirmBtn")
                             )}
                         </Button>
                     </DialogFooter>
@@ -941,7 +929,7 @@ export default function OwnerBackupSection({
                             }
                             className="rounded-xl text-xs h-9 px-4"
                         >
-                            Done
+                            {t("doneBtn")}
                         </Button>
                     </DialogFooter>
                 </DialogContent>

@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { RestorchSpinner } from "@/components/common/RestorchSpinner";
 import { useForm, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useTranslations, useLocale } from "next-intl";
+import { useTranslations } from "next-intl";
 import {
     Building2,
     ChefHat,
@@ -26,7 +26,7 @@ import {
 } from "@/context/services/branchesApi";
 import { toast } from "@/lib/toast";
 import {
-    createBranchFormSchema,
+    buildCreateBranchFormSchema,
     type CreateBranchFormValues,
 } from "@/lib/validators/provisionTenant";
 import { cn } from "@/lib/utils";
@@ -66,12 +66,20 @@ export default function AddBranchSheet({
     tenantId?: string;
 }) {
     const t = useTranslations("owner");
-    const isAm = useLocale() === "am";
+    const tValidation = useTranslations("validation");
     const { data } = useListBranchesQuery(tenantId ? { tenantId } : undefined, {
         skip: !open,
     });
     const [createBranch, { isLoading }] = useCreateBranchMutation();
     const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+    const resolver = useMemo(
+        () =>
+            zodResolver(
+                buildCreateBranchFormSchema(tValidation),
+            ) as Resolver<CreateBranchFormValues>,
+        [tValidation],
+    );
 
     const {
         formState: { errors },
@@ -82,9 +90,7 @@ export default function AddBranchSheet({
         reset,
     } = useForm<CreateBranchFormValues>({
         defaultValues: defaults,
-        resolver: zodResolver(
-            createBranchFormSchema,
-        ) as Resolver<CreateBranchFormValues>,
+        resolver,
         mode: "onTouched",
     });
 
@@ -158,7 +164,10 @@ export default function AddBranchSheet({
                             </h2>
                             <p className="mt-0.5 text-[12px] text-slate-gray">
                                 {atLimit
-                                    ? `Plan limit reached (${data?.activeCount}/${data?.maxBranches} branches).`
+                                    ? t("planLimitReached", {
+                                          activeCount: data?.activeCount ?? 0,
+                                          maxBranches: data?.maxBranches ?? 0,
+                                      })
                                     : t("addBranchDesc")}
                             </p>
                         </div>
@@ -182,8 +191,7 @@ export default function AddBranchSheet({
                             <div className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 dark:border-amber-900/40 dark:bg-amber-950/30">
                                 <Info className="mt-0.5 size-4 shrink-0 text-amber-600" />
                                 <p className="text-[12px] text-amber-800 dark:text-amber-400">
-                                    Upgrade the plan or archive a branch before
-                                    adding another location.
+                                    {t("upgradeBeforeAddingBranch")}
                                 </p>
                             </div>
                         ) : null}
@@ -191,7 +199,7 @@ export default function AddBranchSheet({
                         {/* ── Branch Details ── */}
                         <section className="space-y-4">
                             <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-slate-gray">
-                                Branch Details
+                                {t("branchDetailsSection")}
                             </p>
 
                             {/* Branch name */}
@@ -203,7 +211,7 @@ export default function AddBranchSheet({
                                     id="branch-name"
                                     className={fieldClass}
                                     disabled={atLimit}
-                                    placeholder="e.g. Bole, Piassa, CMC"
+                                    placeholder={t("branchNamePlaceholder")}
                                     {...register("name")}
                                 />
                                 <FieldError message={errors.name?.message} />
@@ -211,24 +219,20 @@ export default function AddBranchSheet({
 
                             {/* Branch type */}
                             <div className="space-y-1.5">
-                                <Label>
-                                    {isAm ? "የቅርንጫፍ አይነት" : "Branch type"}
-                                </Label>
+                                <Label>{t("branchType")}</Label>
                                 <div className="grid grid-cols-2 gap-2">
                                     {(
                                         [
                                             {
                                                 mode: "RESTAURANT",
-                                                label: isAm
-                                                    ? "ሬስቶራንት"
-                                                    : "Restaurant",
+                                                label: t(
+                                                    "branchTypeRestaurant",
+                                                ),
                                                 icon: Store,
                                             },
                                             {
                                                 mode: "BAKERY",
-                                                label: isAm
-                                                    ? "ዳቦ ቤት / ኬክ ቤት"
-                                                    : "Bakery",
+                                                label: t("branchTypeBakery"),
                                                 icon: ChefHat,
                                             },
                                         ] as const
@@ -267,7 +271,7 @@ export default function AddBranchSheet({
                                             {t("branchCode")}
                                         </Label>
                                         <span className="rounded-full bg-secondary px-1.5 py-0.5 text-[10px] text-slate-gray">
-                                            optional
+                                            {t("optionalLabel")}
                                         </span>
                                     </div>
                                     <Input
@@ -282,7 +286,7 @@ export default function AddBranchSheet({
                                         {...register("displayCode")}
                                     />
                                     <p className="text-[11px] text-slate-gray">
-                                        Used on bill numbers & inventory labels
+                                        {t("branchCodeUsageHint")}
                                     </p>
                                     <FieldError
                                         message={errors.displayCode?.message}
@@ -356,7 +360,7 @@ export default function AddBranchSheet({
                                         id="mgr-name"
                                         className={cn(fieldClass, "pl-9")}
                                         disabled={atLimit}
-                                        placeholder="Full name"
+                                        placeholder={t("fullNamePlaceholder")}
                                         {...register("managerName")}
                                     />
                                 </div>
@@ -416,7 +420,9 @@ export default function AddBranchSheet({
                                         id="mgr-pass"
                                         type="password"
                                         autoComplete="new-password"
-                                        placeholder="Min. 8 characters"
+                                        placeholder={t(
+                                            "minPasswordPlaceholder",
+                                        )}
                                         className={cn(
                                             fieldClass,
                                             "pl-9 font-mono",
@@ -449,7 +455,10 @@ export default function AddBranchSheet({
                     <div className="flex items-center justify-between gap-2 border-t border-hairline px-6 py-4">
                         <p className="text-[11px] text-slate-gray">
                             {data
-                                ? `${data.activeCount} / ${data.maxBranches} branches used`
+                                ? t("branchUsageCounter", {
+                                      active: data.activeCount,
+                                      max: data.maxBranches,
+                                  })
                                 : ""}
                         </p>
                         <div className="flex items-center gap-2">

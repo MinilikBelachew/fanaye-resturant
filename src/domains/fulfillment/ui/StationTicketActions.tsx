@@ -37,6 +37,7 @@ export default function StationTicketActions({
     overlay?: boolean;
     workflowMode?: string | null;
 }) {
+    const tQ = useTranslations("stationQueue");
     const t = useTranslations("stationTicket");
     const [acknowledge, { isLoading: acknowledging }] =
         useAcknowledgeOrderItemMutation();
@@ -56,7 +57,7 @@ export default function StationTicketActions({
     };
     const busy =
         acknowledging || starting || markingReady || reporting || reverting;
-    const label = ticket.itemName || "Ticket";
+    const label = ticket.itemName || tQ("ticketFallback");
     const quickServe = isQuickServeWorkflow(workflowMode);
 
     async function run(
@@ -77,7 +78,7 @@ export default function StationTicketActions({
         try {
             await cannotPrepare({
                 ...body,
-                reasonDetail: "Cannot prepare",
+                reasonDetail: tQ("cannotPrepareReason"),
                 markSoldOut,
             }).unwrap();
             toast.success(
@@ -106,12 +107,12 @@ export default function StationTicketActions({
             onClick={() => {
                 void run(
                     () => ready(body).unwrap(),
-                    "Ready to serve",
-                    "Could not mark ready.",
+                    tQ("readyToServe"),
+                    tQ("couldNotMarkReady"),
                 );
             }}
         >
-            {compact ? "Ready" : "Ready to serve"}
+            {compact ? tQ("readyShort") : tQ("readyToServe")}
         </Button>
     );
 
@@ -180,7 +181,7 @@ export default function StationTicketActions({
                         : "border-rose-500/30 bg-rose-500/10 text-rose-700",
                 )}
             >
-                Waiting for butcher
+                {tQ("waitingForButcher")}
             </div>
         );
     }
@@ -199,12 +200,12 @@ export default function StationTicketActions({
                             onClick={() => {
                                 void run(
                                     () => start(body).unwrap(),
-                                    "Prep started",
-                                    "Could not start preparation.",
+                                    tQ("prepStarted"),
+                                    tQ("couldNotStartPrep"),
                                 );
                             }}
                         >
-                            Start
+                            {tQ("startShort")}
                         </Button>
                         <AssignChefButton
                             ticket={ticket}
@@ -227,12 +228,12 @@ export default function StationTicketActions({
                         onClick={() => {
                             void run(
                                 () => acknowledge(body).unwrap(),
-                                "Acknowledged",
-                                "Could not acknowledge ticket.",
+                                tQ("acknowledged"),
+                                tQ("couldNotAcknowledge"),
                             );
                         }}
                     >
-                        Acknowledge
+                        {tQ("acknowledgeBtn")}
                     </Button>
                     <Button
                         size={size}
@@ -242,12 +243,12 @@ export default function StationTicketActions({
                         onClick={() => {
                             void run(
                                 () => start(body).unwrap(),
-                                "Prep started",
-                                "Could not start preparation.",
+                                tQ("prepStarted"),
+                                tQ("couldNotStartPrep"),
                             );
                         }}
                     >
-                        Start
+                        {tQ("startShort")}
                     </Button>
                     <AssignChefButton
                         ticket={ticket}
@@ -274,12 +275,12 @@ export default function StationTicketActions({
                             onClick={() => {
                                 void run(
                                     () => start(body).unwrap(),
-                                    "Prep started",
-                                    "Could not start preparation.",
+                                    tQ("prepStarted"),
+                                    tQ("couldNotStartPrep"),
                                 );
                             }}
                         >
-                            Start preparing
+                            {tQ("startPreparingBtn")}
                         </Button>
                         <AssignChefButton
                             ticket={ticket}
@@ -302,12 +303,12 @@ export default function StationTicketActions({
                         onClick={() => {
                             void run(
                                 () => start(body).unwrap(),
-                                "Prep started",
-                                "Could not start preparation.",
+                                tQ("prepStarted"),
+                                tQ("couldNotStartPrep"),
                             );
                         }}
                     >
-                        Start preparing
+                        {tQ("startPreparingBtn")}
                     </Button>
                     <AssignChefButton
                         ticket={ticket}

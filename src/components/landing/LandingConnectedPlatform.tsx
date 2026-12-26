@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useParams } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
+import { useTranslations } from "next-intl";
 import {
     ChefHat,
     Truck,
@@ -18,25 +18,9 @@ import {
     ArrowLeft,
 } from "lucide-react";
 
-interface BulletPoint {
-    en: string;
-    am: string;
-}
-
 interface PlatformModule {
     id: string;
-    title: string;
-    titleAm: string;
-    subtitle: string;
-    subtitleAm: string;
-    shortDesc: string;
-    shortDescAm: string;
-    bullets: BulletPoint[];
-    cta: string;
-    ctaAm: string;
     metricValue: string;
-    metricLabel: string;
-    metricLabelAm: string;
     // Hub coordinates in 640 x 480 canvas
     x: number;
     y: number;
@@ -46,182 +30,49 @@ interface PlatformModule {
 const MODULES: PlatformModule[] = [
     {
         id: "payments-cash",
-        title: "Payments & CRM",
-        titleAm: "ክፍያ እና CRM",
-        subtitle: "Track · Grow · Engage",
-        subtitleAm: "ሂሳብ · እድገት · ደንበኛ",
-        shortDesc:
-            "Split checks, verified Telebirr & CBE reference checks, and shift Z-Reports with zero drawer variance.",
-        shortDescAm:
-            "የተከፋፈለ ሂሳብ፣ ቴሌብር/ባንክ እና የፈረቃ Z-Report። እያንዳንዱ ብር በመዝጊያ ይመሳከራል።",
-        bullets: [
-            { en: "Instant QR & mobile money", am: "ፈጣን QR እና የሞባይል ክፍያ" },
-            { en: "Verified Telebirr/CBE receipts", am: "የቴሌብር እና ባንክ ማመሳከሪያ" },
-            { en: "End-of-day drawer Z-Report", am: "የቀን መዝጊያ የካሽ ሪፖርት" },
-            { en: "Guest loyalty profiles", am: "የደንበኛ ታማኝነት መገለጫ" },
-        ],
-        cta: "View Payments",
-        ctaAm: "የክፍያ ስርዓቱን ይመልከቱ",
         metricValue: "100%",
-        metricLabel: "Drawer Match",
-        metricLabelAm: "ትክክለኛ ሂሳብ",
         x: 320,
         y: 55,
         icon: Wallet,
     },
     {
         id: "kitchen",
-        title: "Kitchen",
-        titleAm: "ኩሽና",
-        subtitle: "Prep · Cook",
-        subtitleAm: "ዝግጅት · ማብሰል",
-        shortDesc:
-            "Station-by-station KDS routing with live prep timers, color-coded urgency, and pass bump control.",
-        shortDescAm:
-            "ቀጥታ የምድብ ስርጭት፣ የዝግጅት ሰዓት ቆጣሪ እና የማውጫ ቁጥጥር። ያለ ወረቀት እና ያለ ጩኸት።",
-        bullets: [
-            {
-                en: "Split tickets to Grill, Bar & Pastry",
-                am: "ትዕዛዝ በምድብ መከፋፈል",
-            },
-            { en: "Live cooking timer countdowns", am: "የቀጥታ ምግብ ማብሰያ ሰዓት" },
-            { en: "Zero lost paper tickets", am: "የጠፋ ወረቀት ትዕዛዝ የለም" },
-            { en: "Pass bump & waiter alert", am: "ምግብ ሲደርስ ለአስተናጋጅ ጥሪ" },
-        ],
-        cta: "See Kitchen KDS",
-        ctaAm: "ኩሽና KDS ይመልከቱ",
-        metricValue: "< 8 min",
-        metricLabel: "Prep Speed",
-        metricLabelAm: "ፈጣን ዝግጅት",
+        metricValue: "",
         x: 485,
         y: 132,
         icon: ChefHat,
     },
     {
         id: "delivery-fleet",
-        title: "Delivery & Fleet",
-        titleAm: "ዴሊቨሪ እና ስምሪት",
-        subtitle: "Dispatch · Track",
-        subtitleAm: "ስምሪት · ክትትል",
-        shortDesc:
-            "Driver dispatch and hotel room folios in one unified flow. Real-time status from kitchen pass to doorstep.",
-        shortDescAm:
-            "የአሽከርካሪ ስርጭት እና የሆቴል ክፍል ሂሳብ በአንድ መስመር። ከኩሽና እስከ ደጃፍ ቀጥታ ክትትል።",
-        bullets: [
-            { en: "One-tap rider dispatch", am: "በአንድ ንክኪ አሽከርካሪ መመደብ" },
-            { en: "Live GPS courier tracking", am: "የቀጥታ ካርታ ክትትል" },
-            { en: "Hotel room billing sync", am: "ከሆቴል ክፍል ሂሳብ ጋር ማመሳሰል" },
-            { en: "Automated customer SMS", am: "ለደንበኛ የሁኔታ መልዕክት" },
-        ],
-        cta: "Track Delivery",
-        ctaAm: "ዴሊቨሪውን ይከታተሉ",
-        metricValue: "24 min",
-        metricLabel: "Avg Delivery",
-        metricLabelAm: "አማካይ ዴሊቨሪ",
+        metricValue: "",
         x: 520,
         y: 310,
         icon: Truck,
     },
     {
         id: "inventory",
-        title: "Inventory",
-        titleAm: "ክምችት",
-        subtitle: "Stock · Forecast",
-        subtitleAm: "ክምችት · ትንበያ",
-        shortDesc:
-            "Recipe-level stock deduction as dishes sell. Low-stock alerts and automatic reorder triggers.",
-        shortDescAm:
-            "ምግቦች ሲሸጡ ግብዓቶች በረሲፒ መጠን በራስ-ሰር ይቀነሳሉ። እቃዎች ሳያልቁ ማስጠንቀቂያ ይሰጣል።",
-        bullets: [
-            { en: "Gram-accurate recipe deduction", am: "በግራም ትክክለኛ የረሲፒ ቅነሳ" },
-            {
-                en: "Automated store low-stock alerts",
-                am: "የአነስተኛ ክምችት ማስጠንቀቂያ",
-            },
-            { en: "Supplier purchase orders", am: "የአቅራቢዎች የግዢ ትዕዛዝ" },
-            { en: "Food waste tracking log", am: "የብክነት እና ኪሳራ ክትትል" },
-        ],
-        cta: "Explore Inventory",
-        ctaAm: "ክምችቱን ይመልከቱ",
         metricValue: "-28%",
-        metricLabel: "Waste Saved",
-        metricLabelAm: "የቀነሰ ብክነት",
         x: 412,
         y: 445,
         icon: Package,
     },
     {
         id: "people-finance",
-        title: "People & HR",
-        titleAm: "ሰራተኞች እና HR",
-        subtitle: "Hire · Manage",
-        subtitleAm: "ቅጥር · አስተዳደር",
-        shortDesc:
-            "Staff shifts, attendance, tips, and payroll alongside branch P&L, expense vouchers, and permissions.",
-        shortDescAm: "ፈረቃ፣ አቴንዳንስ፣ ቲፕ እና ደመወዝ ከቅርንጫፍ ትርፍና ኪሳራ እና ወጪ ማጽደቅ ጋር።",
-        bullets: [
-            { en: "Shift scheduling & swap logs", am: "የፈረቃ መርሃ-ግብር እና ቅያሬ" },
-            { en: "Biometric/PIN clock-in", am: "የጣት አሻራ ወይም PIN መግቢያ" },
-            { en: "Automated tip distribution", am: "ፍትሃዊ የቲፕ ክፍፍል" },
-            { en: "Daily branch profit & loss", am: "የዕለት ትርፍና ኪሳራ ሪፖርት" },
-        ],
-        cta: "Manage Team",
-        ctaAm: "ሰራተኞችን ያስተዳድሩ",
         metricValue: "99.4%",
-        metricLabel: "Payroll Accuracy",
-        metricLabelAm: "ትክክለኛ ደመወዝ",
         x: 228,
         y: 445,
         icon: Users,
     },
     {
         id: "marketing",
-        title: "Marketing",
-        titleAm: "ማርኬቲንግ",
-        subtitle: "Reach · Retain",
-        subtitleAm: "ድረስ · ያቆዩ",
-        shortDesc:
-            "Branded direct ordering website, print-ready table QR tents, and loyalty promos that bring guests back.",
-        shortDescAm:
-            "የራስዎ የማዘዣ ድረ-ገጽ፣ ለህትመት ዝግጁ የሆኑ QR ካርዶች እና ደንበኛ የሚመልሱ ማስተዋወቂያዎች።",
-        bullets: [
-            { en: "Direct zero-commission ordering", am: "ያለ ኮሚሽን ቀጥታ ማዘዣ" },
-            {
-                en: "Table QR print-ready exporter",
-                am: "ለህትመት ዝግጁ የሆነ የጠረጴዛ QR",
-            },
-            { en: "SMS & WhatsApp promos", am: "የSMS እና ዋትስአፕ ማስተዋወቂያ" },
-            { en: "Loyalty points & cashbacks", am: "የደንበኛ ነጥብ እና ቅናሾች" },
-        ],
-        cta: "Launch Campaigns",
-        ctaAm: "ዘመቻዎችን ይጀምሩ",
         metricValue: "+45%",
-        metricLabel: "Repeat Guests",
-        metricLabelAm: "ተመላሽ ደንበኞች",
         x: 120,
         y: 310,
         icon: Megaphone,
     },
     {
         id: "ai-insights",
-        title: "AI & Insights",
-        titleAm: "AI & Insights",
-        subtitle: "Smarter Decisions",
-        subtitleAm: "ብልህ ውሳኔዎች",
-        shortDesc:
-            "Get real-time analytics, sales forecasting, and actionable insights to grow your business.",
-        shortDescAm: "የቀጥታ ሽያጭ ትንበያ፣ የትርፍ ህዳግ እና ንግድዎን ለማሳደግ ተግባራዊ ምክሮች።",
-        bullets: [
-            { en: "Sales & performance analytics", am: "የሽያጭ እና አፈጻጸም ትንታኔ" },
-            { en: "Demand forecasting", am: "የትዕዛዝ ፍላጎት ትንበያ" },
-            { en: "Profitability reports", am: "የምግብ ትርፋማነት ሪፖርት" },
-            { en: "Smart recommendations", am: "ብልህ የአሰራር ምክሮች" },
-        ],
-        cta: "Explore Insights",
-        ctaAm: "ትንታኔውን ይመልከቱ",
         metricValue: "+32%",
-        metricLabel: "Sales Growth",
-        metricLabelAm: "የሽያጭ እድገት",
         x: 155,
         y: 132,
         icon: Cpu,
@@ -233,8 +84,7 @@ const CX = 320;
 const CY = 260;
 
 export default function LandingConnectedPlatform() {
-    const params = useParams();
-    const isAm = params?.locale === "am";
+    const t = useTranslations("landingExtra.platform");
     const [activeIndex, setActiveIndex] = useState(5); // Defaults to Marketing (like reference)
     const [isPaused, setIsPaused] = useState(false);
 
@@ -275,30 +125,20 @@ export default function LandingConnectedPlatform() {
                         {/* Top Pill Tag */}
                         <div className="inline-flex items-center gap-2 rounded-full border border-orange-500/20 bg-orange-500/10 px-3.5 py-1 text-xs font-semibold text-orange-600 dark:text-orange-400 w-fit">
                             <Sparkles className="size-3.5 text-orange-500" />
-                            <span>
-                                {isAm
-                                    ? "ብልህ የምግብ ቤት መድረክ"
-                                    : "Smart Restaurant Platform"}
-                            </span>
+                            <span>{t("badge")}</span>
                         </div>
 
                         {/* Title & Subtitle */}
                         <h2 className="mt-3 text-3xl sm:text-5xl font-bold tracking-tight leading-[1.08]">
-                            {isAm
-                                ? "አንድ የተቀናጀ መድረክ።"
-                                : "One connected platform."}
+                            {t("titleTop")}
                             <br />
                             <span className="font-serif italic font-normal text-orange-600 dark:text-orange-500">
-                                {isAm
-                                    ? "ምግብ ቤትዎን በብልሃት ይምሩ።"
-                                    : "Run your restaurant smarter."}
+                                {t("titleAccent")}
                             </span>
                         </h2>
 
                         <p className="mt-3 text-base sm:text-lg text-muted-foreground leading-relaxed">
-                            {isAm
-                                ? "ትዕዛዝ፣ ኩሽና እና ዴሊቨሪን በቀጥታ በRestorch ያስተዳድሩ — ሁሉም በአንድ ጠንካራ መድረክ።"
-                                : "Manage orders, kitchen, and delivery in real-time with Restorch — all in one powerful platform."}
+                            {t("description")}
                         </p>
 
                         {/* Active Module Detailed Card */}
@@ -324,65 +164,71 @@ export default function LandingConnectedPlatform() {
                                                 </div>
                                                 <div>
                                                     <h3 className="text-xl sm:text-2xl font-bold tracking-tight">
-                                                        {isAm
-                                                            ? activeMod.titleAm
-                                                            : activeMod.title}
+                                                        {t(
+                                                            `modules.${activeMod.id}.title`,
+                                                        )}
                                                     </h3>
                                                     <p className="text-xs font-semibold text-orange-600 dark:text-orange-400">
-                                                        {isAm
-                                                            ? activeMod.subtitleAm
-                                                            : activeMod.subtitle}
+                                                        {t(
+                                                            `modules.${activeMod.id}.subtitle`,
+                                                        )}
                                                     </p>
                                                 </div>
                                             </div>
                                             <div className="inline-flex items-center gap-1.5 rounded-full bg-orange-500/10 px-3 py-1 text-xs font-semibold text-orange-600 dark:text-orange-400 border border-orange-500/20">
                                                 <span className="size-1.5 rounded-full bg-orange-500 animate-pulse" />
-                                                <span>
-                                                    {isAm ? "ንቁ" : "Active"}
-                                                </span>
+                                                <span>{t("activeBadge")}</span>
                                             </div>
                                         </div>
 
                                         <p className="mt-4 text-sm sm:text-base leading-relaxed text-muted-foreground">
-                                            {isAm
-                                                ? activeMod.shortDescAm
-                                                : activeMod.shortDesc}
+                                            {t(
+                                                `modules.${activeMod.id}.shortDesc`,
+                                            )}
                                         </p>
 
                                         {/* Bullets List & Mini Chart Mockup Graphic */}
                                         <div className="mt-5 grid grid-cols-1 sm:grid-cols-12 gap-5 items-center">
                                             {/* 4 Checkmark Bullets */}
                                             <ul className="sm:col-span-7 space-y-2">
-                                                {activeMod.bullets.map(
-                                                    (b, i) => (
-                                                        <li
-                                                            key={i}
-                                                            className="flex items-center gap-2.5 text-xs sm:text-sm font-medium text-foreground"
-                                                        >
-                                                            <div className="flex size-4.5 shrink-0 items-center justify-center rounded-full bg-orange-500 text-white">
-                                                                <Check className="size-3 stroke-[3]" />
-                                                            </div>
-                                                            <span>
-                                                                {isAm
-                                                                    ? b.am
-                                                                    : b.en}
-                                                            </span>
-                                                        </li>
-                                                    ),
-                                                )}
+                                                {(
+                                                    [
+                                                        "b1",
+                                                        "b2",
+                                                        "b3",
+                                                        "b4",
+                                                    ] as const
+                                                ).map((bulletKey, i) => (
+                                                    <li
+                                                        key={i}
+                                                        className="flex items-center gap-2.5 text-xs sm:text-sm font-medium text-foreground"
+                                                    >
+                                                        <div className="flex size-4.5 shrink-0 items-center justify-center rounded-full bg-orange-500 text-white">
+                                                            <Check className="size-3 stroke-[3]" />
+                                                        </div>
+                                                        <span>
+                                                            {t(
+                                                                `modules.${activeMod.id}.${bulletKey}`,
+                                                            )}
+                                                        </span>
+                                                    </li>
+                                                ))}
                                             </ul>
 
                                             {/* Mini Chart Card Mockup */}
                                             <div className="sm:col-span-5 relative rounded-2xl border border-orange-500/15 bg-gradient-to-br from-orange-50/70 via-white to-amber-50/40 dark:from-[#1b2234] dark:to-[#141b29] p-3.5">
                                                 <div className="flex items-center justify-between">
                                                     <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">
-                                                        {isAm
-                                                            ? activeMod.metricLabelAm
-                                                            : activeMod.metricLabel}
+                                                        {t(
+                                                            `modules.${activeMod.id}.metricLabel`,
+                                                        )}
                                                     </span>
                                                     <span className="inline-flex items-center gap-0.5 text-xs font-bold text-emerald-600 dark:text-emerald-400">
                                                         <TrendingUp className="size-3" />
-                                                        {activeMod.metricValue}
+                                                        {activeMod.metricValue ||
+                                                            t(
+                                                                `modules.${activeMod.id}.metricValue`,
+                                                            )}
                                                     </span>
                                                 </div>
                                                 {/* Mini SVG line sparkline & donut */}
@@ -443,9 +289,9 @@ export default function LandingConnectedPlatform() {
                                             className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-orange-500 to-amber-500 px-5 py-2.5 text-sm font-semibold text-white transition-all hover:scale-[1.02] active:scale-[0.98]"
                                         >
                                             <span>
-                                                {isAm
-                                                    ? activeMod.ctaAm
-                                                    : activeMod.cta}
+                                                {t(
+                                                    `modules.${activeMod.id}.cta`,
+                                                )}
                                             </span>
                                             <ArrowRight className="size-4" />
                                         </a>
@@ -463,7 +309,7 @@ export default function LandingConnectedPlatform() {
                                         key={m.id}
                                         type="button"
                                         onClick={() => selectModule(idx)}
-                                        aria-label={m.title}
+                                        aria-label={t(`modules.${m.id}.title`)}
                                         className={`h-2 rounded-full transition-all duration-300 cursor-pointer ${
                                             idx === activeIndex
                                                 ? "w-7 bg-orange-500"
@@ -478,7 +324,7 @@ export default function LandingConnectedPlatform() {
                                 <button
                                     type="button"
                                     onClick={prevModule}
-                                    aria-label="Previous module"
+                                    aria-label={t("prevModuleAria")}
                                     className="flex size-9 items-center justify-center rounded-full border border-border/80 bg-card hover:bg-muted transition-colors cursor-pointer text-muted-foreground hover:text-foreground"
                                 >
                                     <ArrowLeft className="size-4" />
@@ -486,7 +332,7 @@ export default function LandingConnectedPlatform() {
                                 <button
                                     type="button"
                                     onClick={nextModule}
-                                    aria-label="Next module"
+                                    aria-label={t("nextModuleAria")}
                                     className="flex size-9 items-center justify-center rounded-full border border-border/80 bg-card hover:bg-muted transition-colors cursor-pointer text-muted-foreground hover:text-foreground"
                                 >
                                     <ArrowRight className="size-4" />
@@ -641,9 +487,7 @@ export default function LandingConnectedPlatform() {
                                             Restorch
                                         </span>
                                         <span className="text-[8px] sm:text-[9px] font-mono font-medium text-slate-400 dark:text-slate-500 tracking-wider uppercase mt-1 leading-none">
-                                            {isAm
-                                                ? "ቀጥታ ስርዓት"
-                                                : "REAL-TIME CORE"}
+                                            {t("coreLabel")}
                                         </span>
                                     </div>
                                 </motion.div>
@@ -698,7 +542,7 @@ export default function LandingConnectedPlatform() {
                                                     : "font-semibold"
                                             }`}
                                         >
-                                            {isAm ? m.titleAm : m.title}
+                                            {t(`modules.${m.id}.title`)}
                                         </span>
                                     </motion.button>
                                 );

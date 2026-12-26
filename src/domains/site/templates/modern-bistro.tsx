@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import { motion, useScroll, useTransform } from "framer-motion";
 import {
     ChevronLeft,
@@ -27,6 +28,8 @@ export default function ModernBistroSite({
     profile,
     menuItems,
 }: SiteTemplateRenderProps) {
+    const t = useTranslations("siteTemplates.modernBistro");
+    const tc = useTranslations("siteTemplates.common");
     const orange = ensureBrightAccent(config.accentColor, "#f37d2f");
     const gold = "#bc914c";
     const heroRef = useRef<HTMLElement | null>(null);
@@ -36,18 +39,19 @@ export default function ModernBistroSite({
     });
     const heroPlateY = useTransform(heroScroll, [0, 1], [0, 44]);
     const heroPlateRotate = useTransform(heroScroll, [0, 1], [0, 8]);
+    const specialsLabel = t("chefsSpecialsCategory");
 
     // Build category tabs from live menuItems
     const categories = useMemo(() => {
         const map = new Map<string, typeof menuItems>();
         for (const item of menuItems) {
-            const cat = item.categoryName || "Chef's Specials";
+            const cat = item.categoryName || specialsLabel;
             const list = map.get(cat) ?? [];
             list.push(item);
             map.set(cat, list);
         }
         return Array.from(map.entries());
-    }, [menuItems]);
+    }, [menuItems, specialsLabel]);
 
     const [activeCatIdx, setActiveCatIdx] = useState(0);
     const [previewItemId, setPreviewItemId] = useState<string | null>(null);
@@ -83,40 +87,35 @@ export default function ModernBistroSite({
             liveReviews.length > 0
                 ? liveReviews.map(r => ({
                       id: r.id,
-                      comment:
-                          r.comment ||
-                          "Wonderful dining experience and warm service.",
-                      name: r.customerName || "Verified Guest",
-                      role: "Dining Guest",
+                      comment: r.comment || tc("reviewQuoteFallback"),
+                      name: r.customerName || tc("verifiedGuest"),
+                      role: t("diningGuestRole"),
                       rating: r.rating || 5,
                   }))
                 : [
                       {
                           id: "fallback-1",
-                          comment:
-                              "Every dish arrived vibrant, balanced, and full of authentic flavor. Easily our favorite table in town.",
-                          name: "Selamawit T.",
-                          role: "Regular Guest",
+                          comment: t("fb1Comment"),
+                          name: t("fb1Name"),
+                          role: t("fb1Role"),
                           rating: 5,
                       },
                       {
                           id: "fallback-2",
-                          comment:
-                              "Warm hospitality from the moment we walked in, and the chef's specials were unforgettable.",
-                          name: "Dawit M.",
-                          role: "Food Lover",
+                          comment: t("fb2Comment"),
+                          name: t("fb2Name"),
+                          role: t("fb2Role"),
                           rating: 5,
                       },
                       {
                           id: "fallback-3",
-                          comment:
-                              "Beautiful atmosphere, fresh ingredients, and consistent quality every single visit.",
-                          name: "Hanna G.",
-                          role: "Weekend Diner",
+                          comment: t("fb3Comment"),
+                          name: t("fb3Name"),
+                          role: t("fb3Role"),
                           rating: 5,
                       },
                   ],
-        [liveReviews],
+        [liveReviews, t, tc],
     );
 
     const [reviewOffset, setReviewOffset] = useState(0);
@@ -129,11 +128,12 @@ export default function ModernBistroSite({
     }, [displayReviews, reviewOffset]);
 
     // Split hero headline so the last 2 words get the signature Sofra orange highlight
-    const headlineWords = config.heroHeadline.trim().split(/\s+/);
+    const effectiveHeadline = (config.heroHeadline || t("heroHeadline")).trim();
+    const headlineWords = effectiveHeadline.split(/\s+/);
     const headlineLead =
         headlineWords.length > 2
             ? headlineWords.slice(0, -2).join(" ")
-            : config.heroHeadline;
+            : effectiveHeadline;
     const headlineHighlight =
         headlineWords.length > 2 ? headlineWords.slice(-2).join(" ") : "";
 
@@ -149,11 +149,7 @@ export default function ModernBistroSite({
     const whyChooseCards = (
         cc.highlights && cc.highlights.length > 0
             ? cc.highlights.slice(0, 3)
-            : [
-                  { title: "Fresh & Authentic Ingredients" },
-                  { title: "Healthy & Flavorful Options" },
-                  { title: "Perfect for Every Occasion" },
-              ]
+            : [{ title: t("why1") }, { title: t("why2") }, { title: t("why3") }]
     ).map((h, i) => ({
         title: h.title,
         icon: whyChooseIcons[i % whyChooseIcons.length],
@@ -161,18 +157,18 @@ export default function ModernBistroSite({
 
     const featureHighlights = [
         {
-            title: "Signature Plates",
-            desc: "Balanced recipes crafted daily with seasonal produce and house-made sauces.",
+            title: t("feat1Title"),
+            desc: t("feat1Desc"),
             img: config.galleryImages[0] || config.heroImageUrl,
         },
         {
-            title: "Desserts & Sweet",
-            desc: "Artisanal sweets and warm finishes prepared fresh in our pastry kitchen.",
+            title: t("feat2Title"),
+            desc: t("feat2Desc"),
             img: config.galleryImages[1] || config.heroImageUrl,
         },
         {
-            title: "Chef's Specials",
-            desc: "Rotating highlights inspired by local harvests and open-fire technique.",
+            title: t("feat3Title"),
+            desc: t("feat3Desc"),
             img: config.galleryImages[2] || config.heroImageUrl,
         },
     ];
@@ -181,13 +177,13 @@ export default function ModernBistroSite({
         cc.stats && cc.stats.length > 0
             ? cc.stats.slice(0, 4)
             : [
-                  { num: "2K", label: "Our Daily Order" },
-                  { num: "15+", label: "Specialist Chef" },
+                  { num: "2K", label: t("stat1Label") },
+                  { num: "15+", label: t("stat2Label") },
                   {
                       num: `${Math.max(menuItems.length, 20)}+`,
-                      label: "Our Menu Dish",
+                      label: t("stat3Label"),
                   },
-                  { num: "100%", label: "Fresh Ingredients" },
+                  { num: "100%", label: t("stat4Label") },
               ];
 
     return (
@@ -221,28 +217,28 @@ export default function ModernBistroSite({
                             href="#top"
                             className="hover:text-[#f37d2f] transition-colors"
                         >
-                            HOME
+                            {t("homeUpper")}
                         </a>
                         {config.sections.story ? (
                             <a
                                 href="#about-section"
                                 className="hover:text-[#f37d2f] transition-colors"
                             >
-                                ABOUT US
+                                {t("aboutUsUpper")}
                             </a>
                         ) : null}
                         <a
                             href="#why-choose"
                             className="hover:text-[#f37d2f] transition-colors"
                         >
-                            WHY CHOOSE
+                            {t("whyChooseNav")}
                         </a>
                         {config.sections.reviews !== false ? (
                             <a
                                 href="#reviews"
                                 className="hover:text-[#f37d2f] transition-colors"
                             >
-                                TESTIMONIALS
+                                {t("testimonialsNav")}
                             </a>
                         ) : null}
                     </nav>
@@ -252,7 +248,7 @@ export default function ModernBistroSite({
                         className="px-6 py-3.5 text-[13px] font-semibold uppercase tracking-[0.08em] text-white transition-all duration-200 hover:brightness-110 active:scale-[0.98]"
                         style={{ backgroundColor: gold }}
                     >
-                        VIEW MENU
+                        {t("ctaLabel")}
                     </a>
                 </div>
             </header>
@@ -278,7 +274,7 @@ export default function ModernBistroSite({
                                 className="text-sm font-medium uppercase tracking-[0.18em]"
                                 style={{ color: orange }}
                             >
-                                {config.badgeText}
+                                {config.badgeText || t("badgeText")}
                             </p>
                             <h1 className="sofra-serif text-5xl sm:text-6xl lg:text-[72px] font-normal leading-[1.08] tracking-[0.01em] text-white">
                                 {headlineLead}{" "}
@@ -289,7 +285,9 @@ export default function ModernBistroSite({
                                 ) : null}
                             </h1>
                             <p className="text-[18px] leading-[1.55] tracking-[0.02em] text-white/75 max-w-xl">
-                                {profile?.tagline || config.heroSubheadline}
+                                {profile?.tagline ||
+                                    config.heroSubheadline ||
+                                    t("heroSubheadline")}
                             </p>
                             <div className="pt-2 flex flex-wrap items-center gap-4">
                                 <a
@@ -297,13 +295,13 @@ export default function ModernBistroSite({
                                     className="px-7 py-4 text-[13px] font-semibold uppercase tracking-[0.08em] text-white transition-all duration-200 hover:brightness-110"
                                     style={{ backgroundColor: gold }}
                                 >
-                                    {config.ctaLabel || "VIEW MENU"}
+                                    {config.ctaLabel || t("ctaLabel")}
                                 </a>
                                 <a
                                     href="#why-choose"
                                     className="px-7 py-4 text-[13px] font-semibold uppercase tracking-[0.08em] text-white border border-white/25 hover:border-[#f37d2f] hover:text-[#f37d2f] transition-colors"
                                 >
-                                    WHY CHOOSE US
+                                    {t("whyChooseUsBtn")}
                                 </a>
                             </div>
                         </motion.div>
@@ -354,24 +352,31 @@ export default function ModernBistroSite({
                                 className="text-[18px] font-medium tracking-[0.03em]"
                                 style={{ color: orange }}
                             >
-                                {cc.aboutEyebrow || "About"}
+                                {cc.aboutEyebrow || t("aboutEyebrow")}
                             </p>
                             <h2 className="sofra-serif text-4xl sm:text-5xl lg:text-[64px] font-normal leading-[1.15] text-[#131d1c]">
-                                {cc.aboutTitle ||
-                                    "Every Celebration Remarkable"}
+                                {cc.aboutTitle || t("aboutTitle")}
                             </h2>
                             <p className="text-[18px] leading-[1.55] text-[#131d1c]/75">
-                                {profile?.story ||
-                                    "Dining is more than just a meal—it is an experience of flavor, tradition, and hospitality. We blend authentic recipes, fresh ingredients, and modern presentation."}
+                                {profile?.story || t("storyFallback")}
                             </p>
 
                             {/* 2x2 Stats Grid */}
                             <div className="grid grid-cols-2 gap-x-8 gap-y-6 pt-4 border-t border-stone-200">
                                 {[
-                                    { num: "110+", label: "Seasonal Delights" },
-                                    { num: "120+", label: "Healthy Choices" },
-                                    { num: "30+", label: "Years of Craft" },
-                                    { num: "100+", label: "Guest Reviews" },
+                                    {
+                                        num: "110+",
+                                        label: t("aboutStat1Label"),
+                                    },
+                                    {
+                                        num: "120+",
+                                        label: t("aboutStat2Label"),
+                                    },
+                                    { num: "30+", label: t("aboutStat3Label") },
+                                    {
+                                        num: "100+",
+                                        label: t("aboutStat4Label"),
+                                    },
                                 ].map((st, idx) => (
                                     <motion.div
                                         key={st.label}
@@ -470,11 +475,12 @@ export default function ModernBistroSite({
                                     className="text-[18px] font-medium tracking-[0.03em]"
                                     style={{ color: orange }}
                                 >
-                                    {cc.whyChooseEyebrow || "Why Choose Us?"}
+                                    {cc.whyChooseEyebrow ||
+                                        t("whyChooseEyebrow")}
                                 </p>
                                 <h2 className="sofra-serif text-4xl sm:text-5xl lg:text-[64px] font-normal leading-[1.15] text-[#131d1c] mt-2">
                                     {cc.whyChooseTitle ||
-                                        `More Than Dining It's ${tenantName}`}
+                                        t("whyChooseTitle", { tenantName })}
                                 </h2>
                             </motion.div>
 
@@ -528,7 +534,7 @@ export default function ModernBistroSite({
                                         config.galleryImages[1] ||
                                         config.heroImageUrl
                                     }
-                                    alt="Why Choose Us"
+                                    alt={t("whyChooseAlt")}
                                     className="h-full w-full object-cover hover:scale-105 transition-transform duration-700"
                                 />
                             </div>
@@ -543,10 +549,10 @@ export default function ModernBistroSite({
                                     className="text-xs uppercase tracking-[0.18em]"
                                     style={{ color: orange }}
                                 >
-                                    Kitchen Craft
+                                    {t("kitchenCraftEyebrow")}
                                 </p>
                                 <p className="sofra-serif text-[30px] leading-tight mt-0.5">
-                                    Fresh Daily
+                                    {tc("freshDaily")}
                                 </p>
                             </motion.div>
                         </motion.div>
@@ -572,10 +578,10 @@ export default function ModernBistroSite({
                                 className="text-[18px] font-medium"
                                 style={{ color: orange }}
                             >
-                                {cc.menuEyebrow || "Explore Menu Option"}
+                                {cc.menuEyebrow || t("menuEyebrow")}
                             </p>
                             <h2 className="sofra-serif text-4xl sm:text-5xl lg:text-[64px] leading-[1.15]">
-                                {cc.menuTitle || "Signature Kitchen Menus"}
+                                {cc.menuTitle || t("menuTitle")}
                             </h2>
                         </motion.div>
 
@@ -620,7 +626,10 @@ export default function ModernBistroSite({
                             >
                                 <img
                                     src={activeCatImage}
-                                    alt={previewItem?.name || "Menu highlight"}
+                                    alt={
+                                        previewItem?.name ||
+                                        t("menuHighlightAlt")
+                                    }
                                     className="h-full w-full object-cover transition-transform duration-500"
                                 />
                                 {previewItem ? (
@@ -631,7 +640,7 @@ export default function ModernBistroSite({
                                                 style={{ color: orange }}
                                             >
                                                 {previewItem.categoryName ||
-                                                    "Featured Dish"}
+                                                    tc("featuredDish")}
                                             </p>
                                             <p className="sofra-serif text-2xl text-white mt-0.5">
                                                 {previewItem.name}
@@ -720,8 +729,10 @@ export default function ModernBistroSite({
                                         style={{ backgroundColor: gold }}
                                     >
                                         {showFullMenu
-                                            ? "HIDE FULL MENU EXPLORER"
-                                            : `BROWSE ALL ${menuItems.length} DISHES`}
+                                            ? t("hideFullMenu")
+                                            : t("browseAllDishes", {
+                                                  count: menuItems.length,
+                                              })}
                                     </button>
                                 </div>
                             </div>
@@ -734,8 +745,8 @@ export default function ModernBistroSite({
                                     accentColor={orange}
                                     variant="cards"
                                     layout={config.menuLayout ?? "cards"}
-                                    title="Full Restaurant Menu"
-                                    subtitle="Search and filter all live dishes."
+                                    title={tc("fullRestaurantMenu")}
+                                    subtitle={tc("searchFilterDishes")}
                                 />
                             </div>
                         ) : null}
@@ -795,19 +806,19 @@ export default function ModernBistroSite({
                                 className="text-[18px] font-medium"
                                 style={{ color: orange }}
                             >
-                                Service Hours
+                                {t("serviceHoursEyebrow")}
                             </p>
                             <h2 className="sofra-serif text-4xl sm:text-5xl lg:text-[64px] leading-[1.15]">
-                                Freshly Prepared Every Day
+                                {t("serviceHoursTitle")}
                             </h2>
                             <div className="bg-[#0b1514] p-8 space-y-5 border border-white/10">
                                 <h3 className="sofra-serif text-[30px] text-white">
-                                    Opening Hour
+                                    {tc("openingHoursHeading")}
                                 </h3>
                                 <div className="space-y-3 text-[17px]">
                                     <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
                                         <span style={{ color: orange }}>
-                                            Daily Service
+                                            {tc("dailyServiceLabel")}
                                         </span>
                                         <span className="font-semibold text-white">
                                             {profile.hours}
@@ -815,10 +826,10 @@ export default function ModernBistroSite({
                                     </div>
                                     <div className="flex flex-wrap items-center justify-between gap-2">
                                         <span style={{ color: orange }}>
-                                            Kitchen Status
+                                            {tc("kitchenStatusLabel")}
                                         </span>
                                         <span className="font-semibold text-white">
-                                            Dine-In &amp; Takeout
+                                            {tc("dineInTakeout")}
                                         </span>
                                     </div>
                                 </div>
@@ -838,7 +849,7 @@ export default function ModernBistroSite({
                                         config.galleryImages[2] ||
                                         config.heroImageUrl
                                     }
-                                    alt="Dining hours"
+                                    alt={t("diningHoursAlt")}
                                     className="h-full w-full object-cover hover:scale-105 transition-transform duration-700"
                                 />
                             </div>
@@ -865,11 +876,10 @@ export default function ModernBistroSite({
                                 className="text-[18px] font-medium"
                                 style={{ color: orange }}
                             >
-                                {cc.reviewsEyebrow || "Testimonial"}
+                                {cc.reviewsEyebrow || t("reviewsEyebrow")}
                             </p>
                             <h2 className="sofra-serif text-4xl sm:text-5xl lg:text-[64px] leading-[1.15] text-[#131d1c]">
-                                {cc.reviewsTitle ||
-                                    "What Our Guests Are Saying"}
+                                {cc.reviewsTitle || t("reviewsTitle")}
                             </h2>
                         </motion.div>
 
@@ -919,7 +929,7 @@ export default function ModernBistroSite({
                                                 displayReviews.length,
                                         )
                                     }
-                                    aria-label="Previous testimonial"
+                                    aria-label={tc("prevTestimonialAria")}
                                     className="flex size-12 items-center justify-center text-white transition-transform hover:scale-105 cursor-pointer"
                                     style={{ backgroundColor: orange }}
                                 >
@@ -934,7 +944,7 @@ export default function ModernBistroSite({
                                                 displayReviews.length,
                                         )
                                     }
-                                    aria-label="Next testimonial"
+                                    aria-label={tc("nextTestimonialAria")}
                                     className="flex size-12 items-center justify-center text-white transition-transform hover:scale-105 cursor-pointer"
                                     style={{ backgroundColor: orange }}
                                 >
@@ -992,10 +1002,10 @@ export default function ModernBistroSite({
                     </div>
                     <div className="border-t border-white/15 pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-white/65">
                         <span>
-                            {new Date().getFullYear()} {tenantName}. All rights
-                            reserved.
+                            {new Date().getFullYear()} {tenantName}.{" "}
+                            {tc("allRightsReserved")}
                         </span>
-                        <span>Crafted for {tenantName}</span>
+                        <span>{tc("craftedFor", { name: tenantName })}</span>
                     </div>
                 </div>
             </footer>

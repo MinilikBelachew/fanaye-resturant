@@ -29,6 +29,7 @@ type Row = {
 
 export default function VipPricingBoard() {
     const t = useTranslations("managerVipPricing");
+    const tNav = useTranslations("appNav");
     const { data, isLoading, isError } = useVipPricingQuery();
     const [updateDefault, { isLoading: savingDefault }] =
         useUpdateDefaultVipPercentMutation();
@@ -204,7 +205,7 @@ export default function VipPricingBoard() {
     return (
         <div className="space-y-4">
             <PageHeader
-                eyebrow="Menu"
+                eyebrow={tNav("menu")}
                 title={t("title")}
                 description={t("description")}
             />

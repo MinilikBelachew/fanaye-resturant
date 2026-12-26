@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { useLocale } from "next-intl";
+import { useTranslations } from "next-intl";
 import { Plus, X } from "lucide-react";
 import {
     useCreatePaymentBankMutation,
@@ -16,7 +16,7 @@ import { cn } from "@/lib/utils";
 import { RestorchSpinner } from "@/components/common/RestorchSpinner";
 
 export default function SuperAdminPaymentBanksBoard() {
-    const isAm = useLocale() === "am";
+    const t = useTranslations("paymentBanksAdmin");
     const { data, isLoading, refetch } = useListPaymentBankCatalogAdminQuery();
     const [createBank, { isLoading: creating }] =
         useCreatePaymentBankMutation();
@@ -49,9 +49,7 @@ export default function SuperAdminPaymentBanksBoard() {
     async function onCreate() {
         const normalizedKey = key.trim().toLowerCase();
         if (!normalizedKey || !label.trim()) {
-            toast.error(
-                isAm ? "ቁልፍ እና ስም ያስፈልጋሉ" : "Key and label are required",
-            );
+            toast.error(t("keyAndLabelRequired"));
             return;
         }
         try {
@@ -65,12 +63,12 @@ export default function SuperAdminPaymentBanksBoard() {
             setKey("");
             setLabel("");
             setSheetOpen(false);
-            toast.success(isAm ? "ባንክ ታክሏል" : "Bank added");
+            toast.success(t("bankAdded"));
             void refetch();
         } catch (err: unknown) {
             const message =
                 (err as { data?: { message?: string } })?.data?.message ||
-                "Could not create bank";
+                t("couldNotCreateBank");
             toast.error(String(message));
         }
     }
@@ -78,10 +76,12 @@ export default function SuperAdminPaymentBanksBoard() {
     async function toggleActive(bank: PaymentBank) {
         try {
             await updateBank({ id: bank.id, active: !bank.active }).unwrap();
-            toast.success(bank.active ? "Bank deactivated" : "Bank activated");
+            toast.success(
+                bank.active ? t("bankDeactivated") : t("bankActivated"),
+            );
             void refetch();
         } catch {
-            toast.error("Could not update bank");
+            toast.error(t("couldNotUpdateBank"));
         }
     }
 
@@ -102,7 +102,7 @@ export default function SuperAdminPaymentBanksBoard() {
                     onClick={openSheet}
                 >
                     <Plus className="size-3.5" />
-                    {isAm ? "ባንክ ጨምር" : "Add payment bank"}
+                    {t("addPaymentBank")}
                 </Button>
             </div>
 
@@ -110,15 +110,23 @@ export default function SuperAdminPaymentBanksBoard() {
                 <table className="w-full text-sm">
                     <thead className="bg-secondary/40 text-left text-[11px] uppercase tracking-wide text-slate-gray">
                         <tr>
-                            <th className="px-4 py-2.5 font-medium">Key</th>
-                            <th className="px-4 py-2.5 font-medium">Label</th>
-                            <th className="px-4 py-2.5 font-medium">Channel</th>
                             <th className="px-4 py-2.5 font-medium">
-                                Verifier
+                                {t("colKey")}
                             </th>
-                            <th className="px-4 py-2.5 font-medium">Status</th>
+                            <th className="px-4 py-2.5 font-medium">
+                                {t("colLabel")}
+                            </th>
+                            <th className="px-4 py-2.5 font-medium">
+                                {t("colChannel")}
+                            </th>
+                            <th className="px-4 py-2.5 font-medium">
+                                {t("colVerifier")}
+                            </th>
+                            <th className="px-4 py-2.5 font-medium">
+                                {t("colStatus")}
+                            </th>
                             <th className="px-4 py-2.5 font-medium text-right">
-                                Action
+                                {t("colAction")}
                             </th>
                         </tr>
                     </thead>
@@ -138,7 +146,9 @@ export default function SuperAdminPaymentBanksBoard() {
                                     {bank.transferChannelHint}
                                 </td>
                                 <td className="px-4 py-2.5 text-xs">
-                                    {bank.verifierSupported ? "Yes" : "No"}
+                                    {bank.verifierSupported
+                                        ? t("yes")
+                                        : t("no")}
                                 </td>
                                 <td className="px-4 py-2.5">
                                     <span
@@ -149,7 +159,9 @@ export default function SuperAdminPaymentBanksBoard() {
                                                 : "bg-secondary text-slate-gray",
                                         )}
                                     >
-                                        {bank.active ? "Active" : "Inactive"}
+                                        {bank.active
+                                            ? t("active")
+                                            : t("inactive")}
                                     </span>
                                 </td>
                                 <td className="px-4 py-2.5 text-right">
@@ -162,8 +174,8 @@ export default function SuperAdminPaymentBanksBoard() {
                                         onClick={() => void toggleActive(bank)}
                                     >
                                         {bank.active
-                                            ? "Deactivate"
-                                            : "Activate"}
+                                            ? t("deactivate")
+                                            : t("activate")}
                                     </Button>
                                 </td>
                             </tr>
@@ -177,19 +189,17 @@ export default function SuperAdminPaymentBanksBoard() {
                     <button
                         type="button"
                         className="flex-1"
-                        aria-label={isAm ? "ዝጋ" : "Close"}
+                        aria-label={t("close")}
                         onClick={closeSheet}
                     />
                     <aside className="relative flex h-full w-full max-w-md flex-col border-l border-hairline bg-card shadow-2xl">
                         <div className="flex items-center justify-between border-b border-hairline px-5 py-4">
                             <div>
                                 <h3 className="text-[16px] font-semibold text-foreground">
-                                    {isAm ? "የክፍያ ባንክ ጨምር" : "Add payment bank"}
+                                    {t("addPaymentBank")}
                                 </h3>
                                 <p className="mt-0.5 text-[12px] text-muted-foreground">
-                                    {isAm
-                                        ? "አዲሱ ባንክ ወይም ዋሌት ወደ መድረክ ካታሎግ ይገባል።"
-                                        : "The new bank or wallet is added to the platform catalog."}
+                                    {t("sheetDesc")}
                                 </p>
                             </div>
                             <button
@@ -210,7 +220,7 @@ export default function SuperAdminPaymentBanksBoard() {
                             <div className="flex-1 space-y-4 overflow-y-auto p-5">
                                 <label className="block space-y-1.5 text-[12px]">
                                     <span className="font-semibold text-foreground">
-                                        {isAm ? "ቁልፍ" : "Key"}
+                                        {t("colKey")}
                                     </span>
                                     <Input
                                         placeholder="dashen"
@@ -222,7 +232,7 @@ export default function SuperAdminPaymentBanksBoard() {
                                 </label>
                                 <label className="block space-y-1.5 text-[12px]">
                                     <span className="font-semibold text-foreground">
-                                        {isAm ? "ስም" : "Label"}
+                                        {t("colLabel")}
                                     </span>
                                     <Input
                                         placeholder="Dashen"
@@ -233,7 +243,7 @@ export default function SuperAdminPaymentBanksBoard() {
                                 </label>
                                 <label className="block space-y-1.5 text-[12px]">
                                     <span className="font-semibold text-foreground">
-                                        {isAm ? "ቻናል" : "Channel"}
+                                        {t("colChannel")}
                                     </span>
                                     <select
                                         className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm"
@@ -260,7 +270,7 @@ export default function SuperAdminPaymentBanksBoard() {
                                     className="h-9"
                                     onClick={closeSheet}
                                 >
-                                    {isAm ? "ሰርዝ" : "Cancel"}
+                                    {t("cancel")}
                                 </Button>
                                 <Button
                                     type="submit"
@@ -268,13 +278,7 @@ export default function SuperAdminPaymentBanksBoard() {
                                     disabled={creating}
                                 >
                                     <Plus className="size-3.5" />
-                                    {creating
-                                        ? isAm
-                                            ? "በማከል ላይ…"
-                                            : "Adding…"
-                                        : isAm
-                                          ? "ጨምር"
-                                          : "Add bank"}
+                                    {creating ? t("adding") : t("addBank")}
                                 </Button>
                             </div>
                         </form>

@@ -71,5 +71,28 @@
         "sentToThermal": "Sent to printer",
         "posPrintFailed": "Printer failed. Pair it in Cashier Settings, or use Print.",
         "couldNotPrint": "Could not print"
+    },
+    "butcheryExtra": {
+        "takeawayRecordedTitle": "Takeaway {saleNumber} recorded",
+        "takeawayRecordedDesc": "Waiting for 2nd butcher / manager approval.",
+        "saleApprovedToast": "Takeaway meat sale approved.",
+        "approveSaleError": "Could not approve sale.",
+        "rejectedReasonDefault": "Rejected by 2nd butcher",
+        "saleRejectedToast": "Takeaway meat sale rejected.",
+        "rejectSaleError": "Could not reject sale.",
+        "statusApproved": "APPROVED",
+        "statusRejected": "REJECTED",
+        "statusPending": "PENDING APPROVAL",
+        "kgUnit": "kg",
+        "cashMethod": "CASH",
+        "transferMethod": "TRANSFER",
+        "sellerColon": "Seller:",
+        "approvedByColon": "Approved by:",
+        "needsSecondButcher": "Needs 2nd butcher",
+        "approveBtn": "Approve",
+        "rejectBtn": "Reject",
+        "pageOf": "Page {page} of {totalPages}",
+        "prevBtn": "Prev",
+        "nextBtn": "Next"
     }
 }

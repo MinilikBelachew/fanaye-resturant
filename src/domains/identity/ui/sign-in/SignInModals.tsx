@@ -1,6 +1,7 @@
 "use client";
 
-import type { FormEvent } from "react";
+import type { FormEvent, ReactNode } from "react";
+import type { RichTranslationValues } from "next-intl";
 import {
     ArrowRight,
     Check,
@@ -26,7 +27,9 @@ import { cn } from "@/lib/utils";
 import type { KioskPairPrompt } from "./useSignInController";
 
 interface SignInModalsProps {
-    isAm: boolean;
+    t: ((key: string, values?: Record<string, string | number>) => string) & {
+        rich?: (key: string, values?: RichTranslationValues) => ReactNode;
+    };
     multipleMatches: PinTenantMatch[] | null;
     pendingPin: string;
     onCloseMatches: () => void;
@@ -50,7 +53,7 @@ interface SignInModalsProps {
 }
 
 export function SignInModals({
-    isAm,
+    t,
     multipleMatches,
     pendingPin,
     onCloseMatches,
@@ -81,10 +84,10 @@ export function SignInModals({
                         <div className="flex items-center justify-between border-b border-hairline pb-3 mb-3">
                             <div>
                                 <h3 className="font-bold text-[16px] text-foreground">
-                                    Select Restaurant
+                                    {t("selectRestaurantTitle")}
                                 </h3>
                                 <p className="text-[12px] text-slate-gray">
-                                    Multiple accounts match PIN{" "}
+                                    {t("multipleMatchesPrefix")}
                                     <strong className="font-mono tracking-wider">
                                         {pendingPin}
                                     </strong>
@@ -138,8 +141,7 @@ export function SignInModals({
                         </div>
 
                         <p className="mt-3 text-center text-[11px] text-slate-gray leading-tight">
-                            This device will remember your choice for instant
-                            1-tap logins.
+                            {t("rememberChoiceHint")}
                         </p>
                     </div>
                 </div>
@@ -153,12 +155,10 @@ export function SignInModals({
                     <DialogHeader className="pb-2">
                         <DialogTitle className="flex items-center gap-2 text-[15px] font-semibold text-foreground">
                             <Cloud className="size-4 text-primary" />
-                            First-Time Restaurant Setup
+                            {t("firstTimeSetupTitle")}
                         </DialogTitle>
                         <DialogDescription className="text-[12px] text-slate-gray">
-                            Enter your Cloud Server details and Manager
-                            credentials to download your restaurant&apos;s
-                            menus, tables, and staff.
+                            {t("firstTimeSetupDesc")}
                         </DialogDescription>
                     </DialogHeader>
 
@@ -171,11 +171,11 @@ export function SignInModals({
                                 htmlFor="setupCloudUrl"
                                 className="text-[11px] font-medium text-foreground"
                             >
-                                Contabo Cloud Server URL
+                                {t("cloudUrlLabel")}
                             </Label>
                             <Input
                                 id="setupCloudUrl"
-                                placeholder="https://api.yourcloudrestaurant.com"
+                                placeholder={t("cloudUrlPlaceholder")}
                                 value={setupCloudUrl}
                                 onChange={e => setSetupCloudUrl(e.target.value)}
                                 className="h-9 text-[12px] font-mono"
@@ -188,12 +188,12 @@ export function SignInModals({
                                 htmlFor="setupEmail"
                                 className="text-[11px] font-medium text-foreground"
                             >
-                                Manager Email
+                                {t("managerEmailLabel")}
                             </Label>
                             <Input
                                 id="setupEmail"
                                 type="email"
-                                placeholder="manager@restaurant.com"
+                                placeholder={t("managerEmailPlaceholder")}
                                 value={setupEmail}
                                 onChange={e => setSetupEmail(e.target.value)}
                                 className="h-9 text-[12px]"
@@ -206,7 +206,7 @@ export function SignInModals({
                                 htmlFor="setupPassword"
                                 className="text-[11px] font-medium text-foreground"
                             >
-                                Manager Password
+                                {t("managerPasswordLabel")}
                             </Label>
                             <Input
                                 id="setupPassword"
@@ -222,11 +222,10 @@ export function SignInModals({
                         <label className="flex items-center justify-between p-2.5 rounded-lg bg-surface-ivory/60 dark:bg-card border border-hairline cursor-pointer select-none">
                             <div className="space-y-0.5">
                                 <span className="text-[11.5px] font-medium text-foreground block">
-                                    Pre-cache Dish Images
+                                    {t("precacheImagesLabel")}
                                 </span>
                                 <span className="text-[10px] text-slate-gray block">
-                                    Stores photos on PC drive for offline
-                                    viewing.
+                                    {t("precacheImagesDesc")}
                                 </span>
                             </div>
                             <input
@@ -248,7 +247,7 @@ export function SignInModals({
                                 disabled={isFirstTimeLoading}
                                 className="h-8 text-xs"
                             >
-                                {isAm ? "ይቅር" : "Cancel"}
+                                {t("cancel")}
                             </Button>
                             <Button
                                 type="submit"
@@ -259,20 +258,12 @@ export function SignInModals({
                                 {isFirstTimeLoading ? (
                                     <>
                                         <RestorchSpinner className="size-3.5 " />
-                                        <span>
-                                            {isAm
-                                                ? "በማውረድ ላይ..."
-                                                : "Downloading..."}
-                                        </span>
+                                        <span>{t("downloading")}</span>
                                     </>
                                 ) : (
                                     <>
                                         <Zap className="size-3.5" />
-                                        <span>
-                                            {isAm
-                                                ? "አገናኝ እና አስጀምር"
-                                                : "Connect & Activate"}
-                                        </span>
+                                        <span>{t("connectActivate")}</span>
                                     </>
                                 )}
                             </Button>
@@ -293,30 +284,21 @@ export function SignInModals({
                             <TabletSmartphone className="size-6" />
                         </div>
                         <DialogTitle className="text-lg font-bold text-foreground">
-                            {isAm
-                                ? "ይህ ታብሌት እንደ አስተናጋጅ ቦርድ ተጣምሮ ይቆይ?"
-                                : "Keep this tablet paired as the Waiter Board?"}
+                            {t("keepTabletPairedTitle")}
                         </DialogTitle>
                         <DialogDescription className="text-xs text-muted-foreground">
-                            {isAm ? (
-                                <>
-                                    የተጣመሩ ታብሌቶች በቀጥታ ለ{" "}
-                                    <strong className="text-foreground">
-                                        {kioskPairPrompt?.branchName}
-                                    </strong>{" "}
-                                    የጠረጴዛ ካርታ ያለ ፒን ይከፈታሉ።
-                                </>
-                            ) : (
-                                <>
-                                    Paired tablets open straight into the live
-                                    floor map for{" "}
-                                    <strong className="text-foreground">
-                                        {kioskPairPrompt?.branchName}
-                                    </strong>{" "}
-                                    with zero PIN, and waiters only enter their
-                                    personal PIN when tapping a table.
-                                </>
-                            )}
+                            {typeof t.rich === "function"
+                                ? t.rich("keepTabletPairedDesc", {
+                                      branch: kioskPairPrompt?.branchName ?? "",
+                                      strong: (chunks: ReactNode) => (
+                                          <strong className="text-foreground">
+                                              {chunks}
+                                          </strong>
+                                      ),
+                                  })
+                                : t("keepTabletPairedDesc", {
+                                      branch: kioskPairPrompt?.branchName ?? "",
+                                  })}
                         </DialogDescription>
                     </DialogHeader>
 
@@ -327,11 +309,7 @@ export function SignInModals({
                             className="w-full flex items-center justify-center gap-2 rounded-xl bg-orange-600 px-4 py-3 text-xs sm:text-sm font-semibold text-white hover:bg-orange-700 active:scale-95 transition-all shadow-sm shadow-orange-600/20 cursor-pointer"
                         >
                             <Check className="size-4" />
-                            <span>
-                                {isAm
-                                    ? "አዎ፣ ይህን መሣሪያ አጣምር"
-                                    : "Yes, Pair This Device"}
-                            </span>
+                            <span>{t("yesPairDevice")}</span>
                         </button>
 
                         <button
@@ -339,9 +317,7 @@ export function SignInModals({
                             onClick={onViewOnlyKiosk}
                             className="w-full flex items-center justify-center gap-2 rounded-xl border border-border bg-card px-4 py-2.5 text-xs sm:text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground active:scale-95 transition-all cursor-pointer"
                         >
-                            <span>
-                                {isAm ? "ለአሁን እይ ብቻ" : "Just View for Now"}
-                            </span>
+                            <span>{t("justViewForNow")}</span>
                         </button>
                     </div>
                 </DialogContent>

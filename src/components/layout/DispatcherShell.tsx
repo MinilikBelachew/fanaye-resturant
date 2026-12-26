@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
+import { useTranslations } from "next-intl";
 import { Menu, Phone, X } from "lucide-react";
 import { useAppSelector } from "@/context/hooks";
 import AccountMenu from "@/components/layout/AccountMenu";
@@ -15,22 +16,41 @@ import { RestorchLogo } from "@/components/common/RestorchLogo";
 import { APP_CONTENT_MAX_CLASS } from "@/components/layout/contentWidth";
 import { cn } from "@/lib/utils";
 
-function titleForPath(pathname: string) {
-    if (pathname.startsWith("/dispatcher/calls")) return "Call order";
-    if (pathname.startsWith("/dispatcher/unpaid")) return "Unpaid";
-    if (pathname.startsWith("/dispatcher/cash")) return "Cash";
-    if (pathname.startsWith("/dispatcher/shift")) return "Shift";
-    if (pathname.startsWith("/dispatcher/profile")) return "Profile";
+function navKeyForPath(pathname: string) {
+    if (pathname.startsWith("/dispatcher/calls")) return "callOrder";
+    if (pathname.startsWith("/dispatcher/unpaid")) return "unpaid";
+    if (pathname.startsWith("/dispatcher/cash")) return "cashShort";
+    if (pathname.startsWith("/dispatcher/shift")) return "shift";
+    if (pathname.startsWith("/dispatcher/profile")) return "profileShort";
     if (pathname.startsWith("/dispatcher/notifications"))
-        return "Notifications";
-    return "Call pickup";
+        return "notifications";
+    return "callPickup";
 }
 
 export default function DispatcherShell({ children }: { children: ReactNode }) {
     const [open, setOpen] = useState(false);
     const pathname = usePathname();
+    const tNav = useTranslations("appNav");
+    const tShell = useTranslations("dispatcherShell");
     const staff = useAppSelector(selectCurrentStaff);
     const sections = navForRole("dispatcher");
+
+    const navLabel = (label: string) => {
+        const map: Record<string, string> = {
+            Calls: "calls",
+            Unpaid: "unpaid",
+            Cash: "cashShort",
+            Shift: "shift",
+            Profile: "profileShort",
+            Notifications: "notifications",
+            Board: "board",
+        };
+        const key = map[label];
+        if (key && typeof tNav.has === "function" && tNav.has(key)) {
+            return tNav(key);
+        }
+        return label;
+    };
 
     useEffect(() => {
         setOpen(false);
@@ -48,10 +68,10 @@ export default function DispatcherShell({ children }: { children: ReactNode }) {
                     </span>
                     <div>
                         <p className="text-[15px] font-semibold tracking-tight">
-                            Call pickup
+                            {tShell("callPickup")}
                         </p>
                         <p className="text-[12px] text-slate-gray">
-                            {staff?.name ?? "Dispatcher"}
+                            {staff?.name ?? tShell("dispatcherFallback")}
                         </p>
                     </div>
                 </div>
@@ -59,7 +79,7 @@ export default function DispatcherShell({ children }: { children: ReactNode }) {
                     {sections.map(section => (
                         <div key={section.title}>
                             <p className="mb-2 px-2 text-[11px] font-semibold tracking-[0.08em] text-slate-gray uppercase">
-                                {section.title}
+                                {navLabel(section.title)}
                             </p>
                             <ul className="space-y-1">
                                 {section.items.map(item => {
@@ -85,7 +105,7 @@ export default function DispatcherShell({ children }: { children: ReactNode }) {
                                                 )}
                                             >
                                                 <Icon className="size-4" />
-                                                {item.label}
+                                                {navLabel(item.label)}
                                             </Link>
                                         </li>
                                     );
@@ -100,14 +120,14 @@ export default function DispatcherShell({ children }: { children: ReactNode }) {
                 <div className="fixed inset-0 z-50 lg:hidden">
                     <button
                         type="button"
-                        aria-label="Close menu"
+                        aria-label={tShell("closeMenu")}
                         className="absolute inset-0 bg-black/40"
                         onClick={() => setOpen(false)}
                     />
                     <aside className="absolute top-0 left-0 h-full w-[min(86vw,300px)] border-r border-hairline bg-card p-4">
                         <div className="mb-5 flex items-center justify-between">
                             <p className="text-[15px] font-semibold">
-                                Call pickup
+                                {tShell("callPickup")}
                             </p>
                             <button
                                 type="button"
@@ -130,7 +150,7 @@ export default function DispatcherShell({ children }: { children: ReactNode }) {
                                             className="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-[14px] font-medium text-foreground hover:bg-secondary"
                                         >
                                             <Icon className="size-4" />
-                                            {item.label}
+                                            {navLabel(item.label)}
                                         </Link>
                                     );
                                 })}
@@ -145,13 +165,13 @@ export default function DispatcherShell({ children }: { children: ReactNode }) {
                         type="button"
                         className="flex size-8 items-center justify-center rounded-md hover:bg-secondary"
                         onClick={() => setOpen(true)}
-                        aria-label="Open menu"
+                        aria-label={tShell("openMenu")}
                     >
                         <Menu className="size-4" />
                     </button>
                     <div className="min-w-0 flex-1">
                         <p className="truncate text-[15px] font-medium tracking-tight">
-                            {titleForPath(pathname)}
+                            {tNav(navKeyForPath(pathname))}
                         </p>
                     </div>
                     <OpsNotificationsBell />

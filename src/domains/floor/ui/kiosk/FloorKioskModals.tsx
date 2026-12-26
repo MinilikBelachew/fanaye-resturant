@@ -1,10 +1,10 @@
 "use client";
 
 import { Delete, Lock, LogIn, Unlink, X } from "lucide-react";
+import { useTranslations } from "next-intl";
 import type { FloorKioskTable } from "@/context/services/floorKioskApi";
 
 export function FloorKioskPinModal({
-    isAm,
     selectedTable,
     waiterPin,
     waiterPinError,
@@ -14,7 +14,6 @@ export function FloorKioskPinModal({
     onClearError,
     onSubmitPin,
 }: {
-    isAm: boolean;
     selectedTable: FloorKioskTable | null;
     waiterPin: string;
     waiterPinError: string;
@@ -24,6 +23,7 @@ export function FloorKioskPinModal({
     onClearError: () => void;
     onSubmitPin: (pinToUse?: string) => void;
 }) {
+    const t = useTranslations("floorKiosk");
     if (!selectedTable) return null;
 
     return (
@@ -39,12 +39,10 @@ export function FloorKioskPinModal({
                         </h2>
                         <p className="mt-0.5 text-xs text-muted-foreground">
                             {selectedTable.assignedWaiterName
-                                ? isAm
-                                    ? `የተመደበ አስተናጋጅ: ${selectedTable.assignedWaiterName}`
-                                    : `Shift Waiter: ${selectedTable.assignedWaiterName}`
-                                : isAm
-                                  ? "የግል ባለ 4 አሃዝ ፒንዎን ያስገቡ"
-                                  : "Enter your 4-digit Waiter PIN"}
+                                ? t("shiftWaiterLabel", {
+                                      name: selectedTable.assignedWaiterName,
+                                  })
+                                : t("enterPinPrompt")}
                         </p>
                     </div>
                     <button
@@ -105,7 +103,7 @@ export function FloorKioskPinModal({
                         }}
                         className="h-12 rounded-xl border border-border bg-secondary/20 text-xs font-semibold text-muted-foreground hover:bg-secondary"
                     >
-                        {isAm ? "አጽዳ" : "Clear"}
+                        {t("clearBtn")}
                     </button>
                     <button
                         type="button"
@@ -137,17 +135,16 @@ export function FloorKioskPinModal({
 
 export function FloorKioskExitModal({
     open,
-    isAm,
     onGoToSignIn,
     onUnpairTablet,
     onClose,
 }: {
     open: boolean;
-    isAm: boolean;
     onGoToSignIn: () => void;
     onUnpairTablet: () => void;
     onClose: () => void;
 }) {
+    const t = useTranslations("floorKiosk");
     if (!open) return null;
 
     return (
@@ -160,14 +157,10 @@ export function FloorKioskExitModal({
                         </div>
                         <div>
                             <h2 className="text-base font-bold text-foreground">
-                                {isAm
-                                    ? "የታብሌት መቆጣጠሪያ"
-                                    : "Floor Tablet Controls"}
+                                {t("controlsTitle")}
                             </h2>
                             <p className="text-xs text-muted-foreground">
-                                {isAm
-                                    ? "ያለ ፓስዎርድ በቀላሉ መውጣት ወይም ማለያየት ይችላሉ"
-                                    : "Quick exit or unpair (no password required)"}
+                                {t("controlsDesc")}
                             </p>
                         </div>
                     </div>
@@ -193,16 +186,14 @@ export function FloorKioskExitModal({
                         <div className="flex-1 min-w-0">
                             <div className="flex items-center justify-between">
                                 <span className="font-semibold text-xs sm:text-sm text-foreground">
-                                    {isAm ? "ወደ መግቢያ ገጽ ሂድ" : "Go to Sign-In"}
+                                    {t("goToSignInTitle")}
                                 </span>
                                 <span className="text-[12px] font-semibold text-primary group-hover:translate-x-0.5 transition-transform">
                                     →
                                 </span>
                             </div>
                             <p className="mt-0.5 text-[11px] text-muted-foreground">
-                                {isAm
-                                    ? "ታብሌቱ እንደተጣመረ ይቆያል፤ አስተዳዳሪ ወይም ሰራተኛ መግባት ይችላል"
-                                    : "Keeps tablet paired. Sign in as Manager, Admin, or Staff."}
+                                {t("goToSignInDesc")}
                             </p>
                         </div>
                     </button>
@@ -219,18 +210,14 @@ export function FloorKioskExitModal({
                         <div className="flex-1 min-w-0">
                             <div className="flex items-center justify-between">
                                 <span className="font-semibold text-xs sm:text-sm text-rose-700 dark:text-rose-300">
-                                    {isAm
-                                        ? "ይህንን ታብሌት አለያይ"
-                                        : "Unpair This Tablet"}
+                                    {t("unpairTitle")}
                                 </span>
                                 <span className="text-[12px] font-semibold text-rose-600 group-hover:translate-x-0.5 transition-transform">
                                     ✕
                                 </span>
                             </div>
                             <p className="mt-0.5 text-[11px] text-muted-foreground">
-                                {isAm
-                                    ? "ይህንን መሳሪያ ከኪዮስክ ሁነታ ሙሉ በሙሉ ያስወጣል"
-                                    : "Completely removes this device from shared floor kiosk mode."}
+                                {t("unpairDesc")}
                             </p>
                         </div>
                     </button>
@@ -242,7 +229,7 @@ export function FloorKioskExitModal({
                         onClick={onClose}
                         className="px-4 py-2 rounded-xl border border-border text-xs font-semibold text-foreground hover:bg-muted cursor-pointer"
                     >
-                        {isAm ? "ተመለስ" : "Cancel"}
+                        {t("cancelBtn")}
                     </button>
                 </div>
             </div>

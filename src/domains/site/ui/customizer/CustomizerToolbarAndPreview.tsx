@@ -11,6 +11,7 @@ import {
     Smartphone,
     Tablet,
 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { RestorchSpinner } from "@/components/common/RestorchSpinner";
 import { Button } from "@/components/ui/button";
 import type { PublicMenuItem } from "@/context/services/siteApi";
@@ -39,6 +40,8 @@ export function CustomizerTopToolbar({
     onPublish: () => void;
     onBack: () => void;
 }) {
+    const t = useTranslations("websiteStudio");
+    const tplName = t(`templates.${state.templateMeta.id}.name`);
     return (
         <header className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-card px-3 py-2 sm:gap-3 sm:px-4 sm:py-2.5 shrink-0">
             <div className="flex items-center gap-2 sm:gap-3 min-w-0">
@@ -50,26 +53,26 @@ export function CustomizerTopToolbar({
                     className="gap-1 rounded-xl h-7 px-2 text-[11px] font-normal sm:h-8 sm:gap-1.5 sm:text-xs"
                 >
                     <ArrowLeft className="size-3.5" />
-                    <span>5 Websites</span>
+                    <span>{t("backWebsites")}</span>
                 </Button>
                 <div className="h-4 w-px bg-border shrink-0" />
                 <div className="min-w-0">
                     <div className="flex items-center gap-1.5">
                         <h1 className="text-[12px] font-medium text-foreground sm:text-sm truncate">
-                            {state.templateMeta.name}
+                            {tplName}
                         </h1>
                         {isPublished ? (
                             <span className="rounded-full bg-emerald-500/15 px-1.5 py-0.5 text-[9px] font-medium text-emerald-600 dark:text-emerald-400">
-                                Live
+                                {t("statusLive")}
                             </span>
                         ) : (
                             <span className="rounded-full bg-amber-500/15 px-1.5 py-0.5 text-[9px] font-medium text-amber-600 dark:text-amber-400">
-                                Draft
+                                {t("statusDraft")}
                             </span>
                         )}
                     </div>
                     <p className="text-[10px] font-normal text-muted-foreground truncate">
-                        Customizing {state.templateMeta.name} separately
+                        {t("customizingSeparately", { name: tplName })}
                     </p>
                 </div>
             </div>
@@ -94,6 +97,7 @@ export function CustomizerTopToolbar({
                                     : "text-muted-foreground hover:text-foreground",
                             )}
                             title={id}
+                            aria-label={t(`viewport_${id}`)}
                         >
                             <Icon className="size-4" />
                         </button>
@@ -110,13 +114,13 @@ export function CustomizerTopToolbar({
                     {state.isFullPreview ? (
                         <>
                             <Minimize2 className="size-3" />
-                            <span>Show Editor</span>
+                            <span>{t("showEditor")}</span>
                         </>
                     ) : (
                         <>
                             <Maximize2 className="size-3" />
                             <span className="hidden sm:inline">
-                                Full Preview
+                                {t("fullPreview")}
                             </span>
                         </>
                     )}
@@ -129,7 +133,7 @@ export function CustomizerTopToolbar({
                         rel="noreferrer"
                         className="inline-flex items-center gap-1 rounded-xl border border-border px-2 py-1 text-[10px] font-normal hover:bg-secondary sm:gap-1.5 sm:px-3 sm:py-1.5 sm:text-xs sm:font-medium"
                     >
-                        <span>View Live</span>
+                        <span>{t("viewLive")}</span>
                         <ExternalLink className="size-3" />
                     </a>
                 ) : null}
@@ -147,7 +151,7 @@ export function CustomizerTopToolbar({
                     ) : (
                         <Save className="size-3" />
                     )}
-                    <span>Save Draft</span>
+                    <span>{t("saveDraft")}</span>
                 </Button>
 
                 <Button
@@ -162,7 +166,7 @@ export function CustomizerTopToolbar({
                     ) : (
                         <Rocket className="size-3" />
                     )}
-                    <span>Publish</span>
+                    <span>{t("publish")}</span>
                 </Button>
             </div>
         </header>
@@ -182,6 +186,7 @@ export function CustomizerLivePreviewPane({
     menuItems: PublicMenuItem[];
     state: TemplateCustomizerState;
 }) {
+    const t = useTranslations("websiteStudio");
     return (
         <main className="flex-1 overflow-y-auto bg-muted/40 p-2 sm:p-5 flex justify-center">
             <div
@@ -204,7 +209,7 @@ export function CustomizerLivePreviewPane({
                         {buildPublicSiteHost(slug || "preview")}
                     </span>
                     <span className="text-[10px] uppercase tracking-wider">
-                        {state.viewport}
+                        {t(`viewport_${state.viewport}`)}
                     </span>
                 </div>
                 <SiteTemplateRenderer

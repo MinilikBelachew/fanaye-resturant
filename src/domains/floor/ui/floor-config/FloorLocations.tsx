@@ -68,8 +68,10 @@ export default function FloorLocations({ floor }: { floor: FloorConfigState }) {
                             </h3>
                             <p className="text-[12px] text-slate-gray">
                                 {totals.unassigned > 0
-                                    ? `${totals.unassigned} tables unassigned`
-                                    : "All tables assigned"}
+                                    ? t("unassignedTablesCount", {
+                                          count: totals.unassigned,
+                                      })
+                                    : t("allTablesAssigned")}
                             </p>
                         </div>
 
@@ -113,11 +115,11 @@ export default function FloorLocations({ floor }: { floor: FloorConfigState }) {
                                             ? "bg-foreground text-background shadow-xs font-semibold"
                                             : "text-slate-gray hover:text-foreground",
                                     )}
-                                    title="Cards Grid View"
+                                    title={t("cardsViewTitle")}
                                 >
                                     <LayoutGrid className="size-3.5" />
                                     <span className="hidden sm:inline">
-                                        Cards
+                                        {t("cardsLabel")}
                                     </span>
                                 </button>
                                 <button
@@ -129,11 +131,11 @@ export default function FloorLocations({ floor }: { floor: FloorConfigState }) {
                                             ? "bg-foreground text-background shadow-xs font-semibold"
                                             : "text-slate-gray hover:text-foreground",
                                     )}
-                                    title="Data Table View"
+                                    title={t("tableViewTitle")}
                                 >
                                     <Table2 className="size-3.5" />
                                     <span className="hidden sm:inline">
-                                        Table
+                                        {tCommon("table")}
                                     </span>
                                 </button>
                             </div>
@@ -342,17 +344,17 @@ export default function FloorLocations({ floor }: { floor: FloorConfigState }) {
                                                 <tr className="border-b border-hairline/60 bg-muted/20 text-[11px] font-semibold uppercase tracking-wider text-slate-gray">
                                                     <th className="w-10 px-3 py-3">
                                                         <span className="sr-only">
-                                                            Select
+                                                            {t("selectHeader")}
                                                         </span>
                                                     </th>
                                                     <th className="px-4 py-3">
                                                         {tCommon("table")}
                                                     </th>
                                                     <th className="px-4 py-3">
-                                                        Status
+                                                        {tCommon("status")}
                                                     </th>
                                                     <th className="px-4 py-3 text-right">
-                                                        Actions
+                                                        {t("actionsHeader")}
                                                     </th>
                                                 </tr>
                                             </thead>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import {
     Ban,
     CheckCircle2,
@@ -37,6 +38,7 @@ function formatTimestamp(iso?: string): string {
 }
 
 export default function SuperAdminOfflineAccessPage() {
+    const t = useTranslations("superAdmin.offlineAccess");
     const [scope, setScope] = useState<ScopeMode>("offline");
     const [status, setStatus] = useState<StatusFilter>("ALL");
     const [search, setSearch] = useState("");
@@ -72,21 +74,17 @@ export default function SuperAdminOfflineAccessPage() {
             await setOfflineAccess({
                 id: tenantId,
                 suspended: suspend,
-                reason: suspend
-                    ? "Suspended from Super Admin Offline Access console"
-                    : undefined,
+                reason: suspend ? t("suspendReasonDefault") : undefined,
             }).unwrap();
             toast.success(
                 suspend
-                    ? `Offline access suspended for ${tenantName}`
-                    : `Offline access allowed for ${tenantName}`,
-                suspend
-                    ? "Cloud sync is blocked immediately; the POS app locks on its next check-in."
-                    : "The POS app will unlock automatically on next login or sync check-in.",
+                    ? t("suspendedToastTitle", { name: tenantName })
+                    : t("allowedToastTitle", { name: tenantName }),
+                suspend ? t("suspendedToastBody") : t("allowedToastBody"),
             );
             void refetch();
         } catch {
-            toast.error("Failed to update offline access");
+            toast.error(t("updateErrorToast"));
         } finally {
             setPendingTenantId(null);
         }
@@ -97,13 +95,13 @@ export default function SuperAdminOfflineAccessPage() {
         try {
             await resetLicense(tenantId).unwrap();
             toast.success(
-                `Unbound POS computer for ${tenantName}`,
-                "A new POS computer can now be activated for this restaurant.",
+                t("unboundToastTitle", { name: tenantName }),
+                t("unboundToastBody"),
             );
             setConfirmResetId(null);
             void refetch();
         } catch {
-            toast.error("Failed to unbind desktop computer");
+            toast.error(t("unbindErrorToast"));
         } finally {
             setPendingTenantId(null);
         }
@@ -114,9 +112,9 @@ export default function SuperAdminOfflineAccessPage() {
             <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                 <PageHeader
                     compact
-                    eyebrow="Platform"
-                    title="Offline POS Access"
-                    description="Monitor restaurants using the Windows offline app, allow or suspend offline access, and unbind locked computers."
+                    eyebrow={t("eyebrow")}
+                    title={t("title")}
+                    description={t("description")}
                 />
                 <button
                     type="button"
@@ -126,50 +124,50 @@ export default function SuperAdminOfflineAccessPage() {
                     <RefreshCw
                         className={cn("size-3.5", isFetching && "animate-spin")}
                     />
-                    Refresh
+                    {t("refresh")}
                 </button>
             </div>
 
             {error && (
                 <div className="rounded-[16px] border border-destructive-border bg-destructive-soft p-4 text-[13px] text-destructive">
-                    Unable to load offline access records.
+                    {t("loadError")}
                 </div>
             )}
 
             <div className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
                 <KpiCard
                     compact
-                    label="Restaurants Using Offline"
+                    label={t("kpiTotalLabel")}
                     value={
                         isLoading
                             ? "…"
                             : String(summary?.totalOfflineTenants ?? 0)
                     }
-                    hint="Ever activated desktop mode"
+                    hint={t("kpiTotalHint")}
                 />
                 <KpiCard
                     compact
-                    label="Allowed & Active"
+                    label={t("kpiAllowedLabel")}
                     value={isLoading ? "…" : String(summary?.allowedCount ?? 0)}
-                    hint="Authorized to sync & run offline"
+                    hint={t("kpiAllowedHint")}
                 />
                 <KpiCard
                     compact
-                    label="Suspended"
+                    label={t("kpiSuspendedLabel")}
                     value={
                         isLoading ? "…" : String(summary?.suspendedCount ?? 0)
                     }
-                    hint="Blocked on Cloud & local lock"
+                    hint={t("kpiSuspendedHint")}
                 />
                 <KpiCard
                     compact
-                    label="Bound Computers"
+                    label={t("kpiBoundLabel")}
                     value={
                         isLoading
                             ? "…"
                             : String(summary?.boundDevicesCount ?? 0)
                     }
-                    hint="Active 1-PC hardware bindings"
+                    hint={t("kpiBoundHint")}
                 />
             </div>
 
@@ -179,8 +177,8 @@ export default function SuperAdminOfflineAccessPage() {
                         <div className="inline-flex rounded-full border border-hairline bg-card p-0.5">
                             {(
                                 [
-                                    ["offline", "Using Offline"],
-                                    ["all", "All Restaurants"],
+                                    ["offline", t("scopeOffline")],
+                                    ["all", t("scopeAll")],
                                 ] as const
                             ).map(([value, label]) => (
                                 <button
@@ -205,10 +203,10 @@ export default function SuperAdminOfflineAccessPage() {
                         <div className="inline-flex flex-wrap rounded-full border border-hairline bg-card p-0.5">
                             {(
                                 [
-                                    ["ALL", "All"],
-                                    ["ALLOWED", "Allowed"],
-                                    ["SUSPENDED", "Suspended"],
-                                    ["UNBOUND", "Unbound"],
+                                    ["ALL", t("statusAll")],
+                                    ["ALLOWED", t("statusAllowed")],
+                                    ["SUSPENDED", t("statusSuspended")],
+                                    ["UNBOUND", t("statusUnbound")],
                                 ] as const
                             ).map(([value, label]) => (
                                 <button
@@ -239,7 +237,7 @@ export default function SuperAdminOfflineAccessPage() {
                                 setSearch(e.target.value);
                                 setPage(1);
                             }}
-                            placeholder="Search restaurant, city, or PC…"
+                            placeholder={t("searchPlaceholder")}
                             className="h-9 rounded-full pl-8 text-[12px]"
                         />
                     </div>
@@ -248,18 +246,18 @@ export default function SuperAdminOfflineAccessPage() {
                 {isLoading ? (
                     <div className="flex items-center justify-center gap-2 py-16 text-[13px] text-slate-gray">
                         <RestorchSpinner className="size-4" />
-                        Loading offline access devices…
+                        {t("loading")}
                     </div>
                 ) : rows.length === 0 ? (
                     <div className="flex flex-col items-center justify-center gap-2 px-5 py-14 text-center">
                         <Laptop className="size-7 text-slate-gray/60" />
                         <p className="text-[14px] font-medium text-foreground">
-                            No matching restaurants found
+                            {t("emptyTitle")}
                         </p>
                         <p className="max-w-md text-[12px] text-slate-gray">
                             {scope === "offline"
-                                ? "Restaurants appear here once they run First-Time Setup from the Windows POS app, or switch to All Restaurants to pre-suspend one."
-                                : "Try clearing your search or status filter."}
+                                ? t("emptyOfflineHint")
+                                : t("emptyFilteredHint")}
                         </p>
                     </div>
                 ) : (
@@ -289,7 +287,7 @@ export default function SuperAdminOfflineAccessPage() {
                                                     className="gap-1"
                                                 >
                                                     <ShieldAlert className="size-3" />
-                                                    Suspended
+                                                    {t("badgeSuspended")}
                                                 </Badge>
                                             ) : row.accessStatus ===
                                               "ALLOWED" ? (
@@ -298,11 +296,11 @@ export default function SuperAdminOfflineAccessPage() {
                                                     className="gap-1"
                                                 >
                                                     <ShieldCheck className="size-3" />
-                                                    Allowed
+                                                    {t("badgeAllowed")}
                                                 </Badge>
                                             ) : (
                                                 <Badge variant="secondary">
-                                                    Unbound
+                                                    {t("badgeUnbound")}
                                                 </Badge>
                                             )}
 
@@ -316,48 +314,60 @@ export default function SuperAdminOfflineAccessPage() {
 
                                         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-slate-gray">
                                             <span>
-                                                PC:{" "}
+                                                {t("labelPc")}{" "}
                                                 <strong className="font-medium text-foreground">
                                                     {row.deviceLabel || "—"}
                                                 </strong>
                                             </span>
                                             <span>
-                                                Fingerprint:{" "}
+                                                {t("labelFingerprint")}{" "}
                                                 <code className="font-mono text-[11px] text-foreground">
                                                     {row.hardwareHashPreview ||
                                                         "—"}
                                                 </code>
                                             </span>
                                             <span>
-                                                Branches: {row.branchCount}
+                                                {t("labelBranches", {
+                                                    count: row.branchCount,
+                                                })}
                                             </span>
                                             {row.city ? (
-                                                <span>City: {row.city}</span>
+                                                <span>
+                                                    {t("labelCity", {
+                                                        city: row.city,
+                                                    })}
+                                                </span>
                                             ) : null}
                                         </div>
 
                                         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-slate-gray">
                                             <span>
-                                                Activated:{" "}
-                                                {formatTimestamp(
-                                                    row.activatedAt,
-                                                )}
+                                                {t("labelActivated", {
+                                                    time: formatTimestamp(
+                                                        row.activatedAt,
+                                                    ),
+                                                })}
                                             </span>
                                             <span>
-                                                Last Cloud Check-in:{" "}
-                                                {formatTimestamp(
-                                                    row.lastSeenAt,
-                                                )}
+                                                {t("labelLastSeen", {
+                                                    time: formatTimestamp(
+                                                        row.lastSeenAt,
+                                                    ),
+                                                })}
                                             </span>
                                             <span>
-                                                Activations: {row.historyCount}
+                                                {t("labelActivations", {
+                                                    count: row.historyCount,
+                                                })}
                                             </span>
                                         </div>
 
                                         {row.suspended &&
                                         row.suspendedReason ? (
                                             <p className="text-[11px] text-destructive">
-                                                Reason: {row.suspendedReason}
+                                                {t("labelReason", {
+                                                    reason: row.suspendedReason,
+                                                })}
                                             </p>
                                         ) : null}
                                     </div>
@@ -378,8 +388,8 @@ export default function SuperAdminOfflineAccessPage() {
                                             >
                                                 <CheckCircle2 className="size-3.5" />
                                                 {busy
-                                                    ? "Updating…"
-                                                    : "Allow Offline Access"}
+                                                    ? t("updating")
+                                                    : t("allowBtn")}
                                             </button>
                                         ) : (
                                             <button
@@ -395,7 +405,9 @@ export default function SuperAdminOfflineAccessPage() {
                                                 className="inline-flex h-8 items-center gap-1.5 rounded-full bg-destructive px-3.5 text-[12px] font-medium text-white hover:bg-destructive/90 disabled:opacity-50"
                                             >
                                                 <Ban className="size-3.5" />
-                                                {busy ? "Updating…" : "Suspend"}
+                                                {busy
+                                                    ? t("updating")
+                                                    : t("suspendBtn")}
                                             </button>
                                         )}
 
@@ -413,7 +425,7 @@ export default function SuperAdminOfflineAccessPage() {
                                                         }
                                                         className="inline-flex h-8 items-center rounded-full border border-destructive-border bg-destructive-soft px-3 text-[12px] font-medium text-destructive hover:bg-destructive/15 disabled:opacity-50"
                                                     >
-                                                        Confirm Unbind
+                                                        {t("confirmUnbindBtn")}
                                                     </button>
                                                     <button
                                                         type="button"
@@ -425,7 +437,7 @@ export default function SuperAdminOfflineAccessPage() {
                                                         }
                                                         className="inline-flex h-8 items-center rounded-full px-2.5 text-[12px] text-slate-gray hover:bg-secondary"
                                                     >
-                                                        Cancel
+                                                        {t("cancelBtn")}
                                                     </button>
                                                 </div>
                                             ) : (
@@ -440,7 +452,7 @@ export default function SuperAdminOfflineAccessPage() {
                                                     className="inline-flex h-8 items-center gap-1.5 rounded-full border border-hairline bg-card px-3 text-[12px] font-medium text-foreground hover:bg-secondary disabled:opacity-50"
                                                 >
                                                     <RotateCcw className="size-3.5" />
-                                                    Unbind PC
+                                                    {t("unbindBtn")}
                                                 </button>
                                             )
                                         ) : null}
@@ -453,8 +465,10 @@ export default function SuperAdminOfflineAccessPage() {
                 {(pagination?.totalPages ?? 1) > 1 ? (
                     <div className="flex items-center justify-between border-t border-hairline px-5 py-3 text-[12px] text-slate-gray">
                         <span>
-                            Page {pagination?.page ?? page} of{" "}
-                            {pagination?.totalPages ?? 1}
+                            {t("pageOf", {
+                                page: pagination?.page ?? page,
+                                totalPages: pagination?.totalPages ?? 1,
+                            })}
                         </span>
                         <div className="flex gap-2">
                             <button
@@ -463,7 +477,7 @@ export default function SuperAdminOfflineAccessPage() {
                                 onClick={() => setPage(p => Math.max(1, p - 1))}
                                 className="rounded-full border border-hairline px-3 py-1 disabled:opacity-50"
                             >
-                                Prev
+                                {t("prev")}
                             </button>
                             <button
                                 type="button"
@@ -478,7 +492,7 @@ export default function SuperAdminOfflineAccessPage() {
                                 }
                                 className="rounded-full border border-hairline px-3 py-1 disabled:opacity-50"
                             >
-                                Next
+                                {t("next")}
                             </button>
                         </div>
                     </div>

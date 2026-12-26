@@ -140,7 +140,7 @@ export default function IngredientStockPanel({
             if (detailBasePath) {
                 cols.push({
                     id: "actions",
-                    header: "Audit",
+                    header: t("auditHeader"),
                     headerClassName: "text-right",
                     className: "text-right",
                     cell: row => {
@@ -152,7 +152,7 @@ export default function IngredientStockPanel({
                                 onClick={e => e.stopPropagation()}
                                 className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11.5px] font-medium text-brand hover:bg-brand-soft-hover hover:text-brand transition-colors"
                             >
-                                <span>Details</span>
+                                <span>{t("detailsBtn")}</span>
                                 <ChevronRight className="size-3.5" />
                             </Link>
                         );
@@ -181,7 +181,7 @@ export default function IngredientStockPanel({
             </h4>
             {data ? (
                 <span className="rounded-full bg-secondary px-2 py-0.5 text-[11px] font-medium text-slate-gray">
-                    {rows.length} {rows.length === 1 ? "item" : "items"}
+                    {t("itemCountBadge", { count: rows.length })}
                 </span>
             ) : null}
             {data?.from && data?.to ? (
@@ -207,7 +207,7 @@ export default function IngredientStockPanel({
                 columns={columns}
                 data={rows}
                 rowKey={row => row.ingredientId}
-                searchPlaceholder="Filter ingredients..."
+                searchPlaceholder={t("filterIngredients")}
                 searchText={row => `${row.name} ${row.unit}`}
                 headerActions={headerActions}
                 pagination={rows.length > pageSize ? pagination : undefined}

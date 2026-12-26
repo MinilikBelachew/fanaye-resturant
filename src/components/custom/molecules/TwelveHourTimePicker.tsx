@@ -3,7 +3,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Clock } from "lucide-react";
-import { useLocale } from "next-intl";
+import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 
 type AmPm = "AM" | "PM";
@@ -49,11 +49,12 @@ function toHm(hour12: number, minute: number, ampm: AmPm): string {
 
 function formatDisplay(
     value: string | null | undefined,
-    isAmharic: boolean,
+    amLabel: string,
+    pmLabel: string,
 ): string {
     if (!value) return "";
     const { hour12, minute, ampm } = parseHm(value);
-    const label = isAmharic ? (ampm === "AM" ? "ጠዋት" : "ከሰዓት") : ampm;
+    const label = ampm === "AM" ? amLabel : pmLabel;
     return `${hour12}:${pad2(minute)} ${label}`;
 }
 
@@ -121,8 +122,7 @@ export default function TwelveHourTimePicker({
     disabled,
     id,
 }: TwelveHourTimePickerProps) {
-    const locale = useLocale();
-    const isAmharic = locale === "am";
+    const tCal = useTranslations("calendarPicker");
     const [open, setOpen] = useState(false);
     const [mounted, setMounted] = useState(false);
     const triggerRef = useRef<HTMLButtonElement>(null);
@@ -177,8 +177,8 @@ export default function TwelveHourTimePicker({
         };
     }, [open, alternateLabel]);
 
-    const display = formatDisplay(value, isAmharic);
-    const emptyLabel = placeholder ?? (isAmharic ? "--:-- --" : "--:-- --");
+    const display = formatDisplay(value, tCal("amLabel"), tCal("pmLabel"));
+    const emptyLabel = placeholder ?? "--:-- --";
 
     const picker =
         open && mounted && panelPos
@@ -186,7 +186,7 @@ export default function TwelveHourTimePicker({
                   <>
                       <button
                           type="button"
-                          aria-label="Dismiss time picker"
+                          aria-label={tCal("dismissTimePicker")}
                           className="fixed inset-0 z-[120] cursor-default bg-transparent"
                           onClick={() => setOpen(false)}
                       />
@@ -205,14 +205,14 @@ export default function TwelveHourTimePicker({
                           )}
                           <div className="flex items-stretch gap-1">
                               <ScrollColumn
-                                  ariaLabel="Hour"
+                                  ariaLabel={tCal("hourLabel")}
                                   items={HOURS_12}
                                   value={hour12}
                                   onChange={setHour12}
                                   format={n => pad2(n)}
                               />
                               <ScrollColumn
-                                  ariaLabel="Minute"
+                                  ariaLabel={tCal("minuteLabel")}
                                   items={MINUTES}
                                   value={minute}
                                   onChange={setMinute}
@@ -220,7 +220,7 @@ export default function TwelveHourTimePicker({
                               />
                               <div
                                   role="listbox"
-                                  aria-label="AM/PM"
+                                  aria-label={tCal("amPmLabel")}
                                   className="flex h-[11.5rem] w-11 flex-col justify-center gap-1 py-1"
                               >
                                   {(["AM", "PM"] as const).map(period => {
@@ -254,7 +254,7 @@ export default function TwelveHourTimePicker({
                                       setOpen(false);
                                   }}
                               >
-                                  {isAmharic ? "አጽዳ" : "Clear"}
+                                  {tCal("clearLabel")}
                               </button>
                               <button
                                   type="button"
@@ -264,7 +264,7 @@ export default function TwelveHourTimePicker({
                                       setOpen(false);
                                   }}
                               >
-                                  {isAmharic ? "ተግብር" : "Apply"}
+                                  {tCal("applyLabel")}
                               </button>
                           </div>
                       </div>

@@ -19,7 +19,7 @@ import {
     matchesStationFilter,
     parseQueueFilter,
     parseQueueView,
-    QUEUE_FILTER_LABELS,
+    queueFilterLabel,
     stationQueueHref,
     type QueueFilter,
 } from "@/domains/fulfillment/application/queueFilter";
@@ -79,6 +79,7 @@ function MaterialsButton({
     ticket: StationTicket;
     compact?: boolean;
 }) {
+    const tQ = useTranslations("stationQueue");
     const [showMaterialsModal, setShowMaterialsModal] = useState(false);
 
     return (
@@ -94,7 +95,7 @@ function MaterialsButton({
                 )}
             >
                 <Boxes className="size-3.5" />
-                Materials
+                {tQ("materialsBtn")}
             </button>
 
             {showMaterialsModal && (
@@ -152,6 +153,10 @@ function isFreshTicket(ticket: StationTicket) {
 }
 
 function StationQueueBoardInner({ role }: { role: StationRole }) {
+    const tQ = useTranslations("stationQueue");
+    const tState = useTranslations("stationStates");
+    const tFilter = useTranslations("queueFilters");
+    const tFloor = useTranslations("floorUi");
     const tStations = useTranslations("stations");
     const tCommon = useTranslations("common");
     const stationName = useAppSelector(
@@ -215,8 +220,10 @@ function StationQueueBoardInner({ role }: { role: StationRole }) {
         const first = newlyQueued[0];
         toast.info(
             newlyQueued.length === 1
-                ? `New Order · ${first.tableDisplayName}`
-                : `${newlyQueued.length} New Kitchen Orders`,
+                ? tQ("newOrderBannerSingle", {
+                      table: first.tableDisplayName,
+                  })
+                : tQ("newOrderBannerMulti", { count: newlyQueued.length }),
             newlyQueued.length === 1
                 ? `${first.quantity}× ${first.itemName}`
                 : newlyQueued
@@ -227,6 +234,7 @@ function StationQueueBoardInner({ role }: { role: StationRole }) {
     }, [
         tickets,
         isLoading,
+        tQ,
         soundEnabled,
         voiceAnnounceEnabled,
         soundMuted,
@@ -286,6 +294,7 @@ function StationQueueBoardInner({ role }: { role: StationRole }) {
                 row.ticket.waiter.displayName,
                 row.ticket.specialInstruction ?? "",
                 stationStateLabel(row.ticket.state),
+                stationStateLabel(row.ticket.state, tState),
             ]
                 .join(" ")
                 .toLowerCase();
@@ -361,7 +370,11 @@ function StationQueueBoardInner({ role }: { role: StationRole }) {
                         .map(entry => entry.name)
                         .join(" · ");
                     const { trayLabel, isSharedTray, cleanInstruction } =
-                        parseServingGroup(row.ticket.specialInstruction);
+                        parseServingGroup(row.ticket.specialInstruction, {
+                            trayNumber: number =>
+                                tFloor("trayNumber", { number }),
+                            sharedTray: tFloor("sharedTray"),
+                        });
                     if (!modifiers && !cleanInstruction && !isSharedTray) {
                         return (
                             <span className="text-slate-gray">
@@ -377,7 +390,7 @@ function StationQueueBoardInner({ role }: { role: StationRole }) {
                                 </span>
                             ) : (
                                 <span className="inline-flex items-center gap-1 rounded bg-secondary text-slate-gray border border-hairline px-1.5 py-0.2 text-[10px] font-medium uppercase tracking-wider">
-                                    🍽️ Separate
+                                    🍽️ {tQ("separateChip")}
                                 </span>
                             )}
                             {modifiers ? (
@@ -420,7 +433,7 @@ function StationQueueBoardInner({ role }: { role: StationRole }) {
                             <span>{row.ticket.waiter.displayName}</span>
                             {isCall ? (
                                 <span className="text-[11px] font-medium text-slate-gray">
-                                    Dispatcher
+                                    {tQ("dispatcherRole")}
                                 </span>
                             ) : null}
                         </span>
@@ -476,7 +489,7 @@ function StationQueueBoardInner({ role }: { role: StationRole }) {
             },
             {
                 id: "materials",
-                header: "Materials",
+                header: tQ("materialsCol"),
                 sortValue: () => 0,
                 hideable: true,
                 cell: row => {
@@ -489,7 +502,7 @@ function StationQueueBoardInner({ role }: { role: StationRole }) {
                 },
             },
         ],
-        [role, tStations, tCommon, workflowMode],
+        [role, tStations, tCommon, tQ, tFloor, workflowMode],
     );
 
     // Group tickets into Table Order Cards (Option A) - Must be before early returns for React Hook rules
@@ -504,7 +517,7 @@ function StationQueueBoardInner({ role }: { role: StationRole }) {
                 group = {
                     key,
                     tableDisplayName: t.tableDisplayName,
-                    waiterName: t.waiter?.displayName || "Server",
+                    waiterName: t.waiter?.displayName || tQ("serverFallback"),
                     tableSessionId: t.tableSessionId,
                     outsideOrderId: t.outsideOrderId,
                     maxElapsedSeconds: 0,
@@ -549,7 +562,7 @@ function StationQueueBoardInner({ role }: { role: StationRole }) {
                 allReady(a) - allReady(b) ||
                 newestElapsed(a) - newestElapsed(b),
         );
-    }, [rows]);
+    }, [rows, tQ]);
 
     const emptyLabel = tStations("noTickets");
 
@@ -557,11 +570,10 @@ function StationQueueBoardInner({ role }: { role: StationRole }) {
         return (
             <div className="rounded-[16px] border border-dashed border-hairline bg-card p-8 text-center">
                 <p className="text-[15px] font-semibold text-foreground">
-                    No station assigned
+                    {tQ("noStationTitle")}
                 </p>
                 <p className="mt-1 text-[13px] text-slate-gray">
-                    Ask a manager to assign this account to an active prep
-                    station.
+                    {tQ("noStationDesc")}
                 </p>
             </div>
         );
@@ -575,17 +587,17 @@ function StationQueueBoardInner({ role }: { role: StationRole }) {
         return (
             <div className="rounded-[14px] border border-amber-500/30 bg-amber-500/5 p-6 text-center">
                 <p className="text-[14px] font-medium text-foreground">
-                    Station unreachable
+                    {tQ("unreachableTitle")}
                 </p>
                 <p className="mt-1 text-[12px] text-slate-gray">
-                    Could not load the queue. Retrying every 5 seconds.
+                    {tQ("unreachableDesc")}
                 </p>
                 <button
                     type="button"
                     onClick={() => void refetch()}
                     className="mt-3 rounded-full border border-hairline bg-card px-3 py-1.5 text-[12px] font-normal text-foreground hover:bg-secondary"
                 >
-                    Retry now
+                    {tQ("retryNow")}
                 </button>
             </div>
         );
@@ -595,11 +607,10 @@ function StationQueueBoardInner({ role }: { role: StationRole }) {
         return (
             <div className="rounded-[14px] border border-amber-500/30 bg-amber-500/5 p-6 text-center">
                 <p className="text-[14px] font-medium text-foreground">
-                    Station offline
+                    {tQ("offlineTitle")}
                 </p>
                 <p className="mt-1 text-[12px] text-slate-gray">
-                    A manager turned this station off. Queue will refresh
-                    automatically when it comes back online.
+                    {tQ("offlineDesc")}
                 </p>
             </div>
         );
@@ -670,14 +681,14 @@ function StationQueueBoardInner({ role }: { role: StationRole }) {
             <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3">
                 <div className="min-w-0">
                     <p className="text-[11px] tracking-[0.08em] text-steel-gray uppercase sm:text-[12px]">
-                        {data?.stationName ?? stationName ?? "Queue"}
+                        {data?.stationName ?? stationName ?? tQ("queueEyebrow")}
                     </p>
                     <h1 className="truncate text-[18px] font-normal sm:text-[22px]">
                         {status === "all"
-                            ? "All tickets"
+                            ? tQ("allTicketsHeading")
                             : tStations.has(status)
                               ? tStations(status)
-                              : QUEUE_FILTER_LABELS[status]}
+                              : queueFilterLabel(status, k => tFilter(k))}
                     </h1>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
@@ -717,12 +728,12 @@ function StationQueueBoardInner({ role }: { role: StationRole }) {
                             {soundMuted ? (
                                 <>
                                     <VolumeX className="size-3.5 sm:size-4 mr-1" />
-                                    <span>Muted</span>
+                                    <span>{tQ("mutedBtn")}</span>
                                 </>
                             ) : (
                                 <>
                                     <Volume2 className="size-3.5 sm:size-4 mr-1" />
-                                    <span>Sound On</span>
+                                    <span>{tQ("soundOnBtn")}</span>
                                 </>
                             )}
                         </Button>
@@ -735,7 +746,7 @@ function StationQueueBoardInner({ role }: { role: StationRole }) {
                         className="h-8 sm:h-9 px-2.5 sm:px-3 text-[12px] sm:text-[13px] font-medium border-hairline text-foreground hover:bg-secondary cursor-pointer"
                     >
                         <History className="size-3.5 sm:size-4 mr-1 text-slate-gray" />
-                        <span>History</span>
+                        <span>{tQ("historyBtn")}</span>
                     </Button>
                     {featureOutsideOrders && (
                         <Button
@@ -751,7 +762,7 @@ function StationQueueBoardInner({ role }: { role: StationRole }) {
                             )}
                         >
                             <Boxes className="size-3.5 sm:size-4 mr-1 text-amber-600 dark:text-amber-400" />
-                            <span>Tableware Audit</span>
+                            <span>{tQ("tablewareAuditBtn")}</span>
                             {pendingAuditCount > 0 && (
                                 <span className="ml-1.5 rounded-full bg-amber-500 px-1.5 py-0.2 text-[10px] font-bold text-white animate-pulse">
                                     {pendingAuditCount}
@@ -797,11 +808,10 @@ function StationQueueBoardInner({ role }: { role: StationRole }) {
                         <span className="flex size-2 rounded-full bg-amber-500 animate-ping" />
                         <Boxes className="size-4 text-amber-600 dark:text-amber-400 shrink-0" />
                         <span>
-                            <strong>
-                                {pendingAuditCount} returnable tableware
-                                issue(s)
-                            </strong>{" "}
-                            brought back by waiters awaiting your audit.
+                            {tQ.rich("pendingAuditBannerRich", {
+                                count: pendingAuditCount,
+                                bold: chunks => <strong>{chunks}</strong>,
+                            })}
                         </span>
                     </div>
                     <Button
@@ -809,7 +819,7 @@ function StationQueueBoardInner({ role }: { role: StationRole }) {
                         onClick={() => router.push(`/${role}/materials`)}
                         className="h-7 px-3 bg-amber-600 hover:bg-amber-700 text-white font-semibold text-xs cursor-pointer shadow-xs"
                     >
-                        Verify & Approve Audit
+                        {tQ("verifyApproveAuditBtn")}
                     </Button>
                 </div>
             )}
@@ -902,11 +912,12 @@ function StationQueueBoardInner({ role }: { role: StationRole }) {
 }
 
 export default function StationQueueBoard({ role }: { role: StationRole }) {
+    const tQ = useTranslations("stationQueue");
     return (
         <Suspense
             fallback={
                 <div className="rounded-[16px] border border-hairline bg-card p-10 text-slate-gray">
-                    Loading queue…
+                    {tQ("loadingQueue")}
                 </div>
             }
         >

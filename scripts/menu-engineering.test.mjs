@@ -22,6 +22,44 @@ const noop = () => null;
 
 const REPO_SRC = new URL("../src/", import.meta.url);
 
+const EN_MESSAGES = {
+    ...JSON.parse(
+        readFileSync(
+            new URL("../src/locales/en/ops.json", import.meta.url),
+            "utf8",
+        ),
+    ),
+    ...JSON.parse(
+        readFileSync(
+            new URL("../src/locales/en/shared.json", import.meta.url),
+            "utf8",
+        ),
+    ),
+};
+
+function makeTranslator(ns) {
+    const scope = ns
+        ? ns.split(".").reduce((cur, p) => cur?.[p], EN_MESSAGES)
+        : EN_MESSAGES;
+    return (key, values) => {
+        let str = key.split(".").reduce((cur, p) => cur?.[p], scope);
+        if (typeof str !== "string") return ns ? `${ns}.${key}` : key;
+        str = str.replace(
+            /\{(\w+), plural, one \{([^}]*)\} other \{([^}]*)\}\}/g,
+            (_, v, one, other) => {
+                const n = Number(values?.[v] ?? 0);
+                return (n === 1 ? one : other).replace(/#/g, String(n));
+            },
+        );
+        if (values) {
+            for (const [k, v] of Object.entries(values)) {
+                str = str.replace(new RegExp(`\\{${k}\\}`, "g"), String(v));
+            }
+        }
+        return str;
+    };
+}
+
 function loadModule(entryRelOrUrl, mocks, cache = new Map()) {
     const fileUrl =
         entryRelOrUrl instanceof URL
@@ -358,6 +396,9 @@ test("MenuEngineeringBoard renders matrix/KPIs/insights, filters & sorts, saves 
     });
 
     const mocks = {
+        "next-intl": {
+            useTranslations: ns => makeTranslator(ns),
+        },
         "next/navigation": {
             useRouter: () => ({ push: url => routes.push(url) }),
             usePathname: () => "/manager/menu-engineering",

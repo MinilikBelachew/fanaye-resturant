@@ -1,6 +1,6 @@
 "use client";
 
-import { useLocale } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import type {
     MarketItem,
     MarketPriceHistoryEntry,
@@ -36,6 +36,7 @@ export function TrendBadge({
     changePercent: number | null | undefined;
     size?: "sm" | "md";
 }) {
+    const t = useTranslations("marketPricesPublic");
     if (changePercent === null || changePercent === undefined) {
         return (
             <span
@@ -46,7 +47,7 @@ export function TrendBadge({
                 }`}
             >
                 <Minus className="h-3 w-3" />
-                New
+                {t("badgeNew")}
             </span>
         );
     }
@@ -101,7 +102,7 @@ export function MarketItemCard({
     onClick?: () => void;
 }) {
     const locale = useLocale();
-    const isAm = locale === "am";
+    const t = useTranslations("marketPricesPublic");
     const { calendarMode } = useCalendarMode();
     const latestUpdatedAt = item.marketPrices.reduce<string | null>(
         (latest, mp) =>
@@ -157,16 +158,14 @@ export function MarketItemCard({
                             {item.name}
                         </h3>
                         <span className="shrink-0 rounded-md bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
-                            {isAm
-                                ? `በ ${item.unit.code}`
-                                : `per ${item.unit.code}`}
+                            {t("perUnit", { code: item.unit.code })}
                         </span>
                     </div>
 
                     <div className="mt-3 flex items-baseline justify-between gap-2 rounded-xl border border-border/70 bg-muted/30 px-3 py-2.5">
                         <div>
                             <div className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
-                                {isAm ? "አማካይ ዋጋ" : "Avg Price"}
+                                {t("avgPriceLabel")}
                             </div>
                             <div className="text-xl font-bold text-foreground">
                                 {formatEtb(item.averagePrice)}
@@ -175,12 +174,12 @@ export function MarketItemCard({
                         {item.minPrice !== null && item.maxPrice !== null ? (
                             <div className="text-right">
                                 <div className="text-[11px] text-muted-foreground">
-                                    {isAm ? "ክልል" : "Range"}
+                                    {t("rangeLabel")}
                                 </div>
                                 <div className="text-xs font-semibold text-foreground">
                                     {item.minPrice === item.maxPrice
                                         ? formatEtb(item.minPrice)
-                                        : `${item.minPrice.toLocaleString()} – ${item.maxPrice.toLocaleString()} ${isAm ? "ብር" : "ETB"}`}
+                                        : `${item.minPrice.toLocaleString()} – ${item.maxPrice.toLocaleString()} ${t("currencyUnit")}`}
                                 </div>
                             </div>
                         ) : null}
@@ -206,14 +205,16 @@ export function MarketItemCard({
                             ))}
                             {item.marketPrices.length > 3 ? (
                                 <div className="text-[11px] font-medium text-primary">
-                                    +{item.marketPrices.length - 3} more markets
+                                    {t("moreMarkets", {
+                                        count: item.marketPrices.length - 3,
+                                    })}
                                 </div>
                             ) : null}
                         </div>
                     ) : (
                         <div className="mt-3 flex items-center gap-1.5 text-xs text-muted-foreground">
                             <Store className="h-3.5 w-3.5" />
-                            <span>No marketplace prices posted yet</span>
+                            <span>{t("noPricesYet")}</span>
                         </div>
                     )}
                 </div>
@@ -227,10 +228,10 @@ export function MarketItemCard({
                                   calendarMode,
                                   true,
                               )
-                            : `${item.marketplaceCount} ${isAm ? "ገበያ" : item.marketplaceCount === 1 ? "market" : "markets"}`}
+                            : `${item.marketplaceCount} ${item.marketplaceCount === 1 ? t("marketSingular") : t("marketPlural")}`}
                     </span>
                     <span className="shrink-0 font-semibold text-primary group-hover:underline">
-                        {isAm ? "ዝርዝር ይመልከቱ →" : "View breakdown →"}
+                        {t("viewBreakdown")}
                     </span>
                 </div>
             </div>
@@ -252,10 +253,12 @@ export function MarketPriceTrendChart({
 }: {
     history: MarketPriceHistoryEntry[];
 }) {
+    const t = useTranslations("marketPricesPublic");
+    const locale = useLocale();
     if (!history.length) {
         return (
             <div className="flex h-48 items-center justify-center rounded-xl border border-dashed border-border bg-muted/20 text-xs text-muted-foreground">
-                No historical trend points recorded yet.
+                {t("noTrendPoints")}
             </div>
         );
     }
@@ -390,7 +393,13 @@ export function MarketPriceTrendChart({
                                         strokeWidth={1.5}
                                     >
                                         <title>
-                                            {`${name}: ${c.p.price} ETB (${new Date(c.p.recordedAt).toLocaleDateString()})`}
+                                            {t("sparklineTooltip", {
+                                                market: name,
+                                                price: c.p.price,
+                                                date: new Date(
+                                                    c.p.recordedAt,
+                                                ).toLocaleDateString(locale),
+                                            })}
                                         </title>
                                     </circle>
                                 ))}

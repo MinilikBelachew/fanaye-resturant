@@ -35,7 +35,13 @@ import {
     MarketingStatusTabs,
 } from "./MarketingStatusBadge";
 
-const LOCATION_PRESETS = ["Bole", "Kazanchis", "Piassa", "Sarbet", "CMC"];
+const LOCATION_PRESET_KEYS = [
+    "bole",
+    "kazanchis",
+    "piassa",
+    "sarbet",
+    "cmc",
+] as const;
 const VIEW_PRESETS = [5000, 10000, 25000, 50000];
 
 export default function RestaurantMarketingBoard() {
@@ -53,7 +59,9 @@ export default function RestaurantMarketingBoard() {
 
     // Create form state (no channel, no price)
     const [menuItemId, setMenuItemId] = useState("");
-    const [targetLocation, setTargetLocation] = useState("Bole");
+    const [targetLocation, setTargetLocation] = useState(
+        t("locationPresets.bole"),
+    );
     const [targetAgeMin, setTargetAgeMin] = useState(18);
     const [targetAgeMax, setTargetAgeMax] = useState(35);
     const [targetViews, setTargetViews] = useState(10000);
@@ -107,7 +115,7 @@ export default function RestaurantMarketingBoard() {
             return;
         }
         if (targetAgeMin > targetAgeMax) {
-            toast.error("Minimum age cannot be greater than maximum age.");
+            toast.error(t("restaurant.minMaxAgeError"));
             return;
         }
 
@@ -128,7 +136,7 @@ export default function RestaurantMarketingBoard() {
         } catch (err: unknown) {
             const msg =
                 (err as { data?: { message?: string } })?.data?.message ??
-                "Failed to send promotion request.";
+                t("restaurant.sendFailed");
             toast.error(msg);
         }
     };
@@ -136,11 +144,11 @@ export default function RestaurantMarketingBoard() {
     const handleCancel = async (id: string) => {
         try {
             await cancelCampaign(id).unwrap();
-            toast.success("Promotion request cancelled.");
+            toast.success(t("restaurant.cancelledSuccess"));
         } catch (err: unknown) {
             const msg =
                 (err as { data?: { message?: string } })?.data?.message ??
-                "Could not cancel request.";
+                t("restaurant.cancelFailed");
             toast.error(msg);
         }
     };
@@ -149,7 +157,7 @@ export default function RestaurantMarketingBoard() {
         e.preventDefault();
         if (!payTarget) return;
         if (!paymentReference.trim()) {
-            toast.error("Please enter a payment reference or receipt number.");
+            toast.error(t("restaurant.paymentRefRequired"));
             return;
         }
 
@@ -159,14 +167,14 @@ export default function RestaurantMarketingBoard() {
                 paymentReference: paymentReference.trim(),
                 paymentNotes: paymentNotes.trim() || undefined,
             }).unwrap();
-            toast.success("Payment submitted for verification.");
+            toast.success(t("restaurant.paymentSubmittedSuccess"));
             setPayTarget(null);
             setPaymentReference("");
             setPaymentNotes("");
         } catch (err: unknown) {
             const msg =
                 (err as { data?: { message?: string } })?.data?.message ??
-                "Failed to submit payment.";
+                t("restaurant.paymentSubmitFailed");
             toast.error(msg);
         }
     };
@@ -177,7 +185,7 @@ export default function RestaurantMarketingBoard() {
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 <div className="rounded-xl border border-border bg-card p-4">
                     <div className="flex items-center justify-between text-xs text-muted-foreground">
-                        <span>Total Requests</span>
+                        <span>{t("restaurant.totalRequests")}</span>
                         <Megaphone className="h-4 w-4 text-primary" />
                     </div>
                     <p className="mt-2 text-2xl font-bold text-foreground">
@@ -186,7 +194,7 @@ export default function RestaurantMarketingBoard() {
                 </div>
                 <div className="rounded-xl border border-border bg-card p-4">
                     <div className="flex items-center justify-between text-xs text-muted-foreground">
-                        <span>Currently Promoting</span>
+                        <span>{t("restaurant.currentlyPromoting")}</span>
                         <CheckCircle2 className="h-4 w-4 text-indigo-500" />
                     </div>
                     <p className="mt-2 text-2xl font-bold text-foreground">
@@ -195,7 +203,7 @@ export default function RestaurantMarketingBoard() {
                 </div>
                 <div className="rounded-xl border border-border bg-card p-4">
                     <div className="flex items-center justify-between text-xs text-muted-foreground">
-                        <span>Delivered Views</span>
+                        <span>{t("restaurant.deliveredViews")}</span>
                         <Eye className="h-4 w-4 text-emerald-500" />
                     </div>
                     <p className="mt-2 text-2xl font-bold text-foreground">
@@ -204,7 +212,7 @@ export default function RestaurantMarketingBoard() {
                 </div>
                 <div className="rounded-xl border border-border bg-card p-4">
                     <div className="flex items-center justify-between text-xs text-muted-foreground">
-                        <span>Amount Due</span>
+                        <span>{t("restaurant.amountDue")}</span>
                         <Wallet className="h-4 w-4 text-orange-500" />
                     </div>
                     <p className="mt-2 text-2xl font-bold text-foreground">
@@ -228,7 +236,7 @@ export default function RestaurantMarketingBoard() {
                                 setSearch(e.target.value);
                                 setPage(1);
                             }}
-                            placeholder="Search dish or location..."
+                            placeholder={t("restaurant.searchPlaceholder")}
                             className="w-full rounded-lg border border-border bg-background py-2 pr-3 pl-9 text-sm text-foreground outline-none focus:border-primary"
                         />
                     </div>
@@ -238,7 +246,7 @@ export default function RestaurantMarketingBoard() {
                         className="inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground shadow-xs transition hover:opacity-90"
                     >
                         <Plus className="h-4 w-4" />
-                        New Promotion Request
+                        {t("restaurant.newRequestBtn")}
                     </button>
                 </div>
 
@@ -258,19 +266,23 @@ export default function RestaurantMarketingBoard() {
                     <table className="w-full text-left text-sm">
                         <thead className="border-b border-border bg-muted/40 text-xs uppercase text-muted-foreground">
                             <tr>
-                                <th className="px-4 py-3 font-medium">Dish</th>
                                 <th className="px-4 py-3 font-medium">
-                                    Target Audience
-                                </th>
-                                <th className="px-4 py-3 font-medium">Views</th>
-                                <th className="px-4 py-3 font-medium">
-                                    Status
+                                    {t("restaurant.colDish")}
                                 </th>
                                 <th className="px-4 py-3 font-medium">
-                                    Amount Due
+                                    {t("restaurant.colTargetAudience")}
+                                </th>
+                                <th className="px-4 py-3 font-medium">
+                                    {t("restaurant.colViews")}
+                                </th>
+                                <th className="px-4 py-3 font-medium">
+                                    {t("restaurant.colStatus")}
+                                </th>
+                                <th className="px-4 py-3 font-medium">
+                                    {t("restaurant.colAmountDue")}
                                 </th>
                                 <th className="px-4 py-3 text-right font-medium">
-                                    Action
+                                    {t("restaurant.colAction")}
                                 </th>
                             </tr>
                         </thead>
@@ -281,7 +293,7 @@ export default function RestaurantMarketingBoard() {
                                         colSpan={6}
                                         className="px-4 py-10 text-center text-muted-foreground"
                                     >
-                                        Loading promotion requests...
+                                        {t("restaurant.loading")}
                                     </td>
                                 </tr>
                             ) : campaigns.length === 0 ? (
@@ -290,9 +302,11 @@ export default function RestaurantMarketingBoard() {
                                         colSpan={6}
                                         className="px-4 py-10 text-center text-muted-foreground"
                                     >
-                                        No promotion requests found. Click{" "}
-                                        <strong>New Promotion Request</strong>{" "}
-                                        to promote a dish.
+                                        {t("restaurant.emptyHint", {
+                                            action: t(
+                                                "restaurant.newRequestBtn",
+                                            ),
+                                        })}
                                     </td>
                                 </tr>
                             ) : (
@@ -352,8 +366,13 @@ export default function RestaurantMarketingBoard() {
                                                 <div className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
                                                     <Users className="h-3 w-3" />
                                                     <span>
-                                                        Ages {c.targetAgeMin}–
-                                                        {c.targetAgeMax}
+                                                        {t(
+                                                            "restaurant.agesRange",
+                                                            {
+                                                                min: c.targetAgeMin,
+                                                                max: c.targetAgeMax,
+                                                            },
+                                                        )}
                                                     </span>
                                                 </div>
                                             </td>
@@ -397,7 +416,9 @@ export default function RestaurantMarketingBoard() {
                                                             }
                                                             className="rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground hover:opacity-90"
                                                         >
-                                                            Pay Now
+                                                            {t(
+                                                                "restaurant.payNow",
+                                                            )}
                                                         </button>
                                                     ) : null}
                                                     {(c.status === "PENDING" ||
@@ -415,14 +436,22 @@ export default function RestaurantMarketingBoard() {
                                                             }
                                                             className="rounded-md border border-border px-2.5 py-1.5 text-xs font-medium text-rose-600 hover:bg-rose-500/10"
                                                         >
-                                                            Cancel
+                                                            {t(
+                                                                "restaurant.cancelBtn",
+                                                            )}
                                                         </button>
                                                     )}
                                                     {c.status ===
                                                         "PAYMENT_SUBMITTED" && (
                                                         <span className="text-xs text-muted-foreground">
-                                                            Ref:{" "}
-                                                            {c.paymentReference}
+                                                            {t(
+                                                                "restaurant.refPrefix",
+                                                                {
+                                                                    ref:
+                                                                        c.paymentReference ??
+                                                                        "",
+                                                                },
+                                                            )}
                                                         </span>
                                                     )}
                                                 </div>
@@ -459,11 +488,10 @@ export default function RestaurantMarketingBoard() {
                         <div className="flex items-start justify-between border-b border-border px-6 py-4">
                             <div>
                                 <h2 className="text-lg font-semibold text-foreground">
-                                    New Promotion Request
+                                    {t("restaurant.sheetTitle")}
                                 </h2>
                                 <p className="mt-0.5 text-xs text-muted-foreground">
-                                    Choose the dish, audience, and target views.
-                                    Our team will confirm and promote it.
+                                    {t("restaurant.sheetSubtitle")}
                                 </p>
                             </div>
                             <button
@@ -482,7 +510,7 @@ export default function RestaurantMarketingBoard() {
                             <div className="flex-1 space-y-4">
                                 <div className="relative">
                                     <label className="mb-1.5 block text-xs font-medium text-foreground">
-                                        Dish to Promote
+                                        {t("restaurant.dishToPromote")}
                                     </label>
                                     <button
                                         type="button"
@@ -523,7 +551,7 @@ export default function RestaurantMarketingBoard() {
                                             </div>
                                         ) : (
                                             <span className="text-muted-foreground">
-                                                Select a dish...
+                                                {t("restaurant.selectDish")}
                                             </span>
                                         )}
                                         <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" />
@@ -542,7 +570,9 @@ export default function RestaurantMarketingBoard() {
                                                                 e.target.value,
                                                             )
                                                         }
-                                                        placeholder="Search dishes..."
+                                                        placeholder={t(
+                                                            "restaurant.searchDishes",
+                                                        )}
                                                         className="w-full rounded-lg border border-border bg-background py-1.5 pr-2.5 pl-8 text-xs text-foreground outline-none focus:border-primary"
                                                     />
                                                 </div>
@@ -550,8 +580,9 @@ export default function RestaurantMarketingBoard() {
                                             <div className="max-h-60 overflow-y-auto p-1.5">
                                                 {filteredDishes.length === 0 ? (
                                                     <div className="px-3 py-4 text-center text-xs text-muted-foreground">
-                                                        No dishes match your
-                                                        search.
+                                                        {t(
+                                                            "restaurant.noDishesMatch",
+                                                        )}
                                                     </div>
                                                 ) : (
                                                     filteredDishes.map(item => {
@@ -618,7 +649,7 @@ export default function RestaurantMarketingBoard() {
 
                                 <div>
                                     <label className="mb-1 block text-xs font-medium text-foreground">
-                                        Target Location
+                                        {t("restaurant.targetLocation")}
                                     </label>
                                     <input
                                         type="text"
@@ -627,33 +658,40 @@ export default function RestaurantMarketingBoard() {
                                         onChange={e =>
                                             setTargetLocation(e.target.value)
                                         }
-                                        placeholder="e.g. Bole"
+                                        placeholder={t(
+                                            "restaurant.locationPlaceholder",
+                                        )}
                                         className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground outline-none focus:border-primary"
                                     />
                                     <div className="mt-1.5 flex flex-wrap gap-1.5">
-                                        {LOCATION_PRESETS.map(loc => (
-                                            <button
-                                                key={loc}
-                                                type="button"
-                                                onClick={() =>
-                                                    setTargetLocation(loc)
-                                                }
-                                                className={`rounded-md border px-2 py-0.5 text-xs ${
-                                                    targetLocation === loc
-                                                        ? "border-primary bg-primary-soft text-primary"
-                                                        : "border-border text-muted-foreground hover:bg-muted"
-                                                }`}
-                                            >
-                                                {loc}
-                                            </button>
-                                        ))}
+                                        {LOCATION_PRESET_KEYS.map(locKey => {
+                                            const loc = t(
+                                                `locationPresets.${locKey}`,
+                                            );
+                                            return (
+                                                <button
+                                                    key={locKey}
+                                                    type="button"
+                                                    onClick={() =>
+                                                        setTargetLocation(loc)
+                                                    }
+                                                    className={`rounded-md border px-2 py-0.5 text-xs ${
+                                                        targetLocation === loc
+                                                            ? "border-primary bg-primary-soft text-primary"
+                                                            : "border-border text-muted-foreground hover:bg-muted"
+                                                    }`}
+                                                >
+                                                    {loc}
+                                                </button>
+                                            );
+                                        })}
                                     </div>
                                 </div>
 
                                 <div className="grid grid-cols-2 gap-3">
                                     <div>
                                         <label className="mb-1 block text-xs font-medium text-foreground">
-                                            Min Age
+                                            {t("restaurant.minAge")}
                                         </label>
                                         <input
                                             type="number"
@@ -671,7 +709,7 @@ export default function RestaurantMarketingBoard() {
                                     </div>
                                     <div>
                                         <label className="mb-1 block text-xs font-medium text-foreground">
-                                            Max Age
+                                            {t("restaurant.maxAge")}
                                         </label>
                                         <input
                                             type="number"
@@ -691,7 +729,7 @@ export default function RestaurantMarketingBoard() {
 
                                 <div>
                                     <label className="mb-1 block text-xs font-medium text-foreground">
-                                        Target Views
+                                        {t("restaurant.targetViews")}
                                     </label>
                                     <input
                                         type="number"
@@ -720,7 +758,9 @@ export default function RestaurantMarketingBoard() {
                                                         : "border-border text-muted-foreground hover:bg-muted"
                                                 }`}
                                             >
-                                                {v.toLocaleString()} views
+                                                {t("restaurant.viewsSuffix", {
+                                                    count: v.toLocaleString(),
+                                                })}
                                             </button>
                                         ))}
                                     </div>
@@ -728,13 +768,15 @@ export default function RestaurantMarketingBoard() {
 
                                 <div>
                                     <label className="mb-1 block text-xs font-medium text-foreground">
-                                        Notes (Optional)
+                                        {t("restaurant.notesOptional")}
                                     </label>
                                     <textarea
                                         rows={2}
                                         value={notes}
                                         onChange={e => setNotes(e.target.value)}
-                                        placeholder="Any special offer or message for the promotion..."
+                                        placeholder={t(
+                                            "restaurant.notesPlaceholder",
+                                        )}
                                         className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground outline-none focus:border-primary"
                                     />
                                 </div>
@@ -745,14 +787,16 @@ export default function RestaurantMarketingBoard() {
                                     onClick={() => setCreateOpen(false)}
                                     className="rounded-lg border border-border px-4 py-2 text-sm font-medium text-foreground hover:bg-muted"
                                 >
-                                    Cancel
+                                    {t("restaurant.cancel")}
                                 </button>
                                 <button
                                     type="submit"
                                     disabled={isCreating}
                                     className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50"
                                 >
-                                    {isCreating ? "Sending..." : "Send Request"}
+                                    {isCreating
+                                        ? t("restaurant.sending")
+                                        : t("restaurant.sendRequest")}
                                 </button>
                             </div>
                         </form>
@@ -770,7 +814,7 @@ export default function RestaurantMarketingBoard() {
                     <div className="relative z-10 flex h-full w-full max-w-md flex-col border-l border-border bg-card p-6 shadow-2xl">
                         <div className="flex items-center justify-between">
                             <h2 className="text-lg font-semibold text-foreground">
-                                Pay for Promotion
+                                {t("restaurant.payTitle")}
                             </h2>
                             <button
                                 type="button"
@@ -784,7 +828,7 @@ export default function RestaurantMarketingBoard() {
                         <div className="mt-3 rounded-xl border border-border bg-muted/40 p-3 text-sm">
                             <div className="flex justify-between">
                                 <span className="text-muted-foreground">
-                                    Dish:
+                                    {t("restaurant.payDish")}
                                 </span>
                                 <span className="font-medium text-foreground">
                                     {payTarget.menuItemName}
@@ -792,7 +836,7 @@ export default function RestaurantMarketingBoard() {
                             </div>
                             <div className="mt-1 flex justify-between">
                                 <span className="text-muted-foreground">
-                                    Delivered Views:
+                                    {t("restaurant.payDeliveredViews")}
                                 </span>
                                 <span className="font-medium text-foreground">
                                     {payTarget.deliveredViews.toLocaleString()}
@@ -800,7 +844,7 @@ export default function RestaurantMarketingBoard() {
                             </div>
                             <div className="mt-1 flex justify-between">
                                 <span className="text-muted-foreground">
-                                    Amount Due:
+                                    {t("restaurant.payAmountDue")}
                                 </span>
                                 <span className="font-bold text-primary">
                                     {(
@@ -817,7 +861,7 @@ export default function RestaurantMarketingBoard() {
                         >
                             <div>
                                 <label className="mb-1 block text-xs font-medium text-foreground">
-                                    Payment Reference / Receipt #
+                                    {t("restaurant.paymentRefLabel")}
                                 </label>
                                 <input
                                     type="text"
@@ -826,13 +870,15 @@ export default function RestaurantMarketingBoard() {
                                     onChange={e =>
                                         setPaymentReference(e.target.value)
                                     }
-                                    placeholder="e.g. TXN-123456"
+                                    placeholder={t(
+                                        "restaurant.paymentRefPlaceholder",
+                                    )}
                                     className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground outline-none focus:border-primary"
                                 />
                             </div>
                             <div>
                                 <label className="mb-1 block text-xs font-medium text-foreground">
-                                    Notes (Optional)
+                                    {t("restaurant.notesOptional")}
                                 </label>
                                 <textarea
                                     rows={2}
@@ -840,7 +886,9 @@ export default function RestaurantMarketingBoard() {
                                     onChange={e =>
                                         setPaymentNotes(e.target.value)
                                     }
-                                    placeholder="Paid via Telebirr / Bank Transfer..."
+                                    placeholder={t(
+                                        "restaurant.paymentNotesPlaceholder",
+                                    )}
                                     className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground outline-none focus:border-primary"
                                 />
                             </div>
@@ -850,7 +898,7 @@ export default function RestaurantMarketingBoard() {
                                     onClick={() => setPayTarget(null)}
                                     className="rounded-lg border border-border px-4 py-2 text-sm font-medium text-foreground hover:bg-muted"
                                 >
-                                    Close
+                                    {t("restaurant.close")}
                                 </button>
                                 <button
                                     type="submit"
@@ -858,8 +906,8 @@ export default function RestaurantMarketingBoard() {
                                     className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50"
                                 >
                                     {isPaying
-                                        ? "Submitting..."
-                                        : "Submit Payment"}
+                                        ? t("restaurant.submitting")
+                                        : t("restaurant.submitPayment")}
                                 </button>
                             </div>
                         </form>

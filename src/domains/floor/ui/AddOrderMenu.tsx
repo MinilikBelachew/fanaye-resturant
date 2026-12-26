@@ -16,6 +16,7 @@ export default function AddOrderMenu(props: AddOrderMenuProps) {
     const {
         tableLabel,
         variant,
+        tExtra,
         data,
         sending,
         menuItems,
@@ -118,11 +119,12 @@ export default function AddOrderMenu(props: AddOrderMenuProps) {
                         <span className="flex items-center gap-2">
                             <Receipt className="size-4" />
                             <span>
-                                {pieceCount}{" "}
-                                {pieceCount === 1 ? "dish" : "dishes"}
+                                {tExtra("dishCount", { count: pieceCount })}
                             </span>
                         </span>
-                        <span>Review Order · {formatEtb(basketTotal)} →</span>
+                        <span>
+                            {tExtra("reviewOrder")} · {formatEtb(basketTotal)} →
+                        </span>
                     </Button>
                 </div>
             ) : null}

@@ -1,6 +1,7 @@
 "use client";
 
 import { RefreshCw, Zap } from "lucide-react";
+import { useTranslations } from "next-intl";
 import {
     MonitoringErrorTrendChart,
     MonitoringInfraSection,
@@ -10,6 +11,7 @@ import { MonitoringTabsAndModal } from "./monitoring/MonitoringTabsAndModal";
 import { useSystemMonitoring } from "./monitoring/useSystemMonitoring";
 
 export function SystemMonitoringView() {
+    const t = useTranslations("superAdmin.monitoring");
     const m = useSystemMonitoring();
 
     return (
@@ -17,11 +19,10 @@ export function SystemMonitoringView() {
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                     <h1 className="text-2xl font-semibold tracking-tight text-stone-900 dark:text-stone-100">
-                        System Health &amp; Error Monitor
+                        {t("title")}
                     </h1>
                     <p className="text-sm text-stone-500 dark:text-stone-400">
-                        Live infrastructure checks, backend/UI error tracking,
-                        queues, and cross-tenant data health.
+                        {t("subtitle")}
                     </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
@@ -32,7 +33,7 @@ export function SystemMonitoringView() {
                         className="inline-flex items-center gap-1.5 rounded-lg border border-stone-200 bg-white px-3 py-2 text-xs font-medium text-stone-700 shadow-sm hover:bg-stone-50 disabled:opacity-50 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-200"
                     >
                         <Zap className="h-3.5 w-3.5 text-amber-500" />
-                        {m.probing ? "Probing..." : "Run Live Probe"}
+                        {m.probing ? t("probing") : t("runLiveProbe")}
                     </button>
                     <button
                         type="button"
@@ -43,7 +44,7 @@ export function SystemMonitoringView() {
                         <RefreshCw
                             className={`h-3.5 w-3.5 ${m.overviewFetching || m.errorsFetching ? "animate-spin" : ""}`}
                         />
-                        Refresh
+                        {t("refresh")}
                     </button>
                 </div>
             </div>

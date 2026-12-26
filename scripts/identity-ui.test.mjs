@@ -234,7 +234,7 @@ async function mount(
 test("directory paginates and starts at page one after changing role", async t => {
     const m = await mount(t, directory);
     assert.match(m.el.textContent, /Mimi/);
-    await m.click("Next");
+    await m.click("next");
     assert.equal(m.queries.at(-1)[0].page, 2);
     await m.click("tabWaitersTables");
     assert.deepEqual(m.queries.at(-1)[0], {
@@ -281,7 +281,7 @@ for (const roster of [false, true])
             const m = await mount(t, assignment, { roster });
             await m.click("taken");
             await m.click("free");
-            await m.click(roster ? "Save days" : "Save for");
+            await m.click(roster ? "saveDaysTables" : "saveForShift");
             assert.deepEqual(
                 m.events.map(e => e[0]),
                 ["confirm", "update", "close"],
@@ -296,7 +296,7 @@ for (const roster of [false, true])
     );
 test("failed assignment stays open", async t => {
     const m = await mount(t, assignment, { failed: true });
-    await m.click("Save for");
+    await m.click("saveForShift");
     assert.deepEqual(
         m.events.map(e => e[0]),
         ["update", "error"],
@@ -318,7 +318,7 @@ test("older working-day records reopen on the first shift and preserve day-speci
         ],
     };
     const m = await mount(t, assignment, { props: { waiter: member } });
-    await m.click("Save for");
+    await m.click("saveForShift");
     const body = m.events[0][1].body;
     assert.deepEqual(body.dayShifts, [
         { dayCode: "Mon", shiftDefinitionId: "am" },
@@ -350,7 +350,7 @@ test("reopening a roster recovers tables recorded on a secondary shift", async t
         roster: true,
         props: { waiter: member },
     });
-    await m.click("Save days");
+    await m.click("saveDaysTables");
     const body = m.events[0][1].body;
     assert.deepEqual(body.dayShifts, [
         { dayCode: "Fri", shiftDefinitionId: "am" },

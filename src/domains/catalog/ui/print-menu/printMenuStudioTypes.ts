@@ -115,19 +115,23 @@ export const COLOR_PALETTE_OPTIONS = [
 
 export function createDefaultPrintMenuSettings(
     tenantName: string,
+    defaults?: {
+        subtitle?: string;
+        qrHeadline?: string;
+        qrSubtext?: string;
+    },
 ): PrintMenuSettings {
     return {
         templateId: "classic",
         title: tenantName,
-        subtitle: "Dine-In Food & Beverages Menu",
+        subtitle: defaults?.subtitle ?? "",
         showLogo: true,
         logoSource: "tenant",
         customLogoUrl: "",
         showQrCode: true,
         qrMode: "table_specific",
-        qrHeadline: "Prefer to order contactless from your phone?",
-        qrSubtext:
-            "Scan with your camera to view photos & send directly to kitchen",
+        qrHeadline: defaults?.qrHeadline ?? "",
+        qrSubtext: defaults?.qrSubtext ?? "",
         fontTheme: "serif",
         colorPalette: "amber",
         backgroundType: "solid",

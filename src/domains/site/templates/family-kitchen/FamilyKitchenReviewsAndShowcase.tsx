@@ -1,6 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
+import { useTranslations } from "next-intl";
 import { formatEtb } from "@/lib/money";
 import type { SiteTemplateRenderProps } from "../restaurantTemplates";
 import { DishImageOrPlaceholder, InlineWebsiteReviewForm } from "../shared";
@@ -33,9 +34,11 @@ export function FamilyKitchenReviewsAndShowcase({
     testimonials: FamilyTestimonial[];
     onSelectDish: (item: MenuDishItem) => void;
 }) {
+    const t = useTranslations("siteTemplates.familyKitchen");
     const cc = config.customCopy ?? {};
     const dailyListLeft = menuItems.slice(0, 5);
     const dailyListRight = menuItems.slice(5, 10);
+    const spotlightTitle = config.spotlightTitle || t("spotlightTitle");
 
     return (
         <>
@@ -46,16 +49,16 @@ export function FamilyKitchenReviewsAndShowcase({
                 >
                     <div className="mx-auto max-w-[1360px] space-y-10">
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                            {testimonials.slice(0, 3).map(t => (
+                            {testimonials.slice(0, 3).map(rev => (
                                 <motion.div
-                                    key={t.id}
+                                    key={rev.id}
                                     whileHover={{ y: -4 }}
                                     className="rounded-[16px] border border-[#F2E4D8] bg-white p-5 space-y-5 flex flex-col justify-between shadow-2xs"
                                 >
                                     <div className="aspect-[16/10] overflow-hidden rounded-[12px]">
                                         <img
-                                            src={t.img}
-                                            alt={t.name}
+                                            src={rev.img}
+                                            alt={rev.name}
                                             className="h-full w-full object-cover"
                                         />
                                     </div>
@@ -63,18 +66,18 @@ export function FamilyKitchenReviewsAndShowcase({
                                         className="text-sm font-medium leading-relaxed"
                                         style={{ color: FAMILY_CARAMEL }}
                                     >
-                                        &ldquo;{t.quote}&rdquo;
+                                        &ldquo;{rev.quote}&rdquo;
                                     </p>
                                     <div className="flex items-center gap-3 pt-2 border-t border-[#F2E4D8]">
                                         <div className="size-9 rounded-full bg-[#FFE6C8] flex items-center justify-center text-xs font-bold text-[#B27647]">
-                                            {t.name.slice(0, 1)}
+                                            {rev.name.slice(0, 1)}
                                         </div>
                                         <div>
                                             <p className="text-xs font-bold uppercase text-[#3B3B3B]">
-                                                {t.name}
+                                                {rev.name}
                                             </p>
                                             <p className="text-[11px] text-[#7A7A7A]">
-                                                {t.role}
+                                                {rev.role}
                                             </p>
                                         </div>
                                     </div>
@@ -101,7 +104,7 @@ export function FamilyKitchenReviewsAndShowcase({
                                 className="lunarossa-display text-4xl sm:text-5xl lg:text-[60px] uppercase leading-[0.92] tracking-[-1px]"
                                 style={{ color: FAMILY_CARAMEL }}
                             >
-                                DELICIOUS FRESH TREATS WAITING TO BE ENJOYED
+                                {t("treatsHeading")}
                             </h2>
                         </div>
 
@@ -109,13 +112,13 @@ export function FamilyKitchenReviewsAndShowcase({
                             <div className="lg:col-span-6 rounded-[16px] border border-[#F2E4D8] bg-[#FFFBF7] p-7 grid grid-cols-12 gap-4 items-center">
                                 <div className="col-span-7 space-y-3">
                                     <p className="text-xs font-bold uppercase tracking-wider text-[#B27647]">
-                                        {config.spotlightTitle}
+                                        {spotlightTitle}
                                     </p>
                                     <h3
                                         className="lunarossa-display text-3xl sm:text-4xl uppercase leading-[0.95]"
                                         style={{ color: FAMILY_CARAMEL }}
                                     >
-                                        CRAFTING WARM MEMORIES EVERY DAY
+                                        {t("craftingMemories")}
                                     </h3>
                                     <a
                                         href="#menu"
@@ -124,7 +127,7 @@ export function FamilyKitchenReviewsAndShowcase({
                                             backgroundColor: FAMILY_BERRY,
                                         }}
                                     >
-                                        <span>VIEW ITEMS</span>
+                                        <span>{t("viewItems")}</span>
                                         <span>→</span>
                                     </a>
                                 </div>
@@ -134,7 +137,7 @@ export function FamilyKitchenReviewsAndShowcase({
                                             config.galleryImages[0] ||
                                             config.heroImageUrl
                                         }
-                                        alt={config.spotlightTitle}
+                                        alt={spotlightTitle}
                                         className="h-full w-full object-cover"
                                     />
                                 </div>
@@ -145,15 +148,15 @@ export function FamilyKitchenReviewsAndShowcase({
                                 style={{ backgroundColor: FAMILY_BERRY }}
                             >
                                 <span className="pointer-events-none select-none lunarossa-display text-7xl sm:text-8xl uppercase text-[#7A1933] leading-none">
-                                    KITCHEN
+                                    {t("kitchenWatermark")}
                                 </span>
                                 <div className="relative z-10 grid grid-cols-12 gap-4 items-end">
                                     <div className="col-span-7 space-y-2">
                                         <p className="text-xs font-semibold uppercase tracking-wider text-white/80">
-                                            DAILY SPECIALS
+                                            {t("dailySpecialsLabel")}
                                         </p>
                                         <h3 className="lunarossa-display text-3xl sm:text-4xl uppercase leading-[0.95]">
-                                            FRESHLY PREPARED, ALWAYS YOURS
+                                            {t("freshlyPreparedYours")}
                                         </h3>
                                     </div>
                                     <div className="col-span-5 aspect-[4/3] overflow-hidden rounded-[12px]">
@@ -162,7 +165,7 @@ export function FamilyKitchenReviewsAndShowcase({
                                                 config.galleryImages[1] ||
                                                 config.heroImageUrl
                                             }
-                                            alt="Daily specials"
+                                            alt={t("dailySpecialsAlt")}
                                             className="h-full w-full object-cover"
                                         />
                                     </div>
@@ -177,10 +180,10 @@ export function FamilyKitchenReviewsAndShowcase({
                             >
                                 <div>
                                     <p className="text-xs font-semibold uppercase tracking-wider text-white/75">
-                                        DAILY TABLE
+                                        {t("dailyTableLabel")}
                                     </p>
                                     <h3 className="lunarossa-display text-3xl uppercase mt-1">
-                                        FRESH DELIGHTS, ALWAYS HERE
+                                        {t("freshDelightsAlways")}
                                     </h3>
                                 </div>
 
@@ -208,8 +211,7 @@ export function FamilyKitchenReviewsAndShowcase({
                                             letterSpacing="3"
                                         >
                                             <textPath href="#lr-ring-path">
-                                                * SWEET MOMENTS START HERE *
-                                                SWEET MOMENTS START HERE *
+                                                {t("ringPathText")}
                                             </textPath>
                                         </text>
                                     </motion.svg>
@@ -233,7 +235,7 @@ export function FamilyKitchenReviewsAndShowcase({
                                             className="lunarossa-display text-2xl uppercase"
                                             style={{ color: FAMILY_CARAMEL }}
                                         >
-                                            DAILY FAVORITES
+                                            {t("dailyFavoritesHeading")}
                                         </h4>
                                         <div className="divide-y divide-[#F2E4D8]">
                                             {list.map(item => (
@@ -308,8 +310,7 @@ export function FamilyKitchenReviewsAndShowcase({
                             className="lunarossa-display text-4xl sm:text-5xl lg:text-[60px] uppercase leading-[0.92] tracking-[-1px] max-w-xl mx-auto"
                             style={{ color: FAMILY_CARAMEL }}
                         >
-                            {cc.galleryTitle ||
-                                "TASTE FRESHNESS IN EVERY SINGLE BITE"}
+                            {cc.galleryTitle || t("galleryTitle")}
                         </h2>
 
                         <div className="relative max-w-4xl mx-auto pt-8 grid grid-cols-1 sm:grid-cols-3 gap-4 items-center">
@@ -351,7 +352,7 @@ export function FamilyKitchenReviewsAndShowcase({
                                     }}
                                     className="text-[9px] font-bold uppercase tracking-widest text-center px-2"
                                 >
-                                    EXPLORE MENU •
+                                    {t("exploreMenuOrb")}
                                 </motion.span>
                             </a>
                         </div>

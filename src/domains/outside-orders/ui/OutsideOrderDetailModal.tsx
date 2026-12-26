@@ -4,7 +4,7 @@ import { parseQty } from "@/lib/parseQty";
 import { asApiError } from "@/lib/apiError";
 
 import { useMemo, useState } from "react";
-import { useLocale } from "next-intl";
+import { useTranslations } from "next-intl";
 import { RestorchSpinner } from "@/components/common/RestorchSpinner";
 import Image from "next/image";
 import {
@@ -48,7 +48,7 @@ export default function OutsideOrderDetailModal({
     outsideOrderId: string;
     onClose: () => void;
 }) {
-    const isAm = useLocale() === "am";
+    const tExt = useTranslations("outsideExtra");
     const polling = usePollingOptions("live");
     const {
         data: orderRes,
@@ -136,20 +136,17 @@ export default function OutsideOrderDetailModal({
             order?.requiresMaterialReturn &&
             materialsSummary.pendingReturns > 0
         ) {
-            toast.error(
-                "Cannot close: Materials still with waiter or pending chef audit.",
-            );
+            toast.error(tExt("cannotClosePendingMaterials"));
             return;
         }
 
         try {
             await closeOrder(outsideOrderId).unwrap();
-            toast.success("Outside order closed successfully.");
+            toast.success(tExt("orderClosedSuccess"));
             void refetch();
         } catch (err: unknown) {
             toast.error(
-                asApiError(err).data?.message ||
-                    "Failed to close outside order.",
+                asApiError(err).data?.message || tExt("orderCloseFailed"),
             );
         }
     }
@@ -182,22 +179,14 @@ export default function OutsideOrderDetailModal({
                       expectedOutsideOrderVersion: version,
                   }).unwrap();
         const successTitle = waiterCanGenerateBill
-            ? isAm
-                ? "ሂሳብ ተፈጥሯል"
-                : "Bill generated"
-            : isAm
-              ? "ሂሳብ ተጠይቋል"
-              : "Bill requested";
+            ? tExt("billGeneratedTitle")
+            : tExt("billRequestedTitle");
         const successDesc = waiterCanGenerateBill
-            ? isAm
-                ? "አሁን ክፍያ መቀበል ይችላሉ።"
-                : "You can collect payment now."
-            : isAm
-              ? "ገንዘብ ተቀባይ ሂሳቡን እንዲያዘጋጅ ተልኳል።"
-              : "Cashier notified to generate the bill.";
+            ? tExt("collectNowDesc")
+            : tExt("cashierNotifiedDesc");
         const failMsg = waiterCanGenerateBill
-            ? "Failed to generate bill"
-            : "Failed to request bill";
+            ? tExt("generateBillFailed")
+            : tExt("requestBillFailed");
         try {
             await run(order.version);
             toast.success(successTitle, successDesc);
@@ -230,13 +219,13 @@ export default function OutsideOrderDetailModal({
             <div className="fixed inset-0 z-50 flex justify-end">
                 <button
                     type="button"
-                    aria-label="Close"
+                    aria-label={tExt("closeAria")}
                     className="absolute inset-0 bg-black/50 backdrop-blur-[2px]"
                     onClick={onClose}
                 />
                 <div className="relative z-10 flex h-full w-full max-w-full flex-col border-l border-border bg-background p-8 text-center text-xs text-muted-foreground shadow-2xl sm:max-w-xl">
                     <RestorchSpinner className="size-5 mx-auto mb-2 text-primary" />
-                    Loading outside order details...
+                    {tExt("loadingDetail")}
                 </div>
             </div>
         );
@@ -248,7 +237,7 @@ export default function OutsideOrderDetailModal({
         <div className="fixed inset-0 z-50 flex justify-end">
             <button
                 type="button"
-                aria-label="Close"
+                aria-label={tExt("closeAria")}
                 className="absolute inset-0 bg-black/50 backdrop-blur-[2px]"
                 onClick={onClose}
             />
@@ -275,18 +264,20 @@ export default function OutsideOrderDetailModal({
                             </span>
                             {order.requiresMaterialReturn ? (
                                 <span className="px-2 py-0.5 rounded text-[10px] font-medium bg-emerald-500/10 text-emerald-600">
-                                    Returnable Materials
+                                    {tExt("returnableMaterialsBadge")}
                                 </span>
                             ) : null}
                         </div>
                         <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
                             <span className="flex items-center gap-1">
                                 <User className="size-3 text-muted-foreground" />
-                                Waiter: {order.createdBy.employeeDisplayName}
+                                {tExt("waiterColon")}{" "}
+                                {order.createdBy.employeeDisplayName}
                             </span>
                             {order.customerName ? (
                                 <span className="flex items-center gap-1">
-                                    Recipient: {order.customerName}
+                                    {tExt("recipientColon")}{" "}
+                                    {order.customerName}
                                 </span>
                             ) : null}
                             {order.customerPhone ? (
@@ -312,7 +303,7 @@ export default function OutsideOrderDetailModal({
                     {order.destinationNote ? (
                         <div className="rounded-lg border border-border/60 bg-muted/20 p-2.5 text-xs text-muted-foreground">
                             <span className="font-medium text-foreground">
-                                Delivery Note:{" "}
+                                {tExt("deliveryNoteColon")}
                             </span>
                             {order.destinationNote}
                         </div>
@@ -324,7 +315,8 @@ export default function OutsideOrderDetailModal({
                             <div className="flex items-center gap-2">
                                 <Utensils className="size-3.5 text-foreground" />
                                 <h4 className="text-xs font-medium text-foreground">
-                                    Order Items ({allItems.length})
+                                    {tExt("orderItemsTitle")} ({allItems.length}
+                                    )
                                 </h4>
                             </div>
                             {!isClosed && (
@@ -336,15 +328,14 @@ export default function OutsideOrderDetailModal({
                                     className="h-7 text-xs gap-1.5"
                                 >
                                     <Plus className="size-3" />
-                                    Add Food Items
+                                    {tExt("addFoodItemsBtn")}
                                 </Button>
                             )}
                         </div>
 
                         {allItems.length === 0 ? (
                             <div className="rounded-lg border border-dashed border-border/60 p-4 text-center text-xs text-muted-foreground">
-                                No menu items added yet. Click &quot;Add Food
-                                Items&quot; to send items to the kitchen.
+                                {tExt("noMenuItemsYet")}
                             </div>
                         ) : (
                             <div className="rounded-lg border border-border/60 divide-y divide-border/40">
@@ -414,13 +405,13 @@ export default function OutsideOrderDetailModal({
                                 <div className="flex items-center gap-2">
                                     <Boxes className="size-3.5 text-foreground" />
                                     <h4 className="text-xs font-medium text-foreground">
-                                        Returnable Materials Custody
+                                        {tExt("materialsCustodyTitle")}
                                     </h4>
                                     {materialsSummary.totalIssued > 0 && (
                                         <span className="text-[11px] text-muted-foreground">
                                             ({materialsSummary.totalReturned}/
                                             {materialsSummary.totalIssued}{" "}
-                                            returned)
+                                            {tExt("returnedCountSuffix")}
                                         </span>
                                     )}
                                 </div>
@@ -437,7 +428,7 @@ export default function OutsideOrderDetailModal({
                                                 className="h-7 text-xs gap-1.5"
                                             >
                                                 <Boxes className="size-3" />
-                                                Issue Materials (Chef)
+                                                {tExt("issueMaterialsChefBtn")}
                                             </Button>
                                         ) : (
                                             <Button
@@ -450,7 +441,7 @@ export default function OutsideOrderDetailModal({
                                                 className="h-7 text-xs gap-1.5 text-amber-600 border-amber-600/40"
                                             >
                                                 <MessageSquarePlus className="size-3" />
-                                                Request Materials
+                                                {tExt("requestMaterialsBtn")}
                                             </Button>
                                         )}
                                     </>
@@ -459,8 +450,7 @@ export default function OutsideOrderDetailModal({
 
                             {materialIssues.length === 0 ? (
                                 <div className="rounded-lg border border-dashed border-border/60 p-4 text-center text-xs text-muted-foreground">
-                                    No materials issued yet. Kitchen staff will
-                                    issue materials when food is ready.
+                                    {tExt("noMaterialsIssuedYet")}
                                 </div>
                             ) : (
                                 <div className="space-y-3">
@@ -490,7 +480,9 @@ export default function OutsideOrderDetailModal({
                                                     </span>
                                                     {issue.issuedBy && (
                                                         <span className="text-[11px] text-muted-foreground">
-                                                            Issued by{" "}
+                                                            {tExt(
+                                                                "issuedByPrefix",
+                                                            )}{" "}
                                                             {
                                                                 issue.issuedBy
                                                                     .employeeDisplayName
@@ -515,7 +507,9 @@ export default function OutsideOrderDetailModal({
                                                                 }
                                                                 className="h-6 px-2 text-[11px]"
                                                             >
-                                                                Record Return
+                                                                {tExt(
+                                                                    "recordReturnBtn",
+                                                                )}
                                                             </Button>
                                                         )}
                                                 </div>
@@ -556,7 +550,9 @@ export default function OutsideOrderDetailModal({
                                                         </div>
                                                         <div className="text-right text-[11px]">
                                                             <div>
-                                                                Issued:{" "}
+                                                                {tExt(
+                                                                    "issuedColon",
+                                                                )}{" "}
                                                                 <span className="font-medium">
                                                                     {parseQty(
                                                                         line.qtyIssued,
@@ -567,7 +563,9 @@ export default function OutsideOrderDetailModal({
                                                                 line.qtyReturned,
                                                             ) > 0 ? (
                                                                 <div className="text-emerald-600">
-                                                                    Ret:{" "}
+                                                                    {tExt(
+                                                                        "retColon",
+                                                                    )}{" "}
                                                                     {parseQty(
                                                                         line.qtyReturned,
                                                                     )}
@@ -577,7 +575,9 @@ export default function OutsideOrderDetailModal({
                                                                 line.qtyShortfall,
                                                             ) > 0 ? (
                                                                 <div className="text-rose-500 font-medium">
-                                                                    Short:{" "}
+                                                                    {tExt(
+                                                                        "shortColon",
+                                                                    )}{" "}
                                                                     {parseQty(
                                                                         line.qtyShortfall,
                                                                     )}{" "}
@@ -595,7 +595,8 @@ export default function OutsideOrderDetailModal({
 
                                             {issue.note ? (
                                                 <div className="text-[11px] text-muted-foreground italic">
-                                                    Note: {issue.note}
+                                                    {tExt("noteColon")}{" "}
+                                                    {issue.note}
                                                 </div>
                                             ) : null}
                                         </div>
@@ -610,11 +611,7 @@ export default function OutsideOrderDetailModal({
                         <div className="rounded-lg border border-amber-500/30 bg-amber-500/5 px-3 py-2.5 flex items-center justify-between text-xs">
                             <div className="flex items-center gap-2 text-amber-700 dark:text-amber-300 font-medium">
                                 <Clock className="size-3.5 shrink-0" />
-                                <span>
-                                    {isAm
-                                        ? "ሂሳብ ተጠይቋል · ገንዘብ ተቀባይ እስኪያዘጋጅ በመጠባበቅ ላይ"
-                                        : "Bill requested · Waiting for cashier to generate"}
-                                </span>
+                                <span>{tExt("billPendingBanner")}</span>
                             </div>
                         </div>
                     ) : null}
@@ -650,12 +647,8 @@ export default function OutsideOrderDetailModal({
                                             }
                                         >
                                             {showPayment
-                                                ? isAm
-                                                    ? "ደብቅ"
-                                                    : "Hide Payment"
-                                                : isAm
-                                                  ? "ክፍያ ተቀበል"
-                                                  : "Collect Payment"}
+                                                ? tExt("hidePaymentBtn")
+                                                : tExt("collectPaymentBtn")}
                                         </Button>
                                     ) : null}
                                 </div>
@@ -681,7 +674,7 @@ export default function OutsideOrderDetailModal({
                     <div className="text-[11px] text-muted-foreground sm:text-xs">
                         {activeBill ? (
                             <span>
-                                Bill:{" "}
+                                {tExt("billColon")}{" "}
                                 <span className="font-medium text-foreground">
                                     {formatEtb(Number(activeBill.total))}
                                 </span>{" "}
@@ -689,11 +682,11 @@ export default function OutsideOrderDetailModal({
                             </span>
                         ) : billPending ? (
                             <span className="text-amber-600 dark:text-amber-400 font-medium">
-                                {isAm ? "ሂሳብ በመጠባበቅ ላይ" : "Bill Requested"}
+                                {tExt("billRequestedStatus")}
                             </span>
                         ) : order.bills?.[0] ? (
                             <span>
-                                Bill:{" "}
+                                {tExt("billColon")}{" "}
                                 <span className="font-medium text-foreground">
                                     {formatEtb(
                                         parseQty(order.bills[0].totalAmount),
@@ -702,11 +695,7 @@ export default function OutsideOrderDetailModal({
                                 ({order.bills[0].status})
                             </span>
                         ) : (
-                            <span>
-                                {isAm
-                                    ? "እስካሁን የወጣ ሂሳብ የለም"
-                                    : "No bill issued yet"}
-                            </span>
+                            <span>{tExt("noBillIssuedYet")}</span>
                         )}
                     </div>
 
@@ -728,23 +717,15 @@ export default function OutsideOrderDetailModal({
                                     <>
                                         <RestorchSpinner className="mr-1.5 size-3.5" />
                                         {waiterCanGenerateBill
-                                            ? isAm
-                                                ? "በመፍጠር ላይ..."
-                                                : "Generating..."
-                                            : isAm
-                                              ? "በመጠየቅ ላይ..."
-                                              : "Requesting..."}
+                                            ? tExt("generatingBtn")
+                                            : tExt("requestingBtn")}
                                     </>
                                 ) : (
                                     <>
                                         <Receipt className="mr-1.5 size-3.5" />
                                         {waiterCanGenerateBill
-                                            ? isAm
-                                                ? "ሂሳብ ፍጠር"
-                                                : "Generate Bill"
-                                            : isAm
-                                              ? "ሂሳብ ጠይቅ"
-                                              : "Request Bill"}
+                                            ? tExt("generateBillBtn")
+                                            : tExt("requestBillBtn")}
                                     </>
                                 )}
                             </Button>
@@ -757,7 +738,7 @@ export default function OutsideOrderDetailModal({
                             onClick={onClose}
                             className="h-8 flex-1 text-xs sm:flex-none"
                         >
-                            {isAm ? "ዝጋ" : "Close"}
+                            {tExt("closeBtn")}
                         </Button>
 
                         {!isClosed && (
@@ -771,10 +752,10 @@ export default function OutsideOrderDetailModal({
                                 {closing ? (
                                     <>
                                         <RestorchSpinner className="mr-1.5 size-3.5 " />
-                                        Closing...
+                                        {tExt("closingBtn")}
                                     </>
                                 ) : (
-                                    "Complete & Close Outside Order"
+                                    tExt("completeCloseBtn")
                                 )}
                             </Button>
                         )}

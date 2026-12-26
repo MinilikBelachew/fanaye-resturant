@@ -8,6 +8,7 @@ import {
     Crown,
     User,
 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import {
     ReadyTimer,
     WaiterAvatar,
@@ -17,7 +18,6 @@ import {
 } from "./kioskSupport";
 
 export function FloorKioskTablesGrid({
-    isAm,
     viewMode,
     activeWaiterGroup,
     visibleTablesCount,
@@ -29,7 +29,6 @@ export function FloorKioskTablesGrid({
     onSelectFilter,
     onSelectTable,
 }: {
-    isAm: boolean;
     viewMode: string;
     activeWaiterGroup: WaiterKioskGroup | null;
     visibleTablesCount: number;
@@ -41,6 +40,7 @@ export function FloorKioskTablesGrid({
     onSelectFilter: (filter: FloorKioskFilter) => void;
     onSelectTable: (table: EnrichedKioskTable) => void;
 }) {
+    const t = useTranslations("floorKiosk");
     return (
         <>
             {/* Back to Waiters bar when inside a waiter's table list */}
@@ -54,9 +54,7 @@ export function FloorKioskTablesGrid({
                                 className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-secondary/70 hover:bg-secondary px-3 py-2 text-xs font-semibold transition cursor-pointer"
                             >
                                 <ArrowLeft className="size-3.5" />
-                                <span>
-                                    {isAm ? "ሁሉም አስተናጋጆች" : "All Waiters"}
-                                </span>
+                                <span>{t("allWaiters")}</span>
                             </button>
                             <WaiterAvatar
                                 name={activeWaiterGroup.name}
@@ -74,9 +72,9 @@ export function FloorKioskTablesGrid({
                                 </h2>
                                 <p className="text-[11px] text-muted-foreground">
                                     {activeWaiterGroup.tables.length}{" "}
-                                    {isAm ? "ጠረጴዛዎች" : "tables"} ·{" "}
+                                    {t("tablesSuffix")} ·{" "}
                                     {activeWaiterGroup.occupiedCount}{" "}
-                                    {isAm ? "ተይዘዋል" : "busy"}
+                                    {t("busySuffix")}
                                 </p>
                             </div>
                         </div>
@@ -91,25 +89,23 @@ export function FloorKioskTablesGrid({
                         [
                             {
                                 id: "ALL",
-                                label: isAm
-                                    ? `ሁሉም (${visibleTablesCount})`
-                                    : `All Tables (${visibleTablesCount})`,
+                                label: t("filterAll", {
+                                    count: visibleTablesCount,
+                                }),
                             },
                             {
                                 id: "READY",
-                                label: isAm
-                                    ? `ዝግጁ (${readyCount})`
-                                    : `Ready at Pass (${readyCount})`,
+                                label: t("filterReady", { count: readyCount }),
                             },
                             {
                                 id: "OVERDUE",
-                                label: isAm
-                                    ? `ጊዜ ያለፈበት (${overdueCount})`
-                                    : `Overdue (${overdueCount})`,
+                                label: t("filterOverdue", {
+                                    count: overdueCount,
+                                }),
                             },
                             {
                                 id: "AVAILABLE",
-                                label: isAm ? "ክፍት" : "Available",
+                                label: t("filterAvailable"),
                             },
                         ] as const
                     ).map(pill => (
@@ -131,9 +127,7 @@ export function FloorKioskTablesGrid({
                 </div>
 
                 <p className="text-xs text-muted-foreground">
-                    {isAm
-                        ? "ጠረጴዛውን ሲነኩ የግል ባለ 4 አሃዝ ፒንዎን ያስገቡ"
-                        : "Tap any table & enter your 4-digit Waiter PIN to open"}
+                    {t("tapTablePinHint")}
                 </p>
             </div>
 
@@ -191,26 +185,16 @@ export function FloorKioskTablesGrid({
                                             }`}
                                         >
                                             {isOverdue
-                                                ? isAm
-                                                    ? "ዝግጁ · ዘግይቷል"
-                                                    : "READY · RED"
+                                                ? t("badgeReadyRed")
                                                 : hasReady
-                                                  ? isAm
-                                                      ? "ምግብ ዝግጁ"
-                                                      : "FOOD READY"
+                                                  ? t("badgeFoodReady")
                                                   : table.status ===
                                                       "BILL_REQUESTED"
-                                                    ? isAm
-                                                        ? "ሂሳብ"
-                                                        : "BILL"
+                                                    ? t("badgeBill")
                                                     : table.status ===
                                                         "OCCUPIED"
-                                                      ? isAm
-                                                          ? "ተይዟል"
-                                                          : "BUSY"
-                                                      : isAm
-                                                        ? "ክፍት"
-                                                        : "FREE"}
+                                                      ? t("badgeBusy")
+                                                      : t("badgeFree")}
                                         </span>
                                     </div>
 
@@ -231,7 +215,7 @@ export function FloorKioskTablesGrid({
                                                         <CheckCircle2 className="size-2.5 shrink-0 sm:size-3" />
                                                     )}
                                                     {table.readyItems.length}{" "}
-                                                    {isAm ? "ዝግጁ" : "ready"}
+                                                    {t("readyShort")}
                                                 </span>
                                                 <span className="inline-flex shrink-0 items-center gap-0.5">
                                                     <Clock className="size-2.5 sm:size-3" />
@@ -263,9 +247,7 @@ export function FloorKioskTablesGrid({
                                         <User className="size-2.5 shrink-0 sm:size-3" />
                                         <span className="truncate font-medium text-foreground/85">
                                             {table.assignedWaiterName ||
-                                                (isAm
-                                                    ? "ያልተመደበ"
-                                                    : "Unassigned")}
+                                                t("unassignedLabel")}
                                         </span>
                                     </span>
                                 </div>

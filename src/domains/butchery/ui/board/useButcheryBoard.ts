@@ -32,6 +32,7 @@ import type {
 } from "./butcheryBoardTypes";
 
 export function useButcheryBoard() {
+    const tExtra = useTranslations("butcheryExtra");
     const t = useTranslations("butchery");
     const staff = useAppSelector(selectCurrentStaff);
     const panelRef = useRef<HTMLFormElement | null>(null);
@@ -272,7 +273,7 @@ export function useButcheryBoard() {
         e.preventDefault();
         if (takeawaySubmitLock.current || creatingTakeaway) return;
         if (!cart.length) {
-            toast.error("Select a meat item from the menu.");
+            toast.error(t("selectMeat"));
             return;
         }
         takeawaySubmitLock.current = true;
@@ -294,8 +295,10 @@ export function useButcheryBoard() {
                         : undefined,
             }).unwrap();
             toast.success(
-                `Takeaway ${res.data.saleNumber} recorded`,
-                "Waiting for 2nd butcher / manager approval.",
+                tExtra("takeawayRecordedTitle", {
+                    saleNumber: res.data.saleNumber,
+                }),
+                tExtra("takeawayRecordedDesc"),
             );
             changeCart(() => []);
             setTransferCapture({
@@ -356,9 +359,9 @@ export function useButcheryBoard() {
         approveLock.current = true;
         try {
             await approveSale(id).unwrap();
-            toast.success("Takeaway meat sale approved.");
+            toast.success(tExtra("saleApprovedToast"));
         } catch (err) {
-            toast.fromUnknown(err, "Could not approve sale.");
+            toast.fromUnknown(err, tExtra("approveSaleError"));
         } finally {
             approveLock.current = false;
         }
@@ -370,11 +373,11 @@ export function useButcheryBoard() {
         try {
             await rejectSale({
                 id,
-                reason: "Rejected by 2nd butcher",
+                reason: tExtra("rejectedReasonDefault"),
             }).unwrap();
-            toast.success("Takeaway meat sale rejected.");
+            toast.success(tExtra("saleRejectedToast"));
         } catch (err) {
-            toast.fromUnknown(err, "Could not reject sale.");
+            toast.fromUnknown(err, tExtra("rejectSaleError"));
         } finally {
             approveLock.current = false;
         }

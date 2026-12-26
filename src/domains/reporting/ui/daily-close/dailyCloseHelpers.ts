@@ -1,4 +1,6 @@
 import type { useTranslations } from "next-intl";
+import { tRuntime } from "@/lib/i18nRuntime";
+import { localizeApiError } from "@/lib/localizeApiError";
 
 export type DailyCloseTranslator = ReturnType<
     typeof useTranslations<"managerDailyClose">
@@ -79,6 +81,39 @@ export function blockerTitle(code: string, t: DailyCloseTranslator) {
     return t.has(key) ? t(key) : code.replaceAll("_", " ").toLowerCase();
 }
 
+function translateBlockerSeat(rawSeat: string): string {
+    const tMatch = /^Table\s+(.+)$/i.exec(rawSeat.trim());
+    if (tMatch) {
+        return (
+            tRuntime("managerDailyClose", "blockerMsgs.seatPrefixTable", {
+                num: tMatch[1],
+            }) ?? rawSeat
+        );
+    }
+    const rMatch = /^Room\s+(.+)$/i.exec(rawSeat.trim());
+    if (rMatch) {
+        return (
+            tRuntime("managerDailyClose", "blockerMsgs.seatPrefixRoom", {
+                num: rMatch[1],
+            }) ?? rawSeat
+        );
+    }
+    if (/^Unknown seat$/i.test(rawSeat.trim())) {
+        return (
+            tRuntime("managerDailyClose", "blockerMsgs.seatUnknown") ?? rawSeat
+        );
+    }
+    return rawSeat;
+}
+
+function translateBlockerState(rawState: string): string {
+    const upper = rawState.trim().toUpperCase().replace(/\s+/g, "_");
+    return (
+        tRuntime("managerDailyClose", `blockerMsgs.statusMap.${upper}`) ??
+        rawState
+    );
+}
+
 /** Pull a short seat / item label from blocker message for denser lists. */
 export function blockerPrimary(message: string): {
     title: string;
@@ -88,17 +123,31 @@ export function blockerPrimary(message: string): {
         message,
     );
     if (tableOpen) {
-        return { title: tableOpen[1], detail: tableOpen[2] };
+        return {
+            title: translateBlockerSeat(tableOpen[1]),
+            detail: translateBlockerState(tableOpen[2]),
+        };
     }
     const ticket =
         /^(\d+x\s+.+?)\s+on\s+(Table\s+\d+|Room\s+\S+|Unknown seat)\s+is still\s+(.+)$/i.exec(
             message,
         );
     if (ticket) {
+        const qtyItem = ticket[1].replace(/x\s+/, "× ");
+        const [qtyPart, ...itemParts] = ticket[1].split(/x\s+/i);
+        const localizedDetail =
+            tRuntime("managerDailyClose", "blockerMsgs.ticketStillOn", {
+                qty: qtyPart,
+                item: itemParts.join(" "),
+                state: translateBlockerState(ticket[3]),
+            }) ?? `${qtyItem} · ${ticket[3]}`;
         return {
-            title: ticket[2],
-            detail: `${ticket[1]} · ${ticket[3]}`,
+            title: translateBlockerSeat(ticket[2]),
+            detail: localizedDetail,
         };
     }
-    return { title: message, detail: "" };
+    return {
+        title: localizeApiError({ message }),
+        detail: "",
+    };
 }

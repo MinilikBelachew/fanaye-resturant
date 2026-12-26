@@ -1,5 +1,6 @@
 "use client";
 
+import { useLocale, useTranslations } from "next-intl";
 import type { MarketItemDetail } from "@/context/services/marketPricesApi";
 import { filePublicUrl } from "@/domains/catalog/application/mapAdminMenu";
 import {
@@ -19,12 +20,15 @@ import {
 export default function MarketItemDetailView({
     item,
     onBack,
-    backLabel = "Back to Market Prices",
+    backLabel,
 }: {
     item: MarketItemDetail;
     onBack?: () => void;
     backLabel?: string;
 }) {
+    const t = useTranslations("marketPricesPublic");
+    const locale = useLocale();
+    const resolvedBackLabel = backLabel ?? t("backToMarketPrices");
     const imgSrc = item.photoUrl
         ? (filePublicUrl(item.photoUrl) ?? item.photoUrl)
         : null;
@@ -50,7 +54,7 @@ export default function MarketItemDetailView({
                     className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-card px-3.5 py-2 text-xs font-medium text-foreground transition hover:bg-muted"
                 >
                     <ArrowLeft className="h-3.5 w-3.5" />
-                    {backLabel}
+                    {resolvedBackLabel}
                 </button>
             ) : null}
 
@@ -78,7 +82,7 @@ export default function MarketItemDetailView({
                                     {item.category.name}
                                 </span>
                                 <span className="rounded-full bg-muted px-3 py-1 text-xs font-medium text-muted-foreground">
-                                    Unit: {item.unit.label}
+                                    {t("unitPrefix")} {item.unit.label}
                                 </span>
                                 <TrendBadge
                                     changePercent={item.changePercent}
@@ -99,19 +103,21 @@ export default function MarketItemDetailView({
                         <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3">
                             <div className="rounded-xl border border-border bg-muted/30 p-3.5">
                                 <div className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
-                                    Average Price
+                                    {t("avgPriceLabel")}
                                 </div>
                                 <div className="mt-1 text-xl font-bold text-foreground">
                                     {formatEtb(item.averagePrice)}
                                 </div>
                                 <div className="text-[11px] text-muted-foreground">
-                                    per {item.unit.code}
+                                    {t("pricePerUnit", {
+                                        unit: item.unit.code,
+                                    })}
                                 </div>
                             </div>
 
                             <div className="rounded-xl border border-border bg-muted/30 p-3.5">
                                 <div className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
-                                    Price Range
+                                    {t("rangeLabel")}
                                 </div>
                                 <div className="mt-1 text-lg font-bold text-foreground">
                                     {item.minPrice !== null &&
@@ -120,24 +126,31 @@ export default function MarketItemDetailView({
                                         : "—"}
                                 </div>
                                 <div className="text-[11px] text-muted-foreground">
-                                    ETB across {item.marketplaceCount} markets
+                                    {t("acrossMarkets", {
+                                        currency: t("currencyUnit"),
+                                        count: item.marketplaceCount,
+                                        marketWord:
+                                            item.marketplaceCount === 1
+                                                ? t("marketSingular")
+                                                : t("marketPlural"),
+                                    })}
                                 </div>
                             </div>
 
                             <div className="col-span-2 rounded-xl border border-border bg-muted/30 p-3.5 sm:col-span-1">
                                 <div className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
-                                    Last Updated
+                                    {t("lastUpdated")}
                                 </div>
                                 <div className="mt-1 flex items-center gap-1.5 text-sm font-semibold text-foreground">
                                     <Calendar className="h-3.5 w-3.5 text-primary" />
                                     {new Date(
                                         item.lastUpdatedAt,
-                                    ).toLocaleDateString()}
+                                    ).toLocaleDateString(locale)}
                                 </div>
                                 <div className="text-[11px] text-muted-foreground">
                                     {new Date(
                                         item.lastUpdatedAt,
-                                    ).toLocaleTimeString([], {
+                                    ).toLocaleTimeString(locale, {
                                         hour: "2-digit",
                                         minute: "2-digit",
                                     })}
@@ -154,19 +167,19 @@ export default function MarketItemDetailView({
                     <div>
                         <h2 className="flex items-center gap-2 text-lg font-semibold text-foreground">
                             <Store className="h-5 w-5 text-primary" />
-                            Prices by Marketplace (Gebeya)
+                            {t("pricesByMarketplace")}
                         </h2>
                         <p className="text-xs text-muted-foreground">
-                            Sorted from lowest to highest price per{" "}
-                            {item.unit.code}.
+                            {t("sortedLowestToHighest", {
+                                unit: item.unit.code,
+                            })}
                         </p>
                     </div>
                 </div>
 
                 {sortedPrices.length === 0 ? (
                     <div className="mt-4 rounded-xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
-                        No marketplace prices have been posted for this item
-                        yet.
+                        {t("noPricesPostedForItem")}
                     </div>
                 ) : (
                     <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2">
@@ -208,12 +221,12 @@ export default function MarketItemDetailView({
                                                 </h3>
                                                 {isLowest ? (
                                                     <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-600 dark:text-emerald-400">
-                                                        Lowest
+                                                        {t("lowest")}
                                                     </span>
                                                 ) : null}
                                                 {isHighest ? (
                                                     <span className="rounded-full bg-rose-500/15 px-2 py-0.5 text-[10px] font-semibold text-rose-600 dark:text-rose-400">
-                                                        Highest
+                                                        {t("highest")}
                                                     </span>
                                                 ) : null}
                                             </div>
@@ -263,10 +276,11 @@ export default function MarketItemDetailView({
 
                                     <div className="mt-2 flex items-center justify-between text-[11px] text-muted-foreground">
                                         <span>
-                                            Updated{" "}
-                                            {new Date(
-                                                mp.updatedAt,
-                                            ).toLocaleDateString()}
+                                            {t("updatedPrefix", {
+                                                date: new Date(
+                                                    mp.updatedAt,
+                                                ).toLocaleDateString(locale),
+                                            })}
                                         </span>
                                     </div>
                                 </div>
@@ -280,10 +294,10 @@ export default function MarketItemDetailView({
             <div className="rounded-2xl border border-border bg-card p-6 shadow-xs">
                 <h2 className="flex items-center gap-2 text-lg font-semibold text-foreground">
                     <TrendingUp className="h-5 w-5 text-primary" />
-                    Price Trend
+                    {t("priceTrend")}
                 </h2>
                 <p className="mt-0.5 text-xs text-muted-foreground">
-                    Historical price movements across marketplaces.
+                    {t("trendSubtitle")}
                 </p>
 
                 <div className="mt-4">
@@ -295,9 +309,15 @@ export default function MarketItemDetailView({
                         <table className="w-full text-left text-xs">
                             <thead className="border-b border-border bg-muted/40 text-[11px] font-semibold uppercase text-muted-foreground">
                                 <tr>
-                                    <th className="px-4 py-2.5">Marketplace</th>
-                                    <th className="px-4 py-2.5">Price</th>
-                                    <th className="px-4 py-2.5">Date</th>
+                                    <th className="px-4 py-2.5">
+                                        {t("colMarketplace")}
+                                    </th>
+                                    <th className="px-4 py-2.5">
+                                        {t("colPrice")}
+                                    </th>
+                                    <th className="px-4 py-2.5">
+                                        {t("colDate")}
+                                    </th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-border">
@@ -318,7 +338,7 @@ export default function MarketItemDetailView({
                                             <td className="px-4 py-2.5 text-muted-foreground">
                                                 {new Date(
                                                     h.recordedAt,
-                                                ).toLocaleString()}
+                                                ).toLocaleString(locale)}
                                             </td>
                                         </tr>
                                     ))}

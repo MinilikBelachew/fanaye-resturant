@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { RestorchSpinner } from "@/components/common/RestorchSpinner";
-import { useLocale } from "next-intl";
+import { useTranslations } from "next-intl";
 import {
     AlertTriangle,
     Pencil,
@@ -26,8 +26,7 @@ import { Link, usePathname } from "@/i18n/navigation";
 import { toast } from "@/lib/toast";
 
 export function InventoryDriversPanel() {
-    const locale = useLocale();
-    const isAm = locale === "am";
+    const t = useTranslations("inventory.drivers");
     const pathname = usePathname();
     const hrStaffHref = pathname.startsWith("/owner")
         ? "/owner/staff"
@@ -101,9 +100,7 @@ export function InventoryDriversPanel() {
         e.preventDefault();
         const trimmedName = formData.displayName.trim();
         if (!trimmedName) {
-            toast.error(
-                isAm ? "የአሽከርካሪው ስም ያስፈልጋል" : "Driver display name is required",
-            );
+            toast.error(t("nameRequiredToast"));
             return;
         }
 
@@ -119,11 +116,7 @@ export function InventoryDriversPanel() {
                         status: formData.status,
                     },
                 }).unwrap();
-                toast.success(
-                    isAm
-                        ? `የአሽከርካሪ "${trimmedName}" መረጃ ተሻሽሏል`
-                        : `Driver "${trimmedName}" updated`,
-                );
+                toast.success(t("updatedToast", { name: trimmedName }));
             } else {
                 await createDriver({
                     displayName: trimmedName,
@@ -131,18 +124,11 @@ export function InventoryDriversPanel() {
                     licencePlate: formData.licencePlate.trim() || undefined,
                     vehicleDesc: formData.vehicleDesc.trim() || undefined,
                 }).unwrap();
-                toast.success(
-                    isAm
-                        ? `አሽከርካሪ "${trimmedName}" ተመዝግቧል`
-                        : `Driver "${trimmedName}" registered`,
-                );
+                toast.success(t("registeredToast", { name: trimmedName }));
             }
             closeSideSheet();
         } catch (err) {
-            toast.fromUnknown(
-                err,
-                isAm ? "አሽከርካሪውን መመዝገብ አልተቻለም" : "Failed to save driver",
-            );
+            toast.fromUnknown(err, t("saveFailedToast"));
         }
     }
 
@@ -151,34 +137,25 @@ export function InventoryDriversPanel() {
         try {
             await deleteDriver(deletingDriver.id).unwrap();
             toast.success(
-                isAm
-                    ? `አሽከርካሪ "${deletingDriver.displayName}" ተሰርዟል`
-                    : `Driver "${deletingDriver.displayName}" removed`,
+                t("removedToast", { name: deletingDriver.displayName }),
             );
             setDeletingDriver(null);
         } catch (err) {
-            toast.fromUnknown(
-                err,
-                isAm ? "አሽከርካሪውን መሰረዝ አልተቻለም" : "Failed to delete driver",
-            );
+            toast.fromUnknown(err, t("deleteFailedToast"));
         }
     }
 
     return (
         <div className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-300/60 bg-amber-50/70 px-4 py-2.5 text-[12px] text-amber-950 dark:border-amber-700/40 dark:bg-amber-950/20 dark:text-amber-100">
-                <span>
-                    {isAm
-                        ? "እዚህ የሚመዘገቡ አሽከርካሪዎች ለማጓጓዣ መከታተያ ብቻ ናቸው። አሽከርካሪው በመተግበሪያው እንዲገባ በ HR → ማውጫ ውስጥ በ Driver ሚና ይመዝግቡት።"
-                        : "Drivers registered here are vehicle/dispatch records only (no app login). To give a driver login access, add them in HR → Directory with the Driver role."}
-                </span>
+                <span>{t("recordsOnlyBanner")}</span>
                 {hrStaffHref && (
                     <Link
                         href={hrStaffHref as never}
                         className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-amber-600 px-3 py-1 text-[11px] font-semibold text-white hover:bg-amber-700"
                     >
                         <Users className="size-3.5" />
-                        {isAm ? "HR ማውጫ ክፈት" : "HR Directory"}
+                        {t("openHrDirectory")}
                     </Link>
                 )}
             </div>
@@ -195,11 +172,7 @@ export function InventoryDriversPanel() {
                                 setSearchQuery(e.target.value);
                                 setPage(1);
                             }}
-                            placeholder={
-                                isAm
-                                    ? "አሽከርካሪዎችን በስም፣ ስልክ፣ ታርጋ ይፈልጉ..."
-                                    : "Search drivers by name, phone, licence plate..."
-                            }
+                            placeholder={t("searchPlaceholder")}
                             className="h-10 w-full rounded-xl border border-hairline bg-card pl-9 pr-3 text-[13px] text-foreground placeholder:text-slate-gray focus:outline-none focus:ring-1 focus:ring-amber-500 shadow-xs"
                         />
                     </div>
@@ -207,24 +180,15 @@ export function InventoryDriversPanel() {
                     <div className="w-40">
                         <InventoryNiceSelect
                             value={statusFilter}
-                            placeholder={isAm ? "ሁሉም ሁኔታዎች" : "All Statuses"}
+                            placeholder={t("allStatuses")}
                             onChange={value => {
                                 setStatusFilter(value);
                                 setPage(1);
                             }}
                             options={[
-                                {
-                                    value: "ALL",
-                                    label: isAm ? "ሁሉም ሁኔታዎች" : "All Statuses",
-                                },
-                                {
-                                    value: "ACTIVE",
-                                    label: isAm ? "ንቁ" : "Active",
-                                },
-                                {
-                                    value: "INACTIVE",
-                                    label: isAm ? "ያልነቃ" : "Inactive",
-                                },
+                                { value: "ALL", label: t("allStatuses") },
+                                { value: "ACTIVE", label: t("active") },
+                                { value: "INACTIVE", label: t("inactive") },
                             ]}
                         />
                     </div>
@@ -236,7 +200,7 @@ export function InventoryDriversPanel() {
                     className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white px-4 text-[13px] font-semibold shadow-xs transition-colors shrink-0"
                 >
                     <Plus className="size-4 stroke-[2.5]" />
-                    <span>{isAm ? "አሽከርካሪ ጨምር" : "Add Driver"}</span>
+                    <span>{t("addDriver")}</span>
                 </button>
             </div>
 
@@ -246,25 +210,13 @@ export function InventoryDriversPanel() {
                     <table className="w-full text-left border-collapse text-[13px]">
                         <thead>
                             <tr className="border-b border-hairline bg-secondary/50 text-[11px] font-bold uppercase tracking-wider text-slate-gray">
-                                <th className="px-5 py-3">
-                                    {isAm ? "የአሽከርካሪ ስም" : "Driver Name"}
-                                </th>
-                                <th className="px-4 py-3">
-                                    {isAm ? "ስልክ ቁጥር" : "Phone"}
-                                </th>
-                                <th className="px-4 py-3">
-                                    {isAm
-                                        ? "ተሽከርካሪ / መግለጫ"
-                                        : "Vehicle / Description"}
-                                </th>
-                                <th className="px-4 py-3">
-                                    {isAm ? "የሰሌዳ ቁጥር" : "Licence Plate"}
-                                </th>
-                                <th className="px-4 py-3">
-                                    {isAm ? "ሁኔታ" : "Status"}
-                                </th>
+                                <th className="px-5 py-3">{t("colName")}</th>
+                                <th className="px-4 py-3">{t("colPhone")}</th>
+                                <th className="px-4 py-3">{t("colVehicle")}</th>
+                                <th className="px-4 py-3">{t("colPlate")}</th>
+                                <th className="px-4 py-3">{t("colStatus")}</th>
                                 <th className="px-5 py-3 text-right">
-                                    {isAm ? "ተግባራት" : "Actions"}
+                                    {t("colActions")}
                                 </th>
                             </tr>
                         </thead>
@@ -276,11 +228,7 @@ export function InventoryDriversPanel() {
                                         className="py-12 text-center text-slate-gray"
                                     >
                                         <RestorchSpinner className="mx-auto size-6 text-amber-600 mb-2" />
-                                        <span>
-                                            {isAm
-                                                ? "አሽከርካሪዎች በመጫን ላይ..."
-                                                : "Loading drivers..."}
-                                        </span>
+                                        <span>{t("loading")}</span>
                                     </td>
                                 </tr>
                             ) : filteredDrivers.length === 0 ? (
@@ -291,14 +239,10 @@ export function InventoryDriversPanel() {
                                     >
                                         <Truck className="mx-auto size-10 stroke-[1.2] opacity-30 text-amber-600 mb-2" />
                                         <p className="font-semibold text-foreground text-[14px]">
-                                            {isAm
-                                                ? "ምንም የተመዘገበ አሽከርካሪ የለም"
-                                                : "No drivers registered"}
+                                            {t("emptyTitle")}
                                         </p>
                                         <p className="text-[12px] text-slate-gray mt-0.5">
-                                            {isAm
-                                                ? "በዋና መጋዘን እና በቅርንጫፍ መደብሮች መካከል ዕቃ ለማጓጓዝ አሽከርካሪዎችን ይመዝግቡ።"
-                                                : "Add drivers to dispatch deliveries between central warehouse and branch stores."}
+                                            {t("emptyDesc")}
                                         </p>
                                     </td>
                                 </tr>
@@ -348,12 +292,12 @@ export function InventoryDriversPanel() {
                                             "ACTIVE" ? (
                                                 <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20 px-2.5 py-0.5 text-[11px] font-semibold">
                                                     <span className="size-1.5 rounded-full bg-emerald-500" />
-                                                    {isAm ? "ንቁ" : "Active"}
+                                                    {t("active")}
                                                 </span>
                                             ) : (
                                                 <span className="inline-flex items-center gap-1 rounded-full bg-secondary text-slate-gray border border-hairline px-2.5 py-0.5 text-[11px] font-medium">
                                                     <span className="size-1.5 rounded-full bg-slate-400" />
-                                                    {isAm ? "ያልነቃ" : "Inactive"}
+                                                    {t("inactive")}
                                                 </span>
                                             )}
                                         </td>
@@ -365,11 +309,7 @@ export function InventoryDriversPanel() {
                                                         openEdit(driver)
                                                     }
                                                     className="p-1.5 rounded-lg text-slate-gray hover:text-foreground hover:bg-secondary transition-colors"
-                                                    title={
-                                                        isAm
-                                                            ? "አሽከርካሪ አርትዕ"
-                                                            : "Edit driver"
-                                                    }
+                                                    title={t("editTooltip")}
                                                 >
                                                     <Pencil className="size-4" />
                                                 </button>
@@ -381,11 +321,7 @@ export function InventoryDriversPanel() {
                                                         )
                                                     }
                                                     className="p-1.5 rounded-lg text-slate-gray hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors"
-                                                    title={
-                                                        isAm
-                                                            ? "አሽከርካሪ ሰርዝ"
-                                                            : "Delete driver"
-                                                    }
+                                                    title={t("deleteTooltip")}
                                                 >
                                                     <Trash2 className="size-4" />
                                                 </button>
@@ -404,12 +340,17 @@ export function InventoryDriversPanel() {
                 ) > 1 ? (
                     <div className="flex items-center justify-between border-t border-hairline px-4 py-3 text-[12px] text-slate-gray">
                         <span>
-                            Page {driverMeta?.page ?? page} of{" "}
-                            {driverMeta?.totalPages ??
-                                Math.max(
-                                    1,
-                                    Math.ceil((driverMeta?.total ?? 0) / 25),
-                                )}
+                            {t("pageOf", {
+                                page: driverMeta?.page ?? page,
+                                totalPages:
+                                    driverMeta?.totalPages ??
+                                    Math.max(
+                                        1,
+                                        Math.ceil(
+                                            (driverMeta?.total ?? 0) / 25,
+                                        ),
+                                    ),
+                            })}
                         </span>
                         <div className="flex gap-2">
                             <button
@@ -418,7 +359,7 @@ export function InventoryDriversPanel() {
                                 onClick={() => setPage(p => Math.max(1, p - 1))}
                                 className="rounded-full border border-hairline px-3 py-1 disabled:opacity-50"
                             >
-                                Prev
+                                {t("prev")}
                             </button>
                             <button
                                 type="button"
@@ -449,7 +390,7 @@ export function InventoryDriversPanel() {
                                 }
                                 className="rounded-full border border-hairline px-3 py-1 disabled:opacity-50"
                             >
-                                Next
+                                {t("next")}
                             </button>
                         </div>
                     </div>
@@ -468,12 +409,8 @@ export function InventoryDriversPanel() {
                                 </div>
                                 <h3 className="text-[16px] font-bold text-foreground">
                                     {editingDriver
-                                        ? isAm
-                                            ? "የአሽከርካሪ መረጃ አድስ"
-                                            : "Edit Driver"
-                                        : isAm
-                                          ? "አሽከርካሪ መዝግብ"
-                                          : "Add Driver"}
+                                        ? t("editHeader")
+                                        : t("addHeader")}
                                 </h3>
                             </div>
                             <button
@@ -491,9 +428,7 @@ export function InventoryDriversPanel() {
                         >
                             <label className="block space-y-1.5 text-[12px]">
                                 <span className="font-semibold text-foreground">
-                                    {isAm
-                                        ? "የአሽከርካሪው ሙሉ ስም"
-                                        : "Driver Full Name"}{" "}
+                                    {t("fullNameLabel")}{" "}
                                     <span className="text-rose-500">*</span>
                                 </span>
                                 <input
@@ -505,11 +440,7 @@ export function InventoryDriversPanel() {
                                             displayName: e.target.value,
                                         }))
                                     }
-                                    placeholder={
-                                        isAm
-                                            ? "ለምሳሌ አበበ ቢቂላ"
-                                            : "e.g. Abebe Bikila"
-                                    }
+                                    placeholder={t("fullNamePlaceholder")}
                                     required
                                     className="h-10 w-full rounded-xl border border-hairline bg-background px-3 text-[13px] text-foreground focus:outline-none focus:ring-1 focus:ring-amber-500"
                                 />
@@ -517,7 +448,7 @@ export function InventoryDriversPanel() {
 
                             <label className="block space-y-1.5 text-[12px]">
                                 <span className="font-semibold text-foreground">
-                                    {isAm ? "ስልክ ቁጥር" : "Phone Number"}
+                                    {t("phoneNumberLabel")}
                                 </span>
                                 <input
                                     type="text"
@@ -535,9 +466,7 @@ export function InventoryDriversPanel() {
 
                             <label className="block space-y-1.5 text-[12px]">
                                 <span className="font-semibold text-foreground">
-                                    {isAm
-                                        ? "የተሽከርካሪ ዓይነት / ሞዴል"
-                                        : "Vehicle Type / Model"}
+                                    {t("vehicleLabel")}
                                 </span>
                                 <input
                                     type="text"
@@ -548,18 +477,14 @@ export function InventoryDriversPanel() {
                                             vehicleDesc: e.target.value,
                                         }))
                                     }
-                                    placeholder={
-                                        isAm
-                                            ? "ለምሳሌ አይሱዙ ማቀዝቀዣ ያለው፣ ቶዮታ ሃይኤስ"
-                                            : "e.g. Isuzu NPR Chilled Box, Toyota Hiace Van"
-                                    }
+                                    placeholder={t("vehiclePlaceholder")}
                                     className="h-10 w-full rounded-xl border border-hairline bg-background px-3 text-[13px] text-foreground focus:outline-none focus:ring-1 focus:ring-amber-500"
                                 />
                             </label>
 
                             <label className="block space-y-1.5 text-[12px]">
                                 <span className="font-semibold text-foreground">
-                                    {isAm ? "የሰሌዳ ቁጥር" : "Licence Plate Number"}
+                                    {t("plateLabelFull")}
                                 </span>
                                 <input
                                     type="text"
@@ -579,13 +504,11 @@ export function InventoryDriversPanel() {
                             {editingDriver && (
                                 <div className="space-y-1.5 text-[12px]">
                                     <span className="font-semibold text-foreground">
-                                        {isAm ? "ሁኔታ" : "Status"}
+                                        {t("statusLabel")}
                                     </span>
                                     <InventoryNiceSelect
                                         value={formData.status}
-                                        placeholder={
-                                            isAm ? "ሁኔታ ይምረጡ" : "Select status"
-                                        }
+                                        placeholder={t("selectStatus")}
                                         onChange={v =>
                                             setFormData(s => ({
                                                 ...s,
@@ -595,13 +518,11 @@ export function InventoryDriversPanel() {
                                         options={[
                                             {
                                                 value: "ACTIVE",
-                                                label: isAm ? "ንቁ" : "Active",
+                                                label: t("active"),
                                             },
                                             {
                                                 value: "INACTIVE",
-                                                label: isAm
-                                                    ? "ያልነቃ"
-                                                    : "Inactive",
+                                                label: t("inactive"),
                                             },
                                         ]}
                                     />
@@ -614,7 +535,7 @@ export function InventoryDriversPanel() {
                                     onClick={closeSideSheet}
                                     className="h-10 rounded-xl border border-hairline px-4 text-[13px] font-medium text-slate-gray hover:bg-secondary hover:text-foreground transition-colors"
                                 >
-                                    {isAm ? "ይቅር" : "Cancel"}
+                                    {t("cancelButton")}
                                 </button>
                                 <button
                                     type="submit"
@@ -626,12 +547,8 @@ export function InventoryDriversPanel() {
                                     )}
                                     <span>
                                         {editingDriver
-                                            ? isAm
-                                                ? "መረጃውን አድስ"
-                                                : "Update Driver"
-                                            : isAm
-                                              ? "አሽከርካሪ መዝግብ"
-                                              : "Save Driver"}
+                                            ? t("updateButton")
+                                            : t("saveButton")}
                                     </span>
                                 </button>
                             </div>
@@ -650,26 +567,12 @@ export function InventoryDriversPanel() {
                             </div>
                             <div>
                                 <h3 className="text-[16px] font-bold text-foreground">
-                                    {isAm ? "አሽከርካሪ ሰርዝ" : "Delete Driver"}
+                                    {t("deleteConfirmTitle")}
                                 </h3>
                                 <p className="text-[12px] text-slate-gray mt-0.5">
-                                    {isAm ? (
-                                        <>
-                                            እርግጠኛ ነዎት{" "}
-                                            <strong className="text-foreground">
-                                                {deletingDriver.displayName}
-                                            </strong>{" "}
-                                            ከአሽከርካሪዎች ዝርዝር ውስጥ መሰረዝ ይፈልጋሉ?
-                                        </>
-                                    ) : (
-                                        <>
-                                            Are you sure you want to remove{" "}
-                                            <strong className="text-foreground">
-                                                {deletingDriver.displayName}
-                                            </strong>{" "}
-                                            from the fleet drivers list?
-                                        </>
-                                    )}
+                                    {t("deleteConfirmMsg", {
+                                        name: deletingDriver.displayName,
+                                    })}
                                 </p>
                             </div>
                         </div>
@@ -681,7 +584,7 @@ export function InventoryDriversPanel() {
                                 onClick={() => setDeletingDriver(null)}
                                 className="h-10 rounded-xl border border-hairline px-4 text-[13px] font-medium text-slate-gray hover:bg-secondary hover:text-foreground transition-colors"
                             >
-                                {isAm ? "ይቅር" : "Cancel"}
+                                {t("cancelButton")}
                             </button>
                             <button
                                 type="button"
@@ -692,9 +595,7 @@ export function InventoryDriversPanel() {
                                 {isDeleting && (
                                     <RestorchSpinner className="size-4 " />
                                 )}
-                                <span>
-                                    {isAm ? "አሽከርካሪ ሰርዝ" : "Delete Driver"}
-                                </span>
+                                <span>{t("deleteConfirmAction")}</span>
                             </button>
                         </div>
                     </div>

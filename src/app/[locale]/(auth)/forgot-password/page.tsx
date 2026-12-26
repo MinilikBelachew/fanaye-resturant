@@ -21,7 +21,7 @@ export default function ForgotPasswordPage() {
         setError("");
 
         if (!identifier.trim()) {
-            setError("Please enter your registered email or phone number.");
+            setError(t("identifierRequired"));
             return;
         }
 

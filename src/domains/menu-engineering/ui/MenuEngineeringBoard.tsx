@@ -1,6 +1,7 @@
 "use client";
 
 import { ChefHat, Undo2 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { RestorchSpinner } from "@/components/common/RestorchSpinner";
 import { MatrixScatter } from "./menu-board/MatrixScatter";
 import {
@@ -15,6 +16,7 @@ import { MenuEngineeringTable } from "./menu-board/MenuEngineeringTable";
 import { useMenuEngineeringBoard } from "./menu-board/useMenuEngineeringBoard";
 
 export default function MenuEngineeringBoard() {
+    const t = useTranslations("menuEngineering");
     const board = useMenuEngineeringBoard();
 
     return (
@@ -58,21 +60,20 @@ export default function MenuEngineeringBoard() {
             {board.isLoading ? (
                 <div className="flex items-center justify-center gap-2 rounded-xl border border-border/60 bg-card/20 py-16 text-xs text-muted-foreground">
                     <RestorchSpinner className="size-4 " />
-                    Analysing menu performance…
+                    {t("board.loading")}
                 </div>
             ) : board.isError ? (
                 <div className="rounded-xl border border-rose-500/20 bg-rose-500/5 py-12 text-center text-xs text-rose-600 dark:text-rose-400">
-                    Could not load menu engineering data. Try again.
+                    {t("board.error")}
                 </div>
             ) : board.items.length === 0 ? (
                 <div className="rounded-xl border border-border/60 bg-card/20 py-12 text-center">
                     <ChefHat className="mx-auto size-7 text-muted-foreground/40" />
                     <p className="mt-2 text-xs font-medium text-foreground">
-                        No menu items to analyse
+                        {t("board.emptyTitle")}
                     </p>
                     <p className="mt-1 text-[11px] text-muted-foreground">
-                        No items matched these filters, or there were no sales
-                        in this period.
+                        {t("board.emptyDesc")}
                     </p>
                 </div>
             ) : (
@@ -111,9 +112,12 @@ export default function MenuEngineeringBoard() {
                     {board.meta ? (
                         <p className="flex items-center gap-1 text-[11px] text-muted-foreground">
                             <Undo2 className="size-3" />
-                            Comparing {board.meta.from} → {board.meta.to}{" "}
-                            against {board.meta.previousFrom} →{" "}
-                            {board.meta.previousTo}
+                            {t("board.comparing", {
+                                from: board.meta.from,
+                                to: board.meta.to,
+                                previousFrom: board.meta.previousFrom,
+                                previousTo: board.meta.previousTo,
+                            })}
                         </p>
                     ) : null}
                 </>

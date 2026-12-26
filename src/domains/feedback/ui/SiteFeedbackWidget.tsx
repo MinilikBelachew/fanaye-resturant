@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { RestorchSpinner } from "@/components/common/RestorchSpinner";
 import { CheckCircle2, MessageSquarePlus, Send, Star, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -9,6 +10,7 @@ import { toast } from "@/lib/toast";
 import { useSubmitWebsiteFeedbackMutation } from "@/context/services/feedbackApi";
 
 export default function SiteFeedbackWidget({ slug }: { slug: string }) {
+    const t = useTranslations("siteFeedback");
     const [submitFeedback, { isLoading }] = useSubmitWebsiteFeedbackMutation();
     const [open, setOpen] = useState(false);
     const [rating, setRating] = useState(0);
@@ -35,14 +37,9 @@ export default function SiteFeedbackWidget({ slug }: { slug: string }) {
                 },
             }).unwrap();
             setSubmitted(true);
-            toast.success(
-                "Thank you for your feedback!",
-                "Your rating has been shared with the restaurant.",
-            );
+            toast.success(t("toastThanksTitle"), t("toastThanksDesc"));
         } catch {
-            toast.error(
-                "Could not send your feedback right now. Please try again.",
-            );
+            toast.error(t("toastError"));
         }
     }
 
@@ -52,10 +49,10 @@ export default function SiteFeedbackWidget({ slug }: { slug: string }) {
                 type="button"
                 onClick={openModal}
                 className="fixed right-4 bottom-4 z-40 flex items-center gap-2 rounded-full bg-amber-600 px-4 py-3 text-sm font-bold text-white shadow-lg transition-transform hover:bg-amber-700 active:scale-95"
-                aria-label="Leave feedback"
+                aria-label={t("triggerAria")}
             >
                 <Star className="size-4" />
-                <span className="hidden sm:inline">Leave Feedback</span>
+                <span className="hidden sm:inline">{t("triggerLabel")}</span>
             </button>
 
             {open ? (
@@ -64,7 +61,7 @@ export default function SiteFeedbackWidget({ slug }: { slug: string }) {
                         <div className="flex items-center justify-between border-b border-slate-100 pb-3 dark:border-slate-800">
                             <h3 className="flex items-center gap-2 text-base font-black text-slate-900 dark:text-slate-50">
                                 <MessageSquarePlus className="size-4 text-amber-600 dark:text-amber-400" />
-                                Share Your Feedback
+                                {t("dialogTitle")}
                             </h3>
                             <button
                                 type="button"
@@ -81,24 +78,23 @@ export default function SiteFeedbackWidget({ slug }: { slug: string }) {
                                     <CheckCircle2 className="size-7" />
                                 </div>
                                 <h4 className="mt-3 text-sm font-black text-slate-900 dark:text-slate-50">
-                                    Thank you!
+                                    {t("successHeading")}
                                 </h4>
                                 <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                                    Your feedback has been shared with the
-                                    restaurant.
+                                    {t("successBody")}
                                 </p>
                                 <Button
                                     onClick={() => setOpen(false)}
                                     className="mt-5 w-full rounded-xl bg-slate-900 text-xs font-bold text-white dark:bg-amber-500 dark:text-slate-950"
                                 >
-                                    Done
+                                    {t("done")}
                                 </Button>
                             </div>
                         ) : (
                             <div className="mt-4 space-y-4">
                                 <div className="text-center">
                                     <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">
-                                        How would you rate us?
+                                        {t("ratingPrompt")}
                                     </p>
                                     <div className="mt-2 flex items-center justify-center gap-1.5">
                                         {[1, 2, 3, 4, 5].map(star => (
@@ -107,7 +103,9 @@ export default function SiteFeedbackWidget({ slug }: { slug: string }) {
                                                 type="button"
                                                 onClick={() => setRating(star)}
                                                 className="p-0.5 transition-transform active:scale-90"
-                                                aria-label={`${star} star`}
+                                                aria-label={t("starAria", {
+                                                    count: star,
+                                                })}
                                             >
                                                 <Star
                                                     className={`size-8 ${
@@ -123,19 +121,19 @@ export default function SiteFeedbackWidget({ slug }: { slug: string }) {
 
                                 <div>
                                     <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                                        Your name (optional)
+                                        {t("nameLabel")}
                                     </label>
                                     <Input
                                         value={name}
                                         onChange={e => setName(e.target.value)}
-                                        placeholder="e.g. Selam"
+                                        placeholder={t("namePlaceholder")}
                                         className="mt-1 text-xs dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
                                     />
                                 </div>
 
                                 <div>
                                     <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                                        Phone (optional)
+                                        {t("phoneLabel")}
                                     </label>
                                     <Input
                                         value={phone}
@@ -147,7 +145,7 @@ export default function SiteFeedbackWidget({ slug }: { slug: string }) {
 
                                 <div>
                                     <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                                        Your comment (optional)
+                                        {t("commentLabel")}
                                     </label>
                                     <textarea
                                         value={comment}
@@ -155,7 +153,7 @@ export default function SiteFeedbackWidget({ slug }: { slug: string }) {
                                             setComment(e.target.value)
                                         }
                                         rows={3}
-                                        placeholder="Tell us what you loved or what we can improve…"
+                                        placeholder={t("commentPlaceholder")}
                                         className="mt-1 w-full rounded-xl border border-slate-200 bg-white p-3 text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500/40 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
                                     />
                                 </div>
@@ -170,7 +168,7 @@ export default function SiteFeedbackWidget({ slug }: { slug: string }) {
                                     ) : (
                                         <Send className="size-4" />
                                     )}
-                                    <span>Submit Feedback</span>
+                                    <span>{t("submit")}</span>
                                 </Button>
                             </div>
                         )}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
+import { useTranslations } from "next-intl";
 import {
     BarChart3,
     BedDouble,
@@ -29,6 +30,7 @@ import { useManagerRooms } from "./manager-rooms/useManagerRooms";
 
 // ── Board ─────────────────────────────────────────────────────────────────────
 export default function ManagerRoomsBoard() {
+    const t = useTranslations("rooms");
     const router = useRouter();
     const pathname = usePathname();
     const isReceptionist = pathname.startsWith("/receptionist");
@@ -80,7 +82,7 @@ export default function ManagerRoomsBoard() {
         () => [
             {
                 id: "room",
-                header: "Room",
+                header: t("managerRooms.colRoom"),
                 sortValue: row => row.roomNumber,
                 cell: row => (
                     <div className="flex items-center gap-3">
@@ -98,16 +100,26 @@ export default function ManagerRoomsBoard() {
                         </div>
                         <div>
                             <p className="text-[13px] font-semibold text-foreground">
-                                Room {row.roomNumber}
+                                {t("roomNumber", { number: row.roomNumber })}
                                 <span className="ml-1.5 rounded bg-secondary px-1.5 py-0.5 text-[10px] font-medium text-slate-gray">
-                                    {formatRoomType(row.roomType)}
+                                    {formatRoomType(row.roomType, t)}
                                 </span>
                             </p>
                             <p className="text-[11px] text-slate-gray">
                                 {[
-                                    row.floor ? `Floor ${row.floor}` : null,
-                                    row.wing ? `Wing ${row.wing}` : null,
-                                    `Max ${row.maxGuests || 2}`,
+                                    row.floor
+                                        ? t("managerRooms.floorLine", {
+                                              floor: row.floor,
+                                          })
+                                        : null,
+                                    row.wing
+                                        ? t("managerRooms.wingLine", {
+                                              wing: row.wing,
+                                          })
+                                        : null,
+                                    t("managerRooms.maxGuestsLine", {
+                                        count: row.maxGuests || 2,
+                                    }),
                                 ]
                                     .filter(Boolean)
                                     .join(" · ")}
@@ -118,7 +130,7 @@ export default function ManagerRoomsBoard() {
             },
             {
                 id: "rate",
-                header: "Rate / night",
+                header: t("managerRooms.colRateNight"),
                 sortValue: row => row.pricePerNight,
                 cell: row => (
                     <div className="tabular-nums">
@@ -128,20 +140,25 @@ export default function ManagerRoomsBoard() {
                         {(row.dayUseRate > 0 || row.hourlyRate > 0) && (
                             <p className="text-[10px] text-slate-gray">
                                 {row.hourlyRate > 0
-                                    ? `${formatEtb(row.hourlyRate)}/hr`
+                                    ? t("managerRooms.hrSuffix", {
+                                          rate: formatEtb(row.hourlyRate),
+                                      })
                                     : ""}
                                 {row.hourlyRate > 0 && row.dayUseRate > 0
                                     ? " · "
                                     : ""}
                                 {row.dayUseRate > 0
-                                    ? `Day ${formatEtb(row.dayUseRate)}`
+                                    ? t("managerRooms.dayPrefix", {
+                                          rate: formatEtb(row.dayUseRate),
+                                      })
                                     : ""}
                             </p>
                         )}
                         {row.breakfastRatePerNight > 0 && (
                             <p className="text-[10px] text-slate-gray">
-                                +{formatEtb(row.breakfastRatePerNight)}{" "}
-                                breakfast
+                                {t("managerRooms.breakfastPlusLine", {
+                                    rate: formatEtb(row.breakfastRatePerNight),
+                                })}
                             </p>
                         )}
                     </div>
@@ -149,13 +166,13 @@ export default function ManagerRoomsBoard() {
             },
             {
                 id: "status",
-                header: "Status",
+                header: t("managerRooms.colStatus"),
                 sortValue: row => row.status,
                 cell: row => <RoomStatusBadge status={row.status} />,
             },
             {
                 id: "guest",
-                header: "Guest / Booking",
+                header: t("managerRooms.colGuestBooking"),
                 cell: row => (
                     <div className="space-y-0.5">
                         {row.guestName ? (
@@ -194,7 +211,7 @@ export default function ManagerRoomsBoard() {
             },
             {
                 id: "waiter",
-                header: "Room waiter",
+                header: t("managerRooms.colWaiter"),
                 cell: row =>
                     row.defaultWaiterName ? (
                         <span className="text-[12px] text-foreground">
@@ -202,7 +219,7 @@ export default function ManagerRoomsBoard() {
                         </span>
                     ) : (
                         <span className="text-[12px] text-slate-gray">
-                            Floor rule
+                            {t("managerRooms.floorRule")}
                         </span>
                     ),
             },
@@ -222,7 +239,7 @@ export default function ManagerRoomsBoard() {
                                 className="inline-flex h-7 items-center gap-1 rounded-lg bg-emerald-600 px-2.5 text-[11px] font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
                             >
                                 <Sparkles className="size-3" />
-                                Mark clean
+                                {t("frontDesk.markCleanBtn")}
                             </button>
                         )}
                         <button
@@ -234,7 +251,7 @@ export default function ManagerRoomsBoard() {
                             }}
                             className="h-7 rounded-lg border border-hairline px-2 text-[12px] font-medium hover:border-foreground/20"
                         >
-                            Edit
+                            {t("managerRooms.editBtn")}
                         </button>
                         <button
                             type="button"
@@ -246,7 +263,7 @@ export default function ManagerRoomsBoard() {
                             }}
                             className="h-7 rounded-lg border border-hairline px-2.5 text-[12px] font-medium hover:border-foreground/20"
                         >
-                            Open
+                            {t("managerRooms.openBtn")}
                         </button>
                         <button
                             type="button"
@@ -256,7 +273,7 @@ export default function ManagerRoomsBoard() {
                             }}
                             className="h-7 rounded-lg px-2 text-[12px] font-medium text-destructive hover:bg-destructive-soft-hover"
                         >
-                            Archive
+                            {t("managerRooms.archiveBtn")}
                         </button>
                     </div>
                 ),
@@ -270,6 +287,7 @@ export default function ManagerRoomsBoard() {
             router,
             setEditingRoom,
             setSheetOpen,
+            t,
         ],
     );
 
@@ -288,9 +306,9 @@ export default function ManagerRoomsBoard() {
             <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                 <PageHeader
                     compact
-                    eyebrow="Hotel"
-                    title="Rooms & Rates"
-                    description="Manage hotel rooms, room types, nightly pricing, cleaning status, and waiter coverage."
+                    eyebrow={t("managerRooms.eyebrow")}
+                    title={t("managerRooms.title")}
+                    description={t("managerRooms.description")}
                 />
                 <div className="flex flex-wrap items-center gap-2 self-start">
                     <Link
@@ -298,14 +316,14 @@ export default function ManagerRoomsBoard() {
                         className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-hairline bg-card px-3 text-[12px] font-medium hover:bg-secondary"
                     >
                         <ConciergeBell className="size-3.5" />
-                        Front desk
+                        {t("managerRooms.frontDeskLink")}
                     </Link>
                     <Link
                         href={reportsHref as never}
                         className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-hairline bg-card px-3 text-[12px] font-medium hover:bg-secondary"
                     >
                         <BarChart3 className="size-3.5" />
-                        Revenue & Cash
+                        {t("managerRooms.revenueCashLink")}
                     </Link>
                     <button
                         type="button"
@@ -318,7 +336,7 @@ export default function ManagerRoomsBoard() {
                         )}
                     >
                         <Settings2 className="size-3.5" />
-                        Settings & Coverage
+                        {t("managerRooms.settingsCoverageBtn")}
                     </button>
                     {enabled && (
                         <button
@@ -330,7 +348,7 @@ export default function ManagerRoomsBoard() {
                             className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-foreground px-4 text-[13px] font-semibold text-background hover:bg-foreground/90"
                         >
                             <Plus className="size-3.5" />
-                            Add room
+                            {t("managerRooms.addRoomBtn")}
                         </button>
                     )}
                 </div>
@@ -339,7 +357,7 @@ export default function ManagerRoomsBoard() {
             {settingsLoading ? (
                 <div className="flex min-h-[180px] items-center justify-center gap-2 text-[13px] text-slate-gray">
                     <RestorchSpinner className="size-4" />
-                    Loading…
+                    {t("loading")}
                 </div>
             ) : (
                 <div className="space-y-5">
@@ -367,12 +385,21 @@ export default function ManagerRoomsBoard() {
                             <div className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-hairline bg-hairline sm:grid-cols-4">
                                 {[
                                     {
-                                        label: "Total rooms",
+                                        label: t("managerRooms.totalRooms"),
                                         value: rooms.length,
                                     },
-                                    { label: "Available", value: available },
-                                    { label: "Occupied", value: occupied },
-                                    { label: "Cleaning", value: cleaning },
+                                    {
+                                        label: t("managerRooms.available"),
+                                        value: available,
+                                    },
+                                    {
+                                        label: t("managerRooms.occupied"),
+                                        value: occupied,
+                                    },
+                                    {
+                                        label: t("managerRooms.cleaning"),
+                                        value: cleaning,
+                                    },
                                 ].map(s => (
                                     <div
                                         key={s.label}
@@ -393,8 +420,10 @@ export default function ManagerRoomsBoard() {
                                 data={rooms}
                                 rowKey={r => r.id}
                                 loading={roomsLoading}
-                                empty="No rooms configured yet. Click Add room to get started."
-                                searchPlaceholder="Search rooms, types, floors, guests…"
+                                empty={t("managerRooms.emptyRooms")}
+                                searchPlaceholder={t(
+                                    "managerRooms.searchPlaceholder",
+                                )}
                                 searchText={r =>
                                     [
                                         r.roomNumber,
@@ -421,11 +450,10 @@ export default function ManagerRoomsBoard() {
                         <div className="flex min-h-[200px] flex-col items-center justify-center rounded-2xl border border-dashed border-hairline bg-card text-center">
                             <BedDouble className="size-8 text-slate-gray/40" />
                             <p className="mt-3 text-[14px] font-semibold text-foreground">
-                                Hotel & Room Service is off
+                                {t("managerRooms.featureOffTitle")}
                             </p>
                             <p className="mt-1 max-w-xs text-[13px] text-slate-gray">
-                                Enable it in Settings to configure rooms, rates,
-                                reservations, and guest folios.
+                                {t("managerRooms.featureOffDesc")}
                             </p>
                             <button
                                 type="button"
@@ -433,7 +461,7 @@ export default function ManagerRoomsBoard() {
                                 className="mt-4 inline-flex h-8 items-center gap-1.5 rounded-xl border border-hairline bg-card px-3 text-[12px] font-medium hover:bg-secondary"
                             >
                                 <Settings2 className="size-3.5" />
-                                Open settings
+                                {t("managerRooms.openSettingsBtn")}
                             </button>
                         </div>
                     )}

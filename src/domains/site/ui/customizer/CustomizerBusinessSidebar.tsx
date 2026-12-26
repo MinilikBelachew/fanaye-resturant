@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -10,30 +11,30 @@ export function CustomizerBusinessSidebar({
 }: {
     state: TemplateCustomizerState;
 }) {
+    const t = useTranslations("websiteStudio");
     const { profile, setProfile } = state;
 
     return (
         <div className="space-y-3">
             <p className="text-[10px] font-normal text-muted-foreground">
-                Shared across all 5 website designs so you only enter your
-                contact info once.
+                {t("sharedInfoHint")}
             </p>
             <div>
                 <Label className="text-[11px] font-normal text-muted-foreground">
-                    Short Tagline
+                    {t("shortTagline")}
                 </Label>
                 <Input
                     value={profile.tagline ?? ""}
                     onChange={e =>
                         setProfile(p => ({ ...p, tagline: e.target.value }))
                     }
-                    placeholder="Fresh Ethiopian & continental dining"
+                    placeholder={t("shortTaglinePlaceholder")}
                     className="mt-1 h-7 text-[11px] font-normal sm:h-8 sm:text-xs"
                 />
             </div>
             <div>
                 <Label className="text-[11px] font-normal text-muted-foreground">
-                    Restaurant Story
+                    {t("restaurantStory")}
                 </Label>
                 <Textarea
                     rows={3}
@@ -47,7 +48,7 @@ export function CustomizerBusinessSidebar({
             <div className="grid grid-cols-2 gap-2">
                 <div>
                     <Label className="text-[11px] font-normal text-muted-foreground">
-                        Phone
+                        {t("phone")}
                     </Label>
                     <Input
                         value={profile.phone ?? ""}
@@ -59,7 +60,7 @@ export function CustomizerBusinessSidebar({
                 </div>
                 <div>
                     <Label className="text-[11px] font-normal text-muted-foreground">
-                        Email
+                        {t("email")}
                     </Label>
                     <Input
                         value={profile.email ?? ""}
@@ -72,7 +73,7 @@ export function CustomizerBusinessSidebar({
             </div>
             <div>
                 <Label className="text-[11px] font-normal text-muted-foreground">
-                    Address
+                    {t("address")}
                 </Label>
                 <Input
                     value={profile.address ?? ""}
@@ -85,7 +86,7 @@ export function CustomizerBusinessSidebar({
             <div className="grid grid-cols-2 gap-2">
                 <div>
                     <Label className="text-[11px] font-normal text-muted-foreground">
-                        City
+                        {t("city")}
                     </Label>
                     <Input
                         value={profile.city ?? ""}
@@ -97,7 +98,7 @@ export function CustomizerBusinessSidebar({
                 </div>
                 <div>
                     <Label className="text-[11px] font-normal text-muted-foreground">
-                        Hours
+                        {t("hours")}
                     </Label>
                     <Input
                         value={profile.hours ?? ""}
@@ -110,10 +111,10 @@ export function CustomizerBusinessSidebar({
             </div>
             <div className="pt-2 border-t border-border space-y-2">
                 <Label className="text-[11px] font-normal text-muted-foreground">
-                    Social Links
+                    {t("socialLinks")}
                 </Label>
                 <Input
-                    placeholder="Instagram URL"
+                    placeholder={t("instagramUrl")}
                     value={profile.instagram ?? ""}
                     onChange={e =>
                         setProfile(p => ({ ...p, instagram: e.target.value }))
@@ -121,7 +122,7 @@ export function CustomizerBusinessSidebar({
                     className="h-7 text-[11px] font-normal sm:h-8 sm:text-xs"
                 />
                 <Input
-                    placeholder="Telegram URL"
+                    placeholder={t("telegramUrl")}
                     value={profile.telegram ?? ""}
                     onChange={e =>
                         setProfile(p => ({ ...p, telegram: e.target.value }))
@@ -129,7 +130,7 @@ export function CustomizerBusinessSidebar({
                     className="h-7 text-[11px] font-normal sm:h-8 sm:text-xs"
                 />
                 <Input
-                    placeholder="TikTok URL"
+                    placeholder={t("tiktokUrl")}
                     value={profile.tiktok ?? ""}
                     onChange={e =>
                         setProfile(p => ({ ...p, tiktok: e.target.value }))

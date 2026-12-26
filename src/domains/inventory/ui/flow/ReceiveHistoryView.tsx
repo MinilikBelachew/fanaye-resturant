@@ -568,7 +568,9 @@ export function ReceiveHistoryView({
                                                                     src={
                                                                         receiptUrl
                                                                     }
-                                                                    alt="Receipt"
+                                                                    alt={t(
+                                                                        "receiptAttachmentAlt",
+                                                                    )}
                                                                     className="size-4 rounded object-cover"
                                                                 />
                                                                 <span>
@@ -743,7 +745,7 @@ export function ReceiveHistoryView({
                         </div>
                         <img
                             src={previewReceiptUrl}
-                            alt="Receipt preview"
+                            alt={t("receiptPreviewAlt")}
                             className="max-h-[80vh] w-full rounded-xl object-contain"
                         />
                     </div>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useLocale } from "next-intl";
+import { useTranslations } from "next-intl";
 import { RestorchSpinner } from "@/components/common/RestorchSpinner";
 import { CreditCard, Pencil, Plus, RefreshCw, Trash2, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -31,7 +31,7 @@ const EMPTY_FORM: PlanForm = {
 };
 
 export default function SuperAdminPlansPage() {
-    const isAm = useLocale() === "am";
+    const t = useTranslations("superAdminPlans");
     const { data, isLoading, isFetching, error, refetch } =
         useListPlatformPlansQuery();
     const [createPlan, { isLoading: creating }] =
@@ -75,11 +75,7 @@ export default function SuperAdminPlansPage() {
         e.preventDefault();
         const maxBranches = parseMax(form.maxBranches);
         if (!form.name.trim() || !form.code.trim() || maxBranches == null) {
-            toast.error(
-                isAm
-                    ? "ስም፣ ኮድ እና ቢያንስ 1 የቅርንጫፍ ገደብ ያስፈልጋል።"
-                    : "Name, code, and a branch limit of 1 or more are required.",
-            );
+            toast.error(t("requiredFieldsError"));
             return;
         }
         try {
@@ -88,17 +84,11 @@ export default function SuperAdminPlansPage() {
                 code: form.code.trim(),
                 maxBranches,
             }).unwrap();
-            toast.success(
-                isAm ? "እቅድ ተፈጥሯል" : "Plan created",
-                form.name.trim(),
-            );
+            toast.success(t("createdToast"), form.name.trim());
             setCreateOpen(false);
             setForm(EMPTY_FORM);
         } catch (err) {
-            toast.fromUnknown(
-                err,
-                isAm ? "ይህን እቅድ መፍጠር አልተቻለም።" : "Could not create this plan.",
-            );
+            toast.fromUnknown(err, t("createError"));
         }
     }
 
@@ -107,11 +97,7 @@ export default function SuperAdminPlansPage() {
         if (!editPlan) return;
         const maxBranches = parseMax(form.maxBranches);
         if (!form.name.trim() || !form.code.trim() || maxBranches == null) {
-            toast.error(
-                isAm
-                    ? "ስም፣ ኮድ እና ቢያንስ 1 የቅርንጫፍ ገደብ ያስፈልጋል።"
-                    : "Name, code, and a branch limit of 1 or more are required.",
-            );
+            toast.error(t("requiredFieldsError"));
             return;
         }
         try {
@@ -123,16 +109,10 @@ export default function SuperAdminPlansPage() {
                     maxBranches,
                 },
             }).unwrap();
-            toast.success(
-                isAm ? "እቅድ ተዘምኗል" : "Plan updated",
-                form.name.trim(),
-            );
+            toast.success(t("updatedToast"), form.name.trim());
             setEditPlan(null);
         } catch (err) {
-            toast.fromUnknown(
-                err,
-                isAm ? "ይህን እቅድ ማዘመን አልተቻለም።" : "Could not update this plan.",
-            );
+            toast.fromUnknown(err, t("updateError"));
         }
     }
 
@@ -140,18 +120,10 @@ export default function SuperAdminPlansPage() {
         if (!deleteTarget) return;
         try {
             await deletePlan(deleteTarget.id).unwrap();
-            toast.success(
-                isAm ? "እቅድ ተሰርዟል" : "Plan deleted",
-                deleteTarget.name,
-            );
+            toast.success(t("deletedToast"), deleteTarget.name);
             setDeleteTarget(null);
         } catch (err) {
-            toast.fromUnknown(
-                err,
-                isAm
-                    ? "ይህን እቅድ መሰረዝ አልተቻለም። መጀመሪያ ተከራዮችን ወደ ሌላ እቅድ ይቀይሩ።"
-                    : "Could not delete this plan. Move tenants off it first.",
-            );
+            toast.fromUnknown(err, t("deleteError"));
         }
     }
 
@@ -160,13 +132,9 @@ export default function SuperAdminPlansPage() {
             <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                 <PageHeader
                     compact
-                    eyebrow={isAm ? "ፕላትፎርም" : "Platform"}
-                    title={isAm ? "የደንበኝነት እቅዶች" : "Plans"}
-                    description={
-                        isAm
-                            ? "የደንበኝነት እቅዶችን ይፍጠሩ፣ ያርትዑ ወይም ይሰርዙ። የቅርንጫፍ ገደቦች አንድ ሬስቶራንት ተጨማሪ ቅርንጫፍ ሲከፍት ተግባራዊ ይሆናሉ።"
-                            : "Create, edit, or delete subscription plans. Branch limits apply when a restaurant adds a location."
-                    }
+                    eyebrow={t("eyebrow")}
+                    title={t("title")}
+                    description={t("description")}
                 />
                 <div className="flex items-center gap-2">
                     <Button
@@ -179,7 +147,7 @@ export default function SuperAdminPlansPage() {
                         <RefreshCw
                             className={`size-3.5 ${isFetching ? "animate-spin" : ""}`}
                         />
-                        {isAm ? "አድስ" : "Refresh"}
+                        {t("refreshBtn")}
                     </Button>
                     <Button
                         size="sm"
@@ -187,37 +155,33 @@ export default function SuperAdminPlansPage() {
                         className="h-8 gap-1.5 rounded-full px-3 text-[11px] font-medium"
                     >
                         <Plus className="size-3.5" />
-                        {isAm ? "አዲስ እቅድ" : "New plan"}
+                        {t("newPlanBtn")}
                     </Button>
                 </div>
             </div>
 
             {error ? (
                 <div className="rounded-[14px] border border-destructive-border bg-destructive-soft p-4 text-xs text-destructive">
-                    {isAm
-                        ? "እቅዶችን ከአገልጋዩ መጫን አልተቻለም።"
-                        : "Could not load plans from the server."}
+                    {t("loadError")}
                 </div>
             ) : null}
 
             {isLoading ? (
                 <div className="flex items-center gap-2 py-16 text-[13px] text-slate-gray">
                     <RestorchSpinner className="size-4 " />
-                    {isAm ? "እቅዶች በመጫን ላይ…" : "Loading plans…"}
+                    {t("loadingLabel")}
                 </div>
             ) : plans.length === 0 ? (
                 <div className="rounded-[16px] border border-hairline bg-card px-5 py-10 text-center">
                     <p className="text-[13px] text-slate-gray">
-                        {isAm
-                            ? "እስካሁን የተፈጠረ እቅድ የለም። የመጀመሪያውን ይፍጠሩ።"
-                            : "No plans yet. Create the first one."}
+                        {t("emptyTitle")}
                     </p>
                     <Button
                         size="sm"
                         onClick={openCreate}
                         className="mt-3 h-8 rounded-full px-3 text-[12px]"
                     >
-                        {isAm ? "አዲስ እቅድ" : "New plan"}
+                        {t("newPlanBtn")}
                     </Button>
                 </div>
             ) : (
@@ -242,13 +206,12 @@ export default function SuperAdminPlansPage() {
                                     </div>
                                 </div>
                                 <Badge variant="secondary">
-                                    {plan.tenantCount}{" "}
-                                    {isAm ? "ተከራዮች" : "tenants"}
+                                    {plan.tenantCount} {t("tenantsSuffix")}
                                 </Badge>
                             </div>
 
                             <p className="mt-4 text-[12px] text-slate-gray">
-                                {isAm ? "ከፍተኛ የቅርንጫፍ ብዛት" : "Max branches"}
+                                {t("maxBranchesLabel")}
                             </p>
                             <p className="text-[18px] font-semibold tabular-nums text-foreground">
                                 {plan.maxBranches}
@@ -262,7 +225,7 @@ export default function SuperAdminPlansPage() {
                                     className="h-8 gap-1.5 rounded-full px-3 text-[12px]"
                                 >
                                     <Pencil className="size-3.5" />
-                                    {isAm ? "አርትዕ" : "Edit"}
+                                    {t("editBtn")}
                                 </Button>
                                 <Button
                                     variant="outline"
@@ -271,7 +234,7 @@ export default function SuperAdminPlansPage() {
                                     className="h-8 gap-1.5 rounded-full px-3 text-[12px] text-destructive hover:text-destructive"
                                 >
                                     <Trash2 className="size-3.5" />
-                                    {isAm ? "ሰርዝ" : "Delete"}
+                                    {t("deleteBtn")}
                                 </Button>
                             </div>
                         </article>
@@ -281,29 +244,25 @@ export default function SuperAdminPlansPage() {
 
             {createOpen ? (
                 <PlanModal
-                    title={isAm ? "አዲስ እቅድ" : "New plan"}
-                    submitLabel={isAm ? "እቅድ ፍጠር" : "Create plan"}
+                    title={t("createModalTitle")}
+                    submitLabel={t("createSubmitLabel")}
                     saving={saving}
                     form={form}
                     setForm={setForm}
                     onClose={() => setCreateOpen(false)}
                     onSubmit={handleCreate}
-                    isAm={isAm}
                 />
             ) : null}
 
             {editPlan ? (
                 <PlanModal
-                    title={
-                        isAm ? `${editPlan.name} አርትዕ` : `Edit ${editPlan.name}`
-                    }
-                    submitLabel={isAm ? "ለውጦችን መዝግብ" : "Save changes"}
+                    title={t("editModalTitle", { name: editPlan.name })}
+                    submitLabel={t("editSubmitLabel")}
                     saving={saving}
                     form={form}
                     setForm={setForm}
                     onClose={() => setEditPlan(null)}
                     onSubmit={handleEdit}
-                    isAm={isAm}
                 />
             ) : null}
 
@@ -315,18 +274,16 @@ export default function SuperAdminPlansPage() {
                     />
                     <div className="relative z-10 w-full max-w-md rounded-[20px] border border-hairline bg-white p-6 shadow-2xl dark:bg-card">
                         <h3 className="text-[16px] font-bold text-foreground">
-                            {isAm
-                                ? `${deleteTarget.name} ይሰረዝ?`
-                                : `Delete ${deleteTarget.name}?`}
+                            {t("deleteConfirmTitle", {
+                                name: deleteTarget.name,
+                            })}
                         </h3>
                         <p className="mt-2 text-[13px] text-slate-gray">
-                            {isAm
-                                ? deleteTarget.tenantCount > 0
-                                    ? `ይህ እቅድ በ${deleteTarget.tenantCount} ተከራይ(ዎች) ጥቅም ላይ እየዋለ ነው። መጀመሪያ ወደ ሌላ እቅድ ይቀይሯቸው።`
-                                    : "ይህ እርምጃ እቅዱን ያስወግደዋል። ወደ ኋላ መመለስ አይቻልም።"
-                                : deleteTarget.tenantCount > 0
-                                  ? `This plan is used by ${deleteTarget.tenantCount} tenant(s). Move them to another plan first.`
-                                  : "This removes the plan. It cannot be undone."}
+                            {deleteTarget.tenantCount > 0
+                                ? t("deleteInUseWarning", {
+                                      count: deleteTarget.tenantCount,
+                                  })
+                                : t("deleteUnusedWarning")}
                         </p>
                         <div className="mt-5 flex justify-end gap-2">
                             <Button
@@ -335,7 +292,7 @@ export default function SuperAdminPlansPage() {
                                 onClick={() => setDeleteTarget(null)}
                                 className="h-9 rounded-xl"
                             >
-                                {isAm ? "ይቅር" : "Cancel"}
+                                {t("cancelBtn")}
                             </Button>
                             <Button
                                 type="button"
@@ -345,13 +302,7 @@ export default function SuperAdminPlansPage() {
                                 onClick={() => void handleDelete()}
                                 className="h-9 rounded-xl bg-destructive text-white hover:bg-destructive/90"
                             >
-                                {deleting
-                                    ? isAm
-                                        ? "በመሰረዝ ላይ…"
-                                        : "Deleting…"
-                                    : isAm
-                                      ? "ሰርዝ"
-                                      : "Delete"}
+                                {deleting ? t("deletingBtn") : t("deleteBtn")}
                             </Button>
                         </div>
                     </div>
@@ -369,7 +320,6 @@ function PlanModal({
     setForm,
     onClose,
     onSubmit,
-    isAm = false,
 }: {
     title: string;
     submitLabel: string;
@@ -378,8 +328,8 @@ function PlanModal({
     setForm: React.Dispatch<React.SetStateAction<PlanForm>>;
     onClose: () => void;
     onSubmit: (e: React.FormEvent) => void;
-    isAm?: boolean;
 }) {
+    const t = useTranslations("superAdminPlans");
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-[2px]">
             <div className="fixed inset-0" onClick={onClose} />
@@ -399,7 +349,7 @@ function PlanModal({
                 <form onSubmit={onSubmit} className="space-y-3.5 text-[13px]">
                     <div className="space-y-1">
                         <label className="font-medium text-foreground">
-                            {isAm ? "የእቅድ ስም" : "Name"}
+                            {t("fieldName")}
                         </label>
                         <Input
                             value={form.name}
@@ -409,14 +359,14 @@ function PlanModal({
                                     name: e.target.value,
                                 }))
                             }
-                            placeholder="Growth"
+                            placeholder={t("fieldNamePlaceholder")}
                             className="h-10 rounded-[10px]"
                             required
                         />
                     </div>
                     <div className="space-y-1">
                         <label className="font-medium text-foreground">
-                            {isAm ? "የእቅድ ኮድ" : "Code"}
+                            {t("fieldCode")}
                         </label>
                         <Input
                             value={form.code}
@@ -433,7 +383,7 @@ function PlanModal({
                     </div>
                     <div className="space-y-1">
                         <label className="font-medium text-foreground">
-                            {isAm ? "ከፍተኛ የቅርንጫፍ ብዛት" : "Max branches"}
+                            {t("fieldMaxBranches")}
                         </label>
                         <Input
                             type="number"
@@ -450,9 +400,7 @@ function PlanModal({
                             required
                         />
                         <p className="text-[11px] text-slate-gray">
-                            {isAm
-                                ? "በዚህ እቅድ ላይ ያሉ ሬስቶራንቶች ከዚህ በላይ ንቁ ቅርንጫፍ መክፈት አይችሉም።"
-                                : "Restaurants on this plan cannot open more active locations than this."}
+                            {t("branchLimitHint")}
                         </p>
                     </div>
                     <div className="flex justify-end gap-2 pt-2">
@@ -462,18 +410,14 @@ function PlanModal({
                             onClick={onClose}
                             className="h-9 rounded-xl"
                         >
-                            {isAm ? "ይቅር" : "Cancel"}
+                            {t("cancelBtn")}
                         </Button>
                         <Button
                             type="submit"
                             disabled={saving}
                             className="h-9 rounded-xl"
                         >
-                            {saving
-                                ? isAm
-                                    ? "በማስቀመጥ ላይ…"
-                                    : "Saving…"
-                                : submitLabel}
+                            {saving ? t("savingBtn") : submitLabel}
                         </Button>
                     </div>
                 </form>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { api } from "@/context/services";
 import { formatEtb } from "@/lib/money";
 
@@ -64,25 +65,24 @@ const auditApi = api.injectEndpoints({
         }),
     }),
 });
-const labels: Record<string, string> = {
-    BILL_LINES: "Bill total differs from charged lines",
-    CANCELLED_LINES: "Cancellation amount differs from removed lines",
-    BILL_SUBTOTAL: "Subtotal and cancellations do not explain the bill",
-    PAYMENT_BALANCE: "Recorded payment balance differs from settlements",
-    SETTLEMENT: "Settlement differs from bill",
-    CANCELLED_CHARGE: "Cancelled or excluded item still charged",
-    PENDING_APPROVAL: "Order change awaits approval",
-    UNBILLED_ITEM: "Item missing from the bill",
-    ITEM_PRICE: "Line and item values differ",
-    PAYMENT_DATE_OR_BILL:
-        "Payment has a different business date or no valid bill",
-    INVENTORY_REVERSAL: "Inventory reversal incomplete",
-    DUPLICATE_RECEIPT: "Transfer proof reused",
-    DUPLICATE_CHARGE: "Item charged more than once",
-    SAVED_CASH: "Saved cash differs from settled payments",
-    SAVED_TRANSFER: "Saved transfers differ from verified payments",
-    SAVED_CLOSE: "Saved sales differ from current bills",
-};
+const ISSUE_LABEL_KEYS = new Set([
+    "BILL_LINES",
+    "CANCELLED_LINES",
+    "BILL_SUBTOTAL",
+    "PAYMENT_BALANCE",
+    "SETTLEMENT",
+    "CANCELLED_CHARGE",
+    "PENDING_APPROVAL",
+    "UNBILLED_ITEM",
+    "ITEM_PRICE",
+    "PAYMENT_DATE_OR_BILL",
+    "INVENTORY_REVERSAL",
+    "DUPLICATE_RECEIPT",
+    "DUPLICATE_CHARGE",
+    "SAVED_CASH",
+    "SAVED_TRANSFER",
+    "SAVED_CLOSE",
+]);
 
 export default function FinancialAudit({
     initialDate,
@@ -91,6 +91,7 @@ export default function FinancialAudit({
     initialDate: string;
     tenants?: { id: string; name: string }[];
 }) {
+    const t = useTranslations("financialAudit");
     const [tenantId, setTenantId] = useState("");
     const [from, setFrom] = useState(initialDate);
     const [to, setTo] = useState(initialDate);
@@ -112,28 +113,28 @@ export default function FinancialAudit({
     return (
         <details className="rounded-xl border border-hairline bg-card p-4 text-sm">
             <summary className="cursor-pointer font-semibold">
-                Financial reconciliation and history
+                {t("summaryTitle")}
             </summary>
             <div className="mt-4 flex flex-wrap items-end gap-3">
                 {tenants && (
                     <label>
-                        Restaurant
+                        {t("restaurantLabel")}
                         <select
                             value={tenantId}
                             onChange={e => setTenantId(e.target.value)}
                             className="mt-1 block rounded-lg border border-hairline bg-card p-2"
                         >
-                            <option value="">Select a restaurant</option>
-                            {tenants.map(t => (
-                                <option key={t.id} value={t.id}>
-                                    {t.name}
+                            <option value="">{t("selectRestaurant")}</option>
+                            {tenants.map(tenant => (
+                                <option key={tenant.id} value={tenant.id}>
+                                    {tenant.name}
                                 </option>
                             ))}
                         </select>
                     </label>
                 )}
                 <label>
-                    From
+                    {t("fromLabel")}
                     <input
                         type="date"
                         value={from}
@@ -142,7 +143,7 @@ export default function FinancialAudit({
                     />
                 </label>
                 <label>
-                    Through
+                    {t("throughLabel")}
                     <input
                         type="date"
                         value={to}
@@ -156,16 +157,15 @@ export default function FinancialAudit({
                     disabled={!valid || isFetching}
                     onClick={() => load(1)}
                 >
-                    {isFetching ? "Checking…" : "Run audit"}
+                    {isFetching ? t("checkingBtn") : t("runAuditBtn")}
                 </button>
             </div>
             <p className="mt-2 text-xs text-muted-foreground">
-                Check up to 92 days. Each review is logged. This report leaves
-                financial records unchanged.
+                {t("rangeHint")}
             </p>
             {isError ? (
                 <p role="alert" className="mt-3 text-red-600">
-                    Could not load the audit. Check your access and date range.
+                    {t("loadError")}
                 </p>
             ) : report && valid && !isFetching ? (
                 <div className="mt-4 space-y-3">
@@ -178,18 +178,18 @@ export default function FinancialAudit({
                         }
                     >
                         {report.issueCount
-                            ? report.issueCount + " findings to review"
-                            : "No discrepancies detected"}{" "}
-                        · {report.billCount} bills
+                            ? t("findingsCount", { count: report.issueCount })
+                            : t("noDiscrepancies")}{" "}
+                        · {t("billsCount", { count: report.billCount })}
                     </div>
                     <dl className="grid grid-cols-2 gap-2 lg:grid-cols-3">
                         {[
-                            ["Net billed", report.billed],
-                            ["Payments on these bills", report.settled],
-                            ["Room folios", report.folio],
-                            ["Outstanding", report.outstanding],
-                            ["Cancelled items", report.cancelled],
-                            ["Collected on calendar dates", report.collected],
+                            [t("metricNetBilled"), report.billed],
+                            [t("metricPayments"), report.settled],
+                            [t("metricFolios"), report.folio],
+                            [t("metricOutstanding"), report.outstanding],
+                            [t("metricCancelled"), report.cancelled],
+                            [t("metricCollected"), report.collected],
                         ].map(([label, value]) => (
                             <div
                                 key={label}
@@ -205,9 +205,7 @@ export default function FinancialAudit({
                         ))}
                     </dl>
                     <p className="text-xs text-muted-foreground">
-                        Sales follow the business date. Calendar collections
-                        include payments on earlier bills. Findings may overlap,
-                        so their differences should not be added together.
+                        {t("footnote")}
                     </p>
                     {report.issues.map((row, i) => (
                         <details
@@ -216,22 +214,35 @@ export default function FinancialAudit({
                         >
                             <summary className="cursor-pointer">
                                 {row.date} · {row.branch} ·{" "}
-                                {row.bill || "Order review"} ·{" "}
-                                {labels[row.code] ?? row.code}
+                                {row.bill || t("orderReview")} ·{" "}
+                                {ISSUE_LABEL_KEYS.has(row.code)
+                                    ? t(`labels.${row.code}`)
+                                    : row.code}
                             </summary>
                             <div className="mt-2 space-y-1 break-words text-xs">
                                 {row.code !== "INVENTORY_REVERSAL" &&
                                     row.code !== "PENDING_APPROVAL" && (
                                         <p>
-                                            Expected{" "}
-                                            {formatEtb(Number(row.expected))} ·
-                                            Recorded{" "}
-                                            {formatEtb(Number(row.actual))} ·
-                                            Difference{" "}
-                                            {formatEtb(Number(row.difference))}
+                                            {t("amountsLine", {
+                                                expected: formatEtb(
+                                                    Number(row.expected),
+                                                ),
+                                                actual: formatEtb(
+                                                    Number(row.actual),
+                                                ),
+                                                difference: formatEtb(
+                                                    Number(row.difference),
+                                                ),
+                                            })}
                                         </p>
                                     )}
-                                {row.employee && <p>Waiter · {row.employee}</p>}
+                                {row.employee && (
+                                    <p>
+                                        {t("waiterLine", {
+                                            name: row.employee,
+                                        })}
+                                    </p>
+                                )}
                                 {row.item && (
                                     <>
                                         <p>
@@ -240,28 +251,30 @@ export default function FinancialAudit({
                                         </p>
                                         {row.item.cancelledAt && (
                                             <p>
-                                                Cancelled by{" "}
-                                                {row.item.cancelledBy
-                                                    ?.employeeDisplayName ??
-                                                    "unknown"}{" "}
-                                                ·{" "}
-                                                {new Date(
-                                                    row.item.cancelledAt,
-                                                ).toLocaleString()}{" "}
+                                                {t("cancelledByLine", {
+                                                    name:
+                                                        row.item.cancelledBy
+                                                            ?.employeeDisplayName ??
+                                                        t("unknownStaff"),
+                                                    date: new Date(
+                                                        row.item.cancelledAt,
+                                                    ).toLocaleString(),
+                                                })}{" "}
                                                 · {row.item.cancellationReason}
                                             </p>
                                         )}
                                         {row.item.cancellationRequests.map(
                                             request => (
                                                 <p key={request.decidedAt}>
-                                                    Approved by{" "}
-                                                    {request.decidedBy
-                                                        ?.employeeDisplayName ??
-                                                        "unknown"}{" "}
-                                                    ·{" "}
-                                                    {new Date(
-                                                        request.decidedAt,
-                                                    ).toLocaleString()}
+                                                    {t("approvedByLine", {
+                                                        name:
+                                                            request.decidedBy
+                                                                ?.employeeDisplayName ??
+                                                            t("unknownStaff"),
+                                                        date: new Date(
+                                                            request.decidedAt,
+                                                        ).toLocaleString(),
+                                                    })}
                                                 </p>
                                             ),
                                         )}
@@ -280,11 +293,23 @@ export default function FinancialAudit({
                                         · {payment.id}
                                     </p>
                                 ))}
-                                {row.orderId && <p>Order · {row.orderId}</p>}
-                                {row.itemId && <p>Item · {row.itemId}</p>}
-                                {row.billId && <p>Bill · {row.billId}</p>}
+                                {row.orderId && (
+                                    <p>
+                                        {t("orderIdLine", { id: row.orderId })}
+                                    </p>
+                                )}
+                                {row.itemId && (
+                                    <p>{t("itemIdLine", { id: row.itemId })}</p>
+                                )}
+                                {row.billId && (
+                                    <p>{t("billIdLine", { id: row.billId })}</p>
+                                )}
                                 {row.paymentId && (
-                                    <p>Payment · {row.paymentId}</p>
+                                    <p>
+                                        {t("paymentIdLine", {
+                                            id: row.paymentId,
+                                        })}
+                                    </p>
                                 )}
                             </div>
                         </details>
@@ -296,7 +321,7 @@ export default function FinancialAudit({
                                 disabled={report.page <= 1}
                                 onClick={() => load(report.page - 1)}
                             >
-                                Previous
+                                {t("previous")}
                             </button>
                             <span>
                                 {report.page} / {report.totalPages}
@@ -306,7 +331,7 @@ export default function FinancialAudit({
                                 disabled={report.page >= report.totalPages}
                                 onClick={() => load(report.page + 1)}
                             >
-                                Next
+                                {t("next")}
                             </button>
                         </div>
                     )}

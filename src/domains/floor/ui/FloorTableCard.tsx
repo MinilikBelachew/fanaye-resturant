@@ -53,13 +53,30 @@ export default function FloorTableCard({
 }) {
     const tCommon = useTranslations("common");
     const tWaiter = useTranslations("waiter");
+    const tFloor = useTranslations("floorUi");
     const isMine = badge.tone === "mine" || badge.tone === "occupied";
     const isFree = badge.tone === "free" || badge.tone === "available";
 
     // Determine status badge tone
-    const isReady = footerLeft.toLowerCase().includes("ready");
-    const isCooking = footerLeft.toLowerCase().includes("cooking");
-    const isBillReq = footerLeft.toLowerCase().includes("bill");
+    const footerLower = footerLeft.toLowerCase();
+    const readyWord = tWaiter("readyCount").toLowerCase();
+    const cookingWord = tWaiter("cooking").toLowerCase();
+    const cookingFmtWord = tWaiter("cookingCountFmt", { count: 0 })
+        .replace(/0\s*/, "")
+        .trim()
+        .toLowerCase();
+    const billWord = tWaiter("billRequested").split(/\s+/)[0].toLowerCase();
+    const isReady =
+        footerLower.includes("ready") ||
+        (readyWord.length > 0 && footerLower.includes(readyWord));
+    const isCooking =
+        footerLower.includes("cooking") ||
+        (cookingWord.length > 0 && footerLower.includes(cookingWord)) ||
+        (cookingFmtWord.length > 0 && footerLower.includes(cookingFmtWord));
+    const isBillReq =
+        footerLower.includes("bill") ||
+        footerLower.includes(tCommon("bill").toLowerCase()) ||
+        (billWord.length > 0 && footerLower.includes(billWord));
     const hasMeta = Boolean(waiter || note || total || extraStatus);
 
     return (
@@ -138,7 +155,7 @@ export default function FloorTableCard({
                     <div className="relative mt-1.5 h-12 w-full overflow-hidden rounded-md border border-hairline/80 bg-neutral-900/40 sm:mt-2 sm:h-16 sm:rounded-lg md:h-20">
                         <Image
                             src={imageSrc || "/images/dining_table_round.jpg"}
-                            alt={`Table ${tableNumber}`}
+                            alt={tFloor("tableNum", { number: tableNumber })}
                             fill
                             sizes="(max-width: 640px) 33vw, (max-width: 1024px) 25vw, 20vw"
                             className="object-cover object-center transition-transform duration-500 ease-out group-hover:scale-105"

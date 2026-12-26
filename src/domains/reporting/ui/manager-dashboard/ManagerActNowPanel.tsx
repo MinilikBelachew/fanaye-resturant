@@ -105,6 +105,53 @@ function ActNowActionButton({
     );
 }
 
+function ActNowList<T>({
+    items,
+    kind,
+    onInspect,
+    onShowTooltip,
+    onClearTooltip,
+    mapRow,
+}: {
+    items: T[] | undefined;
+    kind: ActNowKind;
+    onInspect: (item: ManagerInspectItem) => void;
+    onShowTooltip: (
+        payload: ManagerHoverTooltipPayload,
+        element: HTMLElement,
+    ) => void;
+    onClearTooltip: () => void;
+    mapRow: (row: T) => {
+        key: string;
+        inspectPayload: ManagerInspectItem;
+        tooltipPayload: ManagerHoverTooltipPayload;
+        left: ReactNode;
+        right: ReactNode;
+    };
+}) {
+    if (!items || items.length === 0) return null;
+    return (
+        <div className="mt-2.5 space-y-1.5 border-t border-border/60 pt-2">
+            {items.map(row => {
+                const mapped = mapRow(row);
+                return (
+                    <ActNowActionButton
+                        key={mapped.key}
+                        kind={kind}
+                        inspectPayload={mapped.inspectPayload}
+                        tooltipPayload={mapped.tooltipPayload}
+                        onInspect={onInspect}
+                        onShowTooltip={onShowTooltip}
+                        onClearTooltip={onClearTooltip}
+                        left={mapped.left}
+                        right={mapped.right}
+                    />
+                );
+            })}
+        </div>
+    );
+}
+
 function ActNowSectionItems({
     kind,
     actNow,
@@ -123,284 +170,232 @@ function ActNowSectionItems({
     ) => void;
     onClearTooltip: () => void;
 }) {
-    if (
-        kind === "latePrep" &&
-        actNow?.latePrepItems &&
-        actNow.latePrepItems.length > 0
-    ) {
+    const shared = { onInspect, onShowTooltip, onClearTooltip };
+
+    if (kind === "latePrep") {
         return (
-            <div className="mt-2.5 space-y-1.5 border-t border-border/60 pt-2">
-                {actNow.latePrepItems.map(dish => (
-                    <ActNowActionButton
-                        key={dish.orderItemId}
-                        kind="latePrep"
-                        inspectPayload={buildLatePrepInspect(dish)}
-                        tooltipPayload={buildLatePrepTooltip(dish, tManager)}
-                        onInspect={onInspect}
-                        onShowTooltip={onShowTooltip}
-                        onClearTooltip={onClearTooltip}
-                        left={
-                            <>
-                                <span className="shrink-0 rounded bg-destructive-soft px-1.5 py-0.5 font-bold text-destructive text-[10px]">
-                                    {dish.tableDisplayName}
-                                </span>
-                                <span className="truncate font-medium text-foreground">
-                                    {dish.quantity}× {dish.itemName}
-                                </span>
-                                <span className="hidden sm:inline-block text-[10px] text-muted-foreground truncate">
-                                    · {dish.stationName}
-                                </span>
-                            </>
-                        }
-                        right={
-                            <span className="rounded-full bg-destructive-soft px-1.5 py-0.5 font-semibold text-destructive text-[10px]">
-                                +{dish.overdueMinutes}m
+            <ActNowList
+                {...shared}
+                kind="latePrep"
+                items={actNow?.latePrepItems}
+                mapRow={dish => ({
+                    key: dish.orderItemId,
+                    inspectPayload: buildLatePrepInspect(dish, tManager),
+                    tooltipPayload: buildLatePrepTooltip(dish, tManager),
+                    left: (
+                        <>
+                            <span className="shrink-0 rounded bg-destructive-soft px-1.5 py-0.5 font-bold text-destructive text-[10px]">
+                                {dish.tableDisplayName}
                             </span>
-                        }
-                    />
-                ))}
-            </div>
-        );
-    }
-
-    if (
-        kind === "readyTooLong" &&
-        actNow?.readyTooLongItems &&
-        actNow.readyTooLongItems.length > 0
-    ) {
-        return (
-            <div className="mt-2.5 space-y-1.5 border-t border-border/60 pt-2">
-                {actNow.readyTooLongItems.map(dish => (
-                    <ActNowActionButton
-                        key={dish.orderItemId}
-                        kind="readyTooLong"
-                        inspectPayload={buildReadyTooLongInspect(dish)}
-                        tooltipPayload={buildReadyTooLongTooltip(
-                            dish,
-                            tManager,
-                        )}
-                        onInspect={onInspect}
-                        onShowTooltip={onShowTooltip}
-                        onClearTooltip={onClearTooltip}
-                        left={
-                            <>
-                                <span className="shrink-0 rounded bg-amber-500/15 px-1.5 py-0.5 font-bold text-amber-700 dark:text-amber-400 text-[10px]">
-                                    {dish.tableDisplayName}
-                                </span>
-                                <span className="truncate font-medium text-foreground">
-                                    {dish.quantity}× {dish.itemName}
-                                </span>
-                                <span className="hidden sm:inline-block text-[10px] text-muted-foreground truncate">
-                                    · {dish.stationName}
-                                </span>
-                            </>
-                        }
-                        right={
-                            <span className="rounded-full bg-amber-500/15 px-1.5 py-0.5 font-semibold text-amber-700 dark:text-amber-400 text-[10px]">
-                                Ready {dish.readyMinutes}m
+                            <span className="truncate font-medium text-foreground">
+                                {dish.quantity}× {dish.itemName}
                             </span>
-                        }
-                    />
-                ))}
-            </div>
-        );
-    }
-
-    if (
-        kind === "needsAttention" &&
-        actNow?.pendingActionItems &&
-        actNow.pendingActionItems.length > 0
-    ) {
-        return (
-            <div className="mt-2.5 space-y-1.5 border-t border-border/60 pt-2">
-                {actNow.pendingActionItems.map(req => (
-                    <ActNowActionButton
-                        key={req.id}
-                        kind="needsAttention"
-                        inspectPayload={buildPendingActionInspect(req)}
-                        tooltipPayload={buildPendingActionTooltip(
-                            req,
-                            tManager,
-                        )}
-                        onInspect={onInspect}
-                        onShowTooltip={onShowTooltip}
-                        onClearTooltip={onClearTooltip}
-                        left={
-                            <>
-                                <span className="shrink-0 rounded bg-primary-soft px-1.5 py-0.5 font-bold text-primary text-[10px] uppercase">
-                                    {pendingKindShortLabel(req.kind, tManager)}
-                                </span>
-                                <span className="truncate font-medium text-foreground">
-                                    {req.tableDisplayName
-                                        ? `${req.tableDisplayName} · `
-                                        : ""}
-                                    {req.description}
-                                </span>
-                            </>
-                        }
-                        right={
-                            req.amountFormatted ? (
-                                <span className="text-[10px] font-semibold text-primary">
-                                    {req.amountFormatted}
-                                </span>
-                            ) : null
-                        }
-                    />
-                ))}
-            </div>
-        );
-    }
-
-    if (
-        kind === "stationBacklog" &&
-        actNow?.stationBacklogItems &&
-        actNow.stationBacklogItems.length > 0
-    ) {
-        return (
-            <div className="mt-2.5 space-y-1.5 border-t border-border/60 pt-2">
-                {actNow.stationBacklogItems.map(st => (
-                    <ActNowActionButton
-                        key={st.stationName}
-                        kind="stationBacklog"
-                        inspectPayload={buildStationBacklogInspect(
-                            st,
-                            tManager,
-                        )}
-                        tooltipPayload={buildStationBacklogTooltip(
-                            st,
-                            tManager,
-                        )}
-                        onInspect={onInspect}
-                        onShowTooltip={onShowTooltip}
-                        onClearTooltip={onClearTooltip}
-                        left={
-                            <>
-                                <span className="font-semibold text-foreground">
-                                    {st.stationName}
-                                </span>
-                                <span className="text-[10px] text-muted-foreground truncate">
-                                    ({st.queuedCount} queued, {st.inPrepCount}{" "}
-                                    prep)
-                                </span>
-                            </>
-                        }
-                        right={
-                            <span className="rounded bg-muted px-1.5 py-0.5 font-semibold text-muted-foreground text-[10px]">
-                                Oldest {st.oldestWaitMinutes}m
+                            <span className="hidden sm:inline-block text-[10px] text-muted-foreground truncate">
+                                · {dish.stationName}
                             </span>
-                        }
-                    />
-                ))}
-            </div>
+                        </>
+                    ),
+                    right: (
+                        <span className="rounded-full bg-destructive-soft px-1.5 py-0.5 font-semibold text-destructive text-[10px]">
+                            +{dish.overdueMinutes}m
+                        </span>
+                    ),
+                })}
+            />
         );
     }
 
-    if (
-        kind === "staffOffline" &&
-        actNow?.staffOfflineItems &&
-        actNow.staffOfflineItems.length > 0
-    ) {
+    if (kind === "readyTooLong") {
         return (
-            <div className="mt-2.5 space-y-1.5 border-t border-border/60 pt-2">
-                {actNow.staffOfflineItems.map(staff => (
-                    <ActNowActionButton
-                        key={staff.staffMembershipId}
-                        kind="staffOffline"
-                        inspectPayload={buildStaffOfflineInspect(staff)}
-                        tooltipPayload={buildStaffOfflineTooltip(
-                            staff,
-                            tManager,
-                        )}
-                        onInspect={onInspect}
-                        onShowTooltip={onShowTooltip}
-                        onClearTooltip={onClearTooltip}
-                        left={
-                            <>
-                                <span className="font-semibold text-foreground truncate">
-                                    {staff.staffName}
-                                </span>
-                                <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[9px] text-muted-foreground uppercase">
-                                    {staff.role}
-                                </span>
-                            </>
-                        }
-                        right={
-                            <span className="rounded-full bg-destructive-soft px-1.5 py-0.5 font-semibold text-destructive text-[10px]">
-                                +{staff.minutesLate}m late
+            <ActNowList
+                {...shared}
+                kind="readyTooLong"
+                items={actNow?.readyTooLongItems}
+                mapRow={dish => ({
+                    key: dish.orderItemId,
+                    inspectPayload: buildReadyTooLongInspect(dish, tManager),
+                    tooltipPayload: buildReadyTooLongTooltip(dish, tManager),
+                    left: (
+                        <>
+                            <span className="shrink-0 rounded bg-amber-500/15 px-1.5 py-0.5 font-bold text-amber-700 dark:text-amber-400 text-[10px]">
+                                {dish.tableDisplayName}
                             </span>
-                        }
-                    />
-                ))}
-            </div>
+                            <span className="truncate font-medium text-foreground">
+                                {dish.quantity}× {dish.itemName}
+                            </span>
+                            <span className="hidden sm:inline-block text-[10px] text-muted-foreground truncate">
+                                · {dish.stationName}
+                            </span>
+                        </>
+                    ),
+                    right: (
+                        <span className="rounded-full bg-amber-500/15 px-1.5 py-0.5 font-semibold text-amber-700 dark:text-amber-400 text-[10px]">
+                            {tManager("actBadgeReady", {
+                                minutes: dish.readyMinutes,
+                            })}
+                        </span>
+                    ),
+                })}
+            />
         );
     }
 
-    if (
-        kind === "lowStock" &&
-        actNow?.lowStockItems &&
-        actNow.lowStockItems.length > 0
-    ) {
+    if (kind === "needsAttention") {
         return (
-            <div className="mt-2.5 space-y-1.5 border-t border-border/60 pt-2">
-                {actNow.lowStockItems.map(ing => (
-                    <ActNowActionButton
-                        key={ing.ingredientId}
-                        kind="lowStock"
-                        inspectPayload={buildLowStockInspect(ing)}
-                        tooltipPayload={buildLowStockTooltip(ing, tManager)}
-                        onInspect={onInspect}
-                        onShowTooltip={onShowTooltip}
-                        onClearTooltip={onClearTooltip}
-                        left={
+            <ActNowList
+                {...shared}
+                kind="needsAttention"
+                items={actNow?.pendingActionItems}
+                mapRow={req => ({
+                    key: req.id,
+                    inspectPayload: buildPendingActionInspect(req, tManager),
+                    tooltipPayload: buildPendingActionTooltip(req, tManager),
+                    left: (
+                        <>
+                            <span className="shrink-0 rounded bg-primary-soft px-1.5 py-0.5 font-bold text-primary text-[10px] uppercase">
+                                {pendingKindShortLabel(req.kind, tManager)}
+                            </span>
+                            <span className="truncate font-medium text-foreground">
+                                {req.tableDisplayName
+                                    ? `${req.tableDisplayName} · `
+                                    : ""}
+                                {req.description}
+                            </span>
+                        </>
+                    ),
+                    right: req.amountFormatted ? (
+                        <span className="text-[10px] font-semibold text-primary">
+                            {req.amountFormatted}
+                        </span>
+                    ) : null,
+                })}
+            />
+        );
+    }
+
+    if (kind === "stationBacklog") {
+        return (
+            <ActNowList
+                {...shared}
+                kind="stationBacklog"
+                items={actNow?.stationBacklogItems}
+                mapRow={st => ({
+                    key: st.stationName,
+                    inspectPayload: buildStationBacklogInspect(st, tManager),
+                    tooltipPayload: buildStationBacklogTooltip(st, tManager),
+                    left: (
+                        <>
+                            <span className="font-semibold text-foreground">
+                                {st.stationName}
+                            </span>
+                            <span className="text-[10px] text-muted-foreground truncate">
+                                {tManager("actQueueSummary", {
+                                    queued: st.queuedCount,
+                                    prep: st.inPrepCount,
+                                })}
+                            </span>
+                        </>
+                    ),
+                    right: (
+                        <span className="rounded bg-muted px-1.5 py-0.5 font-semibold text-muted-foreground text-[10px]">
+                            {tManager("actOldestShort", {
+                                minutes: st.oldestWaitMinutes,
+                            })}
+                        </span>
+                    ),
+                })}
+            />
+        );
+    }
+
+    if (kind === "staffOffline") {
+        return (
+            <ActNowList
+                {...shared}
+                kind="staffOffline"
+                items={actNow?.staffOfflineItems}
+                mapRow={staff => ({
+                    key: staff.staffMembershipId,
+                    inspectPayload: buildStaffOfflineInspect(staff, tManager),
+                    tooltipPayload: buildStaffOfflineTooltip(staff, tManager),
+                    left: (
+                        <>
                             <span className="font-semibold text-foreground truncate">
-                                {ing.ingredientName}
+                                {staff.staffName}
                             </span>
-                        }
-                        right={
-                            <span className="rounded-full bg-amber-500/15 px-1.5 py-0.5 font-semibold text-amber-700 dark:text-amber-400 text-[10px]">
-                                {ing.onHandQty}/{ing.parLevel} {ing.unit}
+                            <span className="rounded bg-muted px-1.5 py-0.5 font-mono text-[9px] text-muted-foreground uppercase">
+                                {staff.role}
                             </span>
-                        }
-                    />
-                ))}
-            </div>
+                        </>
+                    ),
+                    right: (
+                        <span className="rounded-full bg-destructive-soft px-1.5 py-0.5 font-semibold text-destructive text-[10px]">
+                            {tManager("actLateShort", {
+                                minutes: staff.minutesLate,
+                            })}
+                        </span>
+                    ),
+                })}
+            />
         );
     }
 
-    if (
-        kind === "unpaidToday" &&
-        actNow?.unpaidBillItems &&
-        actNow.unpaidBillItems.length > 0
-    ) {
+    if (kind === "lowStock") {
         return (
-            <div className="mt-2.5 space-y-1.5 border-t border-border/60 pt-2">
-                {actNow.unpaidBillItems.map(bill => (
-                    <ActNowActionButton
-                        key={bill.billId}
-                        kind="unpaidToday"
-                        inspectPayload={buildUnpaidBillInspect(bill)}
-                        tooltipPayload={buildUnpaidBillTooltip(bill, tManager)}
-                        onInspect={onInspect}
-                        onShowTooltip={onShowTooltip}
-                        onClearTooltip={onClearTooltip}
-                        left={
-                            <>
-                                <span className="font-semibold text-foreground truncate">
-                                    {bill.tableDisplayName}
-                                </span>
-                                <span className="text-[10px] text-muted-foreground truncate">
-                                    (Total: {bill.totalAmountFormatted})
-                                </span>
-                            </>
-                        }
-                        right={
-                            <span className="rounded-full bg-primary-soft px-1.5 py-0.5 font-semibold text-primary text-[10px]">
-                                Due {bill.unpaidAmountFormatted}
+            <ActNowList
+                {...shared}
+                kind="lowStock"
+                items={actNow?.lowStockItems}
+                mapRow={ing => ({
+                    key: ing.ingredientId,
+                    inspectPayload: buildLowStockInspect(ing, tManager),
+                    tooltipPayload: buildLowStockTooltip(ing, tManager),
+                    left: (
+                        <span className="font-semibold text-foreground truncate">
+                            {ing.ingredientName}
+                        </span>
+                    ),
+                    right: (
+                        <span className="rounded-full bg-amber-500/15 px-1.5 py-0.5 font-semibold text-amber-700 dark:text-amber-400 text-[10px]">
+                            {ing.onHandQty}/{ing.parLevel} {ing.unit}
+                        </span>
+                    ),
+                })}
+            />
+        );
+    }
+
+    if (kind === "unpaidToday") {
+        return (
+            <ActNowList
+                {...shared}
+                kind="unpaidToday"
+                items={actNow?.unpaidBillItems}
+                mapRow={bill => ({
+                    key: bill.billId,
+                    inspectPayload: buildUnpaidBillInspect(bill, tManager),
+                    tooltipPayload: buildUnpaidBillTooltip(bill, tManager),
+                    left: (
+                        <>
+                            <span className="font-semibold text-foreground truncate">
+                                {bill.tableDisplayName}
                             </span>
-                        }
-                    />
-                ))}
-            </div>
+                            <span className="text-[10px] text-muted-foreground truncate">
+                                {tManager("actTotalShort", {
+                                    amount: bill.totalAmountFormatted,
+                                })}
+                            </span>
+                        </>
+                    ),
+                    right: (
+                        <span className="rounded-full bg-primary-soft px-1.5 py-0.5 font-semibold text-primary text-[10px]">
+                            {tManager("actDueShort", {
+                                amount: bill.unpaidAmountFormatted,
+                            })}
+                        </span>
+                    ),
+                })}
+            />
         );
     }
 

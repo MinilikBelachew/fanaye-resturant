@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
 import { Search, UtensilsCrossed } from "lucide-react";
 import type { PublicMenuItem } from "@/context/services/siteApi";
 import {
@@ -22,7 +23,7 @@ export default function SiteMenuExplorer({
     accentColor,
     variant = "cards",
     layout,
-    title = "Our Menu",
+    title,
     subtitle,
 }: {
     items: PublicMenuItem[];
@@ -32,7 +33,10 @@ export default function SiteMenuExplorer({
     title?: string;
     subtitle?: string;
 }) {
-    const [activeCategory, setActiveCategory] = useState<string>("All");
+    const t = useTranslations("siteTemplates.explorer");
+    const displayTitle = title ?? t("ourMenu");
+    const ALL_CAT = "__all__";
+    const [activeCategory, setActiveCategory] = useState<string>(ALL_CAT);
     const [query, setQuery] = useState("");
 
     const categories = useMemo(() => {
@@ -40,14 +44,14 @@ export default function SiteMenuExplorer({
         for (const item of items) {
             if (item.categoryName) set.add(item.categoryName);
         }
-        return ["All", ...Array.from(set)];
+        return [ALL_CAT, ...Array.from(set)];
     }, [items]);
 
     const filtered = useMemo(() => {
         const q = query.trim().toLowerCase();
         return items.filter(item => {
             if (
-                activeCategory !== "All" &&
+                activeCategory !== ALL_CAT &&
                 item.categoryName !== activeCategory
             ) {
                 return false;
@@ -74,13 +78,13 @@ export default function SiteMenuExplorer({
     const groupedByCategory = useMemo(() => {
         const map = new Map<string, PublicMenuItem[]>();
         for (const item of filtered) {
-            const cat = item.categoryName || "Menu";
+            const cat = item.categoryName || t("menuEyebrow");
             const arr = map.get(cat) ?? [];
             arr.push(item);
             map.set(cat, arr);
         }
         return Array.from(map.entries());
-    }, [filtered]);
+    }, [filtered, t]);
 
     return (
         <section
@@ -93,14 +97,14 @@ export default function SiteMenuExplorer({
                         className="text-xs font-bold uppercase tracking-[0.2em]"
                         style={{ color: accentColor }}
                     >
-                        Menu
+                        {t("menuEyebrow")}
                     </p>
                     <h2
                         className={`mt-1.5 text-2xl @sm:text-4xl font-bold tracking-tight ${
                             isDark ? "text-white" : "text-stone-900"
                         }`}
                     >
-                        {title}
+                        {displayTitle}
                     </h2>
                     {subtitle ? (
                         <p
@@ -124,7 +128,7 @@ export default function SiteMenuExplorer({
                         type="text"
                         value={query}
                         onChange={e => setQuery(e.target.value)}
-                        placeholder="Search dishes..."
+                        placeholder={t("searchPlaceholder")}
                         className={`w-full rounded-full border pl-9 pr-4 py-2 text-sm outline-none transition ${
                             isDark
                                 ? "border-white/15 bg-white/5 text-white placeholder:text-slate-400 focus:border-white/40"
@@ -163,7 +167,7 @@ export default function SiteMenuExplorer({
                                         : undefined
                                 }
                             >
-                                {cat}
+                                {cat === ALL_CAT ? t("allCategory") : cat}
                             </button>
                         );
                     })}
@@ -182,8 +186,8 @@ export default function SiteMenuExplorer({
                     <UtensilsCrossed className="mx-auto size-7 opacity-40 mb-2" />
                     <p className="text-sm font-medium">
                         {items.length === 0
-                            ? "Menu items added in your POS will appear here automatically."
-                            : "No dishes match your filter."}
+                            ? t("emptyPosHint")
+                            : t("emptyFilterHint")}
                     </p>
                 </div>
             ) : isGrouped ? (
@@ -215,8 +219,13 @@ export default function SiteMenuExplorer({
                                     className="text-xs font-bold uppercase tracking-widest"
                                     style={{ color: accentColor }}
                                 >
-                                    {catItems.length}{" "}
-                                    {catItems.length === 1 ? "item" : "items"}
+                                    {catItems.length === 1
+                                        ? t("itemSingular", {
+                                              count: catItems.length,
+                                          })
+                                        : t("itemPlural", {
+                                              count: catItems.length,
+                                          })}
                                 </span>
                             </div>
                             <div className="grid grid-cols-1 @md:grid-cols-2 gap-4">
@@ -320,7 +329,7 @@ export default function SiteMenuExplorer({
                                                 className="text-[10px] font-extrabold uppercase tracking-widest"
                                                 style={{ color: accentColor }}
                                             >
-                                                Chef Highlight ·{" "}
+                                                {t("chefHighlight")}{" "}
                                                 {item.categoryName}
                                             </span>
                                             <h4
@@ -430,7 +439,7 @@ export default function SiteMenuExplorer({
                                     ) : null}
                                     {item.soldOut ? (
                                         <span className="mt-1.5 inline-block rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-bold text-rose-700">
-                                            Sold Out
+                                            {t("soldOut")}
                                         </span>
                                     ) : null}
                                 </div>
@@ -466,7 +475,7 @@ export default function SiteMenuExplorer({
                                         />
                                         {item.soldOut ? (
                                             <span className="absolute top-3 right-3 rounded-full bg-rose-600 px-2.5 py-0.5 text-[10px] font-bold text-white">
-                                                Sold Out
+                                                {t("soldOut")}
                                             </span>
                                         ) : null}
                                     </div>

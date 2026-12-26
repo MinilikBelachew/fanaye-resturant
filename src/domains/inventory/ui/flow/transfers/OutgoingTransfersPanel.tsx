@@ -20,6 +20,7 @@ import { AssignDriverModal, CancelTransferModal } from "./TransferActionModals";
 
 export function OutgoingTransfersPanel() {
     const t = useTranslations("inventory");
+    const tt = useTranslations("inventory.transfers");
     const [page, setPage] = useState(1);
     const [statusFilter, setStatusFilter] = useState<string>("ALL");
     const polling = usePollingOptions("live");
@@ -65,22 +66,20 @@ export function OutgoingTransfersPanel() {
         try {
             await rejectTransfer({
                 id: cancelModalTransfer.id,
-                note: cancelReason.trim() || "Cancelled by sender",
+                note: cancelReason.trim() || tt("cancelledBySenderDefault"),
             }).unwrap();
-            toast.success(
-                "Transfer cancelled — stock returned to Main warehouse.",
-            );
+            toast.success(tt("toastCancelled"));
             setCancelModalTransfer(null);
             setCancelReason("");
         } catch (err) {
-            toast.fromUnknown(err, "Failed to cancel transfer");
+            toast.fromUnknown(err, tt("errCancel"));
         }
     }
 
     async function handleDispatch(e: FormEvent) {
         e.preventDefault();
         if (!dispatchModalTransfer || !modalDriverId) {
-            toast.error("Please select a driver to dispatch");
+            toast.error(tt("selectDriverErr"));
             return;
         }
 
@@ -93,14 +92,12 @@ export function OutgoingTransfersPanel() {
                 },
             }).unwrap();
 
-            toast.success(
-                "Driver assigned — awaiting their acceptance to start the trip.",
-            );
+            toast.success(tt("toastDriverAssigned"));
             setDispatchModalTransfer(null);
             setModalDriverId("");
             setModalDriverNote("");
         } catch (err) {
-            toast.fromUnknown(err, "Failed to assign driver");
+            toast.fromUnknown(err, tt("errAssignDriver"));
         }
     }
 
@@ -162,11 +159,11 @@ export function OutgoingTransfersPanel() {
             <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-1.5">
                     {[
-                        { key: "ALL", label: "All Outgoing" },
-                        { key: "IN_TRANSIT", label: "🚚 In Transit" },
-                        { key: "SENT", label: "📦 Sent / Awaiting Pickup" },
-                        { key: "RECEIVED", label: "✓ Received" },
-                        { key: "REJECTED", label: "✕ Rejected" },
+                        { key: "ALL", label: tt("filterAll") },
+                        { key: "IN_TRANSIT", label: tt("filterInTransit") },
+                        { key: "SENT", label: tt("filterSent") },
+                        { key: "RECEIVED", label: tt("filterReceived") },
+                        { key: "REJECTED", label: tt("filterRejected") },
                     ].map(f => (
                         <button
                             key={f.key}
@@ -191,7 +188,7 @@ export function OutgoingTransfersPanel() {
                     className="flex items-center gap-1.5 rounded-xl border border-hairline bg-surface-card px-3 py-1.5 text-xs font-medium text-foreground hover:border-amber-500/40 hover:bg-surface-ivory transition-colors"
                 >
                     <Truck className="size-3.5 text-amber-600" />
-                    Fleet &amp; Drivers ({driverLookup.total})
+                    {tt("fleetDriversCount", { count: driverLookup.total })}
                 </button>
             </div>
 
@@ -210,17 +207,19 @@ export function OutgoingTransfersPanel() {
                     <thead className="bg-surface-ivory text-slate-gray border-b border-hairline">
                         <tr>
                             <th className="px-4 py-3 font-medium">
-                                Destination
+                                {tt("colDestination")}
                             </th>
                             <th className="px-4 py-3 font-medium">
-                                Status &amp; Driver
+                                {tt("colStatusDriver")}
                             </th>
                             <th className="px-4 py-3 font-medium">
-                                Items Transferred
+                                {tt("colItemsTransferred")}
                             </th>
-                            <th className="px-4 py-3 font-medium">Timeline</th>
+                            <th className="px-4 py-3 font-medium">
+                                {tt("colTimeline")}
+                            </th>
                             <th className="px-4 py-3 font-medium text-right">
-                                Actions
+                                {tt("colActions")}
                             </th>
                         </tr>
                     </thead>
@@ -241,7 +240,10 @@ export function OutgoingTransfersPanel() {
                                             {transfer.toLocation.name}
                                         </p>
                                         <p className="text-[11px] text-slate-gray">
-                                            From {transfer.fromLocation.name}
+                                            {tt("fromLocationLine", {
+                                                name: transfer.fromLocation
+                                                    .name,
+                                            })}
                                         </p>
                                     </td>
 
@@ -261,12 +263,22 @@ export function OutgoingTransfersPanel() {
                                                 {isInTransit && (
                                                     <Truck className="size-3 animate-pulse" />
                                                 )}
-                                                {transfer.status}
+                                                {transfer.status === "SENT" ||
+                                                transfer.status ===
+                                                    "IN_TRANSIT" ||
+                                                transfer.status === "ARRIVED" ||
+                                                transfer.status === "RECEIVED"
+                                                    ? tt(
+                                                          `statusLabels.${transfer.status}`,
+                                                      )
+                                                    : transfer.status}
                                             </span>
 
                                             {isSent && transfer.driverId && (
                                                 <div className="text-[11px] font-medium text-amber-600">
-                                                    Awaiting driver acceptance
+                                                    {tt(
+                                                        "awaitingDriverAcceptance",
+                                                    )}
                                                 </div>
                                             )}
 
@@ -310,24 +322,26 @@ export function OutgoingTransfersPanel() {
 
                                     <td className="px-4 py-3.5 text-slate-gray text-xs">
                                         <div>
-                                            Sent:{" "}
-                                            {transfer.sentAt
-                                                ? new Date(
-                                                      transfer.sentAt,
-                                                  ).toLocaleTimeString([], {
-                                                      hour: "2-digit",
-                                                      minute: "2-digit",
-                                                  })
-                                                : "—"}
+                                            {tt("sentAtTime", {
+                                                time: transfer.sentAt
+                                                    ? new Date(
+                                                          transfer.sentAt,
+                                                      ).toLocaleTimeString([], {
+                                                          hour: "2-digit",
+                                                          minute: "2-digit",
+                                                      })
+                                                    : "—",
+                                            })}
                                         </div>
                                         {transfer.dispatchedAt && (
                                             <div className="text-[11px] text-amber-600">
-                                                Dispatched:{" "}
-                                                {new Date(
-                                                    transfer.dispatchedAt,
-                                                ).toLocaleTimeString([], {
-                                                    hour: "2-digit",
-                                                    minute: "2-digit",
+                                                {tt("dispatchedAtTime", {
+                                                    time: new Date(
+                                                        transfer.dispatchedAt,
+                                                    ).toLocaleTimeString([], {
+                                                        hour: "2-digit",
+                                                        minute: "2-digit",
+                                                    }),
                                                 })}
                                             </div>
                                         )}
@@ -348,7 +362,7 @@ export function OutgoingTransfersPanel() {
                                                     className="inline-flex items-center gap-1 rounded-xl bg-amber-500/10 px-3 py-1.5 text-xs font-semibold text-amber-600 hover:bg-amber-500/20"
                                                 >
                                                     <Truck className="size-3.5" />
-                                                    Assign Driver
+                                                    {tt("assignDriverBtn")}
                                                 </button>
                                             )}
                                             {(isSent || isInTransit) && (
@@ -363,7 +377,7 @@ export function OutgoingTransfersPanel() {
                                                     className="inline-flex items-center gap-1 rounded-xl border border-rose-500/30 bg-rose-500/10 px-2.5 py-1.5 text-xs font-semibold text-rose-600 hover:bg-rose-500/20"
                                                 >
                                                     <RotateCcw className="size-3.5" />
-                                                    Cancel
+                                                    {tt("cancelBtn")}
                                                 </button>
                                             )}
                                         </div>

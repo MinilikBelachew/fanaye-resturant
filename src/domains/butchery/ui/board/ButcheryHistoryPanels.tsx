@@ -1,6 +1,7 @@
 "use client";
 
 import { CheckCircle2, Clock, Eye, Ticket, XCircle } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import type {
     ButcheryKitchenOrder,
@@ -10,6 +11,22 @@ import { formatEtb } from "@/lib/money";
 import { paymentBankLabel } from "@/lib/paymentBanks";
 import { cn } from "@/lib/utils";
 import type { ButcheryTab, TButchery } from "./butcheryBoardTypes";
+
+function saleStatusLabel(
+    status: string,
+    tExtra: ReturnType<typeof useTranslations<"butcheryExtra">>,
+) {
+    switch (status) {
+        case "APPROVED":
+            return tExtra("statusApproved");
+        case "REJECTED":
+            return tExtra("statusRejected");
+        case "PENDING_APPROVAL":
+            return tExtra("statusPending");
+        default:
+            return status;
+    }
+}
 
 function TakeawayHistoryList({
     t,
@@ -30,6 +47,8 @@ function TakeawayHistoryList({
     onApprove: (id: string) => Promise<void>;
     onReject: (id: string) => Promise<void>;
 }) {
+    const tExtra = useTranslations("butcheryExtra");
+    const tBanks = useTranslations("paymentBanks");
     if (loadingTakeaway) {
         return (
             <div className="py-6 text-center text-xs text-muted-foreground">
@@ -82,7 +101,10 @@ function TakeawayHistoryList({
                                         {sale.quantity != null ? (
                                             <>{sale.quantity} &times; </>
                                         ) : (
-                                            <>{sale.weightKg} kg </>
+                                            <>
+                                                {sale.weightKg}{" "}
+                                                {tExtra("kgUnit")}{" "}
+                                            </>
                                         )}
                                         {sale.itemName}
                                     </span>
@@ -97,21 +119,25 @@ function TakeawayHistoryList({
                                               : "bg-amber-500/10 text-amber-600",
                                     )}
                                 >
-                                    {sale.status}
+                                    {saleStatusLabel(sale.status, tExtra)}
                                 </span>
                             </div>
                             <div className="text-[11px] text-muted-foreground">
                                 {formatEtb(sale.totalAmount)} ·{" "}
-                                {sale.paymentMethod}
+                                {sale.paymentMethod === "CASH"
+                                    ? tExtra("cashMethod")
+                                    : sale.paymentMethod === "TRANSFER"
+                                      ? tExtra("transferMethod")
+                                      : sale.paymentMethod}
                                 {sale.paymentMethod === "TRANSFER"
-                                    ? ` · ${paymentBankLabel(sale.transferChannel)}`
+                                    ? ` · ${paymentBankLabel(sale.transferChannel, undefined, tBanks)}`
                                     : ""}
                                 {sale.transferReference
                                     ? ` · ${sale.transferReference}`
                                     : ""}{" "}
-                                · Seller: {sale.createdByName}
+                                · {tExtra("sellerColon")} {sale.createdByName}
                                 {sale.approvedByName
-                                    ? ` · Approved by: ${sale.approvedByName}`
+                                    ? ` · ${tExtra("approvedByColon")} ${sale.approvedByName}`
                                     : ""}
                             </div>
                         </div>
@@ -121,7 +147,7 @@ function TakeawayHistoryList({
                                 {isOwnSale ? (
                                     <span className="inline-flex items-center gap-1 text-[11px] text-amber-600 font-medium">
                                         <Clock className="size-3" />
-                                        Needs 2nd butcher
+                                        {tExtra("needsSecondButcher")}
                                     </span>
                                 ) : (
                                     <>
@@ -135,7 +161,7 @@ function TakeawayHistoryList({
                                             className="h-7 text-[11px] bg-emerald-600 hover:bg-emerald-700 text-white"
                                         >
                                             <CheckCircle2 className="mr-1 size-3" />
-                                            Approve
+                                            {tExtra("approveBtn")}
                                         </Button>
                                         <Button
                                             type="button"
@@ -148,7 +174,7 @@ function TakeawayHistoryList({
                                             className="h-7 text-[11px] text-rose-600"
                                         >
                                             <XCircle className="mr-1 size-3" />
-                                            Reject
+                                            {tExtra("rejectBtn")}
                                         </Button>
                                     </>
                                 )}
@@ -186,6 +212,7 @@ function GuestKitchenHistoryList({
         ticketIssuedAt?: string | null;
     }) => void;
 }) {
+    const tExtra = useTranslations("butcheryExtra");
     return (
         <>
             {loadingKitchen ? (
@@ -313,7 +340,10 @@ function GuestKitchenHistoryList({
             {kitchenTotalPages > 1 ? (
                 <div className="mt-2 flex items-center justify-between text-[11px] text-muted-foreground">
                     <span>
-                        Page {kitchenCurrentPage} of {kitchenTotalPages}
+                        {tExtra("pageOf", {
+                            page: kitchenCurrentPage,
+                            totalPages: kitchenTotalPages,
+                        })}
                     </span>
                     <div className="flex gap-1.5">
                         <Button
@@ -325,7 +355,7 @@ function GuestKitchenHistoryList({
                                 onChangePage(p => Math.max(1, p - 1))
                             }
                         >
-                            Prev
+                            {tExtra("prevBtn")}
                         </Button>
                         <Button
                             type="button"
@@ -338,7 +368,7 @@ function GuestKitchenHistoryList({
                                 )
                             }
                         >
-                            Next
+                            {tExtra("nextBtn")}
                         </Button>
                     </div>
                 </div>

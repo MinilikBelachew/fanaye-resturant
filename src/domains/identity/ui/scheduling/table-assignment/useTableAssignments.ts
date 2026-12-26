@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useLocale } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
@@ -21,7 +21,7 @@ import {
     tablesForRosterDay,
 } from "@/domains/identity/domain/rosterCoverage";
 import {
-    shiftDefinitionSchema,
+    buildShiftDefinitionSchema,
     type ShiftDefinitionFormValues,
 } from "@/lib/validators/floor";
 import { useAppSelector } from "@/context/hooks";
@@ -50,6 +50,9 @@ export function useTableAssignments({
 }: AssignTablesSheetProps) {
     const locale = useLocale();
     const isAmharic = locale === "am";
+    const t = useTranslations("managerStaff");
+    const tCommon = useTranslations("common");
+    const tValidation = useTranslations("validation");
     const sessionFloorMode = useAppSelector(
         state => state.identity.session?.waiterFloorMode,
     );
@@ -110,8 +113,13 @@ export function useTableAssignments({
     >({});
     const { confirm: askConfirm, dialog: confirmDialog } = useConfirmModal();
 
+    const shiftResolver = useMemo(
+        () => zodResolver(buildShiftDefinitionSchema(tValidation)),
+        [tValidation],
+    );
+
     const shiftForm = useForm<ShiftDefinitionFormValues>({
-        resolver: zodResolver(shiftDefinitionSchema),
+        resolver: shiftResolver,
         defaultValues: {
             name: "",
             startLocalTime: "07:00",
@@ -226,10 +234,14 @@ export function useTableAssignments({
 
         if (ownedByOther) {
             const ok = await askConfirm({
-                title: "Reassign table?",
-                body: `Table is currently assigned to ${ownerName || "another waiter"} on ${activeDayCode}. Reassign to ${waiterName || waiter?.name || "this waiter"}?`,
-                confirmLabel: "Take table",
-                cancelLabel: "Cancel",
+                title: t("reassignTableTitle"),
+                body: t("reassignTableBody", {
+                    owner: ownerName || t("anotherWaiter"),
+                    day: activeDayCode,
+                    waiter: waiterName || waiter?.name || t("thisWaiter"),
+                }),
+                confirmLabel: t("takeTableBtn"),
+                cancelLabel: tCommon("cancel"),
             });
             if (!ok) return;
         }
@@ -294,8 +306,11 @@ export function useTableAssignments({
                 return next;
             });
             toast.success(
-                "Copied to all days",
-                `${current.length} table(s) from ${activeDayCode} copied to every day. Click Save to confirm.`,
+                t("copiedToAllTitle"),
+                t("copiedToAllBody", {
+                    count: current.length,
+                    day: activeDayCode,
+                }),
             );
             return;
         }
@@ -311,8 +326,11 @@ export function useTableAssignments({
             };
         });
         toast.success(
-            "Copied to all days",
-            `${current.length} table(s) from ${activeDayCode} copied to all days for this shift. Click Save to confirm.`,
+            t("copiedToAllTitle"),
+            t("copiedToAllShiftBody", {
+                count: current.length,
+                day: activeDayCode,
+            }),
         );
     }
 
@@ -394,10 +412,13 @@ export function useTableAssignments({
         let addIds = candidates.map(t => t.tableId);
         if (taken.length > 0) {
             const ok = await askConfirm({
-                title: "Take assigned tables?",
-                body: `${taken.length} table(s) are assigned to someone else. Take them for ${waiterName || waiter?.name || "this waiter"}?`,
-                confirmLabel: "Take them",
-                cancelLabel: "Skip taken",
+                title: t("takeAssignedTitle"),
+                body: t("takeAssignedBody", {
+                    count: taken.length,
+                    waiter: waiterName || waiter?.name || t("thisWaiter"),
+                }),
+                confirmLabel: t("takeThemBtn"),
+                cancelLabel: t("skipTakenBtn"),
             });
             if (!ok) {
                 addIds = candidates
@@ -433,22 +454,18 @@ export function useTableAssignments({
         const toRaw = opts?.to ?? rangeTo;
         const parsed = parsePositionRange(fromRaw, toRaw);
         if (!parsed) {
-            toast.error(
-                "Enter positions like 1 and 9 (first to ninth in the place).",
-            );
+            toast.error(t("invalidPositionRange"));
             return;
         }
         const locId = opts?.locationId ?? rangeLocationId;
         const loc = locations.find(l => l.id === locId) ?? locations[0];
         if (!loc || loc.tables.length === 0) {
-            toast.error("No tables in that place.");
+            toast.error(t("noTablesInPlace"));
             return;
         }
         const slice = sliceTablesByPosition(loc.tables, parsed.from, parsed.to);
         if (slice.length === 0) {
-            toast.error(
-                `This place only has ${loc.tables.length} table(s). Try a smaller range.`,
-            );
+            toast.error(t("smallerRangeError", { count: loc.tables.length }));
             return;
         }
         const scopedIds = new Set(loc.tables.map(t => t.tableId));
@@ -460,10 +477,13 @@ export function useTableAssignments({
         let addIds = slice.map(t => t.tableId);
         if (taken.length > 0) {
             const ok = await askConfirm({
-                title: "Take assigned tables?",
-                body: `${taken.length} table(s) in this range are assigned to someone else. Take them for ${waiterName || waiter?.name || "this waiter"}?`,
-                confirmLabel: "Take them",
-                cancelLabel: "Skip taken",
+                title: t("takeAssignedTitle"),
+                body: t("takeAssignedRangeBody", {
+                    count: taken.length,
+                    waiter: waiterName || waiter?.name || t("thisWaiter"),
+                }),
+                confirmLabel: t("takeThemBtn"),
+                cancelLabel: t("skipTakenBtn"),
             });
             if (!ok) {
                 addIds = slice
@@ -485,8 +505,16 @@ export function useTableAssignments({
         );
         setDayTableIds([...new Set([...keptOtherPlaces, ...addIds])]);
         toast.success(
-            "Range selected",
-            `${addIds.length} table(s) in ${loc.name} (positions ${Math.min(parsed.from, parsed.to)}–${Math.min(Math.max(parsed.from, parsed.to), loc.tables.length)}).`,
+            t("rangeSelectedTitle"),
+            t("rangeSelectedBody", {
+                count: addIds.length,
+                place: loc.name,
+                from: Math.min(parsed.from, parsed.to),
+                to: Math.min(
+                    Math.max(parsed.from, parsed.to),
+                    loc.tables.length,
+                ),
+            }),
         );
     }
 
@@ -506,20 +534,22 @@ export function useTableAssignments({
                 endLocalTime: "15:00",
             });
             toast.success(
-                "Shift created",
-                `${created.data.name} (${created.data.startLocalTime}–${created.data.endLocalTime}) assigned to ${activeDayCode}.`,
+                t("shiftCreatedTitle"),
+                t("shiftCreatedBody", {
+                    name: created.data.name,
+                    start: created.data.startLocalTime,
+                    end: created.data.endLocalTime,
+                    day: activeDayCode,
+                }),
             );
         } catch (err) {
-            toast.fromUnknown(
-                err,
-                "Could not create shift. Use times like 07:00.",
-            );
+            toast.fromUnknown(err, t("shiftCreateInvalidTime"));
         }
     }
 
     async function handleSave() {
         if (!waiterMembershipId) {
-            toast.error("No waiter selected.");
+            toast.error(t("noWaiterSelected"));
             return;
         }
 
@@ -527,9 +557,7 @@ export function useTableAssignments({
             setIsSaving(true);
 
             if (rosterMode && !primaryShiftId) {
-                toast.error(
-                    "No shift templates on this branch. Create at least one shift under settings, then try again.",
-                );
+                toast.error(t("noShiftTemplatesError"));
                 return;
             }
             await updateStaffApi({
@@ -544,12 +572,14 @@ export function useTableAssignments({
             }).unwrap();
 
             toast.success(
-                rosterMode ? "Tables & days saved" : "Tables & shifts saved",
-                `Schedule and table assignments successfully saved for ${waiterName || waiter?.name || "waiter"}.`,
+                rosterMode ? t("tablesDaysSaved") : t("tablesShiftsSaved"),
+                t("coverageSavedBody", {
+                    waiter: waiterName || waiter?.name || t("waiterFallback"),
+                }),
             );
             onClose();
         } catch (err) {
-            toast.fromUnknown(err, "Could not save table coverage.");
+            toast.fromUnknown(err, t("coverageSaveError"));
         } finally {
             setIsSaving(false);
         }
@@ -646,6 +676,8 @@ export function useTableAssignments({
         };
     }, [tables, selectedTableIds]);
     return {
+        t,
+        tCommon,
         isAmharic,
         rosterMode,
         shifts,

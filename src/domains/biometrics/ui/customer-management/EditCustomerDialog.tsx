@@ -1,6 +1,7 @@
 "use client";
 
 import type { FormEvent } from "react";
+import { useTranslations } from "next-intl";
 import { Edit2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -28,7 +29,6 @@ import type {
 export function EditCustomerDialog({
     open,
     onOpenChange,
-    isAm,
     selectedCustomer,
     editName,
     onChangeName,
@@ -43,7 +43,6 @@ export function EditCustomerDialog({
 }: {
     open: boolean;
     onOpenChange: (open: boolean) => void;
-    isAm: boolean;
     selectedCustomer: CustomerBiometricProfile | null;
     editName: string;
     onChangeName: (value: string) => void;
@@ -56,32 +55,31 @@ export function EditCustomerDialog({
     isUpdating: boolean;
     onSubmit: (e: FormEvent) => void;
 }) {
+    const tBio = useTranslations("biometrics");
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent className="sm:max-w-md bg-white dark:bg-slate-900">
                 <DialogHeader>
                     <DialogTitle className="flex items-center gap-2">
                         <Edit2 className="size-4 text-amber-500" />
-                        Edit Customer Profile (#{selectedCustomer?.customerCode}
-                        )
+                        {tBio("editDialogTitle", {
+                            code: selectedCustomer?.customerCode ?? "",
+                        })}
                     </DialogTitle>
                     <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                        Enrich the recognized guest with their real name,
-                        contact info, and hospitality notes.
+                        {tBio("editDialogDesc")}
                     </p>
                 </DialogHeader>
 
                 <form onSubmit={onSubmit} className="space-y-3.5 py-2">
                     <div>
-                        <Label className="text-xs">Full Name / Nickname</Label>
+                        <Label className="text-xs">
+                            {tBio("fullNameLabel")}
+                        </Label>
                         <Input
                             value={editName}
                             onChange={e => onChangeName(e.target.value)}
-                            placeholder={
-                                isAm
-                                    ? "ለምሳሌ አቶ ምኒልክ፣ ዶ/ር ሳራ"
-                                    : "e.g. Mr. Minilik, Dr. Sarah"
-                            }
+                            placeholder={tBio("editNamePlaceholder")}
                             className="mt-1 text-sm"
                         />
                     </div>
@@ -89,7 +87,7 @@ export function EditCustomerDialog({
                     <div className="grid grid-cols-2 gap-3">
                         <div>
                             <Label className="text-xs">
-                                {isAm ? "ስልክ ቁጥር" : "Phone Number"}
+                                {tBio("phoneLabel")}
                             </Label>
                             <Input
                                 value={editPhone}
@@ -101,7 +99,7 @@ export function EditCustomerDialog({
 
                         <div>
                             <Label className="text-xs">
-                                {isAm ? "የቪአይፒ ደረጃ" : "VIP Status"}
+                                {tBio("vipStatusLabel")}
                             </Label>
                             <Select
                                 value={editTier}
@@ -114,19 +112,13 @@ export function EditCustomerDialog({
                                 </SelectTrigger>
                                 <SelectContent>
                                     <SelectItem value="REGULAR">
-                                        {isAm
-                                            ? "መደበኛ (ደረጃውን የጠበቀ)"
-                                            : "Regular (Standard)"}
+                                        {tBio("tierRegular")}
                                     </SelectItem>
                                     <SelectItem value="VIP">
-                                        {isAm
-                                            ? "ቪአይፒ (10% ቅናሽ)"
-                                            : "VIP (10% Off)"}
+                                        {tBio("tierVip")}
                                     </SelectItem>
                                     <SelectItem value="VVIP">
-                                        {isAm
-                                            ? "ቪቪአይፒ (15% ቅናሽ)"
-                                            : "VVIP (15% Off)"}
+                                        {tBio("tierVvip")}
                                     </SelectItem>
                                 </SelectContent>
                             </Select>
@@ -135,18 +127,12 @@ export function EditCustomerDialog({
 
                     <div>
                         <Label className="text-xs">
-                            {isAm
-                                ? "የምግብ ምርጫዎች እና አለርጂዎች"
-                                : "Dining Preferences & Allergies"}
+                            {tBio("preferencesLabel")}
                         </Label>
                         <Textarea
                             value={editNotes}
                             onChange={e => onChangeNotes(e.target.value)}
-                            placeholder={
-                                isAm
-                                    ? "ለምሳሌ ጠረጴዛ 4 ምርጫ፣ የወተት ተዋጽኦ አለርጂ..."
-                                    : "e.g. Table 4 preference, sparkling water with lime, dairy allergy..."
-                            }
+                            placeholder={tBio("preferencesPlaceholder")}
                             rows={2}
                             className="mt-1 text-xs"
                         />
@@ -159,7 +145,7 @@ export function EditCustomerDialog({
                             size="sm"
                             onClick={() => onOpenChange(false)}
                         >
-                            {isAm ? "ይቅር" : "Cancel"}
+                            {tBio("cancel")}
                         </Button>
                         <Button
                             type="submit"
@@ -167,7 +153,7 @@ export function EditCustomerDialog({
                             disabled={isUpdating}
                             className="bg-amber-600 hover:bg-amber-700 text-white"
                         >
-                            {isUpdating ? "Saving..." : "Save Profile"}
+                            {isUpdating ? tBio("saving") : tBio("saveProfile")}
                         </Button>
                     </DialogFooter>
                 </form>

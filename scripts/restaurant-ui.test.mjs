@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test, after } from "node:test";
 import { createRequire } from "node:module";
 import { Window } from "happy-dom";
@@ -19,6 +20,25 @@ const require = createRequire(import.meta.url);
 const { createRoot } = require("react-dom/client");
 const { act, createElement: h } = require("react");
 const noop = () => null;
+const enCashier = JSON.parse(
+    readFileSync(
+        new URL("../src/locales/en/cashier.json", import.meta.url),
+        "utf8",
+    ),
+);
+function makeJsonTranslator(bundle = {}) {
+    const fn = (key, values = {}) => {
+        const raw = bundle[key];
+        if (typeof raw !== "string") return key;
+        return raw.replace(/\{(\w+)\}/g, (_, k) =>
+            k in values ? String(values[k]) : `{${k}}`,
+        );
+    };
+    return Object.assign(fn, {
+        has: key => typeof bundle[key] === "string",
+        rich: (key, values = {}) => fn(key, values),
+    });
+}
 const paths = [
     "catalog/ui/print-menu/PrintMenuTemplateSheets",
     "catalog/ui/AddMenuItemSheet",
@@ -133,7 +153,10 @@ async function mount(t, index, props = {}, settings = {}) {
     const mocks = {
         "next-intl": {
             useLocale: () => "en",
-            useTranslations: () => Object.assign(k => k, { has: () => true }),
+            useTranslations: ns =>
+                ns === "cashCustody"
+                    ? makeJsonTranslator(enCashier.cashCustody)
+                    : Object.assign(k => k, { has: () => true }),
         },
         "next/image": noop,
         "@/context/hooks": { useAppSelector: pick => pick(state) },

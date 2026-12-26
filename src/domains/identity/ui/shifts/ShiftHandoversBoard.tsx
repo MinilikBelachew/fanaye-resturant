@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { useLocale } from "next-intl";
+import { useTranslations } from "next-intl";
 import {
     AlertTriangle,
     ArrowLeft,
@@ -43,7 +43,7 @@ interface ShiftHandoversBoardProps {
 export default function ShiftHandoversBoard({
     basePath = "/manager/staff",
 }: ShiftHandoversBoardProps) {
-    const isAm = useLocale() === "am";
+    const t = useTranslations("shiftHandovers");
     const todayStr = useMemo(() => localYmd(0), []);
     const yesterdayStr = useMemo(() => localYmd(-1), []);
 
@@ -125,17 +125,9 @@ export default function ShiftHandoversBoard({
                 <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
                     <PageHeader
                         compact
-                        eyebrow={
-                            isAm
-                                ? "የሰው ኃይል እና የፈረቃ ክንውኖች"
-                                : "HR & Shift Operations"
-                        }
-                        title={isAm ? "የፈረቃ ርክክቦች" : "Shift Handovers"}
-                        description={
-                            isAm
-                                ? "በፈረቃዎች መካከል የአስተናጋጅ ጠረጴዛ/ገንዘብ እና የገንዘብ ተቀባይ ካዝና ርክክብን ይቆጣጠሩ።"
-                                : "Audit waiter table/cash transfers and cashier drawer handovers across shifts."
-                        }
+                        eyebrow={t("eyebrow")}
+                        title={t("title")}
+                        description={t("description")}
                     />
                     <div className="flex flex-wrap items-center gap-2">
                         <Link href={`${basePath}/active-shifts`}>
@@ -145,7 +137,7 @@ export default function ShiftHandoversBoard({
                                 className="rounded-xl text-xs font-semibold"
                             >
                                 <ArrowLeft className="mr-1.5 size-3.5" />
-                                {isAm ? "ንቁ ፈረቃዎች" : "Active Shifts"}
+                                {t("activeShifts")}
                             </Button>
                         </Link>
                         <Button
@@ -158,7 +150,7 @@ export default function ShiftHandoversBoard({
                             <RefreshCw
                                 className={`mr-1.5 size-3.5 ${isFetching ? "animate-spin text-brand" : ""}`}
                             />
-                            {isAm ? "አድስ" : "Refresh"}
+                            {t("refresh")}
                         </Button>
                     </div>
                 </div>
@@ -167,60 +159,46 @@ export default function ShiftHandoversBoard({
                 <div className="grid grid-cols-2 gap-2 sm:gap-3.5 lg:grid-cols-4">
                     <div className="rounded-[18px] border border-hairline bg-card p-3 shadow-subtle sm:p-4">
                         <div className="flex items-center justify-between text-[11px] font-medium text-slate-gray sm:text-xs">
-                            <span>
-                                {isAm ? "ጠቅላላ ርክክቦች" : "Total Handovers"}
-                            </span>
+                            <span>{t("totalHandovers")}</span>
                             <ArrowRightLeft className="size-4 text-brand" />
                         </div>
                         <div className="mt-2 text-xl font-bold text-foreground sm:text-2xl">
                             {summary.totalCount}
                         </div>
                         <p className="mt-1 text-[11px] text-slate-gray">
-                            {isAm ? "በተመረጠው የቀን ክልል" : "In selected date range"}
+                            {t("inSelectedRange")}
                         </p>
                     </div>
 
                     <div className="rounded-[18px] border border-hairline bg-card p-4 shadow-subtle">
                         <div className="flex items-center justify-between text-xs font-medium text-slate-gray">
-                            <span>
-                                {isAm
-                                    ? "የገንዘብ ተቀባይ ርክክቦች"
-                                    : "Cashier Handovers"}
-                            </span>
+                            <span>{t("cashierHandovers")}</span>
                             <Banknote className="size-4 text-emerald-600 dark:text-emerald-400" />
                         </div>
                         <div className="mt-2 text-2xl font-bold text-foreground">
                             {summary.cashierCount}
                         </div>
                         <p className="mt-1 text-[11px] text-slate-gray">
-                            {isAm
-                                ? "የካዝና ቆጠራ እና የመጀመሪያ ተቀማጭ"
-                                : "Drawer count & float transfers"}
+                            {t("drawerCountTransfers")}
                         </p>
                     </div>
 
                     <div className="rounded-[18px] border border-hairline bg-card p-4 shadow-subtle">
                         <div className="flex items-center justify-between text-xs font-medium text-slate-gray">
-                            <span>
-                                {isAm ? "የአስተናጋጅ ርክክቦች" : "Waiter Handovers"}
-                            </span>
+                            <span>{t("waiterHandovers")}</span>
                             <Users className="size-4 text-brand" />
                         </div>
                         <div className="mt-2 text-2xl font-bold text-foreground">
                             {summary.waiterCount}
                         </div>
                         <p className="mt-1 text-[11px] text-slate-gray">
-                            {isAm
-                                ? "የጠረጴዛ እና የገንዘብ ርክክቦች"
-                                : "Table & cash custody transfers"}
+                            {t("tableCashTransfers")}
                         </p>
                     </div>
 
                     <div className="rounded-[18px] border border-hairline bg-card p-4 shadow-subtle">
                         <div className="flex items-center justify-between text-xs font-medium text-slate-gray">
-                            <span>
-                                {isAm ? "ልዩነት የተገኘባቸው" : "Flagged Variances"}
-                            </span>
+                            <span>{t("flaggedVariances")}</span>
                             <AlertTriangle
                                 className={`size-4 ${summary.varianceCount > 0 ? "text-destructive" : "text-emerald-600 dark:text-emerald-400"}`}
                             />
@@ -231,9 +209,7 @@ export default function ShiftHandoversBoard({
                             {summary.varianceCount}
                         </div>
                         <p className="mt-1 text-[11px] text-slate-gray">
-                            {isAm
-                                ? "ልዩነት ያለባቸው የገንዘብ መሳቢያዎች"
-                                : "Cashier drawers with non-zero variance"}
+                            {t("varianceHint")}
                         </p>
                     </div>
                 </div>
@@ -245,26 +221,14 @@ export default function ShiftHandoversBoard({
                         <div className="no-scrollbar scrollbar-none -mx-0.5 flex flex-nowrap items-center gap-1.5 overflow-x-auto px-0.5 pb-1 [-ms-overflow-style:none] [scrollbar-width:none] lg:flex-wrap lg:overflow-visible [&::-webkit-scrollbar]:hidden">
                             <span className="inline-flex shrink-0 items-center gap-1.5 mr-1 whitespace-nowrap text-xs font-medium text-slate-gray">
                                 <Calendar className="size-3.5" />
-                                {isAm ? "ቀን፡ " : "Date:"}
+                                {t("dateLabel")}
                             </span>
                             {(
                                 [
-                                    {
-                                        key: "TODAY",
-                                        label: isAm ? "ዛሬ" : "Today",
-                                    },
-                                    {
-                                        key: "YESTERDAY",
-                                        label: isAm ? "ትናንት" : "Yesterday",
-                                    },
-                                    {
-                                        key: "CUSTOM",
-                                        label: isAm ? "ብጁ" : "Custom",
-                                    },
-                                    {
-                                        key: "ALL",
-                                        label: isAm ? "ሁሉንም" : "All Time",
-                                    },
+                                    { key: "TODAY", label: t("today") },
+                                    { key: "YESTERDAY", label: t("yesterday") },
+                                    { key: "CUSTOM", label: t("custom") },
+                                    { key: "ALL", label: t("allTime") },
                                 ] as const
                             ).map(opt => (
                                 <button
@@ -293,7 +257,7 @@ export default function ShiftHandoversBoard({
                                         className="h-8 rounded-lg border border-hairline bg-background px-2.5 text-xs text-foreground focus:border-brand focus:outline-none"
                                     />
                                     <span className="text-xs text-slate-gray">
-                                        {isAm ? "እስከ" : "to"}
+                                        {t("to")}
                                     </span>
                                     <input
                                         type="date"
@@ -313,20 +277,9 @@ export default function ShiftHandoversBoard({
                             <div className="no-scrollbar scrollbar-none flex max-w-full flex-nowrap items-center gap-1 overflow-x-auto rounded-xl border border-hairline bg-secondary/30 p-1 [-ms-overflow-style:none] [scrollbar-width:none] sm:max-w-none [&::-webkit-scrollbar]:hidden">
                                 {(
                                     [
-                                        {
-                                            key: "ALL",
-                                            label: isAm ? "ሁሉም" : "All",
-                                        },
-                                        {
-                                            key: "CASHIER",
-                                            label: isAm
-                                                ? "ገንዘብ ተቀባይ"
-                                                : "Cashier",
-                                        },
-                                        {
-                                            key: "WAITER",
-                                            label: isAm ? "አስተናጋጅ" : "Waiter",
-                                        },
+                                        { key: "ALL", label: t("all") },
+                                        { key: "CASHIER", label: t("cashier") },
+                                        { key: "WAITER", label: t("waiter") },
                                     ] as const
                                 ).map(opt => (
                                     <button
@@ -349,11 +302,7 @@ export default function ShiftHandoversBoard({
                             <div className="relative w-full sm:w-64">
                                 <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 size-3.5 text-slate-gray" />
                                 <Input
-                                    placeholder={
-                                        isAm
-                                            ? "ሠራተኛ፣ ጠረጴዛ ወይም ማስታወሻ ይፈልጉ..."
-                                            : "Search staff, table, or notes..."
-                                    }
+                                    placeholder={t("searchPlaceholder")}
                                     value={searchQuery}
                                     onChange={e => {
                                         setSearchQuery(e.target.value);
@@ -371,15 +320,11 @@ export default function ShiftHandoversBoard({
                     <div className="space-y-2 p-3 md:hidden">
                         {isLoading ? (
                             <div className="py-10 text-center text-xs text-slate-gray">
-                                {isAm
-                                    ? "የፈረቃ ርክክቦች በመጫን ላይ..."
-                                    : "Loading shift handovers..."}
+                                {t("loading")}
                             </div>
                         ) : items.length === 0 ? (
                             <div className="py-10 text-center text-xs text-slate-gray">
-                                {isAm
-                                    ? "ለተመረጡት ማጣሪያዎች ምንም ርክክብ አልተገኘም።"
-                                    : "No shift handovers found for the selected filters."}
+                                {t("empty")}
                             </div>
                         ) : (
                             items.map(h => {
@@ -403,12 +348,8 @@ export default function ShiftHandoversBoard({
                                                 }
                                             >
                                                 {h.kind === "CASHIER"
-                                                    ? isAm
-                                                        ? "ገንዘብ ተቀባይ"
-                                                        : "Cashier"
-                                                    : isAm
-                                                      ? "አስተናጋጅ"
-                                                      : "Waiter"}
+                                                    ? t("cashier")
+                                                    : t("waiter")}
                                             </Badge>
                                             <span className="text-[11px] font-mono text-slate-gray">
                                                 {new Date(
@@ -427,9 +368,7 @@ export default function ShiftHandoversBoard({
                                             {h.kind === "CASHIER" ? (
                                                 <>
                                                     <p>
-                                                        {isAm
-                                                            ? "የተቆጠረ፡ "
-                                                            : "Counted: "}
+                                                        {t("countedPrefix")}
                                                         <strong className="font-mono">
                                                             {formatEtb(
                                                                 Number(
@@ -440,9 +379,7 @@ export default function ShiftHandoversBoard({
                                                         </strong>
                                                     </p>
                                                     <p className="text-slate-gray">
-                                                        {isAm
-                                                            ? "መነሻ / ካዝና፡ "
-                                                            : "Float / Safe: "}
+                                                        {t("floatSafePrefix")}
                                                         <strong className="font-mono text-foreground">
                                                             {formatEtb(
                                                                 Number(
@@ -461,9 +398,9 @@ export default function ShiftHandoversBoard({
                                                     </p>
                                                     {hasVariance ? (
                                                         <span className="inline-flex rounded-full bg-destructive-soft px-2 py-0.5 font-mono text-[11px] font-semibold text-destructive">
-                                                            {isAm
-                                                                ? "ልዩነት፡ "
-                                                                : "Var: "}
+                                                            {t(
+                                                                "variancePrefix",
+                                                            )}
                                                             {varianceNum > 0
                                                                 ? "+"
                                                                 : ""}
@@ -473,17 +410,13 @@ export default function ShiftHandoversBoard({
                                                         </span>
                                                     ) : (
                                                         <span className="inline-flex rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
-                                                            {isAm
-                                                                ? "ትክክል"
-                                                                : "Balanced"}
+                                                            {t("balanced")}
                                                         </span>
                                                     )}
                                                 </>
                                             ) : (
                                                 <p>
-                                                    {isAm
-                                                        ? "ጥሬ ገንዘብ፡ "
-                                                        : "Cash: "}
+                                                    {t("cashPrefix")}
                                                     <strong className="font-mono">
                                                         {formatEtb(
                                                             Number(
@@ -495,9 +428,11 @@ export default function ShiftHandoversBoard({
                                                     <span className="text-slate-gray">
                                                         {" "}
                                                         ·{" "}
-                                                        {h.tablesTransferredCount ??
-                                                            0}{" "}
-                                                        tables
+                                                        {t("tablesUnit", {
+                                                            count:
+                                                                h.tablesTransferredCount ??
+                                                                0,
+                                                        })}
                                                     </span>
                                                 </p>
                                             )}
@@ -516,9 +451,7 @@ export default function ShiftHandoversBoard({
                                                 size="sm"
                                                 className="h-8 w-full rounded-lg text-xs font-semibold"
                                             >
-                                                {isAm
-                                                    ? "ዝርዝር እይ"
-                                                    : "View Details"}
+                                                {t("viewDetails")}
                                                 <ArrowRight className="ml-1 size-3" />
                                             </Button>
                                         </Link>
@@ -533,26 +466,22 @@ export default function ShiftHandoversBoard({
                             <thead className="border-b border-hairline bg-secondary/40 text-[11px] font-semibold tracking-wider text-slate-gray uppercase">
                                 <tr>
                                     <th className="px-5 py-3">
-                                        {isAm ? "ሚና" : "Role"}
+                                        {t("colRole")}
                                     </th>
                                     <th className="px-5 py-3">
-                                        {isAm
-                                            ? "አስረካቢ → ተረካቢ"
-                                            : "Outgoing → Incoming"}
+                                        {t("colOutgoingIncoming")}
                                     </th>
                                     <th className="px-5 py-3">
-                                        {isAm ? "ሰዓት" : "Time"}
+                                        {t("colTime")}
                                     </th>
                                     <th className="px-5 py-3">
-                                        {isAm
-                                            ? "ገንዘብ እና የጠረጴዛ ርክክብ"
-                                            : "Cash & Table Custody"}
+                                        {t("colCustody")}
                                     </th>
                                     <th className="px-5 py-3">
-                                        {isAm ? "ማስታወሻ" : "Notes"}
+                                        {t("colNotes")}
                                     </th>
                                     <th className="px-5 py-3 text-right">
-                                        {isAm ? "ዝርዝር" : "Details"}
+                                        {t("colDetails")}
                                     </th>
                                 </tr>
                             </thead>
@@ -563,9 +492,7 @@ export default function ShiftHandoversBoard({
                                             colSpan={6}
                                             className="px-5 py-12 text-center text-xs text-slate-gray"
                                         >
-                                            {isAm
-                                                ? "የፈረቃ ርክክቦች በመጫን ላይ..."
-                                                : "Loading shift handovers..."}
+                                            {t("loading")}
                                         </td>
                                     </tr>
                                 ) : items.length === 0 ? (
@@ -574,9 +501,7 @@ export default function ShiftHandoversBoard({
                                             colSpan={6}
                                             className="px-5 py-12 text-center text-xs text-slate-gray"
                                         >
-                                            {isAm
-                                                ? "ለተመረጡት ማጣሪያዎች ምንም ርክክብ አልተገኘም።"
-                                                : "No shift handovers found for the selected filters."}
+                                            {t("empty")}
                                         </td>
                                     </tr>
                                 ) : (
@@ -601,12 +526,8 @@ export default function ShiftHandoversBoard({
                                                         }
                                                     >
                                                         {h.kind === "CASHIER"
-                                                            ? isAm
-                                                                ? "ገንዘብ ተቀባይ"
-                                                                : "Cashier"
-                                                            : isAm
-                                                              ? "አስተናጋጅ"
-                                                              : "Waiter"}
+                                                            ? t("cashier")
+                                                            : t("waiter")}
                                                     </Badge>
                                                 </td>
                                                 <td className="px-5 py-3.5">
@@ -629,9 +550,9 @@ export default function ShiftHandoversBoard({
                                                     {h.kind === "CASHIER" ? (
                                                         <div className="flex flex-wrap items-center gap-2">
                                                             <span>
-                                                                {isAm
-                                                                    ? "የተቆጠረ፡ "
-                                                                    : "Counted: "}
+                                                                {t(
+                                                                    "countedPrefix",
+                                                                )}
                                                                 <strong className="font-mono text-foreground">
                                                                     {formatEtb(
                                                                         Number(
@@ -642,9 +563,9 @@ export default function ShiftHandoversBoard({
                                                                 </strong>
                                                             </span>
                                                             <span className="text-slate-gray">
-                                                                {isAm
-                                                                    ? "· መነሻ፡ "
-                                                                    : "· Float: "}
+                                                                {t(
+                                                                    "floatMidPrefix",
+                                                                )}
                                                                 <strong className="font-mono text-foreground">
                                                                     {formatEtb(
                                                                         Number(
@@ -655,9 +576,9 @@ export default function ShiftHandoversBoard({
                                                                 </strong>
                                                             </span>
                                                             <span className="text-slate-gray">
-                                                                {isAm
-                                                                    ? "· ካዝና፡ "
-                                                                    : "· Safe: "}
+                                                                {t(
+                                                                    "safeMidPrefix",
+                                                                )}
                                                                 <strong className="font-mono text-foreground">
                                                                     {formatEtb(
                                                                         Number(
@@ -669,9 +590,9 @@ export default function ShiftHandoversBoard({
                                                             </span>
                                                             {hasVariance ? (
                                                                 <span className="rounded-full bg-destructive-soft px-2 py-0.5 font-mono font-semibold text-destructive">
-                                                                    {isAm
-                                                                        ? "ልዩነት፡ "
-                                                                        : "Var: "}
+                                                                    {t(
+                                                                        "variancePrefix",
+                                                                    )}
                                                                     {varianceNum >
                                                                     0
                                                                         ? "+"
@@ -682,18 +603,18 @@ export default function ShiftHandoversBoard({
                                                                 </span>
                                                             ) : (
                                                                 <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 font-medium text-emerald-700 dark:text-emerald-400">
-                                                                    {isAm
-                                                                        ? "ትክክል"
-                                                                        : "Balanced"}
+                                                                    {t(
+                                                                        "balanced",
+                                                                    )}
                                                                 </span>
                                                             )}
                                                         </div>
                                                     ) : (
                                                         <div className="flex flex-wrap items-center gap-2">
                                                             <span>
-                                                                {isAm
-                                                                    ? "ጥሬ ገንዘብ፡ "
-                                                                    : "Cash: "}
+                                                                {t(
+                                                                    "cashPrefix",
+                                                                )}
                                                                 <strong className="font-mono text-foreground">
                                                                     {formatEtb(
                                                                         Number(
@@ -704,9 +625,9 @@ export default function ShiftHandoversBoard({
                                                                 </strong>
                                                             </span>
                                                             <span className="text-slate-gray">
-                                                                {isAm
-                                                                    ? "· ጠረጴዛዎች፡ "
-                                                                    : "· Tables: "}
+                                                                {t(
+                                                                    "tablesMidPrefix",
+                                                                )}
                                                                 <strong className="text-foreground">
                                                                     {h.tablesTransferredCount ??
                                                                         0}
@@ -732,9 +653,7 @@ export default function ShiftHandoversBoard({
                                                             size="sm"
                                                             className="h-7 rounded-lg px-2.5 text-[11px] font-semibold"
                                                         >
-                                                            {isAm
-                                                                ? "ዝርዝር እይ"
-                                                                : "View Details"}
+                                                            {t("viewDetails")}
                                                             <ArrowRight className="ml-1 size-3" />
                                                         </Button>
                                                     </Link>
@@ -750,39 +669,11 @@ export default function ShiftHandoversBoard({
                     {/* Pagination Footer */}
                     <div className="flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-hairline bg-secondary/20 px-5 py-3 text-xs text-slate-gray">
                         <div>
-                            {isAm ? (
-                                <>
-                                    ከ{" "}
-                                    <strong className="text-foreground">
-                                        {total}
-                                    </strong>{" "}
-                                    ርክክቦች{" "}
-                                    <strong className="text-foreground">
-                                        {startIdx}
-                                    </strong>
-                                    –
-                                    <strong className="text-foreground">
-                                        {endIdx}
-                                    </strong>{" "}
-                                    በማሳየት ላይ
-                                </>
-                            ) : (
-                                <>
-                                    Showing{" "}
-                                    <strong className="text-foreground">
-                                        {startIdx}
-                                    </strong>
-                                    –
-                                    <strong className="text-foreground">
-                                        {endIdx}
-                                    </strong>{" "}
-                                    of{" "}
-                                    <strong className="text-foreground">
-                                        {total}
-                                    </strong>{" "}
-                                    handovers
-                                </>
-                            )}
+                            {t("showing", {
+                                start: startIdx,
+                                end: endIdx,
+                                total,
+                            })}
                         </div>
                         <div className="flex items-center gap-1.5">
                             <Button
@@ -793,12 +684,13 @@ export default function ShiftHandoversBoard({
                                 onClick={() => setPage(p => Math.max(1, p - 1))}
                             >
                                 <ChevronLeft className="size-3.5 mr-1" />
-                                {isAm ? "ቀዳሚ" : "Prev"}
+                                {t("prev")}
                             </Button>
                             <span className="px-2 font-medium text-foreground">
-                                {isAm
-                                    ? `ገጽ ${currentPage} ከ ${totalPages}`
-                                    : `Page ${currentPage} of ${totalPages}`}
+                                {t("pageOf", {
+                                    page: currentPage,
+                                    totalPages,
+                                })}
                             </span>
                             <Button
                                 variant="outline"
@@ -809,7 +701,7 @@ export default function ShiftHandoversBoard({
                                     setPage(p => Math.min(totalPages, p + 1))
                                 }
                             >
-                                {isAm ? "ቀጣይ" : "Next"}
+                                {t("next")}
                                 <ChevronRight className="size-3.5 ml-1" />
                             </Button>
                         </div>

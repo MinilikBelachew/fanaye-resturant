@@ -43,28 +43,32 @@ type ConfirmDialogState = {
 const STATION_META: Record<
     StationId,
     {
-        label: string;
+        labelKey:
+            | "kitchenName"
+            | "baristaName"
+            | "cakesName"
+            | "softDrinksName";
         icon: typeof CookingPot;
         color: string;
     }
 > = {
     [STATION_IDS.kitchen]: {
-        label: "Kitchen",
+        labelKey: "kitchenName",
         icon: CookingPot,
         color: "text-amber-600 bg-amber-500/10 border-amber-500/20",
     },
     [STATION_IDS.barista]: {
-        label: "Barista",
+        labelKey: "baristaName",
         icon: Coffee,
         color: "text-amber-800 bg-amber-800/10 border-amber-800/20",
     },
     [STATION_IDS.cakes]: {
-        label: "Cakes",
+        labelKey: "cakesName",
         icon: UtensilsCrossed,
         color: "text-pink-600 bg-pink-500/10 border-pink-500/20",
     },
     [STATION_IDS.soft_drinks]: {
-        label: "Soft Drinks",
+        labelKey: "softDrinksName",
         icon: CupSoda,
         color: "text-blue-600 bg-blue-500/10 border-blue-500/20",
     },
@@ -79,6 +83,9 @@ export default function MenuItemDetailSheet({
     onToggleAvailability,
 }: MenuItemDetailSheetProps) {
     const t = useTranslations("manager");
+    const tSheets = useTranslations("menuSheets");
+    const tCommon = useTranslations("common");
+    const tStations = useTranslations("stationDefaults");
     const stations = useAppSelector(state => state.station.stations);
     const [confirmDialog, setConfirmDialog] =
         useState<ConfirmDialogState | null>(null);
@@ -86,14 +93,15 @@ export default function MenuItemDetailSheet({
     if (!isOpen || !item) return null;
 
     const matchingStation = stations.find(s => s.id === item.stationId);
+    const stationMeta = STATION_META[item.stationId];
     const stationLabel =
         matchingStation?.name ||
-        STATION_META[item.stationId]?.label ||
+        (stationMeta ? tStations(stationMeta.labelKey) : "") ||
         item.category ||
-        "Kitchen";
-    const StationIcon = STATION_META[item.stationId]?.icon || CookingPot;
+        tStations("kitchenName");
+    const StationIcon = stationMeta?.icon || CookingPot;
     const stationColorClass =
-        STATION_META[item.stationId]?.color ||
+        stationMeta?.color ||
         "text-amber-600 bg-amber-500/10 border-amber-500/20";
 
     function handleToggleStatus() {
@@ -129,7 +137,7 @@ export default function MenuItemDetailSheet({
                 {/* Header */}
                 <div className="flex shrink-0 items-center justify-between border-b border-hairline bg-surface-ivory px-5 py-3.5">
                     <h2 className="text-[16px] font-semibold text-foreground">
-                        Item details
+                        {tSheets("detail.title")}
                     </h2>
                     <div className="flex items-center gap-1.5">
                         <button
@@ -138,7 +146,7 @@ export default function MenuItemDetailSheet({
                                 onEdit(item);
                             }}
                             className="flex size-8 items-center justify-center rounded-full border border-hairline bg-card text-slate-gray transition-colors hover:bg-secondary hover:text-foreground"
-                            title="Edit menu item"
+                            title={tSheets("detail.editAria")}
                         >
                             <Edit3 className="size-4" />
                         </button>
@@ -147,7 +155,7 @@ export default function MenuItemDetailSheet({
                                 type="button"
                                 onClick={handleDelete}
                                 className="flex size-8 items-center justify-center rounded-full border border-hairline bg-card text-slate-gray transition-colors hover:bg-red-50 hover:text-destructive"
-                                title="Delete item"
+                                title={tSheets("detail.deleteAria")}
                             >
                                 <Trash2 className="size-4" />
                             </button>
@@ -155,6 +163,7 @@ export default function MenuItemDetailSheet({
                         <button
                             type="button"
                             onClick={onClose}
+                            aria-label={tCommon("close")}
                             className="flex size-8 items-center justify-center rounded-full border border-hairline bg-card text-slate-gray transition-colors hover:bg-secondary hover:text-foreground"
                         >
                             <X className="size-4" />
@@ -184,8 +193,8 @@ export default function MenuItemDetailSheet({
                                     )}
                                 >
                                     {item.available
-                                        ? "Active on floor"
-                                        : "86'd (Sold out)"}
+                                        ? tSheets("detail.activeBadge")
+                                        : tSheets("detail.soldOutBadge")}
                                 </button>
                             </div>
                         </div>
@@ -209,7 +218,10 @@ export default function MenuItemDetailSheet({
                                 <div className="mt-0.5 flex items-center justify-end gap-1 text-[12px] text-slate-gray">
                                     <Clock className="size-3.5" />
                                     <span>
-                                        ~{item.expectedPreparationMinutes} min
+                                        {tSheets("detail.prepMinutes", {
+                                            minutes:
+                                                item.expectedPreparationMinutes,
+                                        })}
                                     </span>
                                 </div>
                             </div>
@@ -221,12 +233,12 @@ export default function MenuItemDetailSheet({
                     {/* Routing & Station */}
                     <div className="space-y-3">
                         <h3 className="text-[13px] font-medium text-slate-gray uppercase tracking-wider">
-                            Station & Classification
+                            {tSheets("detail.stationClassification")}
                         </h3>
                         <div className="grid grid-cols-2 gap-3">
                             <div className="rounded-[12px] border border-hairline bg-surface-ivory p-3">
                                 <p className="text-[11px] text-slate-gray">
-                                    Fulfillment Station
+                                    {tSheets("detail.fulfillmentStation")}
                                 </p>
                                 <div className="mt-1 flex items-center gap-2">
                                     <div
@@ -245,7 +257,7 @@ export default function MenuItemDetailSheet({
 
                             <div className="rounded-[12px] border border-hairline bg-surface-ivory p-3">
                                 <p className="text-[11px] text-slate-gray">
-                                    Menu Category
+                                    {tSheets("detail.menuCategory")}
                                 </p>
                                 <p className="mt-1 text-[14px] font-medium text-foreground">
                                     {item.category}
@@ -260,11 +272,12 @@ export default function MenuItemDetailSheet({
                     <div className="space-y-3">
                         <div className="flex items-center justify-between">
                             <h3 className="text-[13px] font-medium text-slate-gray uppercase tracking-wider">
-                                Options & Modifiers
+                                {tSheets("optionsModifiers")}
                             </h3>
                             <Badge variant="secondary">
-                                {item.modifierGroups.length} group
-                                {item.modifierGroups.length === 1 ? "" : "s"}
+                                {tSheets("detail.groupCount", {
+                                    count: item.modifierGroups.length,
+                                })}
                             </Badge>
                         </div>
 
@@ -277,15 +290,23 @@ export default function MenuItemDetailSheet({
                                     >
                                         <div className="flex items-center justify-between">
                                             <div className="flex items-center gap-2">
-                                                <span className="rounded-full bg-accent px-2 py-0.5 text-[10px] font-medium text-accent-foreground capitalize">
-                                                    {group.kind}
+                                                <span className="rounded-full bg-accent px-2 py-0.5 text-[10px] font-medium text-accent-foreground">
+                                                    {group.kind === "included"
+                                                        ? tSheets("typeHold")
+                                                        : group.kind === "extra"
+                                                          ? tSheets("typeExtra")
+                                                          : tSheets(
+                                                                "typeChoice",
+                                                            )}
                                                 </span>
                                                 <span className="text-[13px] font-semibold text-foreground">
                                                     {group.name}
                                                 </span>
                                             </div>
                                             <span className="text-[11px] text-slate-gray">
-                                                {group.options.length} options
+                                                {tSheets("detail.optionCount", {
+                                                    count: group.options.length,
+                                                })}
                                             </span>
                                         </div>
 
@@ -300,12 +321,17 @@ export default function MenuItemDetailSheet({
                                                     </span>
                                                     {opt.priceDelta > 0 ? (
                                                         <span className="font-semibold text-brand">
-                                                            +ETB{" "}
+                                                            +
+                                                            {tCommon(
+                                                                "currency",
+                                                            )}{" "}
                                                             {opt.priceDelta}
                                                         </span>
                                                     ) : (
                                                         <span className="text-[10px] text-slate-gray">
-                                                            (free)
+                                                            {tSheets(
+                                                                "detail.freeOption",
+                                                            )}
                                                         </span>
                                                     )}
                                                 </span>
@@ -316,8 +342,7 @@ export default function MenuItemDetailSheet({
                             </div>
                         ) : (
                             <p className="rounded-[12px] border border-dashed border-hairline bg-surface-ivory p-3.5 text-[13px] text-slate-gray">
-                                No modifier options configured for this dish.
-                                Waiters order standard preparation.
+                                {tSheets("detail.noModifiersDesc")}
                             </p>
                         )}
                     </div>
@@ -336,8 +361,8 @@ export default function MenuItemDetailSheet({
                         )}
                     >
                         {item.available
-                            ? "Mark 86 (Sold out)"
-                            : "Mark Available"}
+                            ? tSheets("detail.markSoldOutBtn")
+                            : tSheets("detail.markAvailableBtn")}
                     </Button>
 
                     <Button
@@ -346,7 +371,7 @@ export default function MenuItemDetailSheet({
                         className="h-9 flex items-center gap-1.5 rounded-full bg-brand px-5 text-[13px] text-white hover:bg-brand-deep"
                     >
                         <Edit3 className="size-3.5" />
-                        Edit dish
+                        {tSheets("detail.editDishBtn")}
                     </Button>
                     {onDelete && (
                         <Button

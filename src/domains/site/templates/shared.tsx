@@ -2,6 +2,7 @@
 import { asApiError } from "@/lib/apiError";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import {
     CheckCircle2,
     Clock,
@@ -109,6 +110,7 @@ function SharedContactFooter({
     isDark?: boolean;
     bgClass?: string;
 }) {
+    const t = useTranslations("siteTemplates.common");
     const addressLine = [profile?.address, profile?.city]
         .filter(Boolean)
         .join(", ");
@@ -125,8 +127,7 @@ function SharedContactFooter({
                             isDark ? "text-slate-400" : "opacity-75"
                         }`}
                     >
-                        {profile?.tagline ||
-                            "Crafted fresh daily. Visit us for dine-in or pickup."}
+                        {profile?.tagline || t("taglineFallback")}
                     </p>
                     <SocialLinks profile={profile} isDark />
                 </div>
@@ -136,7 +137,7 @@ function SharedContactFooter({
                         className="text-xs font-bold uppercase tracking-widest"
                         style={{ color: accentColor }}
                     >
-                        Visit & Hours
+                        {t("visitHours")}
                     </p>
                     {addressLine ? (
                         <div className="flex items-start gap-2.5 opacity-90">
@@ -157,7 +158,7 @@ function SharedContactFooter({
                         className="text-xs font-bold uppercase tracking-widest"
                         style={{ color: accentColor }}
                     >
-                        Contact
+                        {t("contact")}
                     </p>
                     {profile?.phone ? (
                         <a
@@ -180,7 +181,8 @@ function SharedContactFooter({
                 </div>
             </div>
             <div className="border-t border-white/10 py-5 text-center text-xs opacity-60">
-                © {new Date().getFullYear()} {tenantName}. Powered by Restorch.
+                © {new Date().getFullYear()} {tenantName}.{" "}
+                {t("poweredByRestorch")}
             </div>
         </footer>
     );
@@ -207,6 +209,7 @@ function InlineWebsiteReviewForm({
     accent: string;
     theme?: "steakhouse" | "sofra";
 }) {
+    const t = useTranslations("siteTemplates.reviewForm");
     const safeAccent = ensureBrightAccent(accent, "#f37d2f");
     const isSofra = theme === "sofra";
     const [submitReview, { isLoading }] = useSubmitWebsiteFeedbackMutation();
@@ -220,7 +223,7 @@ function InlineWebsiteReviewForm({
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         if (!slug) {
-            setError("Publish your website first to accept live reviews.");
+            setError(t("publishFirstError"));
             return;
         }
         setError("");
@@ -237,10 +240,7 @@ function InlineWebsiteReviewForm({
             setCustomerName("");
             setComment("");
         } catch (err: unknown) {
-            setError(
-                asApiError(err).data?.message ||
-                    "Could not submit review. Try again.",
-            );
+            setError(asApiError(err).data?.message || t("submitFailed"));
         }
     };
 
@@ -265,11 +265,10 @@ function InlineWebsiteReviewForm({
                                 : "text-xl font-black uppercase tracking-tight"
                         }
                     >
-                        Thank You for Rating {tenantName}!
+                        {t("thankYouTitle", { tenantName })}
                     </h3>
                     <p className="text-xs text-white/75 max-w-sm mx-auto">
-                        Your review has been received and will appear on the
-                        website once approved by the owner.
+                        {t("thankYouDesc")}
                     </p>
                     <button
                         type="button"
@@ -280,7 +279,7 @@ function InlineWebsiteReviewForm({
                                 : "mt-2 rounded-full border border-[#EFE7DA]/25 px-4 py-1.5 text-xs font-bold hover:bg-white/10"
                         }
                     >
-                        Write Another Review
+                        {t("writeAnother")}
                     </button>
                 </div>
             ) : (
@@ -291,7 +290,7 @@ function InlineWebsiteReviewForm({
                                 className="text-xs font-semibold uppercase tracking-[0.2em]"
                                 style={{ color: safeAccent }}
                             >
-                                LEAVE A REVIEW
+                                {t("leaveReviewEyebrow")}
                             </p>
                             <h3
                                 className={
@@ -301,8 +300,8 @@ function InlineWebsiteReviewForm({
                                 }
                             >
                                 {isSofra
-                                    ? "Rate Your Experience"
-                                    : "RATE YOUR EXPERIENCE"}
+                                    ? t("rateExperienceTitle")
+                                    : t("rateExperienceUpper")}
                             </h3>
                         </div>
 
@@ -317,7 +316,7 @@ function InlineWebsiteReviewForm({
                                         onMouseLeave={() => setHovered(0)}
                                         onClick={() => setRating(star)}
                                         className="p-1 transition hover:scale-110 cursor-pointer"
-                                        aria-label={`Rate ${star} stars`}
+                                        aria-label={t("rateStarAria", { star })}
                                     >
                                         <Star
                                             className={`size-6 ${
@@ -337,7 +336,7 @@ function InlineWebsiteReviewForm({
                             type="text"
                             value={customerName}
                             onChange={e => setCustomerName(e.target.value)}
-                            placeholder="Your name (optional)"
+                            placeholder={t("yourNamePlaceholder")}
                             className={
                                 isSofra
                                     ? "sm:col-span-4 border border-[#f37d2f]/40 bg-[#0b1514] px-4 py-3 text-sm text-white placeholder:text-white/45 outline-none focus:border-[#f37d2f]"
@@ -348,7 +347,7 @@ function InlineWebsiteReviewForm({
                             type="text"
                             value={comment}
                             onChange={e => setComment(e.target.value)}
-                            placeholder="Share what you loved about the food or service..."
+                            placeholder={t("shareCommentPlaceholder")}
                             className={
                                 isSofra
                                     ? "sm:col-span-6 border border-[#f37d2f]/40 bg-[#0b1514] px-4 py-3 text-sm text-white placeholder:text-white/45 outline-none focus:border-[#f37d2f]"
@@ -365,7 +364,7 @@ function InlineWebsiteReviewForm({
                             }
                             style={{ backgroundColor: safeAccent }}
                         >
-                            {isLoading ? "Sending..." : "Submit"}
+                            {isLoading ? t("sending") : t("submit")}
                         </button>
                     </div>
 

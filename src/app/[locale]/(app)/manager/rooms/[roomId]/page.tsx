@@ -1,6 +1,7 @@
 "use client";
 
 import { use, useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
 import {
     ArrowLeft,
     BedDouble,
@@ -49,6 +50,7 @@ export default function ManagerRoomDetailPage({
 }: {
     params: Promise<{ roomId: string }>;
 }) {
+    const t = useTranslations("rooms");
     const { roomId } = use(params);
     const pathname = usePathname();
     const isReceptionist = pathname.startsWith("/receptionist");
@@ -89,7 +91,7 @@ export default function ManagerRoomDetailPage({
             <DashboardFrame>
                 <div className="flex min-h-[200px] items-center justify-center gap-2 text-[13px] text-slate-gray">
                     <RestorchSpinner className="size-4" />
-                    Loading room…
+                    {t("roomDetail.loadingRoom")}
                 </div>
             </DashboardFrame>
         );
@@ -103,10 +105,10 @@ export default function ManagerRoomDetailPage({
                     className="inline-flex items-center gap-1.5 text-[13px] text-slate-gray hover:text-foreground"
                 >
                     <ArrowLeft className="size-4" />
-                    Back to Rooms
+                    {t("roomDetail.backToRooms")}
                 </Link>
                 <p className="mt-4 text-[14px] text-slate-gray">
-                    Room not found.
+                    {t("roomDetail.roomNotFound")}
                 </p>
             </DashboardFrame>
         );
@@ -116,9 +118,13 @@ export default function ManagerRoomDetailPage({
         if (!room) return;
         try {
             await markClean(room.id).unwrap();
-            toast.success(`Room ${room.roomNumber} is now Available`);
+            toast.success(
+                t("roomDetail.roomNowAvailableToast", {
+                    room: room.roomNumber,
+                }),
+            );
         } catch (err) {
-            toast.fromUnknown(err, "Could not mark room clean");
+            toast.fromUnknown(err, t("roomDetail.markCleanFailed"));
         }
     }
 
@@ -134,22 +140,34 @@ export default function ManagerRoomDetailPage({
                 className="inline-flex items-center gap-1.5 text-[13px] text-slate-gray hover:text-foreground"
             >
                 <ArrowLeft className="size-4" />
-                Back to Rooms & Rates
+                {t("roomDetail.backToRoomsRates")}
             </Link>
 
             <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                 <PageHeader
                     compact
-                    eyebrow={formatRoomType(room.roomType)}
-                    title={`Room ${room.roomNumber}`}
+                    eyebrow={formatRoomType(room.roomType, t)}
+                    title={t("roomNumber", { number: room.roomNumber })}
                     description={
                         [
-                            room.floor ? `Floor ${room.floor}` : null,
-                            room.wing ? `Wing ${room.wing}` : null,
-                            `Max ${room.maxGuests || 2} guests`,
+                            room.floor
+                                ? t("managerRooms.floorLine", {
+                                      floor: room.floor,
+                                  })
+                                : null,
+                            room.wing
+                                ? t("managerRooms.wingLine", {
+                                      wing: room.wing,
+                                  })
+                                : null,
+                            t("roomDetail.maxGuestsCount", {
+                                count: room.maxGuests || 2,
+                            }),
                             room.defaultWaiterName
-                                ? `Waiter: ${room.defaultWaiterName}`
-                                : "Floor waiter rule",
+                                ? t("roomDetail.waiterAssigned", {
+                                      name: room.defaultWaiterName,
+                                  })
+                                : t("roomDetail.floorWaiterRule"),
                         ]
                             .filter(Boolean)
                             .join(" · ") || undefined
@@ -165,14 +183,14 @@ export default function ManagerRoomDetailPage({
                             className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 text-[12px] font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
                         >
                             <Sparkles className="size-3.5" />
-                            Mark clean
+                            {t("roomDetail.markCleanBtn")}
                         </button>
                     )}
                     <Link
                         href={frontDeskHref as never}
                         className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-foreground px-4 text-[12px] font-semibold text-background hover:bg-foreground/90"
                     >
-                        Manage on Front Desk
+                        {t("roomDetail.manageFrontDesk")}
                     </Link>
                 </div>
             </div>
@@ -180,36 +198,40 @@ export default function ManagerRoomDetailPage({
             {/* Room pricing strip */}
             <div className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-hairline bg-hairline sm:grid-cols-4">
                 <div className="bg-card px-4 py-3">
-                    <p className="text-[11px] text-slate-gray">Nightly rate</p>
+                    <p className="text-[11px] text-slate-gray">
+                        {t("roomDetail.nightlyRate")}
+                    </p>
                     <p className="mt-1 text-[20px] font-semibold tabular-nums">
                         {formatEtb(room.pricePerNight)}
                     </p>
                 </div>
                 <div className="bg-card px-4 py-3">
                     <p className="text-[11px] text-slate-gray">
-                        Day-Use / Hourly
+                        {t("roomDetail.dayUseHourly")}
                     </p>
                     <p className="mt-1 text-[16px] font-semibold tabular-nums">
                         {room.hourlyRate > 0
-                            ? `${formatEtb(room.hourlyRate)}/hr`
+                            ? t("roomDetail.hrSuffix", {
+                                  rate: formatEtb(room.hourlyRate),
+                              })
                             : room.dayUseRate > 0
                               ? formatEtb(room.dayUseRate)
-                              : "Uses nightly"}
+                              : t("roomDetail.usesNightly")}
                     </p>
                 </div>
                 <div className="bg-card px-4 py-3">
                     <p className="text-[11px] text-slate-gray">
-                        Breakfast extra / night
+                        {t("roomDetail.breakfastExtraNight")}
                     </p>
                     <p className="mt-1 text-[20px] font-semibold tabular-nums">
                         {room.breakfastRatePerNight > 0
                             ? formatEtb(room.breakfastRatePerNight)
-                            : "Included"}
+                            : t("roomDetail.included")}
                     </p>
                 </div>
                 <div className="bg-card px-4 py-3">
                     <p className="text-[11px] text-slate-gray">
-                        Upcoming bookings
+                        {t("roomDetail.upcomingBookings")}
                     </p>
                     <p className="mt-1 text-[20px] font-semibold tabular-nums">
                         {reservations.length}
@@ -219,14 +241,18 @@ export default function ManagerRoomDetailPage({
 
             {room.notes && (
                 <p className="rounded-xl border border-hairline bg-card px-4 py-2.5 text-[12px] text-slate-gray">
-                    <strong className="text-foreground">Room notes:</strong>{" "}
+                    <strong className="text-foreground">
+                        {t("roomDetail.roomNotesPrefix")}
+                    </strong>{" "}
                     {room.notes}
                 </p>
             )}
 
             {/* Current In-House Stay */}
             <section className="space-y-2">
-                <h2 className="text-[14px] font-semibold">Current Guest</h2>
+                <h2 className="text-[14px] font-semibold">
+                    {t("roomDetail.currentGuest")}
+                </h2>
                 {currentStay ? (
                     <div className="flex flex-col gap-3 rounded-2xl border border-brand/30 bg-card p-4 sm:flex-row sm:items-center sm:justify-between">
                         <div className="space-y-1">
@@ -244,7 +270,7 @@ export default function ManagerRoomDetailPage({
                                 {currentStay.mealPlan === "BREAKFAST" && (
                                     <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[11px] text-amber-700 dark:bg-amber-950/40 dark:text-amber-300">
                                         <Coffee className="size-3" />
-                                        Breakfast
+                                        {t("breakfast")}
                                     </span>
                                 )}
                             </div>
@@ -252,8 +278,15 @@ export default function ManagerRoomDetailPage({
                                 {fmtDate(currentStay.checkInAt)} →{" "}
                                 {fmtDate(currentStay.plannedCheckOutAt)} (
                                 {currentStay.stayMode === "DAY_USE"
-                                    ? `${Math.max(1, currentStay.hours || 1)} hrs Day-Use`
-                                    : `${currentStay.nights} nights`}
+                                    ? t("roomDetail.hrsDayUse", {
+                                          hours: Math.max(
+                                              1,
+                                              currentStay.hours || 1,
+                                          ),
+                                      })
+                                    : t("roomDetail.nightsCount", {
+                                          count: currentStay.nights,
+                                      })}
                                 )
                                 {currentStay.guestPhone
                                     ? ` · ${currentStay.guestPhone}`
@@ -261,20 +294,20 @@ export default function ManagerRoomDetailPage({
                             </p>
                             <div className="flex flex-wrap gap-x-4 text-[12px] tabular-nums">
                                 <span>
-                                    Total:{" "}
+                                    {t("frontDesk.totalPrefix")}{" "}
                                     <strong>
                                         {formatEtb(currentStay.totalDue)}
                                     </strong>
                                 </span>
                                 <span className="text-emerald-700 dark:text-emerald-400">
-                                    Paid:{" "}
+                                    {t("frontDesk.paidPrefix")}{" "}
                                     <strong>
                                         {formatEtb(currentStay.amountPaid)}
                                     </strong>
                                 </span>
                                 {currentStay.balanceRemaining > 0.01 && (
                                     <span className="text-rose-600 dark:text-rose-400">
-                                        Due:{" "}
+                                        {t("roomDetail.duePrefix")}{" "}
                                         <strong>
                                             {formatEtb(
                                                 currentStay.balanceRemaining,
@@ -296,19 +329,25 @@ export default function ManagerRoomDetailPage({
                                                 quantity: 1,
                                             }).unwrap();
                                             toast.success(
-                                                `Breakfast redeemed · ${r.data.qtyRemaining} left`,
+                                                t(
+                                                    "roomDetail.breakfastRedeemedLeft",
+                                                    {
+                                                        remaining:
+                                                            r.data.qtyRemaining,
+                                                    },
+                                                ),
                                             );
                                         } catch (err) {
                                             toast.fromUnknown(
                                                 err,
-                                                "Redeem failed",
+                                                t("roomDetail.redeemFailed"),
                                             );
                                         }
                                     }}
                                     className="inline-flex h-8 items-center gap-1 rounded-xl border border-hairline px-3 text-[12px] font-medium hover:bg-secondary"
                                 >
                                     <CheckCircle2 className="size-3.5 text-brand" />
-                                    Redeem breakfast
+                                    {t("roomDetail.redeemBreakfastBtn")}
                                 </button>
                             )}
                             <button
@@ -317,15 +356,14 @@ export default function ManagerRoomDetailPage({
                                 className="inline-flex h-8 items-center gap-1.5 rounded-xl bg-brand px-3.5 text-[12px] font-semibold text-white hover:bg-brand/90"
                             >
                                 <Receipt className="size-3.5" />
-                                Open Folio & Pay
+                                {t("roomDetail.openFolioPay")}
                             </button>
                         </div>
                     </div>
                 ) : (
                     <div className="flex items-center gap-3 rounded-2xl border border-dashed border-hairline bg-card p-5 text-[13px] text-slate-gray">
                         <BedDouble className="size-5 opacity-50" />
-                        No guest currently checked in. Use Front Desk to check
-                        in or reserve.
+                        {t("roomDetail.noGuestInRoom")}
                     </div>
                 )}
             </section>
@@ -333,13 +371,19 @@ export default function ManagerRoomDetailPage({
             {/* Upcoming Reservations */}
             <section className="space-y-2">
                 <h2 className="text-[14px] font-semibold">
-                    Upcoming Reservations ({reservations.length})
+                    {t("roomDetail.upcomingReservationsCount", {
+                        count: reservations.length,
+                    })}
                 </h2>
                 {loadingStays ? (
-                    <p className="text-[12px] text-slate-gray">Loading…</p>
+                    <p className="text-[12px] text-slate-gray">
+                        {t("loading")}
+                    </p>
                 ) : reservations.length === 0 ? (
                     <p className="text-[12px] text-slate-gray">
-                        No upcoming reservations for Room {room.roomNumber}.
+                        {t("roomDetail.noUpcomingForRoom", {
+                            room: room.roomNumber,
+                        })}
                     </p>
                 ) : (
                     <div className="space-y-2">
@@ -370,10 +414,20 @@ export default function ManagerRoomDetailPage({
                                         {fmtDate(res.plannedCheckInAt)} →{" "}
                                         {fmtDate(res.plannedCheckOutAt)} (
                                         {res.stayMode === "DAY_USE"
-                                            ? `${Math.max(1, res.hours || 1)}h Day-Use`
-                                            : `${res.nights}n`}
-                                        ) · Deposit {formatEtb(res.amountPaid)}{" "}
-                                        / {formatEtb(res.totalDue)}
+                                            ? t("roomDetail.hrDayUseShort", {
+                                                  hours: Math.max(
+                                                      1,
+                                                      res.hours || 1,
+                                                  ),
+                                              })
+                                            : t("roomDetail.nightsShort", {
+                                                  count: res.nights,
+                                              })}
+                                        )
+                                        {t("roomDetail.depositRatio", {
+                                            paid: formatEtb(res.amountPaid),
+                                            total: formatEtb(res.totalDue),
+                                        })}
                                         {res.guestPhone ? (
                                             <span className="ml-2 inline-flex items-center gap-0.5">
                                                 <Phone className="size-3" />
@@ -388,7 +442,7 @@ export default function ManagerRoomDetailPage({
                                         onClick={() => setFolioStayId(res.id)}
                                         className="h-8 rounded-xl border border-hairline px-3 text-[12px] font-medium hover:bg-secondary"
                                     >
-                                        Folio / Deposit
+                                        {t("roomDetail.folioDepositBtn")}
                                     </button>
                                     {!currentStay &&
                                         room.status === "AVAILABLE" && (
@@ -401,18 +455,25 @@ export default function ManagerRoomDetailPage({
                                                             stayId: res.id,
                                                         }).unwrap();
                                                         toast.success(
-                                                            `${res.guestName} checked in`,
+                                                            t(
+                                                                "roomDetail.checkedInToast",
+                                                                {
+                                                                    guest: res.guestName,
+                                                                },
+                                                            ),
                                                         );
                                                     } catch (err) {
                                                         toast.fromUnknown(
                                                             err,
-                                                            "Check-in failed",
+                                                            t(
+                                                                "roomDetail.checkInFailed",
+                                                            ),
                                                         );
                                                     }
                                                 }}
                                                 className="h-8 rounded-xl bg-foreground px-3 text-[12px] font-semibold text-background hover:bg-foreground/90 disabled:opacity-50"
                                             >
-                                                Check in
+                                                {t("roomDetail.checkInBtn")}
                                             </button>
                                         )}
                                 </div>
@@ -426,7 +487,9 @@ export default function ManagerRoomDetailPage({
             {pastStays.length > 0 && (
                 <section className="space-y-2">
                     <h2 className="text-[14px] font-semibold">
-                        Stay History ({pastStays.length})
+                        {t("roomDetail.stayHistoryCount", {
+                            count: pastStays.length,
+                        })}
                     </h2>
                     <div className="divide-y divide-hairline overflow-hidden rounded-2xl border border-hairline bg-card text-[13px]">
                         {pastStays.map(s => (
@@ -455,10 +518,20 @@ export default function ManagerRoomDetailPage({
                                         )}{" "}
                                         (
                                         {s.stayMode === "DAY_USE"
-                                            ? `${Math.max(1, s.hours || 1)}h Day-Use`
-                                            : `${s.nights}n`}
-                                        ) · Paid {formatEtb(s.amountPaid)} /{" "}
-                                        {formatEtb(s.totalDue)}
+                                            ? t("roomDetail.hrDayUseShort", {
+                                                  hours: Math.max(
+                                                      1,
+                                                      s.hours || 1,
+                                                  ),
+                                              })
+                                            : t("roomDetail.nightsShort", {
+                                                  count: s.nights,
+                                              })}
+                                        )
+                                        {t("roomDetail.paidRatio", {
+                                            paid: formatEtb(s.amountPaid),
+                                            total: formatEtb(s.totalDue),
+                                        })}
                                     </p>
                                 </div>
                                 <button
@@ -466,7 +539,7 @@ export default function ManagerRoomDetailPage({
                                     onClick={() => setFolioStayId(s.id)}
                                     className="h-7 rounded-lg border border-hairline px-2.5 text-[11px] font-medium hover:bg-secondary"
                                 >
-                                    View folio
+                                    {t("roomDetail.viewFolioBtn")}
                                 </button>
                             </div>
                         ))}

@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import type { Config } from "@puckeditor/core";
 import {
     TYPOGRAPHY_DEFAULTS,
@@ -17,6 +18,81 @@ import {
     softPanelBorder,
 } from "./puckStyleHelpers";
 import type { SiteSectionProps } from "./puckTypes";
+
+function ContactBlockView({
+    title,
+    showHours,
+    showMapLink,
+    size,
+}: {
+    title: string;
+    showHours: boolean;
+    showMapLink: boolean;
+    size: string;
+}) {
+    const tc = useTranslations("siteTemplates.common");
+    const tp = useTranslations("siteTemplates.puck");
+    const ctx = getSiteRender();
+    const mapQuery = encodeURIComponent(
+        [ctx.address, ctx.city].filter(Boolean).join(", "),
+    );
+    return (
+        <section id="contact" className={sectionPadding(size)}>
+            <div className="mx-auto max-w-3xl">
+                <h2
+                    className="text-3xl font-normal tracking-tight"
+                    style={{
+                        fontFamily: "var(--site-font-display)",
+                    }}
+                >
+                    {title}
+                </h2>
+                <dl className="mt-6 space-y-3 text-sm">
+                    {ctx.address ? (
+                        <div>
+                            <dt className="opacity-55">{tc("addressLabel")}</dt>
+                            <dd className="font-normal">
+                                {ctx.address}
+                                {ctx.city ? `, ${ctx.city}` : ""}
+                            </dd>
+                        </div>
+                    ) : null}
+                    {ctx.phone ? (
+                        <div>
+                            <dt className="opacity-55">{tc("phoneLabel")}</dt>
+                            <dd className="font-normal">{ctx.phone}</dd>
+                        </div>
+                    ) : null}
+                    {ctx.email ? (
+                        <div>
+                            <dt className="opacity-55">{tc("emailLabel")}</dt>
+                            <dd className="font-normal">{ctx.email}</dd>
+                        </div>
+                    ) : null}
+                    {showHours && ctx.hours ? (
+                        <div>
+                            <dt className="opacity-55">{tc("hours")}</dt>
+                            <dd className="font-normal">{ctx.hours}</dd>
+                        </div>
+                    ) : null}
+                </dl>
+                {showMapLink && mapQuery ? (
+                    <a
+                        href={`https://maps.google.com/?q=${mapQuery}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="mt-6 inline-flex rounded-full px-5 py-2 text-xs font-normal uppercase tracking-[0.16em] text-white transition-opacity hover:opacity-90"
+                        style={{
+                            background: ctx.theme.primaryColor,
+                        }}
+                    >
+                        {tp("openInMaps")}
+                    </a>
+                ) : null}
+            </div>
+        </section>
+    );
+}
 
 export const marketingAndInfoBlocks: Pick<
     Config<SiteSectionProps>["components"],
@@ -430,67 +506,13 @@ export const marketingAndInfoBlocks: Pick<
             showMapLink: true,
             size: "md",
         },
-        render: ({ title, showHours, showMapLink, size }) => {
-            const ctx = getSiteRender();
-            const mapQuery = encodeURIComponent(
-                [ctx.address, ctx.city].filter(Boolean).join(", "),
-            );
-            return (
-                <section id="contact" className={sectionPadding(size)}>
-                    <div className="mx-auto max-w-3xl">
-                        <h2
-                            className="text-3xl font-normal tracking-tight"
-                            style={{
-                                fontFamily: "var(--site-font-display)",
-                            }}
-                        >
-                            {title}
-                        </h2>
-                        <dl className="mt-6 space-y-3 text-sm">
-                            {ctx.address ? (
-                                <div>
-                                    <dt className="opacity-55">Address</dt>
-                                    <dd className="font-normal">
-                                        {ctx.address}
-                                        {ctx.city ? `, ${ctx.city}` : ""}
-                                    </dd>
-                                </div>
-                            ) : null}
-                            {ctx.phone ? (
-                                <div>
-                                    <dt className="opacity-55">Phone</dt>
-                                    <dd className="font-normal">{ctx.phone}</dd>
-                                </div>
-                            ) : null}
-                            {ctx.email ? (
-                                <div>
-                                    <dt className="opacity-55">Email</dt>
-                                    <dd className="font-normal">{ctx.email}</dd>
-                                </div>
-                            ) : null}
-                            {showHours && ctx.hours ? (
-                                <div>
-                                    <dt className="opacity-55">Hours</dt>
-                                    <dd className="font-normal">{ctx.hours}</dd>
-                                </div>
-                            ) : null}
-                        </dl>
-                        {showMapLink && mapQuery ? (
-                            <a
-                                href={`https://maps.google.com/?q=${mapQuery}`}
-                                target="_blank"
-                                rel="noreferrer"
-                                className="mt-6 inline-flex rounded-full px-5 py-2 text-xs font-normal uppercase tracking-[0.16em] text-white transition-opacity hover:opacity-90"
-                                style={{
-                                    background: ctx.theme.primaryColor,
-                                }}
-                            >
-                                Open in Maps
-                            </a>
-                        ) : null}
-                    </div>
-                </section>
-            );
-        },
+        render: ({ title, showHours, showMapLink, size }) => (
+            <ContactBlockView
+                title={title}
+                showHours={showHours}
+                showMapLink={showMapLink}
+                size={size}
+            />
+        ),
     },
 };

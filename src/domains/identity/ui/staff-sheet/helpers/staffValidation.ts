@@ -1,11 +1,17 @@
 import { nationalEthiopianDigits } from "@/lib/validators/provisionTenant";
-export function validateStrongPassword(pass: string): string | null {
-    if (pass.length < 8) return "Password must be at least 8 characters long.";
-    if (!/[A-Z]/.test(pass))
-        return "Must include at least one uppercase letter (A-Z).";
-    if (!/[a-z]/.test(pass))
-        return "Must include at least one lowercase letter (a-z).";
-    if (!/[0-9]/.test(pass)) return "Must include at least one number (0-9).";
+import {
+    fallbackValidationT,
+    type ValidationT,
+} from "@/lib/validators/validationT";
+
+export function validateStrongPassword(
+    pass: string,
+    t: ValidationT = fallbackValidationT,
+): string | null {
+    if (pass.length < 8) return t("passwordMin8Long");
+    if (!/[A-Z]/.test(pass)) return t("passwordUppercase");
+    if (!/[a-z]/.test(pass)) return t("passwordLowercase");
+    if (!/[0-9]/.test(pass)) return t("passwordNumber");
     return null;
 }
 

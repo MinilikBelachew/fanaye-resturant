@@ -23,7 +23,7 @@ import { EthiopianPhoneInput } from "@/components/ui/ethiopian-phone-input";
 import { PasswordLiveChecks } from "@/components/ui/password-live-checks";
 import { toast } from "@/lib/toast";
 import {
-    editTenantSchema,
+    buildEditTenantSchema,
     maskEthiopianPhone,
     type EditTenantValues,
 } from "@/lib/validators/provisionTenant";
@@ -88,6 +88,7 @@ export default function EditTenantSheet({
     onSuccess,
 }: EditTenantSheetProps) {
     const t = useTranslations("tenancy");
+    const tValidation = useTranslations("validation");
     const [errorMsg, setErrorMsg] = useState<string | null>(null);
     const [updateTenant, { isLoading }] = useUpdateSuperAdminTenantMutation();
     const { data: plansRes } = useListPlatformPlansQuery(undefined, {
@@ -149,7 +150,7 @@ export default function EditTenantSheet({
 
     async function onSubmit(data: EditTenantValues) {
         setErrorMsg(null);
-        const parsed = editTenantSchema.safeParse(data);
+        const parsed = buildEditTenantSchema(tValidation).safeParse(data);
         if (!parsed.success) {
             const message =
                 parsed.error.issues[0]?.message || t("checkFormFields");

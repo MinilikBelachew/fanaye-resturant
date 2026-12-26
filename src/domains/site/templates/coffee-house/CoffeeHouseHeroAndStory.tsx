@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef } from "react";
+import { useTranslations } from "next-intl";
 import { motion, useScroll } from "framer-motion";
 import type { SiteTemplateRenderProps } from "../restaurantTemplates";
 import {
@@ -22,6 +23,8 @@ export function CoffeeHouseHeroAndStory({
     sand: string;
     menuCount: number;
 }) {
+    const t = useTranslations("siteTemplates.coffeeHouse");
+    const tc = useTranslations("siteTemplates.common");
     const cc = config.customCopy ?? {};
     const hearthRef = useRef<HTMLElement | null>(null);
     const { scrollYProgress: hearthProgress } = useScroll({
@@ -29,12 +32,13 @@ export function CoffeeHouseHeroAndStory({
         offset: ["start 0.85", "end 0.55"],
     });
 
-    const marqueePairs = buildCoffeeMarqueePairs(config);
-    const storyText =
-        profile?.story ||
-        `${tenantName} is a coffee house and bakery built around one idea: everything tastes better fresh from the roaster and the oven.`;
+    const marqueePairs = buildCoffeeMarqueePairs(config, t);
+    const storyText = profile?.story || t("storyFallback", { tenantName });
     const storyWords = storyText.split(/\s+/);
     const highlightStartIdx = Math.max(0, storyWords.length - 7);
+
+    const badgeText = config.badgeText || t("badgeText");
+    const ctaText = config.ctaLabel || t("seeTheMenu");
 
     const roasteryStats =
         cc.stats && cc.stats.length > 0
@@ -42,15 +46,15 @@ export function CoffeeHouseHeroAndStory({
             : [
                   {
                       num: "100%",
-                      label: "Single-origin highland beans roasted in-house",
+                      label: t("stat1Label"),
                   },
                   {
                       num: "4:30",
-                      label: "The deck ovens warm every morning before dawn",
+                      label: t("stat2Label"),
                   },
                   {
                       num: `${Math.max(menuCount, 12)}`,
-                      label: "Signature brews, pastries & seasonal plates",
+                      label: t("stat3Label"),
                   },
               ];
 
@@ -66,7 +70,7 @@ export function CoffeeHouseHeroAndStory({
                             className="hidden sm:inline sumac-serif italic text-sm"
                             style={{ color: sand }}
                         >
-                            roasted &amp; baked
+                            {t("roastedAndBaked")}
                         </span>
                     </a>
 
@@ -76,21 +80,21 @@ export function CoffeeHouseHeroAndStory({
                                 href="#menu"
                                 className="hover:text-[#D2AA7D] transition-colors"
                             >
-                                Menu
+                                {tc("menu")}
                             </a>
                         ) : null}
                         <a
                             href="#craft"
                             className="hover:text-[#D2AA7D] transition-colors"
                         >
-                            Craft
+                            {t("craftNav")}
                         </a>
                         {config.sections.story ? (
                             <a
                                 href="#story"
                                 className="hover:text-[#D2AA7D] transition-colors"
                             >
-                                About
+                                {tc("about")}
                             </a>
                         ) : null}
                         {config.sections.gallery ? (
@@ -98,7 +102,7 @@ export function CoffeeHouseHeroAndStory({
                                 href="#gallery"
                                 className="hover:text-[#D2AA7D] transition-colors"
                             >
-                                The Room
+                                {t("theRoomNav")}
                             </a>
                         ) : null}
                         {config.sections.reviews !== false ? (
@@ -106,7 +110,7 @@ export function CoffeeHouseHeroAndStory({
                                 href="#reviews"
                                 className="hover:text-[#D2AA7D] transition-colors"
                             >
-                                Reviews
+                                {tc("reviews")}
                             </a>
                         ) : null}
                     </nav>
@@ -114,14 +118,14 @@ export function CoffeeHouseHeroAndStory({
                     <div className="flex items-center gap-4">
                         <span className="hidden md:inline-flex items-center gap-2 sumac-mono text-[11px] uppercase tracking-[0.08em] text-[#F4EDE2]/80">
                             <span className="size-1.5 rounded-full bg-[#52C466]" />
-                            Open · Fresh Brew
+                            {t("openFreshBrew")}
                         </span>
                         <a
                             href="#menu"
                             className="rounded-full px-5 py-2.5 text-[13px] font-medium text-[#110E0C] transition-transform hover:scale-[1.03]"
                             style={{ backgroundColor: sand }}
                         >
-                            {config.ctaLabel || "See the menu"}
+                            {ctaText}
                         </a>
                     </div>
                 </div>
@@ -142,16 +146,16 @@ export function CoffeeHouseHeroAndStory({
                     <div className="relative z-10 mx-auto w-full max-w-[1400px] px-5 sm:px-8 pt-8 pb-8 flex-1 flex flex-col justify-between gap-12">
                         <div className="flex flex-wrap items-start justify-between gap-4 sumac-mono text-[11px] uppercase tracking-[0.1em] text-[#F4EDE2]/75">
                             <div>
-                                <p>(COFFEE HOUSE &amp; BAKERY)</p>
+                                <p>{t("roasteryTypeLabel")}</p>
                                 <p className="mt-0.5 text-[#F4EDE2]/95">
                                     {profile?.address ||
-                                        "SMALL-BATCH ROASTERY & OVEN"}
+                                        t("smallBatchRoastery")}
                                 </p>
                             </div>
                             <div className="text-right">
-                                <p>ROASTING DAILY</p>
+                                <p>{t("roastingDaily")}</p>
                                 <p className="mt-0.5 text-[#F4EDE2]/95">
-                                    {profile?.hours || config.badgeText}
+                                    {profile?.hours || badgeText}
                                 </p>
                             </div>
                         </div>
@@ -163,7 +167,9 @@ export function CoffeeHouseHeroAndStory({
                                 transition={{ duration: 0.65 }}
                                 className="md:col-span-6 text-[16px] sm:text-[18px] leading-[1.5] text-[#F4EDE2]/90 max-w-md"
                             >
-                                {profile?.tagline || config.heroSubheadline}
+                                {profile?.tagline ||
+                                    config.heroSubheadline ||
+                                    t("heroSubheadline")}
                             </motion.p>
                             <motion.div
                                 initial={{ opacity: 0, y: 18 }}
@@ -176,13 +182,13 @@ export function CoffeeHouseHeroAndStory({
                                     className="rounded-full px-6 py-3 text-[14px] font-medium text-[#110E0C] transition-transform hover:scale-[1.03]"
                                     style={{ backgroundColor: sand }}
                                 >
-                                    {config.ctaLabel || "See the menu"}
+                                    {ctaText}
                                 </a>
                                 <a
                                     href="#story"
                                     className="rounded-full border border-[#F4EDE2]/35 px-6 py-3 text-[14px] font-medium text-[#F4EDE2] hover:border-[#F4EDE2] transition-colors"
                                 >
-                                    Our story
+                                    {t("ourStoryBtn")}
                                 </a>
                             </motion.div>
                         </div>
@@ -201,7 +207,7 @@ export function CoffeeHouseHeroAndStory({
                                     className="sumac-serif italic text-3xl sm:text-5xl lg:text-[68px] leading-none -mt-3 sm:-mt-6 ml-2 sm:ml-8"
                                     style={{ color: sand }}
                                 >
-                                    roasted &amp; baked daily.
+                                    {t("roastedBakedDaily")}
                                 </p>
                             </motion.div>
 
@@ -224,10 +230,10 @@ export function CoffeeHouseHeroAndStory({
                                     </div>
                                     <div className="text-xs">
                                         <span className="font-semibold text-[#F4EDE2]">
-                                            4.9 ★
+                                            {t("ratingScore")}
                                         </span>
                                         <span className="ml-2 text-[#9A9188]">
-                                            Crafted fresh from sunrise
+                                            {t("craftedFromSunrise")}
                                         </span>
                                     </div>
                                 </div>
@@ -235,14 +241,14 @@ export function CoffeeHouseHeroAndStory({
                                 <div className="inline-flex items-center gap-3 rounded-full border border-[#F4EDE2]/20 bg-[#110E0C]/70 backdrop-blur-md pl-4 pr-1.5 py-1.5">
                                     <span className="size-1.5 rounded-full bg-[#52C466]" />
                                     <span className="sumac-mono text-[11px] uppercase tracking-[0.06em] text-[#F4EDE2]/90">
-                                        {config.badgeText}
+                                        {badgeText}
                                     </span>
                                     <a
                                         href="#menu"
                                         className="rounded-full px-3.5 py-1 text-xs font-medium text-[#110E0C]"
                                         style={{ backgroundColor: sand }}
                                     >
-                                        Menu
+                                        {tc("menu")}
                                     </a>
                                 </div>
                             </div>
@@ -293,10 +299,8 @@ export function CoffeeHouseHeroAndStory({
                 >
                     <div className="mx-auto max-w-[1400px] px-5 sm:px-8 space-y-16">
                         <div className="pb-4 border-b border-[#14110F]/12 flex items-center justify-between sumac-mono text-[11px] uppercase tracking-[0.12em] text-[#6E655D]">
-                            <span>
-                                {cc.aboutEyebrow || "(01) THE ROASTERY"}
-                            </span>
-                            <span>ARTISAN ROAST &amp; BAKE</span>
+                            <span>{cc.aboutEyebrow || t("aboutEyebrow")}</span>
+                            <span>{t("artisanRoastBake")}</span>
                         </div>
 
                         <p className="sumac-serif text-3xl sm:text-5xl lg:text-[52px] font-medium leading-[1.18] tracking-[-0.015em] max-w-5xl">

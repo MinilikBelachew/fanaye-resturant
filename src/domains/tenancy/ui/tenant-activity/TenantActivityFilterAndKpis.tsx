@@ -362,8 +362,11 @@ export function TenantActivityFilterAndKpis({
                                         : "bg-secondary text-slate-gray",
                                 )}
                             >
-                                {b.activeTables}/{b.totalTables} tables ·{" "}
-                                {formatEtb(b.periodGmv)}
+                                {a.t("branchTablesRatio", {
+                                    active: b.activeTables,
+                                    total: b.totalTables,
+                                    gmv: formatEtb(b.periodGmv),
+                                })}
                             </span>
                         </button>
                     ))}

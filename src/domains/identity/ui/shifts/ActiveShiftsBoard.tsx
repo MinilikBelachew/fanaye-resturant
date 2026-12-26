@@ -171,14 +171,14 @@ export default function ActiveShiftsBoard({
                     className="inline-flex items-center gap-1.5 text-[12px] font-medium text-slate-gray hover:text-foreground transition-colors w-fit"
                 >
                     <ArrowLeft className="size-3.5" />
-                    Back to HR Directory
+                    {t("backToHrDirectory")}
                 </Link>
 
                 {/* Page Header */}
                 <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
                     <PageHeader
                         compact
-                        eyebrow="HR & Shift Operations"
+                        eyebrow={t("eyebrowHrShifts")}
                         title={t("title")}
                         description={t("subtitle")}
                     />
@@ -190,7 +190,7 @@ export default function ActiveShiftsBoard({
                                 className="gap-1.5 text-xs font-semibold"
                             >
                                 <ArrowRightLeft className="size-3.5 text-brand" />
-                                Shift Handovers
+                                {t("shiftHandoversBtn")}
                             </Button>
                         </Link>
                         <Button
@@ -240,10 +240,13 @@ export default function ActiveShiftsBoard({
                                         detail:
                                             exp.hasCashierDrawer ||
                                             exp.roleCode === "CASHIER"
-                                                ? "Cashier Drawer"
+                                                ? t("resolveCashierDrawer")
                                                 : exp.openTablesCount > 0
-                                                  ? `${exp.openTablesCount} Tables`
-                                                  : exp.roleName || "Staff",
+                                                  ? t("resolveOpenTables", {
+                                                        count: exp.openTablesCount,
+                                                    })
+                                                  : exp.roleName ||
+                                                    t("resolveStaffFallback"),
                                     })}
                                 </Button>
                             ))}
@@ -301,7 +304,9 @@ export default function ActiveShiftsBoard({
                             <Table2 className="size-4 text-emerald-600" />
                         </div>
                         <p className="mt-2 text-xl font-bold text-foreground sm:text-2xl">
-                            {waitersList.length} Waiters
+                            {t("waitersCountLabel", {
+                                count: waitersList.length,
+                            })}
                         </p>
                         <p className="mt-0.5 text-[11px] text-slate-gray">
                             {t("diningTablesActive", {
@@ -447,17 +452,19 @@ export default function ActiveShiftsBoard({
                                                 >
                                                     {session.roleName ||
                                                         session.roleCode ||
-                                                        "Staff"}
+                                                        t(
+                                                            "resolveStaffFallback",
+                                                        )}
                                                 </Badge>
                                                 {session.isExpired ? (
                                                     <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-[11px] font-semibold text-amber-700 dark:text-amber-400">
                                                         <AlertTriangle className="size-3" />
-                                                        Expired
+                                                        {t("expiredLabel")}
                                                     </span>
                                                 ) : (
                                                     <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
                                                         <Clock className="size-3" />
-                                                        On Duty
+                                                        {t("onDutyLabel")}
                                                     </span>
                                                 )}
                                             </div>
@@ -476,7 +483,17 @@ export default function ActiveShiftsBoard({
                                                     minute: "2-digit",
                                                 })}
                                                 {session.scheduledEndAt
-                                                    ? ` · End ${new Date(session.scheduledEndAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`
+                                                    ? t("endInlinePrefix", {
+                                                          time: new Date(
+                                                              session.scheduledEndAt,
+                                                          ).toLocaleTimeString(
+                                                              [],
+                                                              {
+                                                                  hour: "2-digit",
+                                                                  minute: "2-digit",
+                                                              },
+                                                          ),
+                                                      })
                                                     : ""}
                                             </dd>
                                         </div>
@@ -489,7 +506,7 @@ export default function ActiveShiftsBoard({
                                                     <div className="space-y-0.5">
                                                         <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-400">
                                                             <Banknote className="size-3.5" />
-                                                            Drawer:{" "}
+                                                            {t("drawerPrefix")}{" "}
                                                             {formatEtb(
                                                                 parseFloat(
                                                                     session.drawerExpectedCash ||
@@ -499,7 +516,9 @@ export default function ActiveShiftsBoard({
                                                         </div>
                                                         {session.drawerOpeningFloat ? (
                                                             <p className="text-[11px] text-slate-gray">
-                                                                Float:{" "}
+                                                                {t(
+                                                                    "floatPrefix",
+                                                                )}{" "}
                                                                 {formatEtb(
                                                                     parseFloat(
                                                                         session.drawerOpeningFloat,
@@ -512,17 +531,21 @@ export default function ActiveShiftsBoard({
                                                     <div className="space-y-0.5">
                                                         <div className="flex items-center gap-1.5 text-xs font-medium">
                                                             <Table2 className="size-3.5 text-slate-gray" />
-                                                            {
-                                                                session.openTablesCount
-                                                            }{" "}
-                                                            active tables
+                                                            {t(
+                                                                "activeTablesCount",
+                                                                {
+                                                                    count: session.openTablesCount,
+                                                                },
+                                                            )}
                                                         </div>
                                                         {parseFloat(
                                                             session.undroppedCash ||
                                                                 "0",
                                                         ) > 0 ? (
                                                             <p className="text-[11px] font-semibold text-amber-600 dark:text-amber-400">
-                                                                Undropped:{" "}
+                                                                {t(
+                                                                    "undroppedPrefix",
+                                                                )}{" "}
                                                                 {formatEtb(
                                                                     parseFloat(
                                                                         session.undroppedCash,
@@ -533,7 +556,9 @@ export default function ActiveShiftsBoard({
                                                     </div>
                                                 ) : (
                                                     <span className="text-xs text-slate-gray">
-                                                        General Station Duty
+                                                        {t(
+                                                            "generalStationDuty",
+                                                        )}
                                                     </span>
                                                 )}
                                             </dd>
@@ -553,8 +578,8 @@ export default function ActiveShiftsBoard({
                                     >
                                         <LogOut className="mr-1.5 size-3" />
                                         {isCashierRole
-                                            ? "Reconcile Drawer"
-                                            : "Force Clock-Out"}
+                                            ? t("reconcileDrawerBtn")
+                                            : t("forceClockOutBtn")}
                                     </Button>
                                 </article>
                             );
@@ -635,7 +660,7 @@ export default function ActiveShiftsBoard({
                                                                 }
                                                             </p>
                                                             <p className="text-[11px] text-slate-gray">
-                                                                ID:{" "}
+                                                                {t("idPrefix")}{" "}
                                                                 {session.staffMembershipId.slice(
                                                                     0,
                                                                     8,
@@ -659,7 +684,9 @@ export default function ActiveShiftsBoard({
                                                     >
                                                         {session.roleName ||
                                                             session.roleCode ||
-                                                            "Staff"}
+                                                            t(
+                                                                "resolveStaffFallback",
+                                                            )}
                                                     </Badge>
                                                 </td>
 
@@ -679,14 +706,18 @@ export default function ActiveShiftsBoard({
                                                         </p>
                                                         {session.scheduledEndAt ? (
                                                             <p className="text-[11px] text-slate-gray">
-                                                                End:{" "}
-                                                                {new Date(
-                                                                    session.scheduledEndAt,
-                                                                ).toLocaleTimeString(
-                                                                    [],
+                                                                {t(
+                                                                    "endPrefix",
                                                                     {
-                                                                        hour: "2-digit",
-                                                                        minute: "2-digit",
+                                                                        time: new Date(
+                                                                            session.scheduledEndAt,
+                                                                        ).toLocaleTimeString(
+                                                                            [],
+                                                                            {
+                                                                                hour: "2-digit",
+                                                                                minute: "2-digit",
+                                                                            },
+                                                                        ),
                                                                     },
                                                                 )}
                                                             </p>
@@ -699,12 +730,14 @@ export default function ActiveShiftsBoard({
                                                     {session.isExpired ? (
                                                         <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2.5 py-0.5 text-xs font-semibold text-amber-700 dark:text-amber-400">
                                                             <AlertTriangle className="size-3" />
-                                                            Expired Window
+                                                            {t(
+                                                                "expiredWindowLabel",
+                                                            )}
                                                         </span>
                                                     ) : (
                                                         <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
                                                             <Clock className="size-3" />
-                                                            On Duty
+                                                            {t("onDutyLabel")}
                                                         </span>
                                                     )}
                                                 </td>
@@ -716,7 +749,9 @@ export default function ActiveShiftsBoard({
                                                             <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-400">
                                                                 <Banknote className="size-3.5" />
                                                                 <span>
-                                                                    Drawer:{" "}
+                                                                    {t(
+                                                                        "drawerPrefix",
+                                                                    )}{" "}
                                                                     {formatEtb(
                                                                         parseFloat(
                                                                             session.drawerExpectedCash ||
@@ -727,7 +762,9 @@ export default function ActiveShiftsBoard({
                                                             </div>
                                                             {session.drawerOpeningFloat ? (
                                                                 <p className="text-[11px] text-slate-gray">
-                                                                    Float:{" "}
+                                                                    {t(
+                                                                        "floatPrefix",
+                                                                    )}{" "}
                                                                     {formatEtb(
                                                                         parseFloat(
                                                                             session.drawerOpeningFloat,
@@ -741,11 +778,12 @@ export default function ActiveShiftsBoard({
                                                             <div className="flex items-center gap-1.5 text-xs font-medium text-foreground">
                                                                 <Table2 className="size-3.5 text-slate-gray" />
                                                                 <span>
-                                                                    {
-                                                                        session.openTablesCount
-                                                                    }{" "}
-                                                                    active
-                                                                    tables
+                                                                    {t(
+                                                                        "activeTablesCount",
+                                                                        {
+                                                                            count: session.openTablesCount,
+                                                                        },
+                                                                    )}
                                                                 </span>
                                                             </div>
                                                             {parseFloat(
@@ -753,7 +791,9 @@ export default function ActiveShiftsBoard({
                                                                     "0",
                                                             ) > 0 ? (
                                                                 <p className="text-[11px] font-semibold text-amber-600 dark:text-amber-400">
-                                                                    Undropped:{" "}
+                                                                    {t(
+                                                                        "undroppedPrefix",
+                                                                    )}{" "}
                                                                     {formatEtb(
                                                                         parseFloat(
                                                                             session.undroppedCash,
@@ -764,7 +804,9 @@ export default function ActiveShiftsBoard({
                                                         </div>
                                                     ) : (
                                                         <span className="text-xs text-slate-gray">
-                                                            General Station Duty
+                                                            {t(
+                                                                "generalStationDuty",
+                                                            )}
                                                         </span>
                                                     )}
                                                 </td>
@@ -787,8 +829,12 @@ export default function ActiveShiftsBoard({
                                                     >
                                                         <LogOut className="mr-1.5 size-3" />
                                                         {isCashierRole
-                                                            ? "Reconcile Drawer"
-                                                            : "Force Clock-Out"}
+                                                            ? t(
+                                                                  "reconcileDrawerBtn",
+                                                              )
+                                                            : t(
+                                                                  "forceClockOutBtn",
+                                                              )}
                                                     </Button>
                                                 </td>
                                             </tr>

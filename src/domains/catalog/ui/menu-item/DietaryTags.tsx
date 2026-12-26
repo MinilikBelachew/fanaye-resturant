@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import { Check, Edit2, Plus, X } from "lucide-react";
 import {
     formatDietaryTagLabel,
@@ -28,6 +29,13 @@ export default function DietaryTags({
         handleSaveTagName,
         handleDeleteDietaryTag,
     } = editor;
+    const tDietary = useTranslations("dietaryTags");
+    const dietaryLabels = {
+        FASTING: tDietary("FASTING"),
+        VEGETARIAN: tDietary("VEGETARIAN"),
+        SPICY: tDietary("SPICY"),
+        CHEF_PICK: tDietary("CHEF_PICK"),
+    };
     return (
         <div className="space-y-2.5">
             <div className="flex items-center justify-between gap-3">
@@ -87,7 +95,7 @@ export default function DietaryTags({
                                     type="button"
                                     onClick={() => void handleSaveTagName(tag)}
                                     className="rounded p-0.5 hover:bg-black/10 text-emerald-600 dark:text-emerald-400"
-                                    title="Save"
+                                    title={t("saveChanges")}
                                 >
                                     <Check className="size-3" />
                                 </button>
@@ -95,7 +103,7 @@ export default function DietaryTags({
                                     type="button"
                                     onClick={() => setEditingTag(null)}
                                     className="rounded p-0.5 hover:bg-black/10 text-muted-foreground"
-                                    title="Cancel"
+                                    title={t("cancel")}
                                 >
                                     <X className="size-3" />
                                 </button>
@@ -107,7 +115,7 @@ export default function DietaryTags({
                                     onClick={() => setBadge(tag)}
                                     className="px-2.5 py-1 text-[11px] font-medium"
                                 >
-                                    {formatDietaryTagLabel(tag)}
+                                    {formatDietaryTagLabel(tag, dietaryLabels)}
                                 </button>
                                 <div className="flex h-full items-center">
                                     <button
@@ -123,7 +131,7 @@ export default function DietaryTags({
                                                 ? "text-white/80 hover:text-white"
                                                 : "text-slate-gray hover:text-foreground",
                                         )}
-                                        title="Rename tag"
+                                        title={t("renameTag")}
                                     >
                                         <Edit2 className="size-2.5" />
                                     </button>
@@ -139,7 +147,7 @@ export default function DietaryTags({
                                                 ? "text-white/80 hover:text-white"
                                                 : "text-slate-gray hover:text-destructive",
                                         )}
-                                        title="Delete tag"
+                                        title={t("deleteTag")}
                                     >
                                         <X className="size-2.5" />
                                     </button>

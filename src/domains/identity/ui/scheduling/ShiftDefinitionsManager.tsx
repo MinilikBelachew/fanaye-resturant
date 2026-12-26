@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { useLocale } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import {
     AlertCircle,
     ArrowRight,
@@ -30,6 +30,7 @@ import {
 } from "@/context/services/shiftsApi";
 import type { ShiftDefinition } from "@/domains/identity/domain/shift";
 import TwelveHourTimePicker from "@/components/custom/molecules/TwelveHourTimePicker";
+import { apiErrorMessage } from "@/lib/apiError";
 import { toast } from "@/lib/toast";
 import { formatEthiopianLocalTime } from "@/lib/ethiopian-calendar";
 
@@ -52,69 +53,34 @@ function normalizeHm(value: string): string {
     return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`;
 }
 
-function apiErrorMessage(err: unknown, fallback: string): string {
-    const data = (err as { data?: { message?: unknown; errors?: unknown } })
-        ?.data;
-    if (typeof data?.message === "string" && data.message.trim()) {
-        return data.message;
-    }
-    const errors = data?.errors;
-    if (errors && typeof errors === "object") {
-        const first = Object.values(errors as Record<string, unknown>).find(
-            v => typeof v === "string" && v.trim(),
-        );
-        if (typeof first === "string") return first;
-    }
-    return fallback;
-}
-
 interface PresetTemplate {
-    id: string;
-    name: string;
-    nameAm: string;
+    id: "morning" | "afternoon" | "night";
     icon: typeof Sunrise;
     startLocalTime: string;
     endLocalTime: string;
-    description: string;
-    descriptionAm: string;
     tag: string;
 }
 
 const PRESET_TEMPLATES: PresetTemplate[] = [
     {
         id: "morning",
-        name: "Morning Shift",
-        nameAm: "የጠዋት ፈረቃ",
         icon: Sunrise,
         startLocalTime: "07:00",
         endLocalTime: "15:00",
-        description:
-            "Breakfast opening, morning prep, and early lunch cash desk handover.",
-        descriptionAm: "የቁርስ መክፈቻ፣ የጠዋት ዝግጅት እና የቀትር የምሳ ካዝና ርክክብ።",
         tag: "07:00 – 15:00 (8h)",
     },
     {
         id: "afternoon",
-        name: "Afternoon Shift",
-        nameAm: "የከሰዓት ፈረቃ",
         icon: Sunset,
         startLocalTime: "15:00",
         endLocalTime: "23:00",
-        description:
-            "Afternoon turnover, dinner rush, table coverage, and evening cash balance.",
-        descriptionAm: "የከሰዓት መስተንግዶ፣ የእራት ጥድፊያ እና የምሽት የሂሳብ ሚዛን።",
         tag: "15:00 – 23:00 (8h)",
     },
     {
         id: "night",
-        name: "Night / Late Shift",
-        nameAm: "የሌሊት ፈረቃ",
         icon: Moon,
         startLocalTime: "23:00",
         endLocalTime: "07:00",
-        description:
-            "Late night operations, closing reconciliation, sanitation & dawn float setup.",
-        descriptionAm: "የሌሊት ክንውኖች፣ የመዝጊያ ቆጠራ፣ ጽዳት እና የጠዋት መነሻ ዝግጅት።",
         tag: "23:00 – 07:00 (8h)",
     },
 ];
@@ -148,7 +114,10 @@ export default function ShiftDefinitionsManager({
 }: {
     basePath?: string;
 }) {
-    const isAm = useLocale() === "am";
+    const t = useTranslations("shiftManager");
+    const tCommon = useTranslations("common");
+    const isAmharic = useLocale() === "am";
+    const ethField = isAmharic ? "formattedAm" : "formattedEn";
     const { data: response, isLoading, refetch } = useShiftDefinitionsQuery();
     const [createShift, { isLoading: creating }] =
         useCreateShiftDefinitionMutation();
@@ -195,7 +164,7 @@ export default function ShiftDefinitionsManager({
     };
 
     const handleApplyPreset = async (preset: PresetTemplate) => {
-        const presetName = isAm ? preset.nameAm : preset.name;
+        const presetName = t(`presets.${preset.id}.name`);
         try {
             await createShift({
                 name: presetName,
@@ -203,21 +172,10 @@ export default function ShiftDefinitionsManager({
                 endLocalTime: preset.endLocalTime,
                 graceMinutes: 15,
             }).unwrap();
-            toast.success(
-                isAm
-                    ? `"${presetName}" በተሳካ ሁኔታ ተጨምሯል።`
-                    : `"${preset.name}" added successfully.`,
-            );
+            toast.success(t("presetSuccess", { name: presetName }));
             void refetch();
         } catch (err: unknown) {
-            toast.error(
-                apiErrorMessage(
-                    err,
-                    isAm
-                        ? "የፈረቃ ቅጽ መፍጠር አልተቻለም"
-                        : "Failed to create shift template",
-                ),
-            );
+            toast.error(apiErrorMessage(err, t("presetError")));
         }
     };
 
@@ -227,22 +185,14 @@ export default function ShiftDefinitionsManager({
 
         const trimmedName = name.trim();
         if (!trimmedName) {
-            setFormError(
-                isAm
-                    ? "እባክዎ ትክክለኛ የፈረቃ ስም ያስገቡ።"
-                    : "Please enter a valid shift name.",
-            );
+            setFormError(t("nameRequired"));
             return;
         }
 
         const startHm = normalizeHm(startLocalTime);
         const endHm = normalizeHm(endLocalTime);
         if (!startHm || !endHm) {
-            setFormError(
-                isAm
-                    ? "ሰዓቱ በHH:mm ቅርጸት መሆን አለበት (ምሳሌ፡ 07:00)።"
-                    : "Time must be in HH:mm format (e.g. 07:00).",
-            );
+            setFormError(t("timeFormatError"));
             return;
         }
 
@@ -255,11 +205,7 @@ export default function ShiftDefinitionsManager({
                     endLocalTime: endHm,
                     graceMinutes: 15,
                 }).unwrap();
-                toast.success(
-                    isAm
-                        ? `የፈረቃ "${trimmedName}" ተሻሽሏል።`
-                        : `Shift "${trimmedName}" updated.`,
-                );
+                toast.success(t("shiftUpdated", { name: trimmedName }));
             } else {
                 await createShift({
                     name: trimmedName,
@@ -267,23 +213,12 @@ export default function ShiftDefinitionsManager({
                     endLocalTime: endHm,
                     graceMinutes: 15,
                 }).unwrap();
-                toast.success(
-                    isAm
-                        ? `የፈረቃ "${trimmedName}" ተፈጥሯል።`
-                        : `Shift "${trimmedName}" created.`,
-                );
+                toast.success(t("shiftCreated", { name: trimmedName }));
             }
             setModalOpen(false);
             await refetch();
         } catch (err: unknown) {
-            setFormError(
-                apiErrorMessage(
-                    err,
-                    isAm
-                        ? "የፈረቃ ፍቺውን መመዝገብ አልተቻለም"
-                        : "Failed to save shift definition",
-                ),
-            );
+            setFormError(apiErrorMessage(err, t("saveError")));
         }
     };
 
@@ -291,20 +226,11 @@ export default function ShiftDefinitionsManager({
         if (!deleteTarget) return;
         try {
             await deleteShift(deleteTarget.id).unwrap();
-            toast.success(
-                isAm
-                    ? `የፈረቃ "${deleteTarget.name}" ተሰርዟል።`
-                    : `Shift "${deleteTarget.name}" removed.`,
-            );
+            toast.success(t("shiftRemoved", { name: deleteTarget.name }));
             setDeleteTarget(null);
             void refetch();
         } catch (err: unknown) {
-            toast.error(
-                apiErrorMessage(
-                    err,
-                    isAm ? "ፈረቃውን መሰረዝ አልተቻለም" : "Failed to remove shift",
-                ),
-            );
+            toast.error(apiErrorMessage(err, t("removeError")));
         }
     };
 
@@ -317,17 +243,9 @@ export default function ShiftDefinitionsManager({
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                     <PageHeader
                         compact
-                        eyebrow={isAm ? "የሰው ኃይል" : "HR"}
-                        title={
-                            isAm
-                                ? "የፈረቃ ፍቺዎች እና ቅጾች"
-                                : "Shift Definitions & Templates"
-                        }
-                        description={
-                            isAm
-                                ? "የሥራ ፈረቃዎችን፣ መጀመሪያ እና ማብቂያ ሰዓታትን እና የተሸፈኑ ቦታዎችን ያዋቅሩ።"
-                                : "Configure operational shifts, start and end times, and station coverage."
-                        }
+                        eyebrow={t("eyebrow")}
+                        title={t("title")}
+                        description={t("description")}
                     />
                     <div className="flex items-center gap-2 self-start sm:self-auto">
                         <Button
@@ -336,7 +254,7 @@ export default function ShiftDefinitionsManager({
                             className="gap-2 shadow-xs"
                         >
                             <Plus className="size-4" />
-                            {isAm ? "ብጁ ፈረቃ ፍጠር" : "Create Custom Shift"}
+                            {t("createCustomShift")}
                         </Button>
                     </div>
                 </div>
@@ -347,15 +265,11 @@ export default function ShiftDefinitionsManager({
                         <div className="flex items-center gap-2">
                             <Sparkles className="size-4 text-brand" />
                             <h2 className="text-sm font-normal tracking-tight text-foreground">
-                                {isAm
-                                    ? "የሚመከሩ የ1-ጠቅታ የፈረቃ ቅጾች"
-                                    : "Recommended 1-Click Shift Templates"}
+                                {t("recommendedTemplates")}
                             </h2>
                         </div>
                         <span className="text-[11px] text-muted-foreground">
-                            {isAm
-                                ? "የ8-ሰዓት መደበኛ ፈረቃዎች"
-                                : "POS Standard 8-Hour Rotations"}
+                            {t("standardRotations")}
                         </span>
                     </div>
 
@@ -383,9 +297,9 @@ export default function ShiftDefinitionsManager({
                                                 </div>
                                                 <div>
                                                     <h3 className="text-sm font-normal tracking-tight text-foreground">
-                                                        {isAm
-                                                            ? preset.nameAm
-                                                            : preset.name}
+                                                        {t(
+                                                            `presets.${preset.id}.name`,
+                                                        )}
                                                     </h3>
                                                     <span className="text-[11px] font-normal text-slate-gray">
                                                         {preset.tag}
@@ -401,36 +315,34 @@ export default function ShiftDefinitionsManager({
                                                     {
                                                         formatEthiopianLocalTime(
                                                             preset.startLocalTime,
-                                                        ).formattedAm
+                                                        )[ethField]
                                                     }{" "}
                                                     –{" "}
                                                     {
                                                         formatEthiopianLocalTime(
                                                             preset.endLocalTime,
-                                                        ).formattedAm
+                                                        )[ethField]
                                                     }
                                                 </span>
                                             </div>
                                         </div>
 
                                         <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
-                                            {isAm
-                                                ? preset.descriptionAm
-                                                : preset.description}
+                                            {t(
+                                                `presets.${preset.id}.description`,
+                                            )}
                                         </p>
                                     </div>
 
                                     <div className="mt-4 pt-3 border-t border-hairline/60 flex items-center justify-between">
                                         <span className="text-[11px] font-normal text-muted-foreground flex items-center gap-1">
                                             <Clock className="size-3 text-slate-gray" />
-                                            {isAm ? "8 ሰዓታት" : "8 Hours"}
+                                            {t("hours8")}
                                         </span>
                                         {isInstalled ? (
                                             <span className="inline-flex items-center gap-1 text-[11px] font-normal text-emerald-600 dark:text-emerald-400">
                                                 <CheckCircle2 className="size-3.5" />
-                                                {isAm
-                                                    ? "ንቁ ቅጽ"
-                                                    : "Active Template"}
+                                                {t("activeTemplate")}
                                             </span>
                                         ) : (
                                             <Button
@@ -443,9 +355,7 @@ export default function ShiftDefinitionsManager({
                                                 }
                                             >
                                                 <Plus className="size-3" />
-                                                {isAm
-                                                    ? "ቅጹን ጨምር"
-                                                    : "Add Template"}
+                                                {t("addTemplate")}
                                             </Button>
                                         )}
                                     </div>
@@ -460,11 +370,12 @@ export default function ShiftDefinitionsManager({
                     <div className="flex flex-wrap items-center justify-between gap-3 border-b border-hairline px-5 py-4 sm:px-6 bg-secondary/30">
                         <div>
                             <h3 className="text-sm font-normal tracking-tight text-foreground">
-                                Active Shift Definitions ({shifts.length})
+                                {t("activeListTitle", {
+                                    count: shifts.length,
+                                })}
                             </h3>
                             <p className="text-xs text-muted-foreground">
-                                Shifts assigned to cashiers, floor servers, and
-                                order stations in this branch.
+                                {t("activeListDesc")}
                             </p>
                         </div>
                         <Button
@@ -474,24 +385,22 @@ export default function ShiftDefinitionsManager({
                             className="h-8 text-xs font-normal gap-1.5"
                         >
                             <Plus className="size-3.5" />
-                            Add Custom Shift
+                            {t("addCustomShiftBtn")}
                         </Button>
                     </div>
 
                     {isLoading ? (
                         <div className="p-8 text-center text-xs text-muted-foreground">
-                            Loading shift definitions...
+                            {t("loadingShifts")}
                         </div>
                     ) : shifts.length === 0 ? (
                         <div className="p-10 text-center space-y-3">
                             <Clock3 className="size-10 text-muted-foreground/40 mx-auto" />
                             <p className="text-sm font-normal text-foreground">
-                                No shift definitions created yet.
+                                {t("emptyTitle")}
                             </p>
                             <p className="text-xs text-muted-foreground max-w-sm mx-auto">
-                                Click any of the 1-click templates above
-                                (Morning, Afternoon, Night) or create a custom
-                                shift schedule.
+                                {t("emptyHint")}
                             </p>
                         </div>
                     ) : (
@@ -529,19 +438,29 @@ export default function ShiftDefinitionsManager({
                                                     </p>
                                                     {duration.isOvernight && (
                                                         <span className="rounded-md border border-hairline bg-secondary px-1.5 py-0.5 text-[10px] font-normal text-foreground">
-                                                            Overnight
+                                                            {t(
+                                                                "overnightBadge",
+                                                            )}
                                                         </span>
                                                     )}
                                                     <span className="rounded-md border border-emerald-500/20 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 px-1.5 py-0.5 text-[10px] font-normal">
-                                                        Active
+                                                        {t("activeBadge")}
                                                     </span>
                                                 </div>
                                                 <p className="text-xs text-muted-foreground mt-0.5">
-                                                    {duration.hours}h{" "}
-                                                    {duration.minutes > 0
-                                                        ? `${duration.minutes}m `
-                                                        : ""}
-                                                    shift window
+                                                    {t("shiftWindowDuration", {
+                                                        hours: duration.hours,
+                                                        minutesPart:
+                                                            duration.minutes > 0
+                                                                ? t(
+                                                                      "minutesShort",
+                                                                      {
+                                                                          minutes:
+                                                                              duration.minutes,
+                                                                      },
+                                                                  )
+                                                                : "",
+                                                    })}
                                                 </p>
                                             </div>
                                         </div>
@@ -561,13 +480,13 @@ export default function ShiftDefinitionsManager({
                                                     {
                                                         formatEthiopianLocalTime(
                                                             shift.startLocalTime,
-                                                        ).formattedAm
+                                                        )[ethField]
                                                     }{" "}
                                                     –{" "}
                                                     {
                                                         formatEthiopianLocalTime(
                                                             shift.endLocalTime,
-                                                        ).formattedAm
+                                                        )[ethField]
                                                     }
                                                 </p>
                                             </div>
@@ -580,7 +499,7 @@ export default function ShiftDefinitionsManager({
                                                         openEditModal(shift);
                                                     }}
                                                     className="flex size-8 items-center justify-center rounded-lg border border-hairline text-muted-foreground hover:bg-secondary hover:text-foreground transition-colors cursor-pointer"
-                                                    title="Edit shift"
+                                                    title={t("editShiftAria")}
                                                 >
                                                     <Edit3 className="size-3.5" />
                                                 </button>
@@ -591,7 +510,7 @@ export default function ShiftDefinitionsManager({
                                                         setDeleteTarget(shift);
                                                     }}
                                                     className="flex size-8 items-center justify-center rounded-lg border border-hairline text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors cursor-pointer"
-                                                    title="Delete shift"
+                                                    title={t("deleteShiftAria")}
                                                 >
                                                     <Trash2 className="size-3.5" />
                                                 </button>
@@ -609,16 +528,10 @@ export default function ShiftDefinitionsManager({
                     <AlertCircle className="size-4 shrink-0 mt-0.5 text-muted-foreground" />
                     <div>
                         <p className="font-normal text-foreground">
-                            Shift Handover & Drawer Continuity
+                            {t("continuityTitle")}
                         </p>
                         <p className="mt-0.5 leading-relaxed text-muted-foreground">
-                            Cashiers transitioning between Morning, Afternoon,
-                            and Night shifts can use the Handover to Next
-                            Cashier feature on the Cashier Shift desk. Handover
-                            automatically counts cash, reserves the opening
-                            float for the incoming cashier, transfers safe
-                            drops, and authenticates the incoming cashier with
-                            their PIN in a single continuous flow.
+                            {t("continuityBody")}
                         </p>
                     </div>
                 </div>
@@ -633,8 +546,8 @@ export default function ShiftDefinitionsManager({
                                 <Clock3 className="size-5 text-brand" />
                                 <h3 className="text-base font-normal text-foreground">
                                     {editingShift
-                                        ? "Edit Shift Definition"
-                                        : "Create Custom Shift"}
+                                        ? t("editModalTitle")
+                                        : t("createModalTitle")}
                                 </h3>
                             </div>
                             <button
@@ -659,13 +572,13 @@ export default function ShiftDefinitionsManager({
 
                             <div>
                                 <label className="block text-xs font-normal text-foreground mb-1.5">
-                                    Shift Name
+                                    {t("shiftNameLabel")}
                                 </label>
                                 <Input
                                     type="text"
                                     value={name}
                                     onChange={e => setName(e.target.value)}
-                                    placeholder="e.g. Breakfast Rush, Weekend Evening"
+                                    placeholder={t("shiftNamePlaceholder")}
                                     required
                                     className="h-10"
                                 />
@@ -674,7 +587,7 @@ export default function ShiftDefinitionsManager({
                             <div className="grid grid-cols-2 gap-3">
                                 <div>
                                     <label className="block text-xs font-normal text-foreground mb-1.5">
-                                        Start Local Time
+                                        {t("startLocalTime")}
                                     </label>
                                     <TwelveHourTimePicker
                                         value={startLocalTime}
@@ -689,7 +602,7 @@ export default function ShiftDefinitionsManager({
                                 </div>
                                 <div>
                                     <label className="block text-xs font-normal text-foreground mb-1.5">
-                                        End Local Time
+                                        {t("endLocalTime")}
                                     </label>
                                     <TwelveHourTimePicker
                                         value={endLocalTime}
@@ -707,35 +620,43 @@ export default function ShiftDefinitionsManager({
                             {/* Ethiopian Local Time preview */}
                             <div className="rounded-xl border border-hairline bg-secondary/30 p-2.5 text-xs text-foreground flex items-center justify-between">
                                 <span className="text-muted-foreground">
-                                    የኢትዮጵያ ሰዓት (Local Time):
+                                    {t("ethLocalTimePreview")}
                                 </span>
                                 <span className="font-normal font-mono text-foreground">
                                     {
-                                        formatEthiopianLocalTime(startLocalTime)
-                                            .formattedAm
+                                        formatEthiopianLocalTime(
+                                            startLocalTime,
+                                        )[ethField]
                                     }{" "}
                                     –{" "}
                                     {
-                                        formatEthiopianLocalTime(endLocalTime)
-                                            .formattedAm
+                                        formatEthiopianLocalTime(endLocalTime)[
+                                            ethField
+                                        ]
                                     }
                                 </span>
                             </div>
 
                             {/* Duration preview */}
                             <div className="rounded-xl bg-secondary/50 p-3 text-xs flex items-center justify-between text-muted-foreground">
-                                <span>Calculated Duration:</span>
+                                <span>{t("calculatedDuration")}</span>
                                 <span className="font-normal text-foreground flex items-center gap-1.5">
-                                    {previewDuration.hours} hours{" "}
-                                    {previewDuration.minutes > 0
-                                        ? `${previewDuration.minutes}m`
-                                        : ""}
+                                    {t("durationHoursValue", {
+                                        hours: previewDuration.hours,
+                                        minutesPart:
+                                            previewDuration.minutes > 0
+                                                ? t("durationMinutesPart", {
+                                                      minutes:
+                                                          previewDuration.minutes,
+                                                  })
+                                                : "",
+                                    })}
                                     {previewDuration.isOvernight && (
                                         <Badge
                                             variant="outline"
                                             className="text-[10px] py-0 px-1.5 font-normal"
                                         >
-                                            Overnight
+                                            {t("overnightBadge")}
                                         </Badge>
                                     )}
                                 </span>
@@ -747,17 +668,18 @@ export default function ShiftDefinitionsManager({
                                     variant="outline"
                                     onClick={() => setModalOpen(false)}
                                 >
-                                    Cancel
+                                    {tCommon("cancel")}
                                 </Button>
                                 <Button
                                     type="submit"
                                     disabled={creating || updating}
                                 >
                                     {creating || updating
-                                        ? "Saving..."
+                                        ? t("removing").replace("...", "") &&
+                                          tCommon("loading")
                                         : editingShift
-                                          ? "Save Changes"
-                                          : "Create Shift"}
+                                          ? t("saveChanges")
+                                          : t("createShiftBtn")}
                                 </Button>
                             </div>
                         </form>
@@ -773,14 +695,14 @@ export default function ShiftDefinitionsManager({
                             <Trash2 className="size-6" />
                         </div>
                         <h4 className="mt-4 text-center text-base font-normal text-foreground">
-                            Remove Shift Definition?
+                            {t("deleteModalTitle")}
                         </h4>
                         <p className="mt-1.5 text-center text-xs text-muted-foreground">
-                            Are you sure you want to remove &quot;
-                            {deleteTarget.name}&quot; (
-                            {deleteTarget.startLocalTime} –{" "}
-                            {deleteTarget.endLocalTime})? Current clocked-in
-                            sessions will not be affected.
+                            {t("deleteModalBody", {
+                                name: deleteTarget.name,
+                                start: deleteTarget.startLocalTime,
+                                end: deleteTarget.endLocalTime,
+                            })}
                         </p>
 
                         <div className="mt-6 flex items-center gap-2">
@@ -790,7 +712,7 @@ export default function ShiftDefinitionsManager({
                                 className="flex-1"
                                 onClick={() => setDeleteTarget(null)}
                             >
-                                Cancel
+                                {tCommon("cancel")}
                             </Button>
                             <Button
                                 type="button"
@@ -799,7 +721,7 @@ export default function ShiftDefinitionsManager({
                                 disabled={deleting}
                                 onClick={handleDelete}
                             >
-                                {deleting ? "Removing..." : "Confirm Delete"}
+                                {deleting ? t("removing") : t("confirmDelete")}
                             </Button>
                         </div>
                     </div>

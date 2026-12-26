@@ -42,6 +42,8 @@ export function useWaiterPayment({
     hideCashCollection = false,
 }: WaiterPaymentPanelProps) {
     const t = useTranslations("waiter");
+    const tPay = useTranslations("waiterPayment");
+    const tBanks = useTranslations("paymentBanks");
     const total = Number(bill.total);
     const paidSoFar = Number(bill.amountPaid);
     const due = Math.max(0, total - paidSoFar);
@@ -85,13 +87,13 @@ export function useWaiterPayment({
     const bankLabels = useMemo(() => {
         const map: Record<string, string> = {};
         for (const key of FALLBACK_PAYMENT_BANK_KEYS) {
-            map[key] = paymentBankLabel(key);
+            map[key] = paymentBankLabel(key, undefined, tBanks);
         }
         for (const b of enabledBanksRes?.data?.banks ?? []) {
             map[b.key] = b.label;
         }
         return map;
-    }, [enabledBanksRes]);
+    }, [enabledBanksRes, tBanks]);
     const bankChannelHint = useMemo(() => {
         const map: Record<string, "BANK" | "TELEBIRR"> = {};
         for (const b of enabledBanksRes?.data?.banks ?? []) {
@@ -325,9 +327,7 @@ export function useWaiterPayment({
             } catch (settleErr) {
                 if (isVerifierUnreachable(settleErr)) {
                     setPendingFallback(transferPayload);
-                    setError(
-                        "Bank verification service is unreachable right now. You can submit with the uploaded receipt photo for manual review.",
-                    );
+                    setError(tPay("verifierUnreachableErr"));
                     setCameraOpen(false);
                     return;
                 }
@@ -367,9 +367,7 @@ export function useWaiterPayment({
                 return prepared;
             });
         } catch {
-            setPhotoModalError(
-                "Could not load photo preview. Please try again.",
-            );
+            setPhotoModalError(tPay("photoPreviewLoadError"));
         } finally {
             setPreparingPhoto(false);
         }
@@ -460,9 +458,7 @@ export function useWaiterPayment({
             } catch (settleErr) {
                 if (isVerifierUnreachable(settleErr)) {
                     setPendingFallback(transferPayload);
-                    setError(
-                        "Bank verification service is unreachable right now. You can submit with the receipt photo for manual review.",
-                    );
+                    setError(tPay("verifierUnreachableErr"));
                     return;
                 }
                 throw settleErr;
@@ -488,6 +484,7 @@ export function useWaiterPayment({
         bill,
         hideCashCollection,
         t,
+        tPay,
         total,
         paidSoFar,
         due,

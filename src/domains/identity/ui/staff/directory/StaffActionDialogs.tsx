@@ -179,9 +179,8 @@ export default function StaffActionDialogs({
                                     {t("newPasswordLabel")}
                                 </label>
                                 <p className="text-[11.5px] text-slate-gray">
-                                    {t("passwordModalHint")} — Must be at least
-                                    8 characters with uppercase, lowercase, and
-                                    numbers.
+                                    {t("passwordModalHint")}
+                                    {t("passwordModalRuleSuffix")}
                                 </p>
                                 <div className="relative mt-1">
                                     <Input

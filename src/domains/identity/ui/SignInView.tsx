@@ -93,7 +93,6 @@ export function SignInView() {
 
                     {c.mode === "pin" ? (
                         <SignInPinPanel
-                            isAm={c.isAm}
                             t={c.t}
                             configuredTenantId={c.configuredTenantId}
                             configuredTenantName={c.configuredTenantName}
@@ -146,21 +145,21 @@ export function SignInView() {
                             className="inline-flex items-center gap-1.5 text-[11px] text-primary hover:underline font-medium transition-colors"
                         >
                             <Cloud className="size-3.5" />
-                            First time setup on this PC? Connect to Cloud
+                            {c.t("firstTimeSetupLink")}
                         </button>
                         <button
                             type="button"
                             onClick={() => c.router.push("/waiter-app")}
                             className="inline-flex items-center gap-1.5 text-[11px] text-slate-gray hover:text-foreground hover:underline font-medium transition-colors"
                         >
-                            Using your phone? Open Waiter Pay App
+                            {c.t("openWaiterAppLink")}
                         </button>
                     </div>
                 </div>
             </div>
 
             <SignInModals
-                isAm={c.isAm}
+                t={c.t}
                 multipleMatches={c.multipleMatches}
                 pendingPin={c.pendingPin}
                 onCloseMatches={() => c.setMultipleMatches(null)}

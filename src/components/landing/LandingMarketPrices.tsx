@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+
 import {
     useGetPublicMarketMetadataQuery,
     useListPublicMarketItemsQuery,
@@ -10,6 +12,7 @@ import { ArrowRight, TrendingUp } from "lucide-react";
 import { useState } from "react";
 
 export default function LandingMarketPrices() {
+    const t = useTranslations("landingExtra.marketPrices");
     const router = useRouter();
     const [selectedCategoryId, setSelectedCategoryId] = useState<string>("ALL");
 
@@ -38,15 +41,13 @@ export default function LandingMarketPrices() {
                     <div>
                         <span className="inline-flex items-center gap-1.5 rounded-full border border-primary-border bg-primary-soft px-3 py-1 text-xs font-semibold text-primary">
                             <TrendingUp className="h-3.5 w-3.5" />
-                            Live Gebeya Benchmark
+                            {t("badge")}
                         </span>
                         <h2 className="mt-3 text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
-                            Today&apos;s Restaurant Market Prices
+                            {t("title")}
                         </h2>
                         <p className="mt-2 max-w-2xl text-sm text-muted-foreground sm:text-base">
-                            Compare daily ingredient prices across local
-                            marketplaces, track averages and trends, and click
-                            any item to inspect per-market breakdowns.
+                            {t("description")}
                         </p>
                     </div>
 
@@ -54,7 +55,7 @@ export default function LandingMarketPrices() {
                         href="/market-prices"
                         className="inline-flex shrink-0 items-center gap-2 rounded-full border border-border bg-card px-5 py-2.5 text-xs font-semibold text-foreground shadow-xs transition hover:border-primary-border hover:bg-muted"
                     >
-                        <span>View all prices</span>
+                        <span>{t("viewAll")}</span>
                         <ArrowRight className="h-3.5 w-3.5" />
                     </Link>
                 </div>
@@ -70,7 +71,7 @@ export default function LandingMarketPrices() {
                                     : "border-border bg-card text-muted-foreground hover:text-foreground"
                             }`}
                         >
-                            Featured
+                            {t("featuredTab")}
                         </button>
                         {categories.slice(0, 6).map(cat => (
                             <button

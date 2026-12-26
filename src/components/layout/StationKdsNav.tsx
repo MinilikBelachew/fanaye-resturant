@@ -30,12 +30,27 @@ import type { StationRole } from "@/domains/identity/domain/role";
 import { homePathForRole } from "@/domains/identity/application/homePath";
 import { useCurrentStationQueue } from "@/domains/fulfillment/application/useCurrentStationQueue";
 
-const TABS: { key: QueueFilter; label: string; icon: typeof Inbox }[] = [
-    { key: "all", label: "All", icon: LayoutGrid },
-    { key: "new", label: "New", icon: Inbox },
-    { key: "preparing", label: "In progress", icon: Flame },
-    { key: "ready", label: "Ready", icon: CheckCircle2 },
-    { key: "exceptions", label: "Exceptions", icon: AlertTriangle },
+const TABS: {
+    key: QueueFilter;
+    navKey: string;
+    fallback: string;
+    icon: typeof Inbox;
+}[] = [
+    { key: "all", navKey: "all", fallback: "All", icon: LayoutGrid },
+    { key: "new", navKey: "new", fallback: "New", icon: Inbox },
+    {
+        key: "preparing",
+        navKey: "preparing",
+        fallback: "In progress",
+        icon: Flame,
+    },
+    { key: "ready", navKey: "ready", fallback: "Ready", icon: CheckCircle2 },
+    {
+        key: "exceptions",
+        navKey: "exceptions",
+        fallback: "Exceptions",
+        icon: AlertTriangle,
+    },
 ];
 
 export default function StationKdsNav({
@@ -71,6 +86,7 @@ function StationKdsNavInner({
     const site = siteRes?.data;
     const { data: chefSettings } = useGetChefSettingsQuery();
     const tNav = useTranslations("appNav");
+    const tCommon = useTranslations("common");
     const tabCount: Record<QueueFilter, number | null> = {
         all: null,
         new: counts.new,
@@ -107,7 +123,17 @@ function StationKdsNavInner({
                         )}
                     >
                         <Icon className="size-3.5 sm:size-4" />
-                        <span className="whitespace-nowrap">{tab.label}</span>
+                        <span className="whitespace-nowrap">
+                            {tab.key === "all"
+                                ? typeof tCommon.has === "function" &&
+                                  tCommon.has("all")
+                                    ? tCommon("all")
+                                    : tab.fallback
+                                : typeof tNav.has === "function" &&
+                                    tNav.has(tab.navKey)
+                                  ? tNav(tab.navKey)
+                                  : tab.fallback}
+                        </span>
                         {tabCount[tab.key] ? (
                             <span className="rounded-full bg-black/10 px-1.5 py-0.5 text-[10px] font-medium sm:text-[11px] dark:bg-white/10">
                                 {tabCount[tab.key]}
@@ -131,7 +157,11 @@ function StationKdsNavInner({
                 )}
             >
                 <History className="size-3.5 sm:size-4" />
-                <span className="whitespace-nowrap">History</span>
+                <span className="whitespace-nowrap">
+                    {typeof tNav.has === "function" && tNav.has("orderHistory")
+                        ? tNav("orderHistory")
+                        : "History"}
+                </span>
             </Link>
 
             {/* Station Menu link */}
@@ -145,7 +175,11 @@ function StationKdsNavInner({
                 )}
             >
                 <UtensilsCrossed className="size-3.5 sm:size-4" />
-                <span className="whitespace-nowrap">Menu</span>
+                <span className="whitespace-nowrap">
+                    {typeof tNav.has === "function" && tNav.has("menu")
+                        ? tNav("menu")
+                        : "Menu"}
+                </span>
             </Link>
 
             {/* Station Direct Counter POS link (only when station directOrderEnabled is ON) */}
@@ -195,7 +229,11 @@ function StationKdsNavInner({
                     )}
                 >
                     <Boxes className="size-3.5 sm:size-4 text-amber-500" />
-                    <span className="whitespace-nowrap">Tableware</span>
+                    <span className="whitespace-nowrap">
+                        {typeof tNav.has === "function" && tNav.has("materials")
+                            ? tNav("materials")
+                            : "Tableware"}
+                    </span>
                 </Link>
             )}
 
@@ -210,7 +248,11 @@ function StationKdsNavInner({
                 )}
             >
                 <CalendarDays className="size-3.5 sm:size-4" />
-                <span className="whitespace-nowrap">Leave</span>
+                <span className="whitespace-nowrap">
+                    {typeof tNav.has === "function" && tNav.has("leave")
+                        ? tNav("leave")
+                        : "Leave"}
+                </span>
             </Link>
         </nav>
     );

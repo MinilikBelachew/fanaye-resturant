@@ -9,6 +9,7 @@ import {
     Plus,
     Receipt,
 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import {
     useMyRoomsQuery,
     useOpenRoomSessionMutation,
@@ -32,11 +33,38 @@ import { formatEtb } from "@/lib/money";
 import { toast } from "@/lib/toast";
 import { useAppSelector } from "@/context/hooks";
 
+const KNOWN_SESSION_STATES = new Set([
+    "OPEN",
+    "BILL_REQUESTED",
+    "BILL_GENERATED",
+    "PAYMENT_PENDING",
+    "PAID",
+    "CLOSED",
+    "AVAILABLE",
+    "OCCUPIED",
+    "CLEANING",
+    "OOO",
+    "RESERVED",
+]);
+
+const KNOWN_ORDER_STATES = new Set([
+    "PENDING",
+    "HELD",
+    "FIRED",
+    "SENT",
+    "PREPARING",
+    "COOKING",
+    "READY",
+    "SERVED",
+    "CANCELLED",
+]);
+
 export default function WaiterRoomDetail({
     hotelRoomId,
 }: {
     hotelRoomId: string;
 }) {
+    const t = useTranslations("waiter.rooms");
     const authSession = useAppSelector(state => state.identity.session);
     const rosterMode = authSession?.waiterFloorMode === "ROSTER";
     const clockedIn = Boolean(authSession?.shiftSessionId);
@@ -120,7 +148,7 @@ export default function WaiterRoomDetail({
     async function ensureSession() {
         if (roomSessionId || !room?.stayId) return roomSessionId;
         if (!canWorkFloor) {
-            toast.error("Clock in first");
+            toast.error(t("clockInFirstToast"));
             return null;
         }
         const res = await openSession({ roomStayId: room.stayId }).unwrap();
@@ -134,13 +162,13 @@ export default function WaiterRoomDetail({
             if (!id) return;
             setMenuOpen(true);
         } catch (err) {
-            toast.fromUnknown(err, "Could not open session");
+            toast.fromUnknown(err, t("openSessionShortFailed"));
         }
     }
 
     async function onRequestBill() {
         if (!roomSessionId) {
-            toast.error("No open room session");
+            toast.error(t("noOpenSessionToast"));
             return;
         }
         try {
@@ -148,18 +176,21 @@ export default function WaiterRoomDetail({
                 roomSessionId,
                 expectedRoomSessionVersion: sessionVersion,
             }).unwrap();
-            toast.success("Bill requested from cashier");
+            toast.success(t("billRequestedToast"));
             void refetchBill();
             void refetchRooms();
         } catch (err) {
-            toast.fromUnknown(err, "Bill request failed");
+            toast.fromUnknown(err, t("billRequestFailed"));
         }
     }
 
     async function onChargeToRoom() {
         if (!room || !roomSessionId) return;
         const ok = window.confirm(
-            `Charge Room ${room.roomNumber}'s order to ${room.guestName || "the guest"}'s hotel room folio? Reception will collect payment at check-out.`,
+            t("chargeToRoomConfirm", {
+                room: room.roomNumber,
+                guest: room.guestName || t("theGuestFallback"),
+            }),
         );
         if (!ok) return;
         try {
@@ -167,13 +198,16 @@ export default function WaiterRoomDetail({
                 ? await postBillToFolio(bill.billId).unwrap()
                 : await postSessionToFolio(roomSessionId).unwrap();
             toast.success(
-                `Charged ${formatEtb(Number(res.data.amountPosted))} to Room ${res.data.roomNumber} folio`,
+                t("chargedFolioToast", {
+                    amount: formatEtb(Number(res.data.amountPosted)),
+                    room: res.data.roomNumber,
+                }),
             );
             void refetchRooms();
             void refetchOrders();
             void refetchBill();
         } catch (err) {
-            toast.fromUnknown(err, "Could not charge to room folio");
+            toast.fromUnknown(err, t("chargeFolioFailed"));
         }
     }
 
@@ -181,10 +215,10 @@ export default function WaiterRoomDetail({
         if (!roomSessionId) return;
         try {
             await closeRoomSession(roomSessionId).unwrap();
-            toast.success("Room service session closed");
+            toast.success(t("sessionClosedToast"));
             void refetchRooms();
         } catch (err) {
-            toast.fromUnknown(err, "Could not close room session");
+            toast.fromUnknown(err, t("closeSessionFailed"));
         }
     }
 
@@ -195,12 +229,20 @@ export default function WaiterRoomDetail({
                     href="/waiter/rooms"
                     className="inline-flex items-center gap-1 text-[13px] text-slate-gray"
                 >
-                    <ArrowLeft className="h-4 w-4" /> Back to rooms
+                    <ArrowLeft className="h-4 w-4" /> {t("backToRooms")}
                 </Link>
-                <p className="text-[14px] text-slate-gray">Room not found.</p>
+                <p className="text-[14px] text-slate-gray">
+                    {t("roomNotFound")}
+                </p>
             </div>
         );
     }
+
+    const sessionLabel = room.sessionStatus
+        ? KNOWN_SESSION_STATES.has(room.sessionStatus)
+            ? t(`sessionStates.${room.sessionStatus}`)
+            : room.sessionStatus
+        : t("noSession");
 
     return (
         <div className="space-y-6 pb-12">
@@ -210,13 +252,13 @@ export default function WaiterRoomDetail({
                         href="/waiter/rooms"
                         className="mb-2 inline-flex items-center gap-1 text-[13px] text-slate-gray"
                     >
-                        <ArrowLeft className="h-4 w-4" /> Rooms
+                        <ArrowLeft className="h-4 w-4" /> {t("roomsBreadcrumb")}
                     </Link>
                     <h1 className="text-[22px] font-semibold tracking-tight">
-                        Room {room.roomNumber}
+                        {t("roomHeading", { room: room.roomNumber })}
                     </h1>
                     <p className="text-[13px] text-slate-gray">
-                        {[room.guestName, room.sessionStatus ?? "No session"]
+                        {[room.guestName, sessionLabel]
                             .filter(Boolean)
                             .join(" · ")}
                     </p>
@@ -228,7 +270,7 @@ export default function WaiterRoomDetail({
                             onClick={onAddOrder}
                             className="gap-1.5"
                         >
-                            <Plus className="h-4 w-4" /> Add order
+                            <Plus className="h-4 w-4" /> {t("addOrder")}
                         </Button>
                     )}
                     {canRequestBill && (
@@ -240,7 +282,9 @@ export default function WaiterRoomDetail({
                             className="gap-1.5"
                         >
                             <Receipt className="h-4 w-4" />
-                            {requesting ? "Requesting…" : "Request bill"}
+                            {requesting
+                                ? t("requestingBill")
+                                : t("requestBill")}
                         </Button>
                     )}
                     {canPostToRoom && (
@@ -252,7 +296,7 @@ export default function WaiterRoomDetail({
                             className="gap-1.5 border-brand/40 bg-brand-soft text-brand hover:bg-brand/15"
                         >
                             <BedDouble className="h-4 w-4" />
-                            {posting ? "Posting…" : "Charge to room"}
+                            {posting ? t("postingToRoom") : t("chargeToRoom")}
                         </Button>
                     )}
                     {canCloseSession && (
@@ -263,7 +307,9 @@ export default function WaiterRoomDetail({
                             className="gap-1.5 bg-emerald-600 text-white hover:bg-emerald-700"
                         >
                             <CheckCircle2 className="h-4 w-4" />
-                            {closing ? "Closing…" : "Close room session"}
+                            {closing
+                                ? t("closingSession")
+                                : t("closeRoomSession")}
                         </Button>
                     )}
                 </div>
@@ -271,10 +317,11 @@ export default function WaiterRoomDetail({
 
             {billRes?.billRequest && !bill ? (
                 <div className="rounded-xl border border-amber-300/60 bg-amber-50/70 px-4 py-3 text-[13px] text-amber-900 dark:border-amber-700/40 dark:bg-amber-950/30 dark:text-amber-200">
-                    Bill request · <strong>{billRes.billRequest.status}</strong>{" "}
-                    — waiting for cashier to generate bill, or tap{" "}
-                    <strong>Charge to room</strong> to post directly to guest
-                    folio.
+                    {t("billRequestTitle")} ·{" "}
+                    <strong>{billRes.billRequest.status}</strong>{" "}
+                    {t("billRequestWaiting")}{" "}
+                    <strong>{t("chargeToRoom")}</strong>{" "}
+                    {t("billRequestSuffix")}
                 </div>
             ) : null}
 
@@ -282,12 +329,14 @@ export default function WaiterRoomDetail({
                 <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-300/60 bg-emerald-50/70 px-4 py-3 text-[13px] text-emerald-900 dark:border-emerald-700/40 dark:bg-emerald-950/30 dark:text-emerald-200">
                     <span>
                         <CheckCircle2 className="mr-1.5 inline size-4" />
-                        Bill paid
+                        {t("billPaidPrefix")}
                         {bill
-                            ? ` · #${bill.billNumber} (${formatEtb(Number(bill.total))})`
+                            ? t("billPaidBillInfo", {
+                                  billNumber: bill.billNumber,
+                                  total: formatEtb(Number(bill.total)),
+                              })
                             : ""}
-                        . Close the session when done so front desk can check
-                        the guest out.
+                        {t("billPaidSuffix")}
                     </span>
                 </div>
             ) : null}
@@ -297,12 +346,16 @@ export default function WaiterRoomDetail({
                     <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline pb-3">
                         <div>
                             <h2 className="text-[14px] font-semibold">
-                                Collect Now · Bill #{bill.billNumber}
+                                {t("collectNowHeading", {
+                                    billNumber: bill.billNumber,
+                                })}
                             </h2>
                             <p className="text-[12px] text-slate-gray">
-                                Total {formatEtb(Number(bill.total))} · or tap{" "}
-                                <strong>Charge to room</strong> above to pay at
-                                check-out
+                                {t("collectNowTotalPrefix", {
+                                    total: formatEtb(Number(bill.total)),
+                                })}{" "}
+                                <strong>{t("chargeToRoom")}</strong>{" "}
+                                {t("collectNowSuffix")}
                             </p>
                         </div>
                     </div>
@@ -318,10 +371,12 @@ export default function WaiterRoomDetail({
             ) : null}
 
             <section className="space-y-2">
-                <h2 className="text-[15px] font-semibold">Items</h2>
+                <h2 className="text-[15px] font-semibold">
+                    {t("itemsHeading")}
+                </h2>
                 {items.length === 0 ? (
                     <p className="text-[13px] text-slate-gray">
-                        No orders yet.
+                        {t("noOrdersYet")}
                     </p>
                 ) : (
                     <ul className="divide-y divide-hairline border-y border-hairline">
@@ -335,7 +390,10 @@ export default function WaiterRoomDetail({
                                         {item.quantity}× {item.itemName}
                                     </p>
                                     <p className="text-[12px] text-slate-gray">
-                                        {item.state} · {item.stationName}
+                                        {KNOWN_ORDER_STATES.has(item.state)
+                                            ? t(`orderItemStates.${item.state}`)
+                                            : item.state}{" "}
+                                        · {item.stationName}
                                     </p>
                                 </div>
                                 {item.state === "READY" ? (
@@ -356,12 +414,12 @@ export default function WaiterRoomDetail({
                                             } catch (err) {
                                                 toast.fromUnknown(
                                                     err,
-                                                    "Could not mark served",
+                                                    t("markServedFailed"),
                                                 );
                                             }
                                         }}
                                     >
-                                        Served
+                                        {t("servedBtn")}
                                     </Button>
                                 ) : null}
                             </li>
@@ -374,7 +432,7 @@ export default function WaiterRoomDetail({
                 <AddOrderMenu
                     roomSessionId={roomSessionId}
                     expectedVersion={sessionVersion}
-                    tableLabel={`Room ${room.roomNumber}`}
+                    tableLabel={t("roomHeading", { room: room.roomNumber })}
                     onClose={() => {
                         setMenuOpen(false);
                         void refetchOrders();

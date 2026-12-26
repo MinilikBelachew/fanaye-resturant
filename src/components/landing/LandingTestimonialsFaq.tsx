@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Image from "next/image";
 import { motion, AnimatePresence } from "framer-motion";
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import {
     Plus,
     Minus,
@@ -29,8 +29,7 @@ function getInitials(name: string) {
 
 export default function LandingTestimonialsFaq() {
     const t = useTranslations("faq");
-    const locale = useLocale();
-    const isAm = locale === "am";
+    const tExtra = useTranslations("landingExtra.testimonialsFaq");
     const [openFaq, setOpenFaq] = useState<number | null>(0);
     const [showAllTestimonials, setShowAllTestimonials] = useState(false);
     const { data: testimonialsData } = useListPublicTestimonialsQuery();
@@ -55,18 +54,12 @@ export default function LandingTestimonialsFaq() {
                         <ScrollReveal className="text-center max-w-2xl mx-auto">
                             <div className="inline-flex items-center gap-1.5 rounded-full border border-orange-500/25 bg-orange-500/10 px-3 py-1 text-[10px] font-mono font-semibold uppercase tracking-[0.14em] text-orange-600 dark:text-orange-400">
                                 <Star className="size-3 fill-current" />
-                                <span>
-                                    {isAm
-                                        ? "በሆቴልና ሬስቶራንት መሪዎች የታመነ"
-                                        : "Trusted by Hospitality Leaders"}
-                                </span>
+                                <span>{tExtra("trustedBadge")}</span>
                             </div>
                             <h2 className="mt-4 text-3xl sm:text-4xl font-bold tracking-tight text-foreground">
-                                {isAm ? "በሥራ ላይ የተረጋገጠ " : "Proven on the "}
+                                {tExtra("provenPrefix")}
                                 <span className="font-serif italic font-normal text-orange-600 dark:text-orange-500">
-                                    {isAm
-                                        ? "የአገልግሎት ብቃት።"
-                                        : "busiest dining floors."}
+                                    {tExtra("provenAccent")}
                                 </span>
                             </h2>
                         </ScrollReveal>
@@ -149,12 +142,10 @@ export default function LandingTestimonialsFaq() {
                                 >
                                     <span>
                                         {showAllTestimonials
-                                            ? isAm
-                                                ? "ያነሰ አሳይ"
-                                                : "Show Less"
-                                            : isAm
-                                              ? `ተጨማሪ አሳይ (+${remainingCount})`
-                                              : `Show More (+${remainingCount})`}
+                                            ? tExtra("showLess")
+                                            : tExtra("showMoreCount", {
+                                                  count: remainingCount,
+                                              })}
                                     </span>
                                     {showAllTestimonials ? (
                                         <ChevronUp className="size-3.5" />
@@ -177,15 +168,13 @@ export default function LandingTestimonialsFaq() {
                         className="text-center max-w-2xl mx-auto"
                     >
                         <h3 className="text-3xl sm:text-4xl font-bold tracking-tight text-foreground">
-                            {isAm ? "ተደጋግመው " : "Frequently "}
+                            {tExtra("faqPrefix")}
                             <span className="font-serif italic font-normal text-orange-600 dark:text-orange-500">
-                                {isAm ? "የሚጠየቁ ጥያቄዎች" : "Asked Questions"}
+                                {tExtra("faqAccent")}
                             </span>
                         </h3>
                         <p className="mt-2.5 text-xs sm:text-sm text-muted-foreground leading-relaxed">
-                            {isAm
-                                ? "Restorchን በአዳራሽ፣ በኩሽና፣ በስቶር እና በቅርንጫፎች ስለመጠቀም ማወቅ የሚፈልጉት ሁሉ።"
-                                : "Everything you need to know about running Restorch across your floor, kitchen, store, and branches."}
+                            {tExtra("faqSubtitle")}
                         </p>
                     </motion.div>
 
@@ -201,7 +190,7 @@ export default function LandingTestimonialsFaq() {
                             {/* Background Image with Gentle Soft Blur and Warm Overlays */}
                             <Image
                                 src="/images/landing/faq-bg.jpg"
-                                alt="Restorch FAQ background"
+                                alt={t("faqBgAlt")}
                                 fill
                                 sizes="(max-width: 1024px) 100vw, 33vw"
                                 priority={false}
@@ -227,14 +216,10 @@ export default function LandingTestimonialsFaq() {
                                 </div>
 
                                 <h4 className="mt-6 text-2xl font-bold tracking-tight leading-snug drop-shadow-sm">
-                                    {isAm
-                                        ? "ተጨማሪ ጥያቄዎች አሉዎት?"
-                                        : "Do you have more questions?"}
+                                    {tExtra("moreQuestionsTitle")}
                                 </h4>
                                 <p className="mt-3 text-xs sm:text-sm text-white/90 leading-relaxed max-w-xs drop-shadow-xs">
-                                    {isAm
-                                        ? "ስለ አዘገጃጀት፣ መሳሪያዎች እና የሬስቶራንት አሰራር ቡድናችን ሊረዳዎት ዝግጁ ነው።"
-                                        : "Have more questions? Our team is here to help with setup, hardware, and custom restaurant workflows."}
+                                    {tExtra("moreQuestionsDesc")}
                                 </p>
                             </div>
 
@@ -242,7 +227,7 @@ export default function LandingTestimonialsFaq() {
                                 href="mailto:hello@restorch.com"
                                 className="relative z-10 mt-8 inline-flex w-full items-center justify-center rounded-full bg-white px-6 py-3 text-xs sm:text-sm font-bold text-zinc-900 shadow-lg transition-all duration-200 hover:scale-[1.02] hover:bg-white/95"
                             >
-                                {isAm ? "ኢሜይል ይላኩ" : "Direct Mail"}
+                                {tExtra("directMailBtn")}
                             </a>
                         </motion.div>
 

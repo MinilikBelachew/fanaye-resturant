@@ -47,6 +47,7 @@ export default function ManagerWaiterDetailPage({
     const { membershipId } = use(params);
     const locale = useLocale();
     const isAmharic = locale === "am";
+    const tHdr = useTranslations("pageHeaders");
     const t = useTranslations("managerWaiterDetail");
     const tList = useTranslations("managerWaiters");
     const tManager = useTranslations("manager");
@@ -283,7 +284,7 @@ export default function ManagerWaiterDetailPage({
                                 detail.to,
                                 calendarMode,
                                 isAmharic,
-                            )} · ${isAmharic ? "ሽፋን፣ ሰዓታት እና ገንዘብ" : "shift coverage, hours, and money"}`}
+                            )} · ${tHdr("waiterCoverageSuffix")}`}
                         />
                     </div>
                     <div className="flex flex-wrap items-center gap-2 self-start">

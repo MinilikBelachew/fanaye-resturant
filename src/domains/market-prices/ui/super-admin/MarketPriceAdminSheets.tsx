@@ -21,8 +21,8 @@ export function MarketPriceAdminSheets({
                         <div className="flex items-center justify-between border-b border-border px-6 py-4">
                             <h2 className="text-lg font-semibold text-foreground">
                                 {m.editingItem
-                                    ? "Edit Market Item"
-                                    : "Add Market Item"}
+                                    ? m.t("sheets.editItemTitle")
+                                    : m.t("sheets.addItemTitle")}
                             </h2>
                             <button
                                 type="button"
@@ -40,7 +40,7 @@ export function MarketPriceAdminSheets({
                             <div className="flex-1 space-y-4">
                                 <div>
                                     <label className="mb-1.5 block text-xs font-medium text-foreground">
-                                        Item Photo (Optional)
+                                        {m.t("sheets.itemPhotoLabel")}
                                     </label>
                                     {m.itemPhotoUrl ? (
                                         <div className="relative h-40 w-full overflow-hidden rounded-2xl border border-border bg-muted">
@@ -50,13 +50,19 @@ export function MarketPriceAdminSheets({
                                                         m.itemPhotoUrl,
                                                     ) ?? m.itemPhotoUrl
                                                 }
-                                                alt="Item preview"
+                                                alt={m.t(
+                                                    "sheets.itemPreviewAlt",
+                                                )}
                                                 className="h-full w-full object-cover"
                                             />
                                             <div className="absolute inset-x-3 bottom-3 flex justify-end gap-2">
                                                 <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-background/90 px-3 py-1.5 text-xs font-medium text-foreground shadow-sm">
                                                     <Upload className="h-3.5 w-3.5" />
-                                                    <span>Change</span>
+                                                    <span>
+                                                        {m.t(
+                                                            "sheets.changePhoto",
+                                                        )}
+                                                    </span>
                                                     <input
                                                         type="file"
                                                         accept="image/*"
@@ -79,7 +85,11 @@ export function MarketPriceAdminSheets({
                                                     className="inline-flex items-center gap-1 rounded-xl bg-rose-600/90 px-3 py-1.5 text-xs font-medium text-white shadow-sm"
                                                 >
                                                     <Trash2 className="h-3.5 w-3.5" />
-                                                    <span>Remove</span>
+                                                    <span>
+                                                        {m.t(
+                                                            "sheets.removePhoto",
+                                                        )}
+                                                    </span>
                                                 </button>
                                             </div>
                                         </div>
@@ -88,8 +98,10 @@ export function MarketPriceAdminSheets({
                                             <Camera className="h-5 w-5 text-primary" />
                                             <span className="text-xs font-medium text-foreground">
                                                 {m.isUploadingPhoto
-                                                    ? "Uploading..."
-                                                    : "Click to upload item photo"}
+                                                    ? m.t(
+                                                          "sheets.uploadingPhoto",
+                                                      )
+                                                    : m.t("sheets.uploadClick")}
                                             </span>
                                             <input
                                                 type="file"
@@ -106,7 +118,7 @@ export function MarketPriceAdminSheets({
 
                                 <div>
                                     <label className="mb-1 block text-xs font-medium text-foreground">
-                                        Item Name *
+                                        {m.t("sheets.itemNameLabel")}
                                     </label>
                                     <input
                                         type="text"
@@ -115,7 +127,9 @@ export function MarketPriceAdminSheets({
                                         onChange={e =>
                                             m.setItemName(e.target.value)
                                         }
-                                        placeholder="e.g. Red Onion"
+                                        placeholder={m.t(
+                                            "sheets.itemNamePlaceholder",
+                                        )}
                                         className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground"
                                     />
                                 </div>
@@ -123,7 +137,7 @@ export function MarketPriceAdminSheets({
                                 <div className="grid grid-cols-2 gap-3">
                                     <div>
                                         <label className="mb-1 block text-xs font-medium text-foreground">
-                                            Category *
+                                            {m.t("sheets.categoryLabel")}
                                         </label>
                                         <select
                                             required
@@ -142,7 +156,7 @@ export function MarketPriceAdminSheets({
                                     </div>
                                     <div>
                                         <label className="mb-1 block text-xs font-medium text-foreground">
-                                            Unit *
+                                            {m.t("sheets.unitLabel")}
                                         </label>
                                         <select
                                             required
@@ -163,7 +177,7 @@ export function MarketPriceAdminSheets({
 
                                 <div>
                                     <label className="mb-1 block text-xs font-medium text-foreground">
-                                        Description (Optional)
+                                        {m.t("sheets.descriptionLabel")}
                                     </label>
                                     <textarea
                                         rows={2}
@@ -187,7 +201,7 @@ export function MarketPriceAdminSheets({
                                             }
                                             className="h-4 w-4 rounded border-border"
                                         />
-                                        Featured on Landing Page
+                                        {m.t("sheets.featuredLabel")}
                                     </label>
                                     {m.editingItem ? (
                                         <label className="inline-flex items-center gap-2 text-xs font-medium text-foreground">
@@ -201,7 +215,7 @@ export function MarketPriceAdminSheets({
                                                 }
                                                 className="h-4 w-4 rounded border-border"
                                             />
-                                            Active
+                                            {m.t("sheets.activeLabel")}
                                         </label>
                                     ) : null}
                                 </div>
@@ -213,7 +227,7 @@ export function MarketPriceAdminSheets({
                                     onClick={() => m.setItemSheetOpen(false)}
                                     className="rounded-xl border border-border px-4 py-2 text-sm font-medium text-foreground hover:bg-muted"
                                 >
-                                    Cancel
+                                    {m.t("sheets.cancel")}
                                 </button>
                                 <button
                                     type="submit"
@@ -223,8 +237,8 @@ export function MarketPriceAdminSheets({
                                     className="rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-50"
                                 >
                                     {m.isCreatingItem || m.isUpdatingItem
-                                        ? "Saving..."
-                                        : "Save Item"}
+                                        ? m.t("sheets.saving")
+                                        : m.t("sheets.saveItem")}
                                 </button>
                             </div>
                         </form>
@@ -242,11 +256,10 @@ export function MarketPriceAdminSheets({
                         <div className="flex items-center justify-between border-b border-border px-6 py-4">
                             <div>
                                 <h2 className="text-lg font-semibold text-foreground">
-                                    Add Market Reporter
+                                    {m.t("sheets.addReporterTitle")}
                                 </h2>
                                 <p className="text-xs text-muted-foreground">
-                                    Creates a restricted account for posting
-                                    market prices.
+                                    {m.t("sheets.addReporterSubtitle")}
                                 </p>
                             </div>
                             <button
@@ -265,7 +278,7 @@ export function MarketPriceAdminSheets({
                             <div className="space-y-4">
                                 <div>
                                     <label className="mb-1 block text-xs font-medium text-foreground">
-                                        Full Name *
+                                        {m.t("sheets.fullNameLabel")}
                                     </label>
                                     <input
                                         type="text"
@@ -274,13 +287,15 @@ export function MarketPriceAdminSheets({
                                         onChange={e =>
                                             m.setRepName(e.target.value)
                                         }
-                                        placeholder="e.g. Dawit Tadesse"
+                                        placeholder={m.t(
+                                            "sheets.fullNamePlaceholder",
+                                        )}
                                         className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground"
                                     />
                                 </div>
                                 <div>
                                     <label className="mb-1 block text-xs font-medium text-foreground">
-                                        Phone Number *
+                                        {m.t("sheets.phoneLabel")}
                                     </label>
                                     <input
                                         type="text"
@@ -295,7 +310,7 @@ export function MarketPriceAdminSheets({
                                 </div>
                                 <div>
                                     <label className="mb-1 block text-xs font-medium text-foreground">
-                                        Email (Optional)
+                                        {m.t("sheets.emailLabel")}
                                     </label>
                                     <input
                                         type="email"
@@ -309,7 +324,7 @@ export function MarketPriceAdminSheets({
                                 </div>
                                 <div>
                                     <label className="mb-1 block text-xs font-medium text-foreground">
-                                        Initial Password *
+                                        {m.t("sheets.passwordLabel")}
                                     </label>
                                     <input
                                         type="text"
@@ -319,7 +334,9 @@ export function MarketPriceAdminSheets({
                                         onChange={e =>
                                             m.setRepPassword(e.target.value)
                                         }
-                                        placeholder="Minimum 4 characters"
+                                        placeholder={m.t(
+                                            "sheets.passwordPlaceholder",
+                                        )}
                                         className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground"
                                     />
                                 </div>
@@ -333,7 +350,7 @@ export function MarketPriceAdminSheets({
                                     }
                                     className="rounded-xl border border-border px-4 py-2 text-sm font-medium text-foreground hover:bg-muted"
                                 >
-                                    Cancel
+                                    {m.t("sheets.cancel")}
                                 </button>
                                 <button
                                     type="submit"
@@ -341,8 +358,8 @@ export function MarketPriceAdminSheets({
                                     className="rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground hover:opacity-90 disabled:opacity-50"
                                 >
                                     {m.isCreatingReporter
-                                        ? "Creating..."
-                                        : "Create Reporter"}
+                                        ? m.t("sheets.creating")
+                                        : m.t("sheets.createReporter")}
                                 </button>
                             </div>
                         </form>

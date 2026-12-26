@@ -1,10 +1,7 @@
 import { Copy, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-    DAY_ETHIOPIAN,
-    formatEthiopianShiftRange,
-} from "@/domains/identity/domain/shift";
+import { formatEthiopianShiftRange } from "@/domains/identity/domain/shift";
 import { cn } from "@/lib/utils";
 import { format12HourTime } from "@/domains/identity/ui/staff-sheet/helpers/staffFormatting";
 import { normalizeDayCode } from "./assignmentSchedule";
@@ -16,6 +13,7 @@ export default function AssignmentControls({
     assignments: TableAssignments;
 }) {
     const {
+        t,
         isAmharic,
         rosterMode,
         waiter,
@@ -41,19 +39,11 @@ export default function AssignmentControls({
         <>
             <div className="flex items-center justify-between">
                 <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-gray">
-                    {rosterMode
-                        ? isAmharic
-                            ? "2. የጠረጴዛ ምደባ"
-                            : "2. Table Assignment"
-                        : isAmharic
-                          ? "3. የጠረጴዛ ምደባ"
-                          : "3. Table Assignment"}{" "}
+                    {t("tableAssignmentHeading", {
+                        step: rosterMode ? 2 : 3,
+                    })}{" "}
                     ·{" "}
-                    {isAmharic
-                        ? DAY_ETHIOPIAN[
-                              normalizeDayCode(activeDayCode) ?? "Mon"
-                          ]?.am || activeDayCode
-                        : activeDayCode}{" "}
+                    {t(`daysFull.${normalizeDayCode(activeDayCode) ?? "Mon"}`)}{" "}
                     {!rosterMode ? activeShift?.name : null}
                     {!rosterMode && activeShift ? (
                         <span className="ml-1.5 normal-case font-normal text-slate-500">
@@ -67,13 +57,13 @@ export default function AssignmentControls({
                                         : "text-amber-600 dark:text-amber-500",
                                 )}
                             >
-                                {isAmharic
-                                    ? formatEthiopianShiftRange(
-                                          activeShift.startLocalTime,
-                                          activeShift.endLocalTime,
-                                          true,
-                                      )
-                                    : `Eth: ${formatEthiopianShiftRange(activeShift.startLocalTime, activeShift.endLocalTime, false)}`}
+                                {t("ethShortPrefix", {
+                                    range: formatEthiopianShiftRange(
+                                        activeShift.startLocalTime,
+                                        activeShift.endLocalTime,
+                                        isAmharic,
+                                    ),
+                                })}
                             </span>
                             )
                         </span>
@@ -84,10 +74,10 @@ export default function AssignmentControls({
                         type="button"
                         onClick={applyCurrentDayToAllDays}
                         className="inline-flex items-center gap-1 text-[11px] font-medium text-foreground hover:text-foreground/80 hover:underline cursor-pointer"
-                        title={`Copy ${activeDayCode} tables to all working days`}
+                        title={t("copyDayToAllTitle", { day: activeDayCode })}
                     >
                         <Copy className="size-3" />
-                        Copy {activeDayCode} to all
+                        {t("copyDayToAllBtn", { day: activeDayCode })}
                     </button>
                     <span className="text-slate-300 dark:text-slate-600">
                         ·
@@ -96,9 +86,9 @@ export default function AssignmentControls({
                         type="button"
                         onClick={() => void selectFreeTables("all")}
                         className="inline-flex items-center gap-1 text-[11px] font-medium text-foreground hover:text-foreground/80 hover:underline cursor-pointer"
-                        title="Select every free table for this day"
+                        title={t("selectAllFreeTitle")}
                     >
-                        All free
+                        {t("allFreeBtn")}
                     </button>
                     <span className="text-slate-300 dark:text-slate-600">
                         ·
@@ -107,10 +97,10 @@ export default function AssignmentControls({
                         type="button"
                         onClick={handleClearCurrentDay}
                         className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-gray hover:text-destructive cursor-pointer"
-                        title={`Clear tables for ${activeDayCode}`}
+                        title={t("clearDayTitle", { day: activeDayCode })}
                     >
                         <RotateCcw className="size-3" />
-                        Clear {activeDayCode}
+                        {t("clearDayBtn", { day: activeDayCode })}
                     </button>
                 </div>
             </div>
@@ -118,22 +108,27 @@ export default function AssignmentControls({
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-hairline bg-card/70 px-3 py-2.5">
                 <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
                     <span className="rounded-full border border-hairline bg-background px-2.5 py-0.5 font-semibold text-foreground">
-                        {locations.length} places
+                        {t("placesCount", { count: locations.length })}
                     </span>
                     <span className="rounded-full border border-hairline bg-card px-2.5 py-0.5 text-slate-gray">
-                        {assignmentStats.total} tables total
+                        {t("statsTables", { count: assignmentStats.total })}
                     </span>
                     <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 font-medium text-emerald-600 dark:text-emerald-400">
-                        {assignmentStats.free} free
+                        {t("statsFree", { count: assignmentStats.free })}
                     </span>
                     <span className="rounded-full border border-hairline bg-card px-2.5 py-0.5 text-slate-gray">
-                        {assignmentStats.assigned} assigned
+                        {t("statsAssigned", {
+                            count: assignmentStats.assigned,
+                        })}
                     </span>
                     <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 font-semibold text-emerald-600 dark:text-emerald-400">
-                        {selectedTableIds.length} for{" "}
-                        {waiterName?.split(" ")[0] ||
-                            waiter?.name?.split(" ")[0] ||
-                            "this waiter"}
+                        {t("selectedForWaiterBadge", {
+                            count: selectedTableIds.length,
+                            name:
+                                waiterName?.split(" ")[0] ||
+                                waiter?.name?.split(" ")[0] ||
+                                t("thisWaiter"),
+                        })}
                     </span>
                 </div>
                 {locations.length > 0 ? (
@@ -145,7 +140,7 @@ export default function AssignmentControls({
                                 setExpandedPlaceIds(locations.map(l => l.id))
                             }
                         >
-                            Expand all
+                            {t("expandAll")}
                         </button>
                         <span className="text-slate-300">·</span>
                         <button
@@ -153,7 +148,7 @@ export default function AssignmentControls({
                             className="font-medium text-slate-gray hover:underline cursor-pointer"
                             onClick={() => setExpandedPlaceIds([])}
                         >
-                            Collapse all
+                            {t("collapseAll")}
                         </button>
                     </div>
                 ) : null}
@@ -163,7 +158,7 @@ export default function AssignmentControls({
                 <div className="flex flex-col gap-1.5 rounded-xl border border-hairline bg-card/50 px-3 py-2.5">
                     <div className="flex flex-wrap items-center gap-2">
                         <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-gray">
-                            By order
+                            {t("byOrder")}
                         </span>
                         <select
                             value={rangeLocationId}
@@ -177,7 +172,7 @@ export default function AssignmentControls({
                             ))}
                         </select>
                         <span className="text-[12px] text-slate-gray">
-                            from
+                            {t("rangeFromLabel")}
                         </span>
                         <Input
                             type="number"
@@ -186,9 +181,11 @@ export default function AssignmentControls({
                             value={rangeFrom}
                             onChange={e => setRangeFrom(e.target.value)}
                             className="h-8 w-14 px-2 text-[12px] text-center"
-                            aria-label="From position"
+                            aria-label={t("rangeFromAria")}
                         />
-                        <span className="text-[12px] text-slate-gray">to</span>
+                        <span className="text-[12px] text-slate-gray">
+                            {t("rangeToLabel")}
+                        </span>
                         <Input
                             type="number"
                             min={1}
@@ -196,7 +193,7 @@ export default function AssignmentControls({
                             value={rangeTo}
                             onChange={e => setRangeTo(e.target.value)}
                             className="h-8 w-14 px-2 text-[12px] text-center"
-                            aria-label="To position"
+                            aria-label={t("rangeToAria")}
                         />
                         <Button
                             type="button"
@@ -204,12 +201,11 @@ export default function AssignmentControls({
                             className="h-8 px-3 text-[12px]"
                             onClick={() => void selectByPositionRange()}
                         >
-                            Select
+                            {t("rangeSelectBtn")}
                         </Button>
                     </div>
                     <p className="text-[11px] text-slate-gray">
-                        1 = first table in that place’s list — works with any
-                        name (1, bb, B3…).
+                        {t("rangeHelperText")}
                     </p>
                 </div>
             ) : null}

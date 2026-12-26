@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
 import { useAppSelector } from "@/context/hooks";
 import {
     useDeleteInventoryMaterialMutation,
@@ -15,6 +16,7 @@ import { MaterialFormModal } from "./materials-panel/MaterialFormModal";
 import { MaterialsTableSection } from "./materials-panel/MaterialsTableSection";
 
 export function InventoryMaterialsPanel() {
+    const t = useTranslations("inventory.materials");
     const { can } = useAppAbility();
     const canManageMaterials = can("manage", "InventoryMaterial");
     const branchId = useAppSelector(state => state.identity.session?.branchId);
@@ -50,12 +52,12 @@ export function InventoryMaterialsPanel() {
         setIsArchiving(true);
         try {
             await deleteMaterial(archivingMaterial.id).unwrap();
-            toast.success(`"${archivingMaterial.name}" archived.`);
+            toast.success(t("archivedToast", { name: archivingMaterial.name }));
             setArchivingMaterial(null);
         } catch (err: unknown) {
             const message =
                 (err as { data?: { message?: string } })?.data?.message ||
-                "Failed to archive material.";
+                t("archiveFailedToast");
             toast.error(message);
         } finally {
             setIsArchiving(false);

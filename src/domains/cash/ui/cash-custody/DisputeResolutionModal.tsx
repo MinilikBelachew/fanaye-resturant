@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { RestorchSpinner } from "@/components/common/RestorchSpinner";
 import { AlertTriangle, X } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { useResolveCashDropDisputeMutation } from "@/context/services/cashApi";
 import type { CashDropOverviewItem } from "@/domains/cash/domain/cashApi";
 import { formatEtb } from "@/lib/money";
@@ -15,7 +16,6 @@ interface DisputeResolutionModalProps {
     isOpen: boolean;
     onClose: () => void;
     onResolved: () => void;
-    isAmharic: boolean;
 }
 
 export default function DisputeResolutionModal({
@@ -23,8 +23,8 @@ export default function DisputeResolutionModal({
     isOpen,
     onClose,
     onResolved,
-    isAmharic,
 }: DisputeResolutionModalProps) {
+    const t = useTranslations("cashCustody");
     const [resolution, setResolution] = useState<
         "ACCEPT_COUNTED" | "ACCEPT_DECLARED" | "OTHER_APPROVED_AMOUNT"
     >("ACCEPT_COUNTED");
@@ -44,11 +44,7 @@ export default function DisputeResolutionModal({
 
     async function handleResolve() {
         if (!drop.disputeId) {
-            toast.error(
-                isAmharic
-                    ? "የክርክር መለያ አልተገኘም"
-                    : "No dispute ID found for this drop.",
-            );
+            toast.error(t("missingDisputeIdError"));
             return;
         }
 
@@ -63,17 +59,10 @@ export default function DisputeResolutionModal({
                 resolutionNote: note.trim() || undefined,
             }).unwrap();
 
-            toast.success(
-                isAmharic
-                    ? "የገንዘብ ልዩነት በተሳካ ሁኔታ ተፈትቷል"
-                    : "Cash dispute resolved successfully.",
-            );
+            toast.success(t("disputeResolvedSuccess"));
             onResolved();
         } catch (err) {
-            toast.fromUnknown(
-                err,
-                isAmharic ? "ውሳኔውን ማስቀመጥ አልተቻለም" : "Failed to resolve dispute.",
-            );
+            toast.fromUnknown(err, t("disputeResolveFailed"));
         }
     }
 
@@ -88,14 +77,11 @@ export default function DisputeResolutionModal({
                         </div>
                         <div>
                             <h2 className="text-base font-bold text-foreground">
-                                {isAmharic
-                                    ? "የጥሬ ገንዘብ ልዩነት ውሳኔ"
-                                    : "Resolve Cash Drop Discrepancy"}
+                                {t("resolveDiscrepancyTitle")}
                             </h2>
                             <p className="text-xs text-muted-foreground">
                                 {drop.waiterName} &rarr;{" "}
-                                {drop.cashierName ||
-                                    (isAmharic ? "ገንዘብ ተቀባይ" : "Cashier")}
+                                {drop.cashierName || t("cashierFallback")}
                             </p>
                         </div>
                     </div>
@@ -112,7 +98,7 @@ export default function DisputeResolutionModal({
                 <div className="grid grid-cols-3 gap-2.5 rounded-xl border border-hairline bg-muted/30 p-3.5 text-center">
                     <div>
                         <span className="text-[10px] font-semibold text-muted-foreground uppercase">
-                            {isAmharic ? "አስተናጋጁ የጠየቀው" : "Waiter Claimed"}
+                            {t("waiterClaimedLabel")}
                         </span>
                         <div className="text-sm font-bold text-foreground mt-0.5">
                             {formatEtb(declared)}
@@ -120,7 +106,7 @@ export default function DisputeResolutionModal({
                     </div>
                     <div>
                         <span className="text-[10px] font-semibold text-muted-foreground uppercase">
-                            {isAmharic ? "ገንዘብ ተቀባይ የቆጠረው" : "Cashier Counted"}
+                            {t("cashierCountedLabel")}
                         </span>
                         <div className="text-sm font-bold text-foreground mt-0.5">
                             {formatEtb(counted)}
@@ -128,7 +114,7 @@ export default function DisputeResolutionModal({
                     </div>
                     <div>
                         <span className="text-[10px] font-semibold text-muted-foreground uppercase">
-                            {isAmharic ? "ልዩነት" : "Variance"}
+                            {t("varianceLabel")}
                         </span>
                         <div
                             className={cn(
@@ -147,7 +133,7 @@ export default function DisputeResolutionModal({
                 {drop.disputeReason ? (
                     <div className="rounded-xl border border-hairline bg-amber-500/5 p-3 text-xs text-foreground">
                         <span className="font-semibold text-amber-700 dark:text-amber-400">
-                            {isAmharic ? "የተገለጸ ምክንያት፡ " : "Note: "}
+                            {t("disputeNotePrefix")}
                         </span>
                         <span>{drop.disputeReason}</span>
                     </div>
@@ -156,7 +142,7 @@ export default function DisputeResolutionModal({
                 {/* Resolution Choice */}
                 <div className="space-y-2.5">
                     <label className="text-xs font-semibold text-foreground">
-                        {isAmharic ? "የአስተዳዳሪ ውሳኔ" : "Resolution Decision"}
+                        {t("resolutionDecisionLabel")}
                     </label>
 
                     <div className="space-y-2 text-xs">
@@ -178,14 +164,12 @@ export default function DisputeResolutionModal({
                             />
                             <div>
                                 <span className="font-semibold text-foreground">
-                                    {isAmharic
-                                        ? `የገንዘብ ተቀባዩን ቁጥር ተቀበል (${formatEtb(counted)})`
-                                        : `Accept Cashier's Physical Count (${formatEtb(counted)})`}
+                                    {t("acceptCountedOption", {
+                                        amount: formatEtb(counted),
+                                    })}
                                 </span>
                                 <p className="text-[11px] text-muted-foreground mt-0.5">
-                                    {isAmharic
-                                        ? "የጎደለው ወይም የተረፈው ገንዘብ እንደ የፈረቃ ልዩነት ይመዘገባል።"
-                                        : "Tills will balance with the actual physical cash received."}
+                                    {t("acceptCountedHint")}
                                 </p>
                             </div>
                         </label>
@@ -210,14 +194,12 @@ export default function DisputeResolutionModal({
                             />
                             <div>
                                 <span className="font-semibold text-foreground">
-                                    {isAmharic
-                                        ? `የአስተናጋጁን ጥያቄ ተቀበል (${formatEtb(declared)})`
-                                        : `Accept Waiter's Declared Amount (${formatEtb(declared)})`}
+                                    {t("acceptDeclaredOption", {
+                                        amount: formatEtb(declared),
+                                    })}
                                 </span>
                                 <p className="text-[11px] text-muted-foreground mt-0.5">
-                                    {isAmharic
-                                        ? "አስተናጋጁ ሙሉውን ገንዘብ እንዳስረከበ ይቆጠራል።"
-                                        : "Waiter is credited with the full declared drop amount."}
+                                    {t("acceptDeclaredHint")}
                                 </p>
                             </div>
                         </label>
@@ -242,9 +224,7 @@ export default function DisputeResolutionModal({
                             />
                             <div className="flex-1">
                                 <span className="font-semibold text-foreground">
-                                    {isAmharic
-                                        ? "ብጁ የተፈቀደ መጠን"
-                                        : "Custom Approved Settlement"}
+                                    {t("customApprovedOption")}
                                 </span>
                                 {resolution === "OTHER_APPROVED_AMOUNT" && (
                                     <div className="mt-2 flex items-center gap-2">
@@ -271,18 +251,12 @@ export default function DisputeResolutionModal({
                 {/* Manager Notes */}
                 <div className="space-y-1.5">
                     <label className="text-xs font-semibold text-foreground">
-                        {isAmharic
-                            ? "የአስተዳዳሪ ማስታወሻ (አማራጭ)"
-                            : "Manager Resolution Note"}
+                        {t("managerNoteLabel")}
                     </label>
                     <Textarea
                         value={note}
                         onChange={e => setNote(e.target.value)}
-                        placeholder={
-                            isAmharic
-                                ? "ለምሳሌ፡ ገንዘቡ በአስተናጋጁ ኪስ ውስጥ ተገኝቶ ተስተካክሏል..."
-                                : "e.g., Shortage confirmed and paid back by staff..."
-                        }
+                        placeholder={t("managerNotePlaceholder")}
                         className="text-xs min-h-[60px] rounded-xl"
                     />
                 </div>
@@ -296,7 +270,7 @@ export default function DisputeResolutionModal({
                         disabled={isResolving}
                         className="h-9 cursor-pointer"
                     >
-                        {isAmharic ? "ይቅር" : "Cancel"}
+                        {t("cancel")}
                     </Button>
                     <Button
                         size="sm"
@@ -307,14 +281,10 @@ export default function DisputeResolutionModal({
                         {isResolving ? (
                             <>
                                 <RestorchSpinner className="size-4 " />
-                                {isAmharic
-                                    ? "በማስቀመጥ ላይ..."
-                                    : "Saving resolution..."}
+                                {t("savingResolution")}
                             </>
-                        ) : isAmharic ? (
-                            "ውሳኔ አጽድቅ"
                         ) : (
-                            "Confirm Resolution"
+                            t("confirmResolution")
                         )}
                     </Button>
                 </div>

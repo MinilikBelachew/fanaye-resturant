@@ -48,25 +48,35 @@ import { useTranslations } from "next-intl";
 function resolveStationName(
     stationId: string,
     stationsList: Array<{ id: string; name: string }>,
+    tStations: ReturnType<typeof useTranslations<"stationDefaults">>,
 ): string {
     const fromMeta = stationsList.find(s => s.id === stationId);
     if (fromMeta) return fromMeta.name;
+    if (stationId === "kitchen" || stationId === "station-kitchen")
+        return tStations("kitchenName");
+    if (stationId === "barista" || stationId === "station-barista")
+        return tStations("baristaName");
+    if (stationId === "cakes" || stationId === "station-cakes")
+        return tStations("cakesName");
+    if (
+        stationId === "soft_drinks" ||
+        stationId === "soft-drinks" ||
+        stationId === "station-soft-drinks"
+    )
+        return tStations("softDrinksName");
     const fromDefault = DEFAULT_STATIONS.find(
         s => s.id === stationId || s.code === stationId,
     );
     if (fromDefault) return fromDefault.name;
-    if (stationId === "kitchen" || stationId === "station-kitchen")
-        return "Kitchen";
-    if (stationId === "barista" || stationId === "station-barista")
-        return "Barista";
-    if (stationId === "cakes" || stationId === "station-cakes") return "Cakes";
-    if (stationId === "soft_drinks" || stationId === "station-soft-drinks")
-        return "Soft Drinks";
-    return stationId || "Kitchen";
+    return stationId || tStations("kitchenName");
 }
 
 export default function ManagerMenuPage() {
+    const tStations = useTranslations("stationDefaults");
     const t = useTranslations("manager");
+    const tNav = useTranslations("appNav");
+    const tHeader = useTranslations("pageHeaders");
+    const tCommon = useTranslations("common");
     const { data: metaData } = useAdminMenuMetaQuery();
     const [viewMode, setViewMode] = useState<"grid" | "table">("table");
     const [sheetOpen, setSheetOpen] = useState(false);
@@ -234,20 +244,21 @@ export default function ManagerMenuPage() {
                         variant="outline"
                         className="font-normal text-[11px]"
                     >
-                        {row.category || "General"}
+                        {row.category || t("generalCategory")}
                     </Badge>
                 ),
             },
             {
                 id: "station",
                 header: t("colStation"),
-                sortValue: row => resolveStationName(row.stationId, stations),
+                sortValue: row =>
+                    resolveStationName(row.stationId, stations, tStations),
                 cell: row => (
                     <Badge
                         variant="secondary"
                         className="bg-secondary/80 font-medium text-[11px] text-foreground"
                     >
-                        {resolveStationName(row.stationId, stations)}
+                        {resolveStationName(row.stationId, stations, tStations)}
                     </Badge>
                 ),
             },
@@ -324,9 +335,9 @@ export default function ManagerMenuPage() {
     return (
         <DashboardFrame>
             <PageHeader
-                eyebrow="House"
-                title="Menu"
-                description="Add dishes, route them to stations, and 86 items when stock runs out."
+                eyebrow={tNav("house")}
+                title={tNav("menu")}
+                description={tHeader("menuDesc")}
                 action={
                     <div className="flex flex-wrap items-center gap-1.5">
                         <Link href="/manager/qr-menu">
@@ -610,9 +621,13 @@ export default function ManagerMenuPage() {
                     {totalPages > 1 ? (
                         <div className="mt-4 flex items-center justify-between border-t border-border pt-3 text-[12px] text-muted-foreground">
                             <span>
-                                Page {page} of {totalPages} ·{" "}
-                                {data?.pagination?.total ?? menuItems.length}{" "}
-                                total
+                                {t("menuPagination", {
+                                    page,
+                                    totalPages,
+                                    total:
+                                        data?.pagination?.total ??
+                                        menuItems.length,
+                                })}
                             </span>
                             <div className="flex items-center gap-1.5">
                                 <Button
@@ -626,7 +641,7 @@ export default function ManagerMenuPage() {
                                     className="h-7 gap-1 rounded-full px-2.5 text-[11px] font-normal"
                                 >
                                     <ChevronLeft className="size-3.5" />
-                                    <span>Prev</span>
+                                    <span>{tCommon("prev")}</span>
                                 </Button>
                                 <Button
                                     type="button"
@@ -640,7 +655,7 @@ export default function ManagerMenuPage() {
                                     }
                                     className="h-7 gap-1 rounded-full px-2.5 text-[11px] font-normal"
                                 >
-                                    <span>Next</span>
+                                    <span>{tCommon("next")}</span>
                                     <ChevronRight className="size-3.5" />
                                 </Button>
                             </div>

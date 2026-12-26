@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import {
     useGetPublicMarketMetadataQuery,
     useGetTenantMarketItemDetailQuery,
@@ -11,6 +12,7 @@ import MarketItemDetailView from "./MarketItemDetailView";
 import { MarketItemCard } from "./MarketPriceWidgets";
 
 export default function TenantMarketPricesBoard() {
+    const t = useTranslations("marketPricesPublic");
     const [search, setSearch] = useState("");
     const [categoryId, setCategoryId] = useState("ALL");
     const [marketplaceId, setMarketplaceId] = useState("ALL");
@@ -63,7 +65,7 @@ export default function TenantMarketPricesBoard() {
                                 setSearch(e.target.value);
                                 setPage(1);
                             }}
-                            placeholder="Search onion, tomato, oil, teff..."
+                            placeholder={t("searchPlaceholder")}
                             className="w-full rounded-xl border border-border bg-background py-2 pr-3 pl-9 text-sm text-foreground outline-none focus:border-primary"
                         />
                     </div>
@@ -75,7 +77,7 @@ export default function TenantMarketPricesBoard() {
                         }}
                         className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground"
                     >
-                        <option value="ALL">All Marketplaces (Gebeya)</option>
+                        <option value="ALL">{t("allMarketplacesFull")}</option>
                         {marketplaces.map(mp => (
                             <option key={mp.id} value={mp.id}>
                                 {mp.name}
@@ -97,7 +99,7 @@ export default function TenantMarketPricesBoard() {
                                 : "border-border bg-background text-muted-foreground hover:text-foreground"
                         }`}
                     >
-                        All Categories
+                        {t("allCategories")}
                     </button>
                     {categories.map(cat => (
                         <button
@@ -130,7 +132,7 @@ export default function TenantMarketPricesBoard() {
                 </div>
             ) : items.length === 0 ? (
                 <div className="rounded-2xl border border-border bg-card p-10 text-center text-sm text-muted-foreground">
-                    No market items match your filters right now.
+                    {t("noMatchesMessage")}
                 </div>
             ) : (
                 <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
@@ -152,10 +154,10 @@ export default function TenantMarketPricesBoard() {
                         onClick={() => setPage(p => Math.max(1, p - 1))}
                         className="rounded-xl border border-border bg-card px-4 py-2 text-xs font-medium text-foreground disabled:opacity-50"
                     >
-                        Previous
+                        {t("prevBtn")}
                     </button>
                     <span className="text-xs text-muted-foreground">
-                        Page {page} of {totalPages}
+                        {t("pageOf", { page, totalPages })}
                     </span>
                     <button
                         type="button"
@@ -165,7 +167,7 @@ export default function TenantMarketPricesBoard() {
                         }
                         className="rounded-xl border border-border bg-card px-4 py-2 text-xs font-medium text-foreground disabled:opacity-50"
                     >
-                        Next
+                        {t("nextBtn")}
                     </button>
                 </div>
             ) : null}

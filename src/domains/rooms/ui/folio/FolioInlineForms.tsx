@@ -1,6 +1,7 @@
 "use client";
 
 import { RestorchSpinner } from "@/components/common/RestorchSpinner";
+import { useTranslations } from "next-intl";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
@@ -9,6 +10,7 @@ import { type StayFolioState } from "./useStayFolio";
 
 /** Inline payment/refund and extra-charge/discount forms inside StayFolioSheet. */
 export default function FolioInlineForms({ state }: { state: StayFolioState }) {
+    const t = useTranslations("rooms");
     const {
         stay,
         totals,
@@ -42,17 +44,17 @@ export default function FolioInlineForms({ state }: { state: StayFolioState }) {
                     <div className="flex items-center justify-between">
                         <p className="text-[13px] font-semibold">
                             {activeForm === "refund"
-                                ? "Record Refund to Guest"
+                                ? t("folio.refundToGuestHeading")
                                 : stay.status === "RESERVED"
-                                  ? "Record Reservation Deposit"
-                                  : "Collect Payment"}
+                                  ? t("folio.recordDepositHeading")
+                                  : t("folio.collectPaymentHeading")}
                         </p>
                         <button
                             type="button"
                             onClick={() => setActiveForm("none")}
                             className="text-[12px] text-slate-gray hover:text-foreground"
                         >
-                            Cancel
+                            {t("cancel")}
                         </button>
                     </div>
                     <RoomPaymentFields
@@ -76,8 +78,8 @@ export default function FolioInlineForms({ state }: { state: StayFolioState }) {
                         }
                         amountLabel={
                             activeForm === "refund"
-                                ? "Refund amount (ETB)"
-                                : "Amount received (ETB)"
+                                ? t("folio.refundAmountLabel")
+                                : t("folio.amountReceivedLabel")
                         }
                     />
                     <div className="flex justify-end">
@@ -88,8 +90,8 @@ export default function FolioInlineForms({ state }: { state: StayFolioState }) {
                         >
                             {paying && <RestorchSpinner className="size-3.5" />}
                             {activeForm === "refund"
-                                ? "Save refund"
-                                : "Save payment"}
+                                ? t("folio.saveRefund")
+                                : t("folio.savePayment")}
                         </button>
                     </div>
                 </form>
@@ -102,54 +104,64 @@ export default function FolioInlineForms({ state }: { state: StayFolioState }) {
                 >
                     <div className="flex items-center justify-between">
                         <p className="text-[13px] font-semibold">
-                            Add Extra Charge or Discount
+                            {t("folio.addChargeHeading")}
                         </p>
                         <button
                             type="button"
                             onClick={() => setActiveForm("none")}
                             className="text-[12px] text-slate-gray hover:text-foreground"
                         >
-                            Cancel
+                            {t("cancel")}
                         </button>
                     </div>
                     <div className="grid grid-cols-3 gap-2">
                         {(
                             [
-                                { id: "EXTRA", label: "Extra / Service" },
+                                {
+                                    id: "EXTRA",
+                                    label: t("folio.extraService"),
+                                },
                                 {
                                     id: "LATE_CHECKOUT",
-                                    label: "Late Check-Out",
+                                    label: t("folio.lateCheckOut"),
                                 },
-                                { id: "DISCOUNT", label: "Discount / Credit" },
+                                {
+                                    id: "DISCOUNT",
+                                    label: t("folio.discountCredit"),
+                                },
                             ] as const
-                        ).map(t => (
+                        ).map(tab => (
                             <button
-                                key={t.id}
+                                key={tab.id}
                                 type="button"
-                                onClick={() => setChargeType(t.id)}
+                                onClick={() => setChargeType(tab.id)}
                                 className={cn(
                                     "h-8 rounded-xl border text-[11px] font-medium",
-                                    chargeType === t.id
+                                    chargeType === tab.id
                                         ? "border-brand bg-brand-soft text-brand"
                                         : "border-hairline text-slate-gray",
                                 )}
                             >
-                                {t.label}
+                                {tab.label}
                             </button>
                         ))}
                     </div>
                     <div className="space-y-1">
-                        <Label className="text-[11px]">Description</Label>
+                        <Label className="text-[11px]">
+                            {t("folio.descriptionLabel")}
+                        </Label>
                         <Input
                             value={chargeDesc}
                             onChange={e => setChargeDesc(e.target.value)}
-                            placeholder="e.g. Laundry, Extra bed, Airport pickup, Water..."
+                            placeholder={t("folio.descriptionPlaceholder")}
                             className="h-9 rounded-xl text-[13px]"
                         />
                     </div>
                     <div className="grid grid-cols-2 gap-3">
                         <div className="space-y-1">
-                            <Label className="text-[11px]">Qty</Label>
+                            <Label className="text-[11px]">
+                                {t("folio.qtyLabel")}
+                            </Label>
                             <Input
                                 type="number"
                                 min={0.01}
@@ -161,7 +173,7 @@ export default function FolioInlineForms({ state }: { state: StayFolioState }) {
                         </div>
                         <div className="space-y-1">
                             <Label className="text-[11px]">
-                                Unit amount (ETB)
+                                {t("folio.unitAmountLabel")}
                             </Label>
                             <Input
                                 type="number"
@@ -183,7 +195,7 @@ export default function FolioInlineForms({ state }: { state: StayFolioState }) {
                             {addingCharge && (
                                 <RestorchSpinner className="size-3.5" />
                             )}
-                            Add to folio
+                            {t("folio.addToFolio")}
                         </button>
                     </div>
                 </form>

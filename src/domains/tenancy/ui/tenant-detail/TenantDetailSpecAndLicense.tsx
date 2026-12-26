@@ -110,11 +110,10 @@ export function TenantDetailSpecAndLicense({
                         <Laptop className="size-4 text-slate-gray" />
                         <div>
                             <p className="text-[12px] font-semibold uppercase tracking-[0.06em] text-slate-gray">
-                                Desktop Offline POS License
+                                {t("detail.desktopLicenseTitle")}
                             </p>
                             <p className="text-[12px] text-slate-gray">
-                                Hardware lock binds the offline Windows
-                                installer to one PC per restaurant.
+                                {t("detail.desktopLicenseSubtitle")}
                             </p>
                         </div>
                     </div>
@@ -122,7 +121,7 @@ export function TenantDetailSpecAndLicense({
                         {desktopLicense?.suspended ? (
                             <Badge variant="danger" className="gap-1">
                                 <XCircle className="size-3" />
-                                Suspended
+                                {t("detail.statusSuspended")}
                             </Badge>
                         ) : (
                             <Badge
@@ -135,8 +134,8 @@ export function TenantDetailSpecAndLicense({
                             >
                                 <ShieldCheck className="size-3" />
                                 {desktopLicense?.bound
-                                    ? "Bound & Allowed"
-                                    : "Unbound"}
+                                    ? t("detail.statusBoundAllowed")
+                                    : t("detail.statusUnbound")}
                             </Badge>
                         )}
                         <button
@@ -151,8 +150,8 @@ export function TenantDetailSpecAndLicense({
                             )}
                         >
                             {desktopLicense?.suspended
-                                ? "Allow Offline"
-                                : "Suspend Offline"}
+                                ? t("detail.allowOfflineBtn")
+                                : t("detail.suspendOfflineBtn")}
                         </button>
                         {desktopLicense?.bound ? (
                             d.confirmResetLicense ? (
@@ -165,7 +164,7 @@ export function TenantDetailSpecAndLicense({
                                         }
                                         className="inline-flex h-8 items-center gap-1 rounded-full bg-destructive px-3 text-[12px] font-medium text-white hover:bg-destructive/90 disabled:opacity-50"
                                     >
-                                        Confirm Reset
+                                        {t("detail.confirmResetBtn")}
                                     </button>
                                     <button
                                         type="button"
@@ -175,7 +174,7 @@ export function TenantDetailSpecAndLicense({
                                         }
                                         className="inline-flex h-8 items-center rounded-full px-2.5 text-[12px] font-medium text-slate-gray hover:bg-secondary"
                                     >
-                                        Cancel
+                                        {t("detail.cancelBtn")}
                                     </button>
                                 </div>
                             ) : (
@@ -187,7 +186,7 @@ export function TenantDetailSpecAndLicense({
                                     className="inline-flex h-8 items-center gap-1.5 rounded-full border border-hairline bg-card px-3 text-[12px] font-medium text-foreground hover:bg-secondary"
                                 >
                                     <RotateCcw className="size-3.5" />
-                                    Reset / Unbind Device
+                                    {t("detail.resetUnbindBtn")}
                                 </button>
                             )
                         ) : null}
@@ -195,16 +194,16 @@ export function TenantDetailSpecAndLicense({
                 </div>
                 <div className="grid gap-x-6 gap-y-4 p-4 sm:grid-cols-2 lg:grid-cols-4">
                     <Fact
-                        label="Bound Computer Name"
+                        label={t("detail.factBoundComputer")}
                         value={desktopLicense?.deviceLabel || "—"}
                     />
                     <Fact
-                        label="Hardware Fingerprint"
+                        label={t("detail.factHardwareFingerprint")}
                         value={desktopLicense?.hardwareHashPreview || "—"}
                         mono
                     />
                     <Fact
-                        label="Activated At"
+                        label={t("detail.factActivatedAt")}
                         value={
                             desktopLicense?.activatedAt
                                 ? new Date(
@@ -214,7 +213,7 @@ export function TenantDetailSpecAndLicense({
                         }
                     />
                     <Fact
-                        label="Total Activations"
+                        label={t("detail.factTotalActivations")}
                         value={String(desktopLicense?.historyCount ?? 0)}
                     />
                 </div>

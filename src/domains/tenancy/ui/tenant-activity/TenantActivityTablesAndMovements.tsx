@@ -9,7 +9,7 @@ import { formatEtb } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import {
     categoryBadgeClass,
-    MOVEMENT_CATEGORIES,
+    MOVEMENT_CATEGORY_IDS,
 } from "./tenantActivitySupport";
 import type { TenantActivityBoardState } from "./useTenantActivityBoard";
 
@@ -116,12 +116,8 @@ export function TenantActivityTablesTab({
                                             className="text-[10.5px]"
                                         >
                                             {tblItem.isOccupied
-                                                ? a.isAm
-                                                    ? "የተያዘ"
-                                                    : "Occupied"
-                                                : a.isAm
-                                                  ? "ክፍት"
-                                                  : "Available"}
+                                                ? t("occupied")
+                                                : t("available")}
                                         </Badge>
                                     </div>
 
@@ -241,23 +237,23 @@ export function TenantActivityMovementsTab({
         <div className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex flex-wrap items-center gap-1.5">
-                    {MOVEMENT_CATEGORIES.map(cat => (
+                    {MOVEMENT_CATEGORY_IDS.map(catId => (
                         <button
-                            key={cat.id}
+                            key={catId}
                             type="button"
                             onClick={() => {
-                                a.setMovementCategory(cat.id);
+                                a.setMovementCategory(catId);
                                 a.setMovementPage(1);
                             }}
                             className={cn(
                                 "rounded-xl border px-3 py-1.5 text-[12px] font-medium transition-colors cursor-pointer",
-                                a.movementCategory === cat.id
+                                a.movementCategory === catId
                                     ? "border-foreground bg-foreground text-background"
                                     : "border-hairline bg-card text-slate-gray hover:text-foreground",
                             )}
                         >
                             {t(
-                                `movementCategories.${cat.id}` as Parameters<
+                                `movementCategories.${catId}` as Parameters<
                                     typeof t
                                 >[0],
                             )}

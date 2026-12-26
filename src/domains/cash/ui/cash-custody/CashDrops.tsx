@@ -14,7 +14,7 @@ import { type CashCustodyState } from "./useCashCustody";
 
 export default function CashDrops({ custody }: { custody: CashCustodyState }) {
     const {
-        isAmharic,
+        t,
         activeTab,
         dropStatusFilter,
         setDropStatusFilter,
@@ -31,14 +31,10 @@ export default function CashDrops({ custody }: { custody: CashCustodyState }) {
                     <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                         <div>
                             <h3 className="text-sm font-bold text-foreground">
-                                {isAmharic
-                                    ? "የጥሬ ገንዘብ ዝውውሮች መዝገብ"
-                                    : "Cash Drop Transfers & Dispute Log"}
+                                {t("dropsLogTitle")}
                             </h3>
                             <p className="text-xs text-muted-foreground">
-                                {isAmharic
-                                    ? "ከአስተናጋጅ ወደ ገንዘብ ተቀባይ የተደረጉ ዝውውሮች እና የገንዘብ ልዩነቶች"
-                                    : "All waiter-to-cashier handover drops and discrepancy variance audit."}
+                                {t("dropsLogSubtitle")}
                             </p>
                         </div>
 
@@ -51,11 +47,7 @@ export default function CashDrops({ custody }: { custody: CashCustodyState }) {
                                     onChange={e =>
                                         setSearchQuery(e.target.value)
                                     }
-                                    placeholder={
-                                        isAmharic
-                                            ? "ፈልግ (አስተናጋጅ / ገንዘብ ተቀባይ)..."
-                                            : "Search drops..."
-                                    }
+                                    placeholder={t("searchDropsPlaceholder")}
                                     className="h-8 w-44 pl-8 text-xs rounded-lg"
                                 />
                             </div>
@@ -64,23 +56,19 @@ export default function CashDrops({ custody }: { custody: CashCustodyState }) {
                                 {[
                                     {
                                         id: "ALL",
-                                        label: isAmharic ? "ሁሉም" : "All",
+                                        label: t("filterAll"),
                                     },
                                     {
                                         id: "INITIATED",
-                                        label: isAmharic
-                                            ? "በሂደት ላይ"
-                                            : "Pending",
+                                        label: t("filterPending"),
                                     },
                                     {
                                         id: "RECEIVED",
-                                        label: isAmharic ? "የተረከበ" : "Accepted",
+                                        label: t("filterAccepted"),
                                     },
                                     {
                                         id: "DISPUTED",
-                                        label: isAmharic
-                                            ? "ልዩነት ያለበት"
-                                            : "Disputed",
+                                        label: t("filterDisputed"),
                                     },
                                 ].map(status => (
                                     <button
@@ -107,9 +95,7 @@ export default function CashDrops({ custody }: { custody: CashCustodyState }) {
                         <div className="p-12 text-center text-sm text-muted-foreground">
                             <ArrowDownRight className="size-8 mx-auto text-muted-foreground/40 mb-2 stroke-[1.5]" />
                             <p className="font-medium text-foreground">
-                                {isAmharic
-                                    ? "ምንም የጥሬ ገንዘብ ዝውውር አልተገኘም"
-                                    : "No cash drops matching criteria"}
+                                {t("noDropsMatch")}
                             </p>
                         </div>
                     ) : (
@@ -118,33 +104,31 @@ export default function CashDrops({ custody }: { custody: CashCustodyState }) {
                                 <thead>
                                     <tr className="border-b border-hairline bg-muted/40 font-semibold text-muted-foreground uppercase tracking-wider text-[11px]">
                                         <th className="py-3 px-3">
-                                            {isAmharic ? "ሰዓት" : "Time"}
+                                            {t("colTime")}
                                         </th>
                                         <th className="py-3 px-3">
-                                            {isAmharic ? "አስተናጋጅ" : "Waiter"}
+                                            {t("colWaiter")}
                                         </th>
                                         <th className="py-3 px-3">
-                                            {isAmharic
-                                                ? "ገንዘብ ተቀባይ"
-                                                : "Cashier"}
+                                            {t("colCashier")}
                                         </th>
                                         <th className="py-3 px-3">
-                                            {isAmharic ? "ቅርንጫፍ" : "Branch"}
+                                            {t("colBranch")}
                                         </th>
                                         <th className="py-3 px-3 text-right">
-                                            {isAmharic ? "የተጠየቀው" : "Declared"}
+                                            {t("colDeclared")}
                                         </th>
                                         <th className="py-3 px-3 text-right">
-                                            {isAmharic ? "የተቆጠረው" : "Counted"}
+                                            {t("colCounted")}
                                         </th>
                                         <th className="py-3 px-3 text-right">
-                                            {isAmharic ? "ልዩነት" : "Variance"}
+                                            {t("colVariance")}
                                         </th>
                                         <th className="py-3 px-3 text-center">
-                                            {isAmharic ? "ሁኔታ" : "Status"}
+                                            {t("colStatus")}
                                         </th>
                                         <th className="py-3 px-3 text-right">
-                                            {isAmharic ? "እርምጃ" : "Action"}
+                                            {t("colAction")}
                                         </th>
                                     </tr>
                                 </thead>
@@ -227,9 +211,7 @@ export default function CashDrops({ custody }: { custody: CashCustodyState }) {
                                                     "RECEIVED" ? (
                                                         <Badge className="bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-300 dark:border-emerald-800 text-[10px] gap-1">
                                                             <CheckCircle2 className="size-3" />
-                                                            {isAmharic
-                                                                ? "የተረከበ"
-                                                                : "Accepted"}
+                                                            {t("badgeAccepted")}
                                                         </Badge>
                                                     ) : drop.status ===
                                                       "DISPUTED" ? (
@@ -238,9 +220,7 @@ export default function CashDrops({ custody }: { custody: CashCustodyState }) {
                                                             className="text-[10px] gap-1 font-semibold animate-pulse"
                                                         >
                                                             <AlertTriangle className="size-3" />
-                                                            {isAmharic
-                                                                ? "ልዩነት ያለበት"
-                                                                : "Disputed"}
+                                                            {t("badgeDisputed")}
                                                         </Badge>
                                                     ) : drop.status ===
                                                       "RESOLVED" ? (
@@ -248,16 +228,14 @@ export default function CashDrops({ custody }: { custody: CashCustodyState }) {
                                                             variant="secondary"
                                                             className="text-[10px] gap-1"
                                                         >
-                                                            {isAmharic
-                                                                ? "የተፈታ"
-                                                                : "Resolved"}
+                                                            {t("badgeResolved")}
                                                         </Badge>
                                                     ) : (
                                                         <Badge className="bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-300 dark:border-amber-800 text-[10px] gap-1">
                                                             <Clock className="size-3" />
-                                                            {isAmharic
-                                                                ? "በሂደት ላይ"
-                                                                : "Pending Count"}
+                                                            {t(
+                                                                "badgePendingCount",
+                                                            )}
                                                         </Badge>
                                                     )}
                                                 </td>
@@ -273,9 +251,9 @@ export default function CashDrops({ custody }: { custody: CashCustodyState }) {
                                                             }
                                                             className="h-7 text-xs px-2.5 font-semibold shadow-xs cursor-pointer"
                                                         >
-                                                            {isAmharic
-                                                                ? "ልዩነት ፍታ"
-                                                                : "Resolve Dispute"}
+                                                            {t(
+                                                                "resolveDispute",
+                                                            )}
                                                         </Button>
                                                     ) : (
                                                         <span className="text-muted-foreground text-xs">

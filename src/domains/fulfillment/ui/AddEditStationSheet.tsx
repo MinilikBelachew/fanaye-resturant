@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { RestorchSpinner } from "@/components/common/RestorchSpinner";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Controller, useForm } from "react-hook-form";
@@ -23,8 +23,8 @@ import {
 } from "@/components/ui/form";
 import { toast } from "@/lib/toast";
 import {
+    buildStationFormSchema,
     stationFormDefaults,
-    stationFormSchema,
     type StationFormValues,
 } from "@/lib/validators/station";
 import { cn } from "@/lib/utils";
@@ -33,6 +33,7 @@ export default function AddEditStationSheet() {
     const t = useTranslations("managerStations");
     const tCommon = useTranslations("common");
     const tSheets = useTranslations("menuSheets");
+    const tValidation = useTranslations("validation");
     const dispatch = useAppDispatch();
     const isOpen = useAppSelector(state => state.station.isSheetOpen);
     const editingStation = useAppSelector(
@@ -49,8 +50,13 @@ export default function AddEditStationSheet() {
 
     const isSubmitting = isCreating || isUpdating || isDeleting;
 
+    const resolver = useMemo(
+        () => zodResolver(buildStationFormSchema(tValidation)),
+        [tValidation],
+    );
+
     const form = useForm<StationFormValues>({
-        resolver: zodResolver(stationFormSchema),
+        resolver,
         defaultValues: stationFormDefaults,
     });
 

@@ -108,7 +108,47 @@ function submitForm(form) {
 }
 
 test("sitePuckConfig exports all 13 blocks, binds render context, and renders interactive sections", async t => {
+    const enShared = JSON.parse(
+        readFileSync(
+            new URL("../src/locales/en/shared.json", import.meta.url),
+            "utf8",
+        ),
+    );
     const mocks = {
+        "next-intl": {
+            useLocale: () => "en",
+            useTranslations: ns => {
+                const section = ns
+                    ? ns
+                          .split(".")
+                          .reduce(
+                              (acc, part) =>
+                                  acc && typeof acc === "object"
+                                      ? acc[part]
+                                      : undefined,
+                              enShared,
+                          ) ?? {}
+                    : enShared;
+                return (key, values) => {
+                    const raw = key
+                        .split(".")
+                        .reduce(
+                            (acc, part) =>
+                                acc && typeof acc === "object"
+                                    ? acc[part]
+                                    : undefined,
+                            section,
+                        );
+                    let out = typeof raw === "string" ? raw : key;
+                    if (values) {
+                        for (const [k, val] of Object.entries(values)) {
+                            out = out.replaceAll(`{${k}}`, String(val));
+                        }
+                    }
+                    return out;
+                };
+            },
+        },
         "@/domains/catalog/application/mapAdminMenu": {
             filePublicUrl: p => p || "",
         },
@@ -269,8 +309,45 @@ test("CustomerBiometricsManagement exports getVipPerks, toggles Cards/Table view
         },
     ];
 
+    const enOps = JSON.parse(
+        readFileSync(
+            new URL("../src/locales/en/ops.json", import.meta.url),
+            "utf8",
+        ),
+    );
     const mocks = {
-        "next-intl": { useLocale: () => "en" },
+        "next-intl": {
+            useLocale: () => "en",
+            useTranslations: ns => {
+                const section = enOps[ns] ?? {};
+                return (key, values) => {
+                    const raw = key
+                        .split(".")
+                        .reduce(
+                            (acc, part) =>
+                                acc && typeof acc === "object"
+                                    ? acc[part]
+                                    : undefined,
+                            section,
+                        );
+                    if (typeof raw !== "string") return key;
+                    let out = raw.replace(
+                        /\{(\w+),\s*plural,\s*one\s*\{([^}]*)\}\s*other\s*\{([^}]*)\}\}/g,
+                        (_, v, one, other) => {
+                            const n = Number(values?.[v] ?? 0);
+                            const tpl = n === 1 ? one : other;
+                            return tpl.replace(/#/g, String(n));
+                        },
+                    );
+                    if (values) {
+                        for (const [k, val] of Object.entries(values)) {
+                            out = out.replaceAll(`{${k}}`, String(val));
+                        }
+                    }
+                    return out;
+                };
+            },
+        },
         "@/context/hooks": {
             useAppSelector: sel =>
                 sel({

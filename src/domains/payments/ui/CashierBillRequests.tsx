@@ -47,6 +47,7 @@ type TabMode = "requests" | "awaiting";
 
 export default function CashierBillRequests() {
     const tCashier = useTranslations("cashier");
+    const tExtra = useTranslations("cashierExtra");
     const tCommon = useTranslations("common");
     const tApprovals = useTranslations("managerApprovals");
     const searchParams = useSearchParams();
@@ -93,22 +94,31 @@ export default function CashierBillRequests() {
         async (bill: CashierActiveBill) => {
             if (!bill.roomSessionId) return;
             const ok = window.confirm(
-                `Post Bill #${bill.billNumber} (${formatEtb(Number(bill.total) - Number(bill.amountPaid || 0))}) to ${bill.tableDisplayName}'s hotel stay folio? Reception will collect payment at check-out.`,
+                tExtra("confirmPostToRoom", {
+                    billNumber: bill.billNumber,
+                    amount: formatEtb(
+                        Number(bill.total) - Number(bill.amountPaid || 0),
+                    ),
+                    table: bill.tableDisplayName,
+                }),
             );
             if (!ok) return;
             setBusyId(bill.billId);
             try {
                 const res = await postBillToRoom(bill.billId).unwrap();
                 toast.success(
-                    `Posted ${formatEtb(Number(res.data.amountPosted))} to Room ${res.data.roomNumber} folio`,
+                    tExtra("postedToRoom", {
+                        amount: formatEtb(Number(res.data.amountPosted)),
+                        room: res.data.roomNumber,
+                    }),
                 );
             } catch (err) {
-                toast.fromUnknown(err, "Could not post bill to room folio");
+                toast.fromUnknown(err, tExtra("postToRoomError"));
             } finally {
                 setBusyId("");
             }
         },
-        [postBillToRoom],
+        [postBillToRoom, tExtra],
     );
 
     const [activeReceipt, setActiveReceipt] = useState<{
@@ -170,8 +180,8 @@ export default function CashierBillRequests() {
         async (request: (typeof requests)[number]) => {
             if (currentShift && !currentShift.clockedIn) {
                 toast.error(
-                    "Clock In Required",
-                    "You must clock in to your shift before generating customer bills.",
+                    tExtra("clockInRequiredTitle"),
+                    tExtra("clockInRequiredDesc"),
                 );
                 return;
             }
@@ -245,6 +255,7 @@ export default function CashierBillRequests() {
             currentUserDisplayName,
             tCommon,
             tCashier,
+            tExtra,
             tApprovals,
         ],
     );
@@ -280,7 +291,8 @@ export default function CashierBillRequests() {
             {
                 id: "wait",
                 header: tCommon("waiting"),
-                cell: row => `${Math.floor(row.requestAgeSeconds / 60)} min`,
+                cell: row =>
+                    `${Math.floor(row.requestAgeSeconds / 60)} ${tExtra("minutesShort")}`,
                 sortValue: row => row.requestAgeSeconds,
             },
             {
@@ -319,7 +331,7 @@ export default function CashierBillRequests() {
                             ) : isOff ? (
                                 <span className="flex items-center gap-1.5">
                                     <Lock className="size-3" />
-                                    Clock In to Bill
+                                    {tExtra("clockInToBill")}
                                 </span>
                             ) : (
                                 tCashier("generateBill")
@@ -329,7 +341,7 @@ export default function CashierBillRequests() {
                 },
             },
         ],
-        [busyId, currentShift, generating, generate, tCashier, tCommon],
+        [busyId, currentShift, generating, generate, tCashier, tCommon, tExtra],
     );
 
     const activeBillColumns = useMemo<DataTableColumn<CashierActiveBill>[]>(
@@ -346,7 +358,7 @@ export default function CashierBillRequests() {
             },
             {
                 id: "billNumber",
-                header: "Bill #",
+                header: tExtra("colBillHash"),
                 cell: row => (
                     <span className="font-mono text-xs text-muted-foreground">
                         #{row.billNumber}
@@ -380,7 +392,7 @@ export default function CashierBillRequests() {
                 cell: () => (
                     <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/20 bg-amber-500/10 px-2 py-0.5 text-[11px] font-semibold text-amber-600 dark:text-amber-400">
                         <Clock className="size-3" />
-                        Awaiting Payment
+                        {tExtra("awaitingPayment")}
                     </span>
                 ),
             },
@@ -419,7 +431,7 @@ export default function CashierBillRequests() {
                                 onClick={() => void handlePostToRoom(row)}
                             >
                                 <BedDouble className="size-3" />
-                                <span>To room</span>
+                                <span>{tExtra("toRoomBtn")}</span>
                             </Button>
                         ) : null}
                         {/* Collect hidden — waiters collect payment; cashier receives drops/transfers only.
@@ -443,6 +455,7 @@ export default function CashierBillRequests() {
             postingToRoom,
             tCashier,
             tCommon,
+            tExtra,
         ],
     );
 
@@ -487,12 +500,12 @@ export default function CashierBillRequests() {
                         <div>
                             <div className="flex flex-wrap items-center gap-2">
                                 <p className="text-sm font-bold text-foreground">
-                                    Off The Clock — Bill Generation Locked
+                                    {tExtra("offClockLocked")}
                                 </p>
                                 {currentShift.upcomingAssignment
                                     ?.definitionName ? (
                                     <span className="rounded-full bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 px-2.5 py-0.5 text-[10px] font-semibold">
-                                        Scheduled:{" "}
+                                        {tExtra("scheduledPrefix")}{" "}
                                         {
                                             currentShift.upcomingAssignment
                                                 .definitionName
@@ -501,9 +514,7 @@ export default function CashierBillRequests() {
                                 ) : null}
                             </div>
                             <p className="text-xs text-muted-foreground mt-0.5">
-                                You are currently off the clock. Clock in to an
-                                open shift session to generate receipts and
-                                accept customer payments.
+                                {tExtra("offClockBillDesc")}
                             </p>
                         </div>
                     </div>
@@ -527,18 +538,16 @@ export default function CashierBillRequests() {
                         <div>
                             <div className="flex flex-wrap items-center gap-2">
                                 <p className="text-sm font-bold text-foreground">
-                                    Scheduled Shift Ended (
-                                    {shiftExpiry.minutesOverdue}m Overtime)
+                                    {tExtra("scheduledShiftEndedOverdue", {
+                                        minutes: shiftExpiry.minutesOverdue,
+                                    })}
                                 </p>
                                 <span className="rounded-full bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 px-2.5 py-0.5 text-[10px] font-bold">
-                                    Wrapping Up Allowed
+                                    {tExtra("wrappingUpAllowed")}
                                 </span>
                             </div>
                             <p className="text-xs text-muted-foreground mt-0.5">
-                                You can finish remaining pending bills, but your
-                                scheduled shift has passed. Please complete
-                                transactions and hand over the cash drawer to
-                                the incoming cashier.
+                                {tExtra("overtimeBillDesc")}
                             </p>
                         </div>
                     </div>
@@ -652,8 +661,9 @@ export default function CashierBillRequests() {
                                     className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline"
                                 >
                                     <span>
-                                        View {activeBills.length} generated
-                                        bill(s) awaiting payment
+                                        {tExtra("viewGeneratedAwaiting", {
+                                            count: activeBills.length,
+                                        })}
                                     </span>
                                     <ArrowRight className="size-3" />
                                 </button>
@@ -696,7 +706,7 @@ export default function CashierBillRequests() {
                                         {Math.floor(
                                             request.requestAgeSeconds / 60,
                                         )}{" "}
-                                        min
+                                        {tExtra("minutesShort")}
                                         {request.warnings.length > 0
                                             ? ` · ${request.warnings
                                                   .join(", ")
@@ -731,7 +741,9 @@ export default function CashierBillRequests() {
                                                 ) : isOff ? (
                                                     <span className="flex items-center gap-1.5">
                                                         <Lock className="size-3" />
-                                                        Clock In to Bill
+                                                        {tExtra(
+                                                            "clockInToBill",
+                                                        )}
                                                     </span>
                                                 ) : (
                                                     tCashier("generateBill")
@@ -752,11 +764,12 @@ export default function CashierBillRequests() {
                     <div className="flex items-center justify-between">
                         <div>
                             <p className="text-[13px] font-medium tracking-tight">
-                                Bills Awaiting Settlement
+                                {tExtra("billsAwaitingTitle")}
                             </p>
                             <p className="text-[12px] text-slate-gray">
-                                {activeBills.length} bill(s) generated and
-                                awaiting cash or transfer collection
+                                {tExtra("billsAwaitingSubtitle", {
+                                    count: activeBills.length,
+                                })}
                             </p>
                         </div>
                     </div>
@@ -764,11 +777,10 @@ export default function CashierBillRequests() {
                     {activeBills.length === 0 ? (
                         <div className="rounded-[14px] border border-hairline bg-card p-6 text-center space-y-1">
                             <p className="text-[13px] text-slate-gray">
-                                No active bills awaiting payment.
+                                {tExtra("noActiveAwaiting")}
                             </p>
                             <p className="text-[11px] text-muted-foreground">
-                                When a bill is generated, it stays here until
-                                paid by the waiter or cashier.
+                                {tExtra("noActiveAwaitingHint")}
                             </p>
                         </div>
                     ) : view === "table" ? (
@@ -776,7 +788,7 @@ export default function CashierBillRequests() {
                             columns={activeBillColumns}
                             data={pageActiveBills}
                             rowKey={row => row.billId}
-                            empty="No active bills awaiting payment"
+                            empty={tExtra("noActiveAwaitingEmpty")}
                             searchPlaceholder={null}
                             showColumnToggle={false}
                             pagination={{
@@ -799,12 +811,13 @@ export default function CashierBillRequests() {
                                                 {bill.tableDisplayName}
                                             </p>
                                             <p className="text-xs text-muted-foreground">
-                                                #{bill.billNumber} · Server:{" "}
+                                                #{bill.billNumber} ·{" "}
+                                                {tExtra("serverPrefix")}{" "}
                                                 {bill.waiterName}
                                             </p>
                                         </div>
                                         <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/20 bg-amber-500/10 px-2 py-0.5 text-[10px] font-bold text-amber-600 dark:text-amber-400">
-                                            Awaiting Payment
+                                            {tExtra("awaitingPayment")}
                                         </span>
                                     </div>
                                     <p className="text-lg font-bold tabular-nums text-foreground">
@@ -845,7 +858,9 @@ export default function CashierBillRequests() {
                                                 }
                                             >
                                                 <BedDouble className="size-3.5" />
-                                                <span>To room</span>
+                                                <span>
+                                                    {tExtra("toRoomBtn")}
+                                                </span>
                                             </Button>
                                         ) : null}
                                         {/* Collect hidden — waiters collect payment; cashier receives drops/transfers only.

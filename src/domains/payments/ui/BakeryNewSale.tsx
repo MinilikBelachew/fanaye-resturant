@@ -71,11 +71,12 @@ function ItemPhoto({ item }: { item: WaiterMenuItem }) {
 
 export default function BakeryNewSale() {
     const t = useTranslations("cashier");
+    const tPos = useTranslations("bakeryPos");
     const session = useAppSelector(state => state.identity.session);
     const shiftSessionId = session?.shiftSessionId;
     const accessToken = useAppSelector(state => state.identity.accessToken);
-    const branchName = session?.branchName || "Bakery";
-    const cashierName = session?.displayName || "Cashier";
+    const branchName = session?.branchName || tPos("bakeryFallback");
+    const cashierName = session?.displayName || tPos("cashierFallback");
     const { data: menu, isLoading } = useWaiterMenuQuery({});
     const [creating, setCreating] = useState(false);
     const [paying, setPaying] = useState(false);
@@ -244,15 +245,17 @@ export default function BakeryNewSale() {
             <div className="flex max-w-md items-start gap-3 rounded-2xl border border-hairline bg-card p-4">
                 <Clock3 className="mt-0.5 size-5 text-slate-gray" />
                 <div>
-                    <p className="text-[14px] font-medium">Clock in first</p>
+                    <p className="text-[14px] font-medium">
+                        {tPos("clockInFirstTitle")}
+                    </p>
                     <p className="mt-1 text-[13px] text-slate-gray">
-                        New sale needs an open shift.
+                        {tPos("clockInFirstDesc")}
                     </p>
                     <Link
                         href="/cashier/shift"
                         className="mt-3 inline-flex h-9 items-center rounded-full bg-foreground px-4 text-[12px] font-medium text-background"
                     >
-                        Go to Shift
+                        {tPos("goToShift")}
                     </Link>
                 </div>
             </div>
@@ -329,31 +332,37 @@ export default function BakeryNewSale() {
                             {branchName}
                         </p>
                         <p className="mt-0.5 text-[11px] text-slate-gray">
-                            Counter sale
+                            {tPos("counterSale")}
                         </p>
                     </div>
 
                     <div className="space-y-1 border-b border-dashed border-hairline py-3 text-[11px]">
                         <div className="flex justify-between gap-3">
-                            <span className="text-slate-gray">Bill</span>
+                            <span className="text-slate-gray">
+                                {tPos("bill")}
+                            </span>
                             <span className="font-semibold">
                                 {bill.billNumber}
                             </span>
                         </div>
                         <div className="flex justify-between gap-3">
-                            <span className="text-slate-gray">Date</span>
+                            <span className="text-slate-gray">
+                                {tPos("date")}
+                            </span>
                             <span>{whenLabel}</span>
                         </div>
                         <div className="flex justify-between gap-3">
-                            <span className="text-slate-gray">Cashier</span>
+                            <span className="text-slate-gray">
+                                {tPos("cashier")}
+                            </span>
                             <span className="truncate">{cashierName}</span>
                         </div>
                     </div>
 
                     <div className="border-b border-dashed border-hairline py-3">
                         <div className="mb-2 flex justify-between text-[10px] font-semibold uppercase tracking-wide text-slate-gray">
-                            <span>Item</span>
-                            <span>Amount</span>
+                            <span>{tPos("item")}</span>
+                            <span>{tPos("amount")}</span>
                         </div>
                         <ul className="space-y-2">
                             {bill.lines.map(line => (
@@ -376,11 +385,11 @@ export default function BakeryNewSale() {
 
                     <div className="space-y-1.5 pt-3">
                         <div className="flex justify-between text-[11px] text-slate-gray">
-                            <span>Items</span>
+                            <span>{tPos("items")}</span>
                             <span>{itemCount}</span>
                         </div>
                         <div className="flex justify-between text-[15px] font-semibold">
-                            <span>TOTAL</span>
+                            <span>{tPos("totalUpper")}</span>
                             <span className="tabular-nums">
                                 {formatEtb(due)}
                             </span>
@@ -388,7 +397,7 @@ export default function BakeryNewSale() {
                         {bill.status === "PAID" ? (
                             <>
                                 <div className="flex justify-between text-[12px]">
-                                    <span>Cash</span>
+                                    <span>{tPos("cash")}</span>
                                     <span className="tabular-nums">
                                         {formatEtb(
                                             Number.isFinite(cash) ? cash : due,
@@ -396,13 +405,13 @@ export default function BakeryNewSale() {
                                     </span>
                                 </div>
                                 <div className="flex justify-between text-[12px]">
-                                    <span>Change</span>
+                                    <span>{tPos("change")}</span>
                                     <span className="tabular-nums">
                                         {formatEtb(change)}
                                     </span>
                                 </div>
                                 <p className="pt-2 text-center text-[11px] text-emerald-700 dark:text-emerald-300">
-                                    PAID · show at counter
+                                    {tPos("paidShowCounter")}
                                 </p>
                             </>
                         ) : null}
@@ -421,7 +430,7 @@ export default function BakeryNewSale() {
                         ) : (
                             <FileDown className="size-3.5" />
                         )}
-                        {exportingPdf ? "PDF…" : "Export PDF"}
+                        {exportingPdf ? "PDF…" : tPos("exportPdf")}
                     </button>
                     <button
                         type="button"
@@ -429,14 +438,14 @@ export default function BakeryNewSale() {
                         className="inline-flex h-10 items-center justify-center gap-1.5 rounded-full border border-hairline bg-card text-[12px] font-medium"
                     >
                         <Printer className="size-3.5" />
-                        Print
+                        {tPos("print")}
                     </button>
                 </div>
 
                 {bill.status === "PAID" ? null : (
                     <div className="no-print space-y-2 rounded-2xl border border-hairline bg-card p-4">
                         <label className="block text-[12px] text-slate-gray">
-                            Cash tendered
+                            {tPos("cashTendered")}
                             <input
                                 value={tendered}
                                 onChange={e => setTendered(e.target.value)}
@@ -446,7 +455,7 @@ export default function BakeryNewSale() {
                         </label>
                         {change > 0 ? (
                             <p className="text-[13px] text-slate-gray">
-                                Change{" "}
+                                {tPos("change")}{" "}
                                 <span className="font-semibold text-foreground">
                                     {formatEtb(change)}
                                 </span>
@@ -458,7 +467,7 @@ export default function BakeryNewSale() {
                             onClick={() => void collect()}
                             className="h-11 w-full rounded-full bg-foreground text-[14px] font-semibold text-background disabled:opacity-50"
                         >
-                            {paying ? "Taking payment…" : "Collect cash"}
+                            {paying ? tPos("collecting") : tPos("collectCash")}
                         </button>
                     </div>
                 )}
@@ -472,7 +481,7 @@ export default function BakeryNewSale() {
                     }}
                     className="no-print h-10 w-full rounded-full border border-hairline text-[13px]"
                 >
-                    New sale
+                    {tPos("newSale")}
                 </button>
             </div>
         );
@@ -486,7 +495,7 @@ export default function BakeryNewSale() {
                     <input
                         value={search}
                         onChange={e => setSearch(e.target.value)}
-                        placeholder="Search bread, cake…"
+                        placeholder={tPos("searchPlaceholder")}
                         className="h-10 w-full rounded-full border border-hairline bg-card pr-3 pl-9 text-[13px] outline-none focus-visible:border-foreground/30"
                     />
                 </div>
@@ -502,7 +511,7 @@ export default function BakeryNewSale() {
                                     : "border-hairline bg-card text-slate-gray",
                             )}
                         >
-                            All
+                            {tPos("all")}
                         </button>
                         {categories.map(cat => (
                             <button
@@ -524,10 +533,12 @@ export default function BakeryNewSale() {
             </div>
 
             {isLoading ? (
-                <p className="text-[13px] text-slate-gray">Loading menu…</p>
+                <p className="text-[13px] text-slate-gray">
+                    {tPos("loadingMenu")}
+                </p>
             ) : visible.length === 0 ? (
                 <p className="rounded-2xl border border-dashed border-hairline bg-card p-6 text-[13px] text-slate-gray">
-                    No items match. Add bread and cakes on the menu first.
+                    {tPos("noItems")}
                 </p>
             ) : (
                 <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4">
@@ -568,7 +579,7 @@ export default function BakeryNewSale() {
                                     </div>
                                     {item.soldOut ? (
                                         <p className="text-[11px] font-medium text-destructive">
-                                            Sold out
+                                            {tPos("soldOut")}
                                         </p>
                                     ) : n === 0 ? (
                                         <div className="grid grid-cols-2 gap-1">
@@ -578,7 +589,7 @@ export default function BakeryNewSale() {
                                                 className="flex h-9 items-center justify-center gap-1 rounded-full bg-foreground text-[12px] font-semibold text-background"
                                             >
                                                 <Plus className="size-3.5" />
-                                                Add
+                                                {tPos("add")}
                                             </button>
                                             <button
                                                 type="button"
@@ -596,7 +607,10 @@ export default function BakeryNewSale() {
                                                     bump(item.id, -1)
                                                 }
                                                 className="flex size-9 items-center justify-center rounded-full border border-hairline"
-                                                aria-label={`Less ${item.name}`}
+                                                aria-label={tPos(
+                                                    "lessItemAria",
+                                                    { name: item.name },
+                                                )}
                                             >
                                                 <Minus className="size-4" />
                                             </button>
@@ -607,7 +621,10 @@ export default function BakeryNewSale() {
                                                 type="button"
                                                 onClick={() => bump(item.id, 1)}
                                                 className="flex size-9 items-center justify-center rounded-full bg-foreground text-background"
-                                                aria-label={`More ${item.name}`}
+                                                aria-label={tPos(
+                                                    "moreItemAria",
+                                                    { name: item.name },
+                                                )}
                                             >
                                                 <Plus className="size-4" />
                                             </button>
@@ -644,7 +661,7 @@ export default function BakeryNewSale() {
                     <div className="flex items-center justify-between gap-3">
                         <div>
                             <p className="text-[11px] text-slate-gray">
-                                {cartCount} item{cartCount === 1 ? "" : "s"}
+                                {tPos("itemCount", { count: cartCount })}
                             </p>
                             <p className="text-[18px] font-semibold tabular-nums">
                                 {formatEtb(cartTotal)}
@@ -656,7 +673,7 @@ export default function BakeryNewSale() {
                             onClick={() => void generate()}
                             className="h-11 min-w-[9.5rem] rounded-full bg-foreground px-5 text-[13px] font-semibold text-background disabled:opacity-50"
                         >
-                            {creating ? "Billing…" : "Generate bill"}
+                            {creating ? tPos("billing") : tPos("generateBill")}
                         </button>
                     </div>
                 </div>

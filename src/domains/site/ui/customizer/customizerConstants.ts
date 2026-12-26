@@ -6,65 +6,53 @@ import type {
 
 export const SECTION_LABELS: Array<{
     key: keyof SectionVisibility;
-    label: string;
+    labelKey: string;
 }> = [
-    { key: "hero", label: "Hero Banner" },
-    { key: "marquee", label: "Marquee Ticker Strip" },
-    { key: "spotlight", label: "Featured / Counter Highlight" },
-    { key: "menu", label: "Live Restaurant Menu" },
-    { key: "story", label: "Story / About Section" },
-    { key: "whyChoose", label: "Why Choose / Craft Cards" },
-    { key: "stats", label: "Stats & Numbers Banner" },
-    { key: "timeline", label: "Day Timeline & Transition" },
-    { key: "gallery", label: "Photo Gallery / The Room" },
-    { key: "reviews", label: "Approved Guest Ratings" },
-    { key: "hours", label: "Opening Hours Block" },
-    { key: "contact", label: "Contact & Footer" },
+    { key: "hero", labelKey: "sec_hero" },
+    { key: "marquee", labelKey: "sec_marquee" },
+    { key: "spotlight", labelKey: "sec_spotlight" },
+    { key: "menu", labelKey: "sec_menu" },
+    { key: "story", labelKey: "sec_story" },
+    { key: "whyChoose", labelKey: "sec_whyChoose" },
+    { key: "stats", labelKey: "sec_stats" },
+    { key: "timeline", labelKey: "sec_timeline" },
+    { key: "gallery", labelKey: "sec_gallery" },
+    { key: "reviews", labelKey: "sec_reviews" },
+    { key: "hours", labelKey: "sec_hours" },
+    { key: "contact", labelKey: "sec_contact" },
 ];
 
 export const MENU_LAYOUT_OPTIONS: Array<{
     id: MenuLayoutMode;
-    label: string;
+    labelKey: string;
 }> = [
-    { id: "cards", label: "Photo Cards" },
-    { id: "editorial", label: "2-Column List" },
-    { id: "grouped", label: "By Category" },
-    { id: "showcase", label: "Showcase" },
+    { id: "cards", labelKey: "menuLayout_cards" },
+    { id: "editorial", labelKey: "menuLayout_editorial" },
+    { id: "grouped", labelKey: "menuLayout_grouped" },
+    { id: "showcase", labelKey: "menuLayout_showcase" },
 ];
 
 export const CUSTOM_COPY_TEXT_FIELDS: Array<
     [keyof TemplateCustomCopy, string, string]
 > = [
-    ["aboutEyebrow", "About Eyebrow", "e.g. About / (01) THE ROASTERY"],
-    ["aboutTitle", "About Heading", "e.g. Every Celebration Remarkable"],
-    ["whyChooseEyebrow", "Why Choose / Craft Eyebrow", "e.g. Why Choose Us?"],
-    [
-        "whyChooseTitle",
-        "Why Choose / Craft Heading",
-        "e.g. More Than Dining...",
-    ],
-    ["menuEyebrow", "Menu Eyebrow", "e.g. Explore Menu Option"],
-    ["menuTitle", "Menu Heading", "e.g. Signature Kitchen Menus"],
-    ["timelineEyebrow", "Timeline Eyebrow", "e.g. (03) A DAY AT..."],
-    [
-        "timelineTitle",
-        "Timeline Heading",
-        "e.g. From the oven to the last espresso.",
-    ],
-    ["transitionTop", "Transition Line 1", "e.g. Roast first."],
-    ["transitionBottom", "Transition Line 2", "e.g. Sweet later."],
-    ["craftEyebrow", "Craft Deck Eyebrow", "e.g. (04) FROM THE OVEN & BAR"],
-    ["craftTitle", "Craft Deck Heading", "e.g. Four ways we craft."],
-    ["counterTitle", "Counter Feature Heading", "e.g. The espresso bar."],
-    [
-        "counterSubtitle",
-        "Counter Feature Subtitle",
-        "e.g. Ten counter seats facing the bar...",
-    ],
-    ["galleryEyebrow", "Gallery Eyebrow", "e.g. (05) THE ROOM"],
-    ["galleryTitle", "Gallery Heading", "e.g. One oven. Warm mornings."],
-    ["reviewsEyebrow", "Reviews Eyebrow", "e.g. Testimonial / GUEST NOTES"],
-    ["reviewsTitle", "Reviews Heading", "e.g. What Our Guests Are Saying"],
-    ["hoursEyebrow", "Hours Eyebrow", "e.g. Service Hours / (06) TODAY"],
-    ["hoursTitle", "Hours Heading", "e.g. Pull up a chair by the bar."],
+    ["aboutEyebrow", "copy_aboutEyebrow", "copy_aboutEyebrowPh"],
+    ["aboutTitle", "copy_aboutTitle", "copy_aboutTitlePh"],
+    ["whyChooseEyebrow", "copy_whyChooseEyebrow", "copy_whyChooseEyebrowPh"],
+    ["whyChooseTitle", "copy_whyChooseTitle", "copy_whyChooseTitlePh"],
+    ["menuEyebrow", "copy_menuEyebrow", "copy_menuEyebrowPh"],
+    ["menuTitle", "copy_menuTitle", "copy_menuTitlePh"],
+    ["timelineEyebrow", "copy_timelineEyebrow", "copy_timelineEyebrowPh"],
+    ["timelineTitle", "copy_timelineTitle", "copy_timelineTitlePh"],
+    ["transitionTop", "copy_transitionTop", "copy_transitionTopPh"],
+    ["transitionBottom", "copy_transitionBottom", "copy_transitionBottomPh"],
+    ["craftEyebrow", "copy_craftEyebrow", "copy_craftEyebrowPh"],
+    ["craftTitle", "copy_craftTitle", "copy_craftTitlePh"],
+    ["counterTitle", "copy_counterTitle", "copy_counterTitlePh"],
+    ["counterSubtitle", "copy_counterSubtitle", "copy_counterSubtitlePh"],
+    ["galleryEyebrow", "copy_galleryEyebrow", "copy_galleryEyebrowPh"],
+    ["galleryTitle", "copy_galleryTitle", "copy_galleryTitlePh"],
+    ["reviewsEyebrow", "copy_reviewsEyebrow", "copy_reviewsEyebrowPh"],
+    ["reviewsTitle", "copy_reviewsTitle", "copy_reviewsTitlePh"],
+    ["hoursEyebrow", "copy_hoursEyebrow", "copy_hoursEyebrowPh"],
+    ["hoursTitle", "copy_hoursTitle", "copy_hoursTitlePh"],
 ];

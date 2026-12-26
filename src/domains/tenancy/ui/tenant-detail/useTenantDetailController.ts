@@ -103,7 +103,7 @@ export function useTenantDetailController(tenantId: string) {
             }).unwrap();
             void refetchBranches();
         } catch {
-            toast.error("Could not update branch type.");
+            toast.error(t("detail.couldNotUpdateBranchType"));
         }
     }
 
@@ -123,7 +123,8 @@ export function useTenantDetailController(tenantId: string) {
             void refetch();
         } catch (err: unknown) {
             toast.error(
-                asApiError(err).data?.message || "Failed to update feature.",
+                asApiError(err).data?.message ||
+                    t("detail.failedUpdateFeature"),
             );
         }
     }
@@ -137,12 +138,12 @@ export function useTenantDetailController(tenantId: string) {
             }).unwrap();
             toast.success(
                 nextSuspended
-                    ? "Offline POS access suspended"
-                    : "Offline POS access allowed",
+                    ? t("detail.offlineAccessSuspendedToast")
+                    : t("detail.offlineAccessAllowedToast"),
             );
             void refetchLicense();
         } catch {
-            toast.error("Failed to update offline access");
+            toast.error(t("detail.failedUpdateOfflineAccess"));
         }
     }
 
@@ -150,13 +151,13 @@ export function useTenantDetailController(tenantId: string) {
         try {
             await resetDesktopLicense(tenantId).unwrap();
             toast.success(
-                "Desktop device license reset",
-                "This restaurant can now activate a new POS computer.",
+                t("detail.licenseResetTitle"),
+                t("detail.licenseResetSubtitle"),
             );
             setConfirmResetLicense(false);
             void refetchLicense();
         } catch {
-            toast.error("Failed to reset device license");
+            toast.error(t("detail.failedResetLicense"));
         }
     }
 

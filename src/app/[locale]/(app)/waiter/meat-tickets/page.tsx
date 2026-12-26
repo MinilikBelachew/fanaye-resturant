@@ -2,6 +2,7 @@
 
 import { usePollingOptions } from "@/domains/notifications/application/useRealtimePollMs";
 import { useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
 import { Search, Ticket } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { useListWaiterMeatTicketsQuery } from "@/context/services/butcheryApi";
@@ -9,6 +10,7 @@ import { formatMeatWaitLabel } from "@/domains/butchery/ui/printButcherTicket";
 import { cn } from "@/lib/utils";
 
 export default function WaiterMeatTicketsPage() {
+    const tExtra = useTranslations("waiterExtra");
     const polling = usePollingOptions("live");
     const { data, isLoading, isError } = useListWaiterMeatTicketsQuery(
         undefined,
@@ -38,10 +40,10 @@ export default function WaiterMeatTicketsPage() {
         <div className="mx-auto flex w-full max-w-lg flex-col gap-3 p-3 sm:p-4">
             <div>
                 <h1 className="text-[16px] font-semibold tracking-tight text-foreground">
-                    Meat tickets
+                    {tExtra("meatTicketsTitle")}
                 </h1>
                 <p className="mt-0.5 text-[12px] text-muted-foreground">
-                    Look up a ticket number to see table and order detail.
+                    {tExtra("meatTicketsDesc")}
                 </p>
             </div>
 
@@ -50,7 +52,7 @@ export default function WaiterMeatTicketsPage() {
                 <Input
                     value={query}
                     onChange={e => setQuery(e.target.value)}
-                    placeholder="Search number, table, item…"
+                    placeholder={tExtra("meatTicketsSearch")}
                     className="h-10 pl-9"
                     inputMode="numeric"
                 />
@@ -58,18 +60,17 @@ export default function WaiterMeatTicketsPage() {
 
             {isLoading ? (
                 <div className="py-12 text-center text-xs text-muted-foreground">
-                    Loading tickets…
+                    {tExtra("loadingTickets")}
                 </div>
             ) : isError ? (
                 <div className="rounded-xl border border-dashed border-hairline py-10 text-center text-xs text-muted-foreground">
-                    Could not load meat tickets. Butchery may be off for this
-                    branch.
+                    {tExtra("meatTicketsError")}
                 </div>
             ) : filtered.length === 0 ? (
                 <div className="rounded-xl border border-dashed border-hairline py-10 text-center text-xs text-muted-foreground">
                     {query.trim()
-                        ? "No ticket matches that search."
-                        : "No open meat tickets today."}
+                        ? tExtra("noMatchingTickets")
+                        : tExtra("noOpenMeatTickets")}
                 </div>
             ) : (
                 <ul className="space-y-2">
@@ -118,7 +119,8 @@ export default function WaiterMeatTicketsPage() {
                                         </div>
                                     ))}
                                     <p className="text-[11px] text-muted-foreground">
-                                        Waiter: {t.waiterName} &middot;{" "}
+                                        {tExtra("waiterPrefix")} {t.waiterName}{" "}
+                                        &middot;{" "}
                                         {formatMeatWaitLabel(t.confirmedAt)}
                                     </p>
                                 </div>

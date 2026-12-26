@@ -14,13 +14,13 @@ type TenantDetailState = ReturnType<typeof useTenantDetailController>;
 type TenantItem = NonNullable<TenantDetailState["tenant"]>;
 
 interface FeatureToggleSpec {
+    id:
+        | "inventory"
+        | "centralWarehouse"
+        | "telegramBackup"
+        | "outsideOrders"
+        | "aiAdvisor";
     key: FeatureFlagKey;
-    title: string;
-    description: string;
-    onLabel: string;
-    offLabel: string;
-    onToast: string;
-    offToast: string;
     icon: ComponentType<{ className?: string }>;
     iconTint: string;
     fullSpan?: boolean;
@@ -28,63 +28,33 @@ interface FeatureToggleSpec {
 
 const FEATURE_TOGGLES: FeatureToggleSpec[] = [
     {
+        id: "inventory",
         key: "featureInventory",
-        title: "Basic Inventory Tracking",
-        description:
-            "Track ingredients, stock counts & waste logs inside this restaurant. When OFF, runs pure POS.",
-        onLabel: "Enabled",
-        offLabel: "Pure POS",
-        onToast: "Basic Inventory Enabled",
-        offToast: "Switched to Pure POS (No Inventory)",
         icon: Package,
         iconTint: "bg-emerald-500/10 text-emerald-600",
     },
     {
+        id: "centralWarehouse",
         key: "featureCentralWarehouse",
-        title: "Central Warehouse & Transfers",
-        description:
-            "Multi-branch inventory network, central prep & inter-branch supply requests.",
-        onLabel: "Enabled",
-        offLabel: "Single Store",
-        onToast: "Central Warehouse Enabled",
-        offToast: "Switched to Standalone Store",
         icon: Warehouse,
         iconTint: "bg-blue-500/10 text-blue-600",
     },
     {
+        id: "telegramBackup",
         key: "featureTelegramBackup",
-        title: "Automated Telegram Backups",
-        description:
-            "Automatic midnight .sql.gz exports delivered to the owner's Telegram bot.",
-        onLabel: "Enabled",
-        offLabel: "Disabled",
-        onToast: "Telegram Auto-Backups Enabled",
-        offToast: "Telegram Auto-Backups Disabled",
         icon: Send,
         iconTint: "bg-sky-500/10 text-sky-600",
     },
     {
+        id: "outsideOrders",
         key: "featureOutsideOrders",
-        title: "Outside Orders & Returnable Materials Tracking",
-        description:
-            "Enables orders for neighboring offices/buildings in Waiter & Manager, and unlocks the Kitchen/Bar Returnable Materials tableware audit log.",
-        onLabel: "Enabled",
-        offLabel: "In-House Only",
-        onToast: "Outside Orders & Tableware Tracking Enabled",
-        offToast: "Outside Orders Disabled (In-House Only)",
         icon: Building2,
         iconTint: "bg-amber-500/10 text-amber-600",
         fullSpan: true,
     },
     {
+        id: "aiAdvisor",
         key: "featureAiAdvisor",
-        title: "AI Voice Business Advisor",
-        description:
-            "Voice-powered speech assistant with instant business intelligence analytics.",
-        onLabel: "Enabled",
-        offLabel: "Disabled",
-        onToast: "AI Voice Advisor Enabled",
-        offToast: "AI Voice Advisor Disabled",
         icon: Bot,
         iconTint: "bg-purple-500/10 text-purple-600",
     },
@@ -97,22 +67,22 @@ export function TenantDetailFeatureToggles({
     d: TenantDetailState;
     tenant: TenantItem;
 }) {
+    const { t } = d;
     return (
         <section className="mt-6 overflow-hidden rounded-2xl border border-hairline bg-card">
             <div className="border-b border-hairline px-4 py-3 flex items-center justify-between">
                 <div>
                     <h2 className="text-[14px] font-semibold text-foreground">
-                        Subscription Features & Add-Ons
+                        {t("detail.featuresTitle")}
                     </h2>
                     <p className="text-[12px] text-slate-gray">
-                        Master switch controls for this restaurant&apos;s
-                        subscribed SaaS modules.
+                        {t("detail.featuresSubtitle")}
                     </p>
                 </div>
                 {d.isUpdatingFeatures && (
                     <div className="flex items-center gap-1.5 text-xs text-primary font-medium">
                         <RestorchSpinner className="size-3.5 " />
-                        <span>Updating...</span>
+                        <span>{t("detail.featuresUpdating")}</span>
                     </div>
                 )}
             </div>
@@ -122,6 +92,7 @@ export function TenantDetailFeatureToggles({
                     const Icon = spec.icon;
                     const rawVal = tenant[spec.key];
                     const enabled = rawVal !== false;
+                    const prefix = `detail.features.${spec.id}` as const;
 
                     return (
                         <div
@@ -143,7 +114,7 @@ export function TenantDetailFeatureToggles({
                                 <div className="space-y-0.5">
                                     <div className="flex items-center gap-2">
                                         <span className="text-[13px] font-semibold text-foreground">
-                                            {spec.title}
+                                            {t(`${prefix}.title`)}
                                         </span>
                                         <Badge
                                             variant={
@@ -153,12 +124,12 @@ export function TenantDetailFeatureToggles({
                                             }
                                         >
                                             {enabled
-                                                ? spec.onLabel
-                                                : spec.offLabel}
+                                                ? t(`${prefix}.onLabel`)
+                                                : t(`${prefix}.offLabel`)}
                                         </Badge>
                                     </div>
                                     <p className="text-[11px] text-slate-gray">
-                                        {spec.description}
+                                        {t(`${prefix}.description`)}
                                     </p>
                                 </div>
                             </div>
@@ -171,8 +142,8 @@ export function TenantDetailFeatureToggles({
                                     void d.handleToggleFeature(
                                         spec.key,
                                         rawVal,
-                                        spec.onToast,
-                                        spec.offToast,
+                                        t(`${prefix}.onToast`),
+                                        t(`${prefix}.offToast`),
                                     )
                                 }
                                 className={cn(

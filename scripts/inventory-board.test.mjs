@@ -108,6 +108,18 @@ function makeTranslations(namespace = "") {
         return `${namespace ? `${namespace}.` : ""}${key}${suffix}`;
     };
     t.has = () => true;
+    t.rich = (key, vars) => {
+        const cleanVars = vars
+            ? Object.fromEntries(
+                  Object.entries(vars).filter(([, v]) => typeof v !== "function"),
+              )
+            : undefined;
+        const suffix =
+            cleanVars && Object.keys(cleanVars).length
+                ? `:${JSON.stringify(cleanVars)}`
+                : "";
+        return `${namespace ? `${namespace}.` : ""}${key}${suffix}`;
+    };
     return t;
 }
 
@@ -429,7 +441,7 @@ test("InventoryBoard switches locations, filters stock, opens ledger filters, an
     });
     assert.ok(el.textContent.includes("inventory.editIngredient"));
     const cancelModalBtn = [...el.querySelectorAll("button")].find(
-        b => b.textContent.trim() === "Cancel",
+        b => b.textContent.trim() === "inventory.cancelBtn",
     );
     await act(async () => cancelModalBtn.click());
     assert.ok(!el.textContent.includes("inventory.editIngredient"));
@@ -447,9 +459,9 @@ test("InventoryBoard switches locations, filters stock, opens ledger filters, an
     // Toggle off Main Warehouse opens confirmation modal and confirms
     const switchBtn = el.querySelector('button[role="switch"]');
     await act(async () => switchBtn.click());
-    assert.ok(el.textContent.includes("inventory.disableMainConfirm"));
+    assert.ok(el.textContent.includes("inventory.disableMainConfirmDefault"));
     const confirmDisableBtn = [...el.querySelectorAll("button")].find(b =>
-        b.textContent.includes("inventory.disableMainAction"),
+        b.textContent.includes("inventory.disableMainActionDefault"),
     );
     await act(async () => confirmDisableBtn.click());
     assert.equal(calls.at(-2)?.[0], "disableMain");
@@ -476,9 +488,9 @@ test("InventoryBoard renders disabled Branch Supply fallback when network mode i
 
     await act(() => root.render(h(InventoryBoard, { initialTab: "request" })));
 
-    assert.ok(el.textContent.includes("Branch Supply is Disabled"));
+    assert.ok(el.textContent.includes("inventory.fallbacks.branchSupplyDisabled"));
     const enableBtn = [...el.querySelectorAll("button")].find(b =>
-        b.textContent.includes("Enable Main Warehouse"),
+        b.textContent.includes("inventory.fallbacks.enableMainBtn"),
     );
     await act(async () => enableBtn.click());
     assert.equal(calls.find(c => c[0] === "enableMain")?.[0], "enableMain");

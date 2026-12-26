@@ -32,6 +32,7 @@ export default function NewOutsideOrderModal({
     onSuccess: (outsideOrderId: string) => void;
 }) {
     const t = useTranslations("outsideOrders");
+    const tExt = useTranslations("outsideExtra");
     const [destinationType, setDestinationType] =
         useState<DestinationType>("BUILDING");
     const [destinationName, setDestinationName] = useState("");
@@ -71,7 +72,7 @@ export default function NewOutsideOrderModal({
         <div className="fixed inset-0 z-50 flex justify-end">
             <button
                 type="button"
-                aria-label="Close"
+                aria-label={tExt("closeAria")}
                 className="absolute inset-0 bg-black/50 backdrop-blur-[2px]"
                 onClick={onClose}
             />

@@ -34,6 +34,7 @@ export default function LiveFloorBoard() {
     const tWaiter = useTranslations("waiter");
     const tCommon = useTranslations("common");
     const tLive = useTranslations("liveOps");
+    const tFloor = useTranslations("floorUi");
     const pathname = usePathname();
     const basePath = pathname.startsWith("/owner/")
         ? "/owner/live"
@@ -59,7 +60,7 @@ export default function LiveFloorBoard() {
             <div className="grid grid-cols-3 gap-2 sm:gap-3">
                 <div className="rounded-2xl border border-hairline bg-card px-3 py-2.5 sm:px-4 sm:py-3">
                     <p className="text-[10px] text-slate-gray sm:text-[11px]">
-                        Open tables
+                        {tFloor("openTablesTitle")}
                     </p>
                     <p className="mt-1 text-[20px] font-semibold tabular-nums text-foreground sm:text-[24px]">
                         {open.length}
@@ -70,23 +71,23 @@ export default function LiveFloorBoard() {
                 </div>
                 <div className="rounded-2xl border border-hairline bg-card px-3 py-2.5 sm:px-4 sm:py-3">
                     <p className="text-[10px] text-slate-gray sm:text-[11px]">
-                        Cooking
+                        {tWaiter("cooking")}
                     </p>
                     <p className="mt-1 text-[20px] font-semibold tabular-nums text-foreground sm:text-[24px]">
                         {cooking.length}
                         <span className="ml-1 text-[12px] font-normal text-slate-gray sm:ml-1.5 sm:text-[13px]">
-                            tables
+                            {tFloor("tablesSuffix")}
                         </span>
                     </p>
                 </div>
                 <div className="rounded-2xl border border-hairline bg-card px-3 py-2.5 sm:px-4 sm:py-3">
                     <p className="text-[10px] text-slate-gray sm:text-[11px]">
-                        Ready
+                        {tWaiter("readyCount")}
                     </p>
                     <p className="mt-1 text-[20px] font-semibold tabular-nums text-foreground sm:text-[24px]">
                         {ready.length}
                         <span className="ml-1 text-[12px] font-normal text-slate-gray sm:ml-1.5 sm:text-[13px]">
-                            tables
+                            {tFloor("tablesSuffix")}
                         </span>
                     </p>
                 </div>
@@ -98,11 +99,11 @@ export default function LiveFloorBoard() {
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
                     <LegendDot
                         className="bg-hairline border border-hairline"
-                        label="Free"
+                        label={tLive("free")}
                     />
                     <LegendDot
                         className="bg-zinc-200 border border-zinc-300 dark:bg-zinc-700 dark:border-zinc-600"
-                        label="Open"
+                        label={tLive("open")}
                     />
                     <LegendDot
                         className="bg-amber-300/70 border border-amber-300"
@@ -110,7 +111,7 @@ export default function LiveFloorBoard() {
                     />
                     <LegendDot
                         className="bg-emerald-400/70 border border-emerald-300"
-                        label="Ready"
+                        label={tWaiter("readyCount")}
                     />
                 </div>
                 {/* Toggle — right side on desktop, full-width on mobile */}
@@ -186,14 +187,15 @@ export default function LiveFloorBoard() {
 }
 
 function EmptyFloor() {
+    const tFloor = useTranslations("floorUi");
     return (
         <div className="flex min-h-[180px] flex-col items-center justify-center rounded-2xl border border-dashed border-hairline bg-card text-center">
             <CookingPot className="size-8 text-slate-gray/40" />
             <p className="mt-3 text-[14px] font-medium text-foreground">
-                All tables are free
+                {tFloor("allTablesFree")}
             </p>
             <p className="mt-1 text-[12px] text-slate-gray">
-                No active sessions right now
+                {tFloor("noActiveSessions")}
             </p>
         </div>
     );

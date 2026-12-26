@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import {
     ChefHat,
     CircleDollarSign,
@@ -31,6 +32,7 @@ export function FbOverviewTab({
     onBrowseAllSoldItems,
     onSelectDish,
 }: FbOverviewTabProps) {
+    const t = useTranslations("fbReport");
     const {
         totalRevenue,
         totalCost,
@@ -57,7 +59,7 @@ export function FbOverviewTab({
                 <div className="relative overflow-hidden rounded-xl border border-hairline bg-card p-2.5 shadow-2xs sm:p-4">
                     <div className="flex items-center justify-between gap-1">
                         <span className="text-[9px] font-normal uppercase tracking-wider text-muted-foreground sm:text-[11px] sm:font-medium">
-                            Total F&B Revenue
+                            {t("overview.totalRevenue")}
                         </span>
                         <div className="rounded-md bg-brand-soft p-1 text-brand sm:rounded-lg sm:p-1.5">
                             <CircleDollarSign className="size-3 sm:size-3.5" />
@@ -69,7 +71,7 @@ export function FbOverviewTab({
                         </span>
                     </div>
                     <div className="mt-1 flex items-center justify-between text-[10px] text-muted-foreground sm:mt-1.5 sm:text-xs">
-                        <span>Gross Profit</span>
+                        <span>{t("overview.grossProfit")}</span>
                         <span className="font-mono font-normal text-emerald-600 dark:text-emerald-400 sm:font-medium">
                             {formatEtb(Number(grossProfit))}
                         </span>
@@ -80,7 +82,7 @@ export function FbOverviewTab({
                 <div className="relative overflow-hidden rounded-xl border border-hairline bg-card p-2.5 shadow-2xs sm:p-4">
                     <div className="flex items-center justify-between gap-1">
                         <span className="text-[9px] font-normal uppercase tracking-wider text-muted-foreground sm:text-[11px] sm:font-medium">
-                            Cost of Goods
+                            {t("overview.costOfGoods")}
                         </span>
                         <div className="rounded-md bg-amber-500/10 p-1 text-amber-600 dark:text-amber-400 sm:rounded-lg sm:p-1.5">
                             <PieChart className="size-3 sm:size-3.5" />
@@ -95,7 +97,7 @@ export function FbOverviewTab({
                         </span>
                     </div>
                     <div className="mt-1 flex items-center justify-between text-[10px] text-muted-foreground sm:mt-1.5 sm:text-xs">
-                        <span>Overall Margin</span>
+                        <span>{t("overview.overallMargin")}</span>
                         <span className="font-mono font-normal text-foreground sm:font-medium">
                             {overallMarginPct}%
                         </span>
@@ -106,7 +108,7 @@ export function FbOverviewTab({
                 <div className="relative overflow-hidden rounded-xl border border-hairline bg-card p-2.5 shadow-2xs sm:p-4">
                     <div className="flex items-center justify-between gap-1">
                         <span className="text-[9px] font-normal uppercase tracking-wider text-muted-foreground sm:text-[11px] sm:font-medium">
-                            Food Cost Rate
+                            {t("overview.foodCostRate")}
                         </span>
                         <div
                             className={cn(
@@ -127,12 +129,16 @@ export function FbOverviewTab({
                             variant={isFoodCostHealthy ? "outline" : "danger"}
                             className="text-[10px] uppercase font-mono tracking-wider px-1.5 py-0"
                         >
-                            {isFoodCostHealthy ? "Target Met" : "High Cost"}
+                            {isFoodCostHealthy
+                                ? t("overview.targetMet")
+                                : t("overview.highCost")}
                         </Badge>
                     </div>
                     <div className="mt-1 flex items-center justify-between gap-1 text-[10px] text-muted-foreground sm:mt-1.5 sm:text-xs">
                         <span className="truncate">
-                            Food Sales: {formatEtb(Number(food.revenue))}
+                            {t("overview.foodSalesPrefix", {
+                                amount: formatEtb(Number(food.revenue)),
+                            })}
                         </span>
                         <span className="shrink-0 font-mono">
                             {food.sharePct}%
@@ -144,7 +150,7 @@ export function FbOverviewTab({
                 <div className="relative overflow-hidden rounded-xl border border-hairline bg-card p-2.5 shadow-2xs sm:p-4">
                     <div className="flex items-center justify-between gap-1">
                         <span className="text-[9px] font-normal uppercase tracking-wider text-muted-foreground sm:text-[11px] sm:font-medium">
-                            Beverage Cost Rate
+                            {t("overview.beverageCostRate")}
                         </span>
                         <div
                             className={cn(
@@ -165,12 +171,16 @@ export function FbOverviewTab({
                             variant={isBevCostHealthy ? "outline" : "danger"}
                             className="text-[10px] uppercase font-mono tracking-wider px-1.5 py-0"
                         >
-                            {isBevCostHealthy ? "Healthy" : "Check Spoilage"}
+                            {isBevCostHealthy
+                                ? t("overview.healthy")
+                                : t("overview.checkSpoilage")}
                         </Badge>
                     </div>
                     <div className="mt-1 flex items-center justify-between gap-1 text-[10px] text-muted-foreground sm:mt-1.5 sm:text-xs">
                         <span className="truncate">
-                            Drink Sales: {formatEtb(Number(beverage.revenue))}
+                            {t("overview.drinkSalesPrefix", {
+                                amount: formatEtb(Number(beverage.revenue)),
+                            })}
                         </span>
                         <span className="font-mono">{beverage.sharePct}%</span>
                     </div>
@@ -188,22 +198,22 @@ export function FbOverviewTab({
                             </div>
                             <div>
                                 <h3 className="font-semibold text-sm text-foreground">
-                                    Food Operations
+                                    {t("overview.foodOpsTitle")}
                                 </h3>
                                 <p className="text-[11px] text-muted-foreground">
-                                    Kitchen & Warm Stations
+                                    {t("overview.foodOpsDesc")}
                                 </p>
                             </div>
                         </div>
                         <span className="rounded bg-secondary px-2 py-0.5 text-xs font-mono text-muted-foreground">
-                            {food.sharePct}% of sales
+                            {t("overview.pctOfSales", { pct: food.sharePct })}
                         </span>
                     </div>
 
                     <div className="mt-4 grid grid-cols-3 gap-3 text-center">
                         <div className="rounded-lg border border-hairline/60 bg-muted/10 p-2.5">
                             <span className="text-[10.5px] text-muted-foreground">
-                                Revenue
+                                {t("overview.revenueLabel")}
                             </span>
                             <p className="mt-0.5 font-mono text-sm font-semibold text-foreground">
                                 {formatEtb(Number(food.revenue))}
@@ -211,7 +221,7 @@ export function FbOverviewTab({
                         </div>
                         <div className="rounded-lg border border-hairline/60 bg-muted/10 p-2.5">
                             <span className="text-[10.5px] text-muted-foreground">
-                                Recipe Cost
+                                {t("overview.recipeCostLabel")}
                             </span>
                             <p className="mt-0.5 font-mono text-sm font-semibold text-foreground">
                                 {formatEtb(Number(food.cost))}
@@ -219,7 +229,7 @@ export function FbOverviewTab({
                         </div>
                         <div className="rounded-lg border border-hairline/60 bg-muted/10 p-2.5">
                             <span className="text-[10.5px] text-muted-foreground">
-                                Margin
+                                {t("overview.marginLabel")}
                             </span>
                             <p className="mt-0.5 font-mono text-sm font-semibold text-emerald-600 dark:text-emerald-400">
                                 {food.marginPct}%
@@ -237,22 +247,24 @@ export function FbOverviewTab({
                             </div>
                             <div>
                                 <h3 className="font-semibold text-sm text-foreground">
-                                    Beverage Operations
+                                    {t("overview.beverageOpsTitle")}
                                 </h3>
                                 <p className="text-[11px] text-muted-foreground">
-                                    Barista, Drinks & Bar
+                                    {t("overview.beverageOpsDesc")}
                                 </p>
                             </div>
                         </div>
                         <span className="rounded bg-secondary px-2 py-0.5 text-xs font-mono text-muted-foreground">
-                            {beverage.sharePct}% of sales
+                            {t("overview.pctOfSales", {
+                                pct: beverage.sharePct,
+                            })}
                         </span>
                     </div>
 
                     <div className="mt-4 grid grid-cols-3 gap-3 text-center">
                         <div className="rounded-lg border border-hairline/60 bg-muted/10 p-2.5">
                             <span className="text-[10.5px] text-muted-foreground">
-                                Revenue
+                                {t("overview.revenueLabel")}
                             </span>
                             <p className="mt-0.5 font-mono text-sm font-semibold text-foreground">
                                 {formatEtb(Number(beverage.revenue))}
@@ -260,7 +272,7 @@ export function FbOverviewTab({
                         </div>
                         <div className="rounded-lg border border-hairline/60 bg-muted/10 p-2.5">
                             <span className="text-[10.5px] text-muted-foreground">
-                                Recipe Cost
+                                {t("overview.recipeCostLabel")}
                             </span>
                             <p className="mt-0.5 font-mono text-sm font-semibold text-foreground">
                                 {formatEtb(Number(beverage.cost))}
@@ -268,7 +280,7 @@ export function FbOverviewTab({
                         </div>
                         <div className="rounded-lg border border-hairline/60 bg-muted/10 p-2.5">
                             <span className="text-[10.5px] text-muted-foreground">
-                                Margin
+                                {t("overview.marginLabel")}
                             </span>
                             <p className="mt-0.5 font-mono text-sm font-semibold text-emerald-600 dark:text-emerald-400">
                                 {beverage.marginPct}%
@@ -287,10 +299,10 @@ export function FbOverviewTab({
                             <Flame className="size-4 text-amber-500" />
                             <div>
                                 <h3 className="font-semibold text-sm text-foreground">
-                                    Top Volume Dishes
+                                    {t("overview.topVolumeTitle")}
                                 </h3>
                                 <p className="text-[11px] text-muted-foreground">
-                                    Most ordered items in this period
+                                    {t("overview.topVolumeDesc")}
                                 </p>
                             </div>
                         </div>
@@ -300,7 +312,7 @@ export function FbOverviewTab({
                             onClick={onBrowseAllSoldItems}
                             className="text-xs text-brand hover:text-brand-deep font-medium"
                         >
-                            Browse All →
+                            {t("overview.browseAll")}
                         </Button>
                     </div>
                     <div className="space-y-2">
@@ -332,7 +344,9 @@ export function FbOverviewTab({
                                     </div>
                                     <div className="text-right">
                                         <p className="font-mono text-xs font-semibold text-foreground">
-                                            {item.quantitySold} sold
+                                            {t("overview.soldCount", {
+                                                count: item.quantitySold,
+                                            })}
                                         </p>
                                         <p className="font-mono text-[10.5px] text-muted-foreground">
                                             {formatEtb(Number(item.revenue))}
@@ -350,10 +364,10 @@ export function FbOverviewTab({
                         <TrendingUp className="size-4 text-brand" />
                         <div>
                             <h3 className="font-semibold text-sm text-foreground">
-                                Top Ingredient Cost Drivers
+                                {t("overview.topDriversTitle")}
                             </h3>
                             <p className="text-[11px] text-muted-foreground">
-                                Highest raw materials cost consumption
+                                {t("overview.topDriversDesc")}
                             </p>
                         </div>
                     </div>
@@ -378,7 +392,9 @@ export function FbOverviewTab({
                                         {formatEtb(Number(ing.totalCost))}
                                     </p>
                                     <span className="font-mono text-[10.5px] text-muted-foreground">
-                                        {ing.costSharePct}% of total cost
+                                        {t("overview.pctTotalCost", {
+                                            pct: ing.costSharePct,
+                                        })}
                                     </span>
                                 </div>
                             </div>

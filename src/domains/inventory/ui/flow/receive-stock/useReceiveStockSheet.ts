@@ -133,7 +133,7 @@ export function useReceiveStockSheet({
             !file.type.startsWith("image/") &&
             file.type !== "application/pdf"
         ) {
-            toast.error("Please upload a receipt image (JPG, PNG, WEBP).");
+            toast.error(t("receiptInvalidTypeErr"));
             return;
         }
         try {
@@ -142,10 +142,10 @@ export function useReceiveStockSheet({
             const normalizedPath = rawPath.replace(/\\/g, "/");
             if (normalizedPath) {
                 setReceiptUrl(normalizedPath);
-                toast.success("Receipt photo uploaded successfully");
+                toast.success(t("receiptUploadSuccessToast"));
             }
         } catch {
-            toast.error("Could not upload receipt image. Please try again.");
+            toast.error(t("receiptUploadFailedErr"));
         } finally {
             if (fileInputRef.current) fileInputRef.current.value = "";
         }
@@ -203,10 +203,7 @@ export function useReceiveStockSheet({
         if (isSubmitting || isSubmittingRef.current) return;
 
         if (validLines.length === 0) {
-            toast.error(
-                t("errAtLeastOneItem") ||
-                    "Add at least one item with a valid quantity",
-            );
+            toast.error(t("errAtLeastOneItem"));
             return;
         }
 
@@ -229,9 +226,7 @@ export function useReceiveStockSheet({
                 })),
             }).unwrap();
 
-            toast.success(
-                t("toastStockReceived") || "Stock received successfully!",
-            );
+            toast.success(t("toastStockReceived"));
             onSuccess?.();
             onClose();
         } catch (err: unknown) {
@@ -244,7 +239,7 @@ export function useReceiveStockSheet({
                 ? rawMsg.join(", ")
                 : typeof rawMsg === "string"
                   ? rawMsg
-                  : t("errReceive") || "Failed to receive stock delivery.";
+                  : t("errReceive");
             toast.error(message);
         } finally {
             isSubmittingRef.current = false;
@@ -269,12 +264,9 @@ export function useReceiveStockSheet({
             }
             setVendorFormOpen(false);
             setVendorForm({ type: "FARM", name: "", phone: "" });
-            toast.success(t("vendorsToastCreated") || "Vendor created");
+            toast.success(t("vendorsToastCreated"));
         } catch (err) {
-            toast.fromUnknown(
-                err,
-                t("vendorsErrSave") || "Could not save vendor.",
-            );
+            toast.fromUnknown(err, t("vendorsErrSave"));
         }
     }
 

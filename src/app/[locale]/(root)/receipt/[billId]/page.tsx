@@ -1,6 +1,7 @@
 "use client";
 
 import { use, useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import { CheckCircle2, XCircle } from "lucide-react";
 import { RestorchLoader } from "@/components/common/RestorchLoader";
 import { API_BASE_URL } from "@/context/env";
@@ -41,6 +42,7 @@ export default function PublicReceiptPage({
 }: {
     params: Promise<{ billId: string }>;
 }) {
+    const t = useTranslations("publicReceipt");
     const { billId } = use(params);
     const [receipt, setReceipt] = useState<PublicReceipt | null>(null);
     const [loading, setLoading] = useState(true);
@@ -59,8 +61,8 @@ export default function PublicReceiptPage({
                 if (!res.ok) {
                     throw new Error(
                         res.status === 404
-                            ? "Receipt not found"
-                            : "Could not load receipt",
+                            ? t("notFoundError")
+                            : t("loadError"),
                     );
                 }
                 const data = (await res.json()) as PublicReceipt;
@@ -68,9 +70,7 @@ export default function PublicReceiptPage({
             } catch (err) {
                 if (!cancelled) {
                     setError(
-                        err instanceof Error
-                            ? err.message
-                            : "Could not load receipt",
+                        err instanceof Error ? err.message : t("loadError"),
                     );
                 }
             } finally {
@@ -81,12 +81,12 @@ export default function PublicReceiptPage({
         return () => {
             cancelled = true;
         };
-    }, [billId]);
+    }, [billId, t]);
 
     if (loading) {
         return (
             <div className="flex min-h-svh items-center justify-center bg-zinc-50 p-6">
-                <RestorchLoader size="md" label="Loading e-receipt…" />
+                <RestorchLoader size="md" label={t("loading")} />
             </div>
         );
     }
@@ -96,11 +96,10 @@ export default function PublicReceiptPage({
             <div className="flex min-h-svh flex-col items-center justify-center gap-3 bg-zinc-50 px-6 text-center">
                 <XCircle className="size-10 text-rose-500" />
                 <h1 className="text-xl font-semibold text-zinc-900">
-                    Receipt not found
+                    {t("notFoundTitle")}
                 </h1>
                 <p className="max-w-sm text-sm text-zinc-600">
-                    {error ||
-                        "This receipt link is invalid or no longer available."}
+                    {error || t("notFoundDesc")}
                 </p>
             </div>
         );
@@ -131,7 +130,7 @@ export default function PublicReceiptPage({
                     <p className="mt-0.5 text-[12px] text-zinc-500">
                         {receipt.branchName}
                         {receipt.tableName ? ` · ${receipt.tableName}` : ""}
-                        {receipt.isVip ? " · VIP" : ""}
+                        {receipt.isVip ? t("vipBadge") : ""}
                     </p>
                     {receipt.address ? (
                         <p className="mt-0.5 text-[11px] text-zinc-500">
@@ -140,7 +139,7 @@ export default function PublicReceiptPage({
                     ) : null}
                     {receipt.phone ? (
                         <p className="text-[11px] text-zinc-500">
-                            Tel: {receipt.phone}
+                            {t("telPrefix")} {receipt.phone}
                         </p>
                     ) : null}
                 </div>
@@ -149,7 +148,7 @@ export default function PublicReceiptPage({
                     <div className="flex items-start justify-between gap-3">
                         <div>
                             <p className="text-[11px] uppercase tracking-wide text-zinc-500">
-                                Receipt
+                                {t("receiptTitle")}
                             </p>
                             <p className="font-mono text-[14px] font-semibold text-zinc-900">
                                 #{receipt.billNumber}
@@ -168,7 +167,7 @@ export default function PublicReceiptPage({
                             {isPaid ? (
                                 <CheckCircle2 className="size-3.5" />
                             ) : null}
-                            {isPaid ? "Paid" : receipt.status}
+                            {isPaid ? t("statusPaid") : receipt.status}
                         </span>
                     </div>
 
@@ -196,14 +195,14 @@ export default function PublicReceiptPage({
 
                     <div className="space-y-1.5 text-[13px]">
                         <div className="flex justify-between border-t border-zinc-200 pt-2 text-[15px] font-semibold text-zinc-950">
-                            <span>Total</span>
+                            <span>{t("totalLabel")}</span>
                             <span className="tabular-nums">
                                 {formatEtb(total)}
                             </span>
                         </div>
                         {paid > 0 ? (
                             <div className="flex justify-between text-zinc-500">
-                                <span>Paid</span>
+                                <span>{t("paidLabel")}</span>
                                 <span className="tabular-nums">
                                     {formatEtb(paid)}
                                 </span>
@@ -214,7 +213,7 @@ export default function PublicReceiptPage({
                     {receipt.payments.length > 0 ? (
                         <div className="rounded-xl bg-zinc-50 p-3">
                             <p className="mb-2 text-[11px] font-medium uppercase tracking-wide text-zinc-500">
-                                Payments
+                                {t("paymentsTitle")}
                             </p>
                             <ul className="space-y-1.5">
                                 {receipt.payments.map((payment, idx) => (
@@ -239,10 +238,10 @@ export default function PublicReceiptPage({
 
                     <div className="pt-3 border-t border-zinc-100 flex items-center justify-between">
                         <p className="text-[10px] font-bold tracking-wider uppercase text-zinc-600 font-mono">
-                            *** FOR INTERNAL USE ONLY ***
+                            {t("internalBanner")}
                         </p>
                         <p className="text-[11px] text-zinc-400">
-                            Thank you for dining with us.
+                            {t("thankYou")}
                         </p>
                     </div>
                 </div>

@@ -3,7 +3,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { CalendarDays } from "lucide-react";
-import { useLocale } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import DualCalendarDatePicker from "@/components/custom/molecules/DualCalendarDatePicker";
 import {
     formatCalendarDateTime,
@@ -136,17 +136,18 @@ function TimeAside({
     onMinuteChange: (m: number) => void;
     onAmPmChange: (p: AmPm) => void;
 }) {
+    const tCal = useTranslations("calendarPicker");
     return (
         <div className="flex h-full items-stretch gap-1 py-0.5">
             <ScrollColumn
-                ariaLabel="Hour"
+                ariaLabel={tCal("hourLabel")}
                 items={HOURS_12}
                 value={hour12}
                 onChange={onHourChange}
                 format={n => String(n).padStart(2, "0")}
             />
             <ScrollColumn
-                ariaLabel="Minute"
+                ariaLabel={tCal("minuteLabel")}
                 items={MINUTES}
                 value={minute}
                 onChange={onMinuteChange}
@@ -154,7 +155,7 @@ function TimeAside({
             />
             <div
                 role="listbox"
-                aria-label="AM/PM"
+                aria-label={tCal("amPmLabel")}
                 className="flex h-[11.5rem] w-11 flex-col justify-center gap-1 py-1"
             >
                 {(["AM", "PM"] as const).map(period => {
@@ -196,6 +197,7 @@ export default function DualCalendarDateTimePicker({
     align = "left",
 }: DualCalendarDateTimePickerProps) {
     const locale = useLocale();
+    const tCal = useTranslations("calendarPicker");
     const { calendarMode } = useCalendarMode();
     const [open, setOpen] = useState(false);
     const [mounted, setMounted] = useState(false);
@@ -270,9 +272,7 @@ export default function DualCalendarDateTimePicker({
         return formatCalendarDateTime(d, locale, calendarMode, true);
     }, [value, locale, calendarMode]);
 
-    const emptyLabel =
-        placeholder ??
-        (locale === "am" ? "ቀን / ሰዓት ይምረጡ" : "mm/dd/yyyy --:-- --");
+    const emptyLabel = placeholder ?? tCal("pickDateTimePlaceholder");
 
     const picker =
         open && mounted && panelPos
@@ -280,7 +280,7 @@ export default function DualCalendarDateTimePicker({
                   <>
                       <button
                           type="button"
-                          aria-label="Dismiss date time picker"
+                          aria-label={tCal("dismissDateTimePicker")}
                           className="fixed inset-0 z-[120] cursor-default bg-transparent"
                           onClick={() => setOpen(false)}
                       />
@@ -298,8 +298,8 @@ export default function DualCalendarDateTimePicker({
                               from={draftYmd}
                               to={draftYmd}
                               className="w-full shadow-xl ring-1 ring-black/5 dark:ring-white/10"
-                              applyLabel={locale === "am" ? "ተግብር" : "Apply"}
-                              clearLabel={locale === "am" ? "አጽዳ" : "Clear"}
+                              applyLabel={tCal("applyLabel")}
+                              clearLabel={tCal("clearLabel")}
                               onDraftChange={({ from }) => setDraftYmd(from)}
                               onApply={({ from }) => {
                                   onChange(

@@ -122,9 +122,7 @@ export default function AddEditStaffSheet() {
                                     focusAndScrollToField(firstErr.field);
                                     toast.error(
                                         firstErr.message ||
-                                            (isAmharic
-                                                ? "እባክዎ የተሳሳቱ መረጃዎችን አስተካክለው እንደገና ይሞክሩ።"
-                                                : "Please correct the highlighted fields before saving."),
+                                            t("validationFixFields"),
                                     );
                                 }
                             },
@@ -133,7 +131,6 @@ export default function AddEditStaffSheet() {
                     >
                         <PersonalInfoSection
                             t={t}
-                            isAmharic={isAmharic}
                             photoPreviewUrl={photoPreviewUrl}
                             nameValue={nameValue}
                             uploadingPhoto={uploadingPhoto}
@@ -169,7 +166,7 @@ export default function AddEditStaffSheet() {
                                             {String(
                                                 form.formState.errors
                                                     .dayShiftByDay.message ||
-                                                    "Please assign at least one day and shift window.",
+                                                    t("scheduleFallbackError"),
                                             )}
                                         </span>
                                     </div>

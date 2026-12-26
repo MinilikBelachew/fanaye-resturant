@@ -1,5 +1,9 @@
 /** Shared label helpers for payment bank keys (catalog-driven, with fallbacks). */
 
+export type PaymentBankTranslator = ((key: string) => string) & {
+    has?: (key: string) => boolean;
+};
+
 const FALLBACK_LABELS: Record<string, string> = {
     cash: "Cash",
     cbe: "CBE",
@@ -37,20 +41,24 @@ export function normalizePaymentBankKey(
 export function paymentBankLabel(
     key: string | null | undefined,
     labelByKey?: Map<string, string> | Record<string, string>,
+    translateBank?: PaymentBankTranslator,
 ): string {
     const normalized = normalizePaymentBankKey(key);
     if (!normalized) return "—";
     if (labelByKey instanceof Map) {
-        return (
-            labelByKey.get(normalized) ??
-            FALLBACK_LABELS[normalized] ??
-            normalized
-        );
+        const mapped = labelByKey.get(normalized);
+        if (mapped) return mapped;
+    } else if (labelByKey && typeof labelByKey === "object") {
+        const mapped = labelByKey[normalized];
+        if (mapped) return mapped;
     }
-    if (labelByKey && typeof labelByKey === "object") {
-        return (
-            labelByKey[normalized] ?? FALLBACK_LABELS[normalized] ?? normalized
-        );
+    if (
+        translateBank &&
+        (typeof translateBank.has !== "function" ||
+            translateBank.has(normalized))
+    ) {
+        const translated = translateBank(normalized);
+        if (translated) return translated;
     }
     return FALLBACK_LABELS[normalized] ?? normalized;
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { AlertTriangle, CheckCircle2, Radio, Wifi } from "lucide-react";
 import {
     CartesianGrid,
@@ -14,6 +15,7 @@ import {
     formatOnlineFor,
     socketEventCopy,
     socketRoleLabel,
+    type MonitoringTranslator,
 } from "./monitoringFormatters";
 import type { SystemMonitoringState } from "./useSystemMonitoring";
 
@@ -38,6 +40,14 @@ export function MonitoringSocketsSection({
     socketHistory,
     opsRoles,
 }: MonitoringSocketsSectionProps) {
+    const t = useTranslations("superAdmin.monitoring");
+    const fmtT = t as unknown as MonitoringTranslator;
+    const opsVerb =
+        opsOnline === 1 ? t("sockets.personIs") : t("sockets.peopleAre");
+    const viewerWord =
+        publicOnline === 1
+            ? t("sockets.viewerSingular")
+            : t("sockets.viewerPlural");
     return (
         <div className="space-y-4">
             <div
@@ -58,21 +68,28 @@ export function MonitoringSocketsSection({
                     <div>
                         <p className="text-sm font-semibold">
                             {!socketsHealthy
-                                ? "Live updates are down"
+                                ? t("sockets.downHeadline")
                                 : sessionSocketConnected
-                                  ? "You are connected"
-                                  : "This browser is not connected"}
+                                  ? t("sockets.connectedHeadline")
+                                  : t("sockets.disconnectedHeadline")}
                         </p>
                         <p className="mt-0.5 text-xs opacity-80">
                             {!socketsHealthy
-                                ? "The live update server is not running. Screens will not refresh by themselves."
+                                ? t("sockets.downSubtitle")
                                 : sessionSocketConnected
-                                  ? `${opsOnline} ${opsOnline === 1 ? "person is" : "people are"} online for restaurant live updates. Public feed has ${publicOnline} ${publicOnline === 1 ? "viewer" : "viewers"}.`
-                                  : `${opsOnline} ${opsOnline === 1 ? "person is" : "people are"} still online, but this browser is not receiving live updates. Reload the page.`}
+                                  ? t("sockets.connectedSubtitle", {
+                                        opsCount: opsOnline,
+                                        opsVerb,
+                                        publicCount: publicOnline,
+                                        viewerWord,
+                                    })
+                                  : t("sockets.disconnectedSubtitle", {
+                                        opsCount: opsOnline,
+                                        opsVerb,
+                                    })}
                         </p>
                         <p className="mt-1 text-[11px] opacity-70">
-                            The connect / left list below is history. Use “Who
-                            is online now” to see the current status.
+                            {t("sockets.historyNote")}
                         </p>
                     </div>
                 </div>
@@ -81,7 +98,7 @@ export function MonitoringSocketsSection({
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
                 <div className="rounded-xl border border-stone-200 bg-white p-4 dark:border-stone-800 dark:bg-stone-900">
                     <div className="flex items-center justify-between text-xs font-medium text-stone-500">
-                        <span>Restaurant live updates</span>
+                        <span>{t("sockets.opsCardTitle")}</span>
                         <Wifi className="h-4 w-4 text-stone-400" />
                     </div>
                     <div
@@ -91,15 +108,17 @@ export function MonitoringSocketsSection({
                                 : "text-rose-600"
                         }`}
                     >
-                        {sockets.ops.status === "UP" ? "Running" : "Down"}
+                        {sockets.ops.status === "UP"
+                            ? t("sockets.running")
+                            : t("sockets.down")}
                     </div>
                     <p className="mt-1 text-xs text-stone-500">
-                        Orders, kitchen, cashier, and super-admin screens
+                        {t("sockets.opsCardHint")}
                     </p>
                 </div>
                 <div className="rounded-xl border border-stone-200 bg-white p-4 dark:border-stone-800 dark:bg-stone-900">
                     <div className="flex items-center justify-between text-xs font-medium text-stone-500">
-                        <span>Public website feed</span>
+                        <span>{t("sockets.publicCardTitle")}</span>
                         <Radio className="h-4 w-4 text-stone-400" />
                     </div>
                     <div
@@ -110,27 +129,30 @@ export function MonitoringSocketsSection({
                         }`}
                     >
                         {sockets.publicFeed.status === "UP"
-                            ? "Running"
-                            : "Down"}
+                            ? t("sockets.running")
+                            : t("sockets.down")}
                     </div>
                     <p className="mt-1 text-xs text-stone-500">
-                        Customer-facing live updates
+                        {t("sockets.publicCardHint")}
                     </p>
                 </div>
                 <div className="rounded-xl border border-stone-200 bg-white p-4 dark:border-stone-800 dark:bg-stone-900">
                     <div className="text-xs font-medium text-stone-500">
-                        People online now
+                        {t("sockets.peopleOnlineNow")}
                     </div>
                     <div className="mt-2 text-2xl font-bold tabular-nums text-stone-900 dark:text-stone-100">
                         {opsOnline + publicOnline}
                     </div>
                     <p className="mt-1 text-xs text-stone-500">
-                        {opsOnline} restaurant · {publicOnline} public
+                        {t("sockets.peopleOnlineSplit", {
+                            ops: opsOnline,
+                            publicCount: publicOnline,
+                        })}
                     </p>
                 </div>
                 <div className="rounded-xl border border-stone-200 bg-white p-4 dark:border-stone-800 dark:bg-stone-900">
                     <div className="text-xs font-medium text-stone-500">
-                        Your session
+                        {t("sockets.yourSession")}
                     </div>
                     <div
                         className={`mt-2 text-xl font-bold ${
@@ -139,10 +161,12 @@ export function MonitoringSocketsSection({
                                 : "text-amber-600"
                         }`}
                     >
-                        {sessionSocketConnected ? "Connected" : "Not connected"}
+                        {sessionSocketConnected
+                            ? t("sockets.connected")
+                            : t("sockets.notConnected")}
                     </div>
                     <p className="mt-1 text-xs text-stone-500">
-                        This super-admin browser
+                        {t("sockets.thisBrowser")}
                     </p>
                 </div>
             </div>
@@ -150,16 +174,15 @@ export function MonitoringSocketsSection({
             <div className="rounded-xl border border-stone-200 bg-white p-4 dark:border-stone-800 dark:bg-stone-900">
                 <div className="mb-3 flex items-center justify-between gap-3">
                     <h2 className="text-sm font-semibold text-stone-800 dark:text-stone-200">
-                        Who is online now
+                        {t("sockets.whoOnlineTitle")}
                     </h2>
                     <span className="text-[11px] text-stone-500">
-                        Updates every 2 seconds
+                        {t("sockets.updatesEvery2s")}
                     </span>
                 </div>
                 {onlineClients.length === 0 ? (
                     <p className="text-[13px] text-stone-500">
-                        Nobody is connected to restaurant live updates right
-                        now.
+                        {t("sockets.nobodyOnline")}
                     </p>
                 ) : (
                     <div className="space-y-1.5">
@@ -173,24 +196,33 @@ export function MonitoringSocketsSection({
                                         {client.displayName && (
                                             <>{client.displayName} &middot; </>
                                         )}
-                                        {socketRoleLabel(client.roleCode)}
+                                        {socketRoleLabel(client.roleCode, fmtT)}
                                     </div>
                                     <div className="truncate text-stone-500">
-                                        Online for{" "}
-                                        {formatOnlineFor(client.connectedAt)}
+                                        {t("sockets.onlineForPrefix", {
+                                            duration: formatOnlineFor(
+                                                client.connectedAt,
+                                                fmtT,
+                                            ),
+                                        })}
                                         {client.branchName ? (
                                             <> &middot; {client.branchName}</>
                                         ) : client.branchId ? (
                                             <>
                                                 {" "}
-                                                &middot; Branch{" "}
-                                                {client.branchId.slice(0, 8)}
+                                                &middot;{" "}
+                                                {t("sockets.branchPrefix", {
+                                                    id: client.branchId.slice(
+                                                        0,
+                                                        8,
+                                                    ),
+                                                })}
                                             </>
                                         ) : null}
                                     </div>
                                 </div>
                                 <span className="shrink-0 rounded-full bg-emerald-600 px-2 py-0.5 text-[11px] font-medium text-white">
-                                    Online
+                                    {t("sockets.onlineBadge")}
                                 </span>
                             </div>
                         ))}
@@ -202,10 +234,10 @@ export function MonitoringSocketsSection({
                 <div className="rounded-xl border border-stone-200 bg-white p-4 dark:border-stone-800 dark:bg-stone-900">
                     <div className="mb-3 flex items-center justify-between">
                         <h2 className="text-sm font-semibold text-stone-800 dark:text-stone-200">
-                            People online over time
+                            {t("sockets.peopleOverTime")}
                         </h2>
                         <span className="text-[11px] text-stone-500">
-                            Last 3 minutes
+                            {t("last3Minutes")}
                         </span>
                     </div>
                     <div className="h-52 w-full">
@@ -229,7 +261,7 @@ export function MonitoringSocketsSection({
                                 <Line
                                     type="monotone"
                                     dataKey="opsSockets"
-                                    name="Restaurant users"
+                                    name={t("sockets.seriesRestaurantUsers")}
                                     stroke="#0ea5e9"
                                     strokeWidth={2}
                                     dot={false}
@@ -238,7 +270,7 @@ export function MonitoringSocketsSection({
                                 <Line
                                     type="monotone"
                                     dataKey="publicSockets"
-                                    name="Public viewers"
+                                    name={t("sockets.seriesPublicViewers")}
                                     stroke="#8b5cf6"
                                     strokeWidth={2}
                                     dot={false}
@@ -250,12 +282,12 @@ export function MonitoringSocketsSection({
                 </div>
                 <div className="rounded-xl border border-stone-200 bg-white p-4 dark:border-stone-800 dark:bg-stone-900">
                     <h2 className="mb-3 text-sm font-semibold text-stone-800 dark:text-stone-200">
-                        Connection details
+                        {t("sockets.connectionDetails")}
                     </h2>
                     <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-[12px]">
                         <div>
                             <dt className="text-stone-500">
-                                Live channels open
+                                {t("sockets.liveChannelsOpen")}
                             </dt>
                             <dd className="font-semibold tabular-nums">
                                 {sockets.ops.rooms}
@@ -263,16 +295,18 @@ export function MonitoringSocketsSection({
                         </div>
                         <div>
                             <dt className="text-stone-500">
-                                Fast / fallback links
+                                {t("sockets.fastFallbackLinks")}
                             </dt>
                             <dd className="font-semibold tabular-nums">
-                                {sockets.ops.websocket} fast ·{" "}
-                                {sockets.ops.polling} fallback
+                                {t("sockets.fastFallbackRatio", {
+                                    ws: sockets.ops.websocket,
+                                    poll: sockets.ops.polling,
+                                })}
                             </dd>
                         </div>
                         <div>
                             <dt className="text-stone-500">
-                                Allowed / blocked joins
+                                {t("sockets.allowedBlockedJoins")}
                             </dt>
                             <dd className="font-semibold tabular-nums">
                                 {sockets.ops.acceptedCount} /{" "}
@@ -280,22 +314,25 @@ export function MonitoringSocketsSection({
                             </dd>
                         </div>
                         <div>
-                            <dt className="text-stone-500">Updates sent</dt>
+                            <dt className="text-stone-500">
+                                {t("sockets.updatesSent")}
+                            </dt>
                             <dd className="font-semibold tabular-nums">
                                 {sockets.ops.emitCount}
                             </dd>
                         </div>
                         <div>
                             <dt className="text-stone-500">
-                                Last restaurant update
+                                {t("sockets.lastRestaurantUpdate")}
                             </dt>
                             <dd className="truncate font-semibold">
-                                {sockets.ops.lastEventType ?? "None yet"}
+                                {sockets.ops.lastEventType ??
+                                    t("sockets.noneYet")}
                             </dd>
                         </div>
                         <div>
                             <dt className="text-stone-500">
-                                Public updates sent
+                                {t("sockets.publicUpdatesSent")}
                             </dt>
                             <dd className="font-semibold tabular-nums">
                                 {sockets.publicFeed.broadcastCount}
@@ -303,19 +340,22 @@ export function MonitoringSocketsSection({
                         </div>
                         <div>
                             <dt className="text-stone-500">
-                                Last public update
+                                {t("sockets.lastPublicUpdate")}
                             </dt>
                             <dd className="truncate font-semibold">
-                                {sockets.publicFeed.lastEventType ?? "None yet"}
+                                {sockets.publicFeed.lastEventType ??
+                                    t("sockets.noneYet")}
                             </dd>
                         </div>
                         <div>
                             <dt className="text-stone-500">
-                                Public fast / fallback
+                                {t("sockets.publicFastFallback")}
                             </dt>
                             <dd className="font-semibold tabular-nums">
-                                {sockets.publicFeed.websocket} fast ·{" "}
-                                {sockets.publicFeed.polling} fallback
+                                {t("sockets.fastFallbackRatio", {
+                                    ws: sockets.publicFeed.websocket,
+                                    poll: sockets.publicFeed.polling,
+                                })}
                             </dd>
                         </div>
                     </dl>
@@ -326,13 +366,16 @@ export function MonitoringSocketsSection({
                                     key={role}
                                     className="rounded-full bg-stone-100 px-2 py-0.5 text-[11px] font-medium text-stone-700 dark:bg-stone-800 dark:text-stone-200"
                                 >
-                                    {socketRoleLabel(role)} · {count}
+                                    {t("sockets.roleCountBadge", {
+                                        role: socketRoleLabel(role, fmtT),
+                                        count,
+                                    })}
                                 </span>
                             ))}
                         </div>
                     ) : (
                         <p className="mt-3 text-[12px] text-stone-500">
-                            No restaurant users are online
+                            {t("sockets.noRestaurantUsersOnline")}
                         </p>
                     )}
                 </div>
@@ -340,16 +383,15 @@ export function MonitoringSocketsSection({
 
             <div className="rounded-xl border border-stone-200 bg-white p-4 dark:border-stone-800 dark:bg-stone-900">
                 <h2 className="text-sm font-semibold text-stone-800 dark:text-stone-200">
-                    Recent activity
+                    {t("sockets.recentActivity")}
                 </h2>
                 <p className="mb-3 mt-1 text-[12px] text-stone-500">
-                    Joins and leaves from the last few minutes. A leave followed
-                    by a connect usually means the page reloaded.
+                    {t("sockets.recentActivityHint")}
                 </p>
                 {sockets.ops.recentEvents.length === 0 &&
                 sockets.publicFeed.recentEvents.length === 0 ? (
                     <p className="text-[12px] text-stone-500">
-                        No live-update activity since the API started
+                        {t("sockets.noLiveActivity")}
                     </p>
                 ) : (
                     <div className="max-h-56 space-y-1.5 overflow-y-auto">
@@ -374,6 +416,7 @@ export function MonitoringSocketsSection({
                                     event.source,
                                     event.kind,
                                     event.detail,
+                                    fmtT,
                                 );
                                 return (
                                     <div
@@ -388,8 +431,10 @@ export function MonitoringSocketsSection({
                                             </div>
                                             <div className="truncate text-stone-500">
                                                 {event.source === "ops"
-                                                    ? "Restaurant live updates"
-                                                    : "Public website feed"}
+                                                    ? t("sockets.opsCardTitle")
+                                                    : t(
+                                                          "sockets.publicCardTitle",
+                                                      )}
                                                 {event.kind === "reject" ||
                                                 event.kind === "emit"
                                                     ? ` · ${event.detail}`

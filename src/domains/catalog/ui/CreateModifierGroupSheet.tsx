@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Controller, useForm } from "react-hook-form";
 import { ArrowLeft, Edit3, Plus, Save, Trash2, X } from "lucide-react";
@@ -32,8 +32,8 @@ import { formatEtb } from "@/lib/money";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import {
-    modifierGroupFormSchema,
-    modifierOptionDraftSchema,
+    buildModifierGroupFormSchema,
+    buildModifierOptionDraftSchema,
     type ModifierGroupFormValues,
 } from "@/lib/validators/catalog";
 
@@ -47,6 +47,8 @@ export default function CreateModifierGroupSheet({
     onClose,
 }: CreateModifierGroupSheetProps) {
     const t = useTranslations("menuSheets");
+    const tCommon = useTranslations("common");
+    const tValidation = useTranslations("validation");
     const { data: groupsData, isLoading: loadingGroups } =
         useAdminModifierGroupsQuery(undefined, { skip: !isOpen });
     const [createGroup, { isLoading: creating }] =
@@ -63,8 +65,13 @@ export default function CreateModifierGroupSheet({
 
     const groups = groupsData?.data ?? [];
 
+    const resolver = useMemo(
+        () => zodResolver(buildModifierGroupFormSchema(tValidation)),
+        [tValidation],
+    );
+
     const form = useForm<ModifierGroupFormValues>({
-        resolver: zodResolver(modifierGroupFormSchema),
+        resolver,
         defaultValues: {
             name: "",
             kind: "included",
@@ -132,17 +139,17 @@ export default function CreateModifierGroupSheet({
     }
 
     async function handleDeleteClick(id: string, name: string) {
-        if (!confirm(`Are you sure you want to delete "${name}"?`)) return;
+        if (!confirm(t("confirmDeleteGroup", { name }))) return;
         try {
             await deleteGroup({ id }).unwrap();
-            toast.success("Modifier group deleted");
+            toast.success(t("modifierGroupDeleted"));
         } catch (err) {
-            toast.fromUnknown(err, "Failed to delete modifier group");
+            toast.fromUnknown(err, t("modifierGroupDeleteFailed"));
         }
     }
 
     function addOption() {
-        const parsed = modifierOptionDraftSchema.safeParse({
+        const parsed = buildModifierOptionDraftSchema(tValidation).safeParse({
             name: optionName,
             priceDelta: optionDelta || "0",
         });
@@ -188,7 +195,7 @@ export default function CreateModifierGroupSheet({
 
             if (editingId) {
                 await updateGroup({ id: editingId, body: payload }).unwrap();
-                toast.success("Modifier group updated", values.name);
+                toast.success(t("modifierUpdated"), values.name);
             } else {
                 await createGroup(payload).unwrap();
                 toast.success(t("modifierSaved"), values.name);
@@ -240,14 +247,14 @@ export default function CreateModifierGroupSheet({
                         <div>
                             <h2 className="text-[17px] font-semibold tracking-tight">
                                 {view === "list"
-                                    ? "Manage Modifiers"
+                                    ? t("manageModifiersTitle")
                                     : editingId
-                                      ? "Edit Modifier Group"
+                                      ? t("editModifierTitle")
                                       : t("addModifierTitle")}
                             </h2>
                             <p className="text-[12px] text-slate-gray">
                                 {view === "list"
-                                    ? "Edit or delete your saved modifier groups"
+                                    ? t("manageModifiersSubtitle")
                                     : t("addModifierSubtitle")}
                             </p>
                         </div>
@@ -270,18 +277,18 @@ export default function CreateModifierGroupSheet({
                             variant="outline"
                         >
                             <Plus className="size-4" />
-                            Add new modifier group
+                            {t("addNewModifierGroup")}
                         </Button>
 
                         <div className="space-y-3">
                             {loadingGroups ? (
                                 <p className="text-center text-[13px] text-slate-gray py-10">
-                                    Loading modifiers...
+                                    {t("loadingModifiers")}
                                 </p>
                             ) : groups.length === 0 ? (
                                 <div className="text-center py-10">
                                     <p className="text-[13px] text-slate-gray">
-                                        No modifier groups found.
+                                        {t("noModifierGroups")}
                                     </p>
                                 </div>
                             ) : (
@@ -295,8 +302,15 @@ export default function CreateModifierGroupSheet({
                                                 <h4 className="truncate text-[14px] font-semibold text-foreground">
                                                     {group.name}
                                                 </h4>
-                                                <span className="rounded-full bg-secondary px-2 py-0.5 text-[10px] font-medium capitalize text-slate-gray">
-                                                    {group.kind || "included"}
+                                                <span className="rounded-full bg-secondary px-2 py-0.5 text-[10px] font-medium text-slate-gray">
+                                                    {(group.kind ||
+                                                        "included") === "extra"
+                                                        ? t("typeExtra")
+                                                        : (group.kind ||
+                                                                "included") ===
+                                                            "choice"
+                                                          ? t("typeChoice")
+                                                          : t("typeHold")}
                                                 </span>
                                             </div>
                                             <p className="mt-1 truncate text-[11px] text-slate-gray">
@@ -307,14 +321,14 @@ export default function CreateModifierGroupSheet({
                                                         ) => o.name,
                                                     )
                                                     .join(" · ") ||
-                                                    "No options configured"}
+                                                    t("noOptionsConfigured")}
                                             </p>
                                         </div>
                                         <div className="ml-3 flex shrink-0 items-center gap-1">
                                             <Button
                                                 size="sm"
                                                 variant="ghost"
-                                                title="Edit modifier group"
+                                                title={t("editModifierAria")}
                                                 onClick={() =>
                                                     handleEditClick(group)
                                                 }
@@ -325,7 +339,7 @@ export default function CreateModifierGroupSheet({
                                             <Button
                                                 size="sm"
                                                 variant="ghost"
-                                                title="Delete modifier group"
+                                                title={t("deleteModifierAria")}
                                                 onClick={() =>
                                                     handleDeleteClick(
                                                         group.id,
@@ -493,7 +507,7 @@ export default function CreateModifierGroupSheet({
                                             onChange={e =>
                                                 setOptionDelta(e.target.value)
                                             }
-                                            placeholder="+ETB"
+                                            placeholder={`+${tCommon("currency")}`}
                                             className="h-8 w-20 text-[12px]"
                                         />
                                     ) : null}
@@ -526,7 +540,7 @@ export default function CreateModifierGroupSheet({
                                     {isSaving
                                         ? t("saving")
                                         : editingId
-                                          ? "Update Modifier Group"
+                                          ? t("updateModifierGroup")
                                           : t("saveModifierGroup")}
                                 </Button>
                             </div>

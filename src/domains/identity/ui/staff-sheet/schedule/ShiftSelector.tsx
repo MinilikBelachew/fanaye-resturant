@@ -6,6 +6,7 @@ import { format12HourTime } from "../helpers";
 import type { StaffScheduleSectionProps } from "../types/staffSheet.types";
 
 export default function ShiftSelector({
+    t,
     role,
     rosterMode,
     isAmharic,
@@ -19,6 +20,7 @@ export default function ShiftSelector({
     handleSelectShiftForDay,
 }: Pick<
     StaffScheduleSectionProps,
+    | "t"
     | "role"
     | "rosterMode"
     | "isAmharic"
@@ -50,25 +52,19 @@ export default function ShiftSelector({
                         }
                     >
                         <Ban className="size-3.5" />
-                        {dayIsOn
-                            ? isAmharic
-                                ? "የእረፍት ቀን"
-                                : "Mark day off"
-                            : isAmharic
-                              ? "የስራ ቀን"
-                              : "Work this day"}
+                        {dayIsOn ? t("markDayOff") : t("workThisDay")}
                     </Button>
                 </div>
             ) : (
                 <div className="space-y-1.5 rounded-xl border border-hairline bg-card/60 p-3">
                     <div className="flex items-center justify-between">
                         <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-gray">
-                            2. Shift for {coverageDayCode}
+                            {t("step2ShiftForDay", { day: coverageDayCode })}
                         </span>
                         <span className="text-[11px] text-slate-gray">
                             {dayShiftByDay?.[coverageDayCode]
-                                ? "Shift active on this day"
-                                : "Scheduled Day Off"}
+                                ? t("shiftActiveOnDay")
+                                : t("scheduledDayOff")}
                         </span>
                     </div>
 
@@ -147,17 +143,13 @@ export default function ShiftSelector({
                                                     : "text-amber-600 dark:text-amber-500 font-medium",
                                             )}
                                         >
-                                            {isAmharic
-                                                ? formatEthiopianShiftRange(
-                                                      shift.startLocalTime,
-                                                      shift.endLocalTime,
-                                                      true,
-                                                  )
-                                                : `Eth: ${formatEthiopianShiftRange(
-                                                      shift.startLocalTime,
-                                                      shift.endLocalTime,
-                                                      false,
-                                                  )}`}
+                                            {t("ethShortPrefix", {
+                                                range: formatEthiopianShiftRange(
+                                                    shift.startLocalTime,
+                                                    shift.endLocalTime,
+                                                    isAmharic,
+                                                ),
+                                            })}
                                         </span>
                                     </div>
                                     {role === "waiter" && isCurrentShift ? (
@@ -169,7 +161,7 @@ export default function ShiftSelector({
                                                     : "bg-muted text-foreground",
                                             )}
                                         >
-                                            {count} tbls
+                                            {t("tablesShortBadge", { count })}
                                         </span>
                                     ) : null}
                                 </button>
@@ -186,7 +178,7 @@ export default function ShiftSelector({
                             )}
                         >
                             <Ban className="size-3.5 text-slate-gray" />
-                            <span>{isAmharic ? "የእረፍት ቀን" : "Day Off"}</span>
+                            <span>{t("dayOff")}</span>
                         </button>
                     </div>
                 </div>

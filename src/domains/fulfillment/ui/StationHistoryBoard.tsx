@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
 import {
     AlertCircle,
     ArrowLeft,
@@ -37,25 +38,25 @@ import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { toast } from "@/lib/toast";
 
-const PERIOD_OPTIONS: Array<{ key: StationHistoryPeriod; label: string }> = [
-    { key: "today", label: "Today" },
-    { key: "yesterday", label: "Yesterday" },
-    { key: "week", label: "Last 7 days" },
-    { key: "month", label: "Last 30 days" },
-    { key: "all", label: "All time" },
-    { key: "custom", label: "Custom" },
-];
+const PERIOD_OPTIONS = [
+    { key: "today", labelKey: "periodToday" },
+    { key: "yesterday", labelKey: "periodYesterday" },
+    { key: "week", labelKey: "periodWeek" },
+    { key: "month", labelKey: "periodMonth" },
+    { key: "all", labelKey: "periodAll" },
+    { key: "custom", labelKey: "periodCustom" },
+] as const;
 
-const STATE_OPTIONS: Array<{ key: string; label: string }> = [
-    { key: "", label: "All statuses" },
-    { key: "MISSED", label: "Missed (Closed table)" },
-    { key: "UNFINISHED", label: "Unfinished" },
-    { key: "QUEUED", label: "New" },
-    { key: "IN_PREPARATION", label: "In progress" },
-    { key: "READY", label: "Ready" },
-    { key: "SERVED", label: "Served" },
-    { key: "CANCELLED", label: "Cancelled" },
-];
+const STATE_OPTIONS = [
+    { key: "", labelKey: "statusAll" },
+    { key: "MISSED", labelKey: "statusMissed" },
+    { key: "UNFINISHED", labelKey: "statusUnfinished" },
+    { key: "QUEUED", labelKey: "statusNew" },
+    { key: "IN_PREPARATION", labelKey: "statusInProgress" },
+    { key: "READY", labelKey: "statusReady" },
+    { key: "SERVED", labelKey: "statusServed" },
+    { key: "CANCELLED", labelKey: "statusCancelled" },
+] as const;
 
 const ACTIVE_STATES = new Set(["QUEUED", "ACKNOWLEDGED", "IN_PREPARATION"]);
 
@@ -104,6 +105,8 @@ function RowStatusActions({
     workflowMode?: string;
     compact?: boolean;
 }) {
+    const t = useTranslations("stationHistory");
+    const tState = useTranslations("stationStates");
     const [startPrep, { isLoading: starting }] = useStartPreparationMutation();
     const [markReady, { isLoading: readying }] = useMarkItemReadyMutation();
     const busy = starting || readying;
@@ -118,8 +121,8 @@ function RowStatusActions({
         return (
             <span className="text-[12px] text-slate-gray">
                 {doneTime
-                    ? `${stationStateLabel(item.state)} · ${doneTime}`
-                    : stationStateLabel(item.state)}
+                    ? `${stationStateLabel(item.state, tState)} · ${doneTime}`
+                    : stationStateLabel(item.state, tState)}
             </span>
         );
     }
@@ -134,9 +137,9 @@ function RowStatusActions({
                 orderItemId: item.id,
                 expectedVersion: item.version,
             }).unwrap();
-            toast.success("Marked in progress", item.itemName);
+            toast.success(t("markedInProgressToast"), item.itemName);
         } catch (err) {
-            toast.fromUnknown(err, "Could not update order status.");
+            toast.fromUnknown(err, t("updateStatusError"));
         }
     }
 
@@ -146,9 +149,9 @@ function RowStatusActions({
                 orderItemId: item.id,
                 expectedVersion: item.version,
             }).unwrap();
-            toast.success("Marked ready", item.itemName);
+            toast.success(t("markedReadyToast"), item.itemName);
         } catch (err) {
-            toast.fromUnknown(err, "Could not mark order ready.");
+            toast.fromUnknown(err, t("markReadyError"));
         }
     }
 
@@ -174,7 +177,7 @@ function RowStatusActions({
                         )}
                     >
                         <Flame className="size-3.5 mr-1 text-orange-500" />
-                        Start prep
+                        {t("startPrepBtn")}
                     </Button>
                 )}
             {canMarkReadyDirectly && (
@@ -189,7 +192,7 @@ function RowStatusActions({
                     )}
                 >
                     <CheckCircle2 className="size-3.5 mr-1" />
-                    Mark Ready
+                    {t("markReadyBtn")}
                 </Button>
             )}
         </div>
@@ -197,6 +200,8 @@ function RowStatusActions({
 }
 
 export default function StationHistoryBoard({ role }: { role: StationRole }) {
+    const t = useTranslations("stationHistory");
+    const tState = useTranslations("stationStates");
     const home = homePathForRole(role);
     const sessionStationName = useAppSelector(
         state => state.identity.session?.stationName,
@@ -235,7 +240,8 @@ export default function StationHistoryBoard({ role }: { role: StationRole }) {
     const summary = data?.summary;
     const pagination = data?.pagination;
     const workflowMode = data?.workflowMode;
-    const stationName = data?.stationName ?? sessionStationName ?? "Station";
+    const stationName =
+        data?.stationName ?? sessionStationName ?? t("stationFallback");
 
     function selectPeriod(next: StationHistoryPeriod) {
         setPeriod(next);
@@ -252,10 +258,10 @@ export default function StationHistoryBoard({ role }: { role: StationRole }) {
             <div className="rounded-[16px] border border-hairline bg-card p-8 text-center">
                 <History className="mx-auto size-8 text-slate-gray/60" />
                 <p className="mt-2 text-[14px] font-medium text-foreground">
-                    No station assigned
+                    {t("noStationTitle")}
                 </p>
                 <p className="mt-1 text-[12px] text-slate-gray">
-                    Assign a station to this account to view order history.
+                    {t("noStationDesc")}
                 </p>
             </div>
         );
@@ -271,7 +277,7 @@ export default function StationHistoryBoard({ role }: { role: StationRole }) {
                     </p>
                     <div className="flex flex-wrap items-center gap-2">
                         <h1 className="truncate text-[18px] font-normal sm:text-[22px]">
-                            Order History
+                            {t("orderHistoryTitle")}
                         </h1>
                         {data?.periodLabel && (
                             <span className="rounded-full bg-secondary px-2.5 py-0.5 text-[11px] font-medium text-slate-gray">
@@ -295,7 +301,9 @@ export default function StationHistoryBoard({ role }: { role: StationRole }) {
                                 isFetching && "animate-spin",
                             )}
                         />
-                        <span className="hidden sm:inline">Refresh</span>
+                        <span className="hidden sm:inline">
+                            {t("refreshBtn")}
+                        </span>
                     </Button>
                     <Button
                         asChild
@@ -305,7 +313,7 @@ export default function StationHistoryBoard({ role }: { role: StationRole }) {
                     >
                         <Link href={home}>
                             <ArrowLeft className="size-3.5 mr-1.5" />
-                            <span>Live Queue</span>
+                            <span>{t("liveQueueBtn")}</span>
                         </Link>
                     </Button>
                 </div>
@@ -317,9 +325,10 @@ export default function StationHistoryBoard({ role }: { role: StationRole }) {
                     <div className="flex items-center gap-2 min-w-0">
                         <AlertCircle className="size-4 shrink-0 text-amber-600 dark:text-amber-400" />
                         <span>
-                            <strong>{summary?.missedClosed} order(s)</strong>{" "}
-                            had their table closed without a status update. You
-                            can mark them Ready below.
+                            {t.rich("missedClosedBannerRich", {
+                                count: summary?.missedClosed ?? 0,
+                                bold: chunks => <strong>{chunks}</strong>,
+                            })}
                         </span>
                     </div>
                     <Button
@@ -328,7 +337,9 @@ export default function StationHistoryBoard({ role }: { role: StationRole }) {
                         onClick={() => selectState("MISSED")}
                         className="h-8 px-3 bg-amber-600 hover:bg-amber-700 text-white text-[12px] font-medium cursor-pointer"
                     >
-                        Show missed ({summary?.missedClosed})
+                        {t("showMissedBtn", {
+                            count: summary?.missedClosed ?? 0,
+                        })}
                     </Button>
                 </div>
             )}
@@ -351,7 +362,7 @@ export default function StationHistoryBoard({ role }: { role: StationRole }) {
                                         : "border-hairline bg-card text-slate-gray hover:text-foreground hover:bg-secondary/60",
                                 )}
                             >
-                                {opt.label}
+                                {t(opt.labelKey)}
                             </button>
                         );
                     })}
@@ -360,7 +371,7 @@ export default function StationHistoryBoard({ role }: { role: StationRole }) {
                 {period === "custom" && (
                     <div className="grid grid-cols-1 gap-2 rounded-[14px] border border-hairline bg-card p-3 sm:grid-cols-2 sm:max-w-md">
                         <label className="space-y-1 text-[11px] font-medium text-slate-gray">
-                            <span>From date</span>
+                            <span>{t("fromDateLabel")}</span>
                             <Input
                                 type="date"
                                 value={fromDate}
@@ -372,7 +383,7 @@ export default function StationHistoryBoard({ role }: { role: StationRole }) {
                             />
                         </label>
                         <label className="space-y-1 text-[11px] font-medium text-slate-gray">
-                            <span>To date</span>
+                            <span>{t("toDateLabel")}</span>
                             <Input
                                 type="date"
                                 value={toDate}
@@ -399,7 +410,9 @@ export default function StationHistoryBoard({ role }: { role: StationRole }) {
                             : "border-hairline bg-card hover:bg-secondary/40",
                     )}
                 >
-                    <p className="text-[11px] text-slate-gray">Total orders</p>
+                    <p className="text-[11px] text-slate-gray">
+                        {t("totalOrdersStat")}
+                    </p>
                     <p className="mt-1 text-[20px] sm:text-[22px] font-medium text-foreground">
                         {summary?.total ?? 0}
                     </p>
@@ -415,7 +428,7 @@ export default function StationHistoryBoard({ role }: { role: StationRole }) {
                     )}
                 >
                     <p className="text-[11px] text-slate-gray">
-                        Ready / Served
+                        {t("readyServedStat")}
                     </p>
                     <p className="mt-1 text-[20px] sm:text-[22px] font-medium text-emerald-700 dark:text-emerald-400">
                         {summary?.completed ?? 0}
@@ -440,9 +453,11 @@ export default function StationHistoryBoard({ role }: { role: StationRole }) {
                     )}
                 >
                     <p className="text-[11px] text-slate-gray">
-                        Needs status
+                        {t("needsStatusStat")}
                         {(summary?.missedClosed ?? 0) > 0
-                            ? ` (${summary?.missedClosed} closed)`
+                            ? t("closedSuffix", {
+                                  count: summary?.missedClosed ?? 0,
+                              })
                             : ""}
                     </p>
                     <p
@@ -466,7 +481,9 @@ export default function StationHistoryBoard({ role }: { role: StationRole }) {
                             : "border-hairline bg-card hover:bg-secondary/40",
                     )}
                 >
-                    <p className="text-[11px] text-slate-gray">Cancelled</p>
+                    <p className="text-[11px] text-slate-gray">
+                        {t("cancelledStat")}
+                    </p>
                     <p className="mt-1 text-[20px] sm:text-[22px] font-medium text-slate-gray">
                         {summary?.cancelled ?? 0}
                     </p>
@@ -483,7 +500,7 @@ export default function StationHistoryBoard({ role }: { role: StationRole }) {
                             setSearch(e.target.value);
                             setPage(1);
                         }}
-                        placeholder="Search dish, table, waiter…"
+                        placeholder={t("searchPlaceholder")}
                         className="h-9 pl-9 text-[13px]"
                     />
                 </div>
@@ -502,7 +519,7 @@ export default function StationHistoryBoard({ role }: { role: StationRole }) {
                                         : "border-hairline bg-card text-slate-gray hover:text-foreground",
                                 )}
                             >
-                                {opt.label}
+                                {t(opt.labelKey)}
                             </button>
                         );
                     })}
@@ -523,10 +540,10 @@ export default function StationHistoryBoard({ role }: { role: StationRole }) {
                 <div className="rounded-[16px] border border-hairline bg-card p-10 text-center">
                     <XCircle className="mx-auto size-7 text-slate-gray/50" />
                     <p className="mt-2 text-[14px] font-medium text-foreground">
-                        No orders found
+                        {t("noOrdersTitle")}
                     </p>
                     <p className="mt-1 text-[12px] text-slate-gray">
-                        Try changing the date range or status filter.
+                        {t("noOrdersDesc")}
                     </p>
                 </div>
             ) : (
@@ -558,7 +575,7 @@ export default function StationHistoryBoard({ role }: { role: StationRole }) {
                                             </span>
                                             {item.seatingClosed && (
                                                 <span className="rounded-full bg-secondary px-2 py-0.5 text-[10px] font-medium text-slate-gray">
-                                                    Table closed
+                                                    {t("tableClosedBadge")}
                                                 </span>
                                             )}
                                             {item.waiterName && (
@@ -576,13 +593,14 @@ export default function StationHistoryBoard({ role }: { role: StationRole }) {
                                             ),
                                         )}
                                     >
-                                        {stationStateLabel(item.state)}
+                                        {stationStateLabel(item.state, tState)}
                                     </Badge>
                                 </div>
 
                                 {item.specialInstruction && (
                                     <p className="rounded-lg bg-secondary/60 px-2.5 py-1.5 text-[12px] text-slate-gray">
-                                        Note: {item.specialInstruction}
+                                        {t("noteColon")}{" "}
+                                        {item.specialInstruction}
                                     </p>
                                 )}
 
@@ -620,22 +638,22 @@ export default function StationHistoryBoard({ role }: { role: StationRole }) {
                             <thead>
                                 <tr className="border-b border-hairline bg-secondary/40 text-[11px] uppercase tracking-wider text-slate-gray">
                                     <th className="px-4 py-3 font-medium">
-                                        Date & Time
+                                        {t("colDateTime")}
                                     </th>
                                     <th className="px-4 py-3 font-medium">
-                                        Table / Room
+                                        {t("colTableRoom")}
                                     </th>
                                     <th className="px-4 py-3 font-medium">
-                                        Item
+                                        {t("colItem")}
                                     </th>
                                     <th className="px-4 py-3 font-medium">
-                                        Waiter
+                                        {t("colWaiter")}
                                     </th>
                                     <th className="px-4 py-3 font-medium">
-                                        Status
+                                        {t("colStatus")}
                                     </th>
                                     <th className="px-4 py-3 text-right font-medium">
-                                        Action
+                                        {t("colAction")}
                                     </th>
                                 </tr>
                             </thead>
@@ -667,7 +685,7 @@ export default function StationHistoryBoard({ role }: { role: StationRole }) {
                                                 </span>
                                                 {item.seatingClosed && (
                                                     <span className="rounded-full bg-secondary px-2 py-0.5 text-[10px] font-medium text-slate-gray">
-                                                        Closed
+                                                        {t("closedStatus")}
                                                     </span>
                                                 )}
                                             </div>
@@ -699,7 +717,10 @@ export default function StationHistoryBoard({ role }: { role: StationRole }) {
                                                     ),
                                                 )}
                                             >
-                                                {stationStateLabel(item.state)}
+                                                {stationStateLabel(
+                                                    item.state,
+                                                    tState,
+                                                )}
                                             </Badge>
                                         </td>
                                         <td className="whitespace-nowrap px-4 py-3 text-right">
@@ -718,9 +739,11 @@ export default function StationHistoryBoard({ role }: { role: StationRole }) {
                     {pagination && pagination.totalPages > 1 && (
                         <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[12px] text-slate-gray">
                             <span>
-                                Page {pagination.page} of{" "}
-                                {pagination.totalPages} ({pagination.total}{" "}
-                                items)
+                                {t("pageSummary", {
+                                    page: pagination.page,
+                                    totalPages: pagination.totalPages,
+                                    total: pagination.total,
+                                })}
                             </span>
                             <div className="flex items-center gap-2">
                                 <Button
@@ -734,7 +757,7 @@ export default function StationHistoryBoard({ role }: { role: StationRole }) {
                                     className="h-9 px-3 border-hairline cursor-pointer"
                                 >
                                     <ChevronLeft className="size-4 mr-1" />
-                                    Prev
+                                    {t("prevBtn")}
                                 </Button>
                                 <Button
                                     type="button"
@@ -753,7 +776,7 @@ export default function StationHistoryBoard({ role }: { role: StationRole }) {
                                     }
                                     className="h-9 px-3 border-hairline cursor-pointer"
                                 >
-                                    Next
+                                    {t("nextBtn")}
                                     <ChevronRight className="size-4 ml-1" />
                                 </Button>
                             </div>

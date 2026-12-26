@@ -57,13 +57,10 @@ export function InventoryBannersAndFallbacks({
                         <Truck className="size-6" />
                     </div>
                     <h3 className="text-base font-semibold text-foreground">
-                        Branch Supply is Disabled
+                        {t("fallbacks.branchSupplyDisabled")}
                     </h3>
                     <p className="mt-1.5 max-w-md text-sm text-slate-gray">
-                        Inter-branch stock transfers and supply requests require
-                        Main Warehouse to be enabled. When operating as a
-                        single-branch restaurant, stock is managed locally under
-                        Stock & Items.
+                        {t("fallbacks.branchSupplyDisabledDesc")}
                     </p>
                     <div className="mt-6 flex items-center gap-3">
                         <button
@@ -71,7 +68,7 @@ export function InventoryBannersAndFallbacks({
                             onClick={() => onNavigate(inventoryBasePath)}
                             className="rounded-xl border border-hairline bg-card px-4 py-2 text-sm font-medium text-foreground hover:bg-secondary"
                         >
-                            Back to Stock & Items
+                            {t("fallbacks.backToStockBtn")}
                         </button>
                         {canEnableMain ? (
                             <button
@@ -83,7 +80,7 @@ export function InventoryBannersAndFallbacks({
                                 {enablingMainIsLoading ? (
                                     <RestorchSpinner className="size-4 " />
                                 ) : null}
-                                Enable Main Warehouse
+                                {t("fallbacks.enableMainBtn")}
                             </button>
                         ) : null}
                     </div>
@@ -96,12 +93,10 @@ export function InventoryBannersAndFallbacks({
                         <ChefHat className="size-6" />
                     </div>
                     <h3 className="text-base font-semibold text-foreground">
-                        Central Prep Commissary is Disabled
+                        {t("fallbacks.centralPrepDisabled")}
                     </h3>
                     <p className="mt-1.5 max-w-md text-sm text-slate-gray">
-                        Central prep and commissary batch production are
-                        available when Main Warehouse is enabled for
-                        multi-branch production.
+                        {t("fallbacks.centralPrepDisabledDesc")}
                     </p>
                     <div className="mt-6 flex items-center gap-3">
                         <button
@@ -109,7 +104,7 @@ export function InventoryBannersAndFallbacks({
                             onClick={() => onNavigate(inventoryBasePath)}
                             className="rounded-xl border border-hairline bg-card px-4 py-2 text-sm font-medium text-foreground hover:bg-secondary"
                         >
-                            Back to Stock & Items
+                            {t("fallbacks.backToStockBtn")}
                         </button>
                         {canEnableMain ? (
                             <button
@@ -121,7 +116,7 @@ export function InventoryBannersAndFallbacks({
                                 {enablingMainIsLoading ? (
                                     <RestorchSpinner className="size-4 " />
                                 ) : null}
-                                Enable Main Warehouse
+                                {t("fallbacks.enableMainBtn")}
                             </button>
                         ) : null}
                     </div>

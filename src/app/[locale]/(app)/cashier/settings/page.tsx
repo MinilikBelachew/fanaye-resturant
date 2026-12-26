@@ -24,6 +24,7 @@ declare global {
 
 export default function CashierSettingsPage() {
     const t = useTranslations("cashier.printerSettings");
+    const tPrint = useTranslations("printerControl");
     const [printMode, setPrintMode] = useState<"bluetooth" | "station">(
         "station",
     );
@@ -75,8 +76,13 @@ export default function CashierSettingsPage() {
         localStorage.setItem("pos_station_printer_port", cleanPort);
         setSaved(true);
         toast.success(
-            "Settings saved",
-            `Printer mode: ${printMode === "bluetooth" ? "Bluetooth" : `Station port ${cleanPort}`}`,
+            tPrint("settingsSavedToast"),
+            tPrint("printerModeSettingsDesc", {
+                target:
+                    printMode === "bluetooth"
+                        ? tPrint("btLabel")
+                        : tPrint("stationPortLabel", { port: cleanPort }),
+            }),
         );
         setTimeout(() => setSaved(false), 2500);
     }
@@ -84,8 +90,8 @@ export default function CashierSettingsPage() {
     async function handlePairBluetooth() {
         if (!("bluetooth" in navigator)) {
             toast.error(
-                "Not supported",
-                "Web Bluetooth requires Chrome on Android, Windows, or Mac.",
+                tPrint("notSupportedTitle"),
+                tPrint("btDesktopNotSupported"),
             );
             return;
         }
@@ -104,10 +110,11 @@ export default function CashierSettingsPage() {
                 ],
             });
             window._cashierBleDevice = device;
-            setBleDeviceName(device.name || "Bluetooth Printer");
+            const printerName = device.name || t("btPrinterFallback");
+            setBleDeviceName(printerName);
             toast.success(
                 t("printerPaired"),
-                t("connectedTo", { name: device.name || "Bluetooth Printer" }),
+                t("connectedTo", { name: printerName }),
             );
         } catch (err: unknown) {
             const msg = err instanceof Error ? err.message : String(err);
@@ -141,7 +148,7 @@ export default function CashierSettingsPage() {
         <DashboardFrame>
             <PageHeader
                 compact
-                eyebrow="Cashier"
+                eyebrow={tPrint("eyebrowCashier")}
                 title={t("title")}
                 description={t("subtitle")}
             />
@@ -155,10 +162,10 @@ export default function CashierSettingsPage() {
                         </div>
                         <div>
                             <p className="text-[14px] font-semibold text-foreground">
-                                Receipt Printer
+                                {tPrint("receiptPrinterTitle")}
                             </p>
                             <p className="text-[12px] text-slate-gray">
-                                Direct POS thermal printer connection
+                                {tPrint("receiptPrinterSubtitle")}
                             </p>
                         </div>
                     </div>
@@ -167,7 +174,7 @@ export default function CashierSettingsPage() {
                         {/* Mode toggle */}
                         <div className="space-y-2">
                             <p className="text-[12px] font-medium text-slate-gray">
-                                Connection method
+                                {tPrint("connectionMethod")}
                             </p>
                             <div className="grid grid-cols-2 gap-2">
                                 <button
@@ -183,15 +190,14 @@ export default function CashierSettingsPage() {
                                     <div className="flex items-center gap-1.5">
                                         <Bluetooth className="size-4 text-emerald-600" />
                                         <span className="text-[13px] font-semibold text-foreground">
-                                            Bluetooth
+                                            {t("bluetooth")}
                                         </span>
                                         {printMode === "bluetooth" && (
                                             <Check className="ml-auto size-3.5 text-emerald-600" />
                                         )}
                                     </div>
                                     <p className="text-[11px] text-slate-gray">
-                                        For tablets, phones & laptops — no cable
-                                        needed
+                                        {tPrint("btDesc")}
                                     </p>
                                 </button>
 
@@ -208,14 +214,14 @@ export default function CashierSettingsPage() {
                                     <div className="flex items-center gap-1.5">
                                         <Usb className="size-4 text-emerald-600" />
                                         <span className="text-[13px] font-semibold text-foreground">
-                                            USB / COM
+                                            {t("usbCom")}
                                         </span>
                                         {printMode === "station" && (
                                             <Check className="ml-auto size-3.5 text-emerald-600" />
                                         )}
                                     </div>
                                     <p className="text-[11px] text-slate-gray">
-                                        For cashier counter PCs with USB printer
+                                        {tPrint("usbDesc")}
                                     </p>
                                 </button>
                             </div>
@@ -227,12 +233,14 @@ export default function CashierSettingsPage() {
                                 <div className="flex items-center justify-between gap-3">
                                     <div>
                                         <p className="text-[13px] font-medium text-foreground">
-                                            Bluetooth printer
+                                            {tPrint("btPrinter")}
                                         </p>
                                         <p className="text-[12px] text-slate-gray">
                                             {bleDeviceName
-                                                ? `Paired: ${bleDeviceName}`
-                                                : "Not paired yet — click to connect"}
+                                                ? tPrint("pairedName", {
+                                                      name: bleDeviceName,
+                                                  })
+                                                : tPrint("notPairedYet")}
                                         </p>
                                     </div>
                                     <Button
@@ -244,14 +252,14 @@ export default function CashierSettingsPage() {
                                     >
                                         <Bluetooth className="size-3.5" />
                                         {bleDeviceName
-                                            ? "Re-pair"
-                                            : "Pair printer"}
+                                            ? tPrint("repairBtn")
+                                            : tPrint("pairBtn")}
                                     </Button>
                                 </div>
                                 {bleDeviceName && (
                                     <div className="mt-3 flex items-center gap-1.5 rounded-lg bg-emerald-50 px-3 py-2 text-[12px] text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-400">
                                         <Check className="size-3.5" />
-                                        Ready to print wirelessly
+                                        {tPrint("readyWireless")}
                                     </div>
                                 )}
                             </div>
@@ -260,12 +268,12 @@ export default function CashierSettingsPage() {
                                 <div className="flex items-center justify-between gap-3">
                                     <div>
                                         <p className="text-[13px] font-medium text-foreground">
-                                            USB / Serial port
+                                            {tPrint("usbSerialPort")}
                                         </p>
                                         <p className="text-[12px] text-slate-gray">
                                             {serialConnected
-                                                ? "Port selected — ready to print"
-                                                : "No port selected yet"}
+                                                ? tPrint("portSelected")
+                                                : tPrint("noPortSelected")}
                                         </p>
                                     </div>
                                     <Button
@@ -277,15 +285,14 @@ export default function CashierSettingsPage() {
                                     >
                                         <Usb className="size-3.5" />
                                         {serialConnected
-                                            ? "Change port"
-                                            : "Select port"}
+                                            ? tPrint("changePort")
+                                            : tPrint("selectPort")}
                                     </Button>
                                 </div>
 
                                 <div className="space-y-1.5">
                                     <p className="text-[11px] font-medium text-slate-gray">
-                                        COM port fallback (used when Web Serial
-                                        is unavailable)
+                                        {tPrint("comFallbackLabel")}
                                     </p>
                                     <input
                                         type="text"
@@ -299,7 +306,7 @@ export default function CashierSettingsPage() {
                                 {serialConnected && (
                                     <div className="flex items-center gap-1.5 rounded-lg bg-emerald-50 px-3 py-2 text-[12px] text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-400">
                                         <Check className="size-3.5" />
-                                        USB printer connected and ready
+                                        {tPrint("usbConnectedReady")}
                                     </div>
                                 )}
                             </div>
@@ -319,12 +326,12 @@ export default function CashierSettingsPage() {
                             {saved ? (
                                 <>
                                     <Check className="size-4" />
-                                    Saved
+                                    {tPrint("savedBtn")}
                                 </>
                             ) : (
                                 <>
                                     <Settings className="size-4" />
-                                    Save printer settings
+                                    {tPrint("saveSettingsBtn")}
                                 </>
                             )}
                         </button>

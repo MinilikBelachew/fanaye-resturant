@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 
 export type CarouselVariant =
     | "fade"
@@ -31,6 +32,7 @@ export function SiteCarousel({
     showDots = true,
     accentColor = "#e85d04",
 }: CarouselProps) {
+    const t = useTranslations("siteTemplates.common");
     const [index, setIndex] = useState(0);
     const slides = images.filter(Boolean);
 
@@ -51,7 +53,7 @@ export function SiteCarousel({
             <div
                 className={`flex ${heightClass} items-center justify-center rounded-2xl bg-black/5 text-sm opacity-60`}
             >
-                Upload carousel images to preview slides.
+                {t("uploadCarouselEmpty")}
             </div>
         );
     }
@@ -64,7 +66,7 @@ export function SiteCarousel({
             <>
                 <button
                     type="button"
-                    aria-label="Previous slide"
+                    aria-label={t("prevSlideAria")}
                     onClick={() => go(index - 1)}
                     className="absolute left-3 top-1/2 z-10 -translate-y-1/2 rounded-full bg-black/45 px-3 py-2 text-lg leading-none text-white backdrop-blur-sm"
                 >
@@ -72,7 +74,7 @@ export function SiteCarousel({
                 </button>
                 <button
                     type="button"
-                    aria-label="Next slide"
+                    aria-label={t("nextSlideAria")}
                     onClick={() => go(index + 1)}
                     className="absolute right-3 top-1/2 z-10 -translate-y-1/2 rounded-full bg-black/45 px-3 py-2 text-lg leading-none text-white backdrop-blur-sm"
                 >
@@ -88,7 +90,7 @@ export function SiteCarousel({
                     <button
                         key={i}
                         type="button"
-                        aria-label={`Go to slide ${i + 1}`}
+                        aria-label={t("goToSlideAria", { index: i + 1 })}
                         onClick={() => setIndex(i)}
                         className="h-2.5 w-2.5 rounded-full transition"
                         style={{

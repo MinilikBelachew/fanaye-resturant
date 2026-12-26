@@ -1,6 +1,7 @@
 import { QrCodeSvg } from "@/components/common/QrCodeSvg";
 import { formatEtb } from "@/lib/money";
 import { Coffee, Heart, Leaf, Star } from "lucide-react";
+import { useTranslations } from "next-intl";
 import LogoMark from "./LogoMark";
 import {
     type PrintMenuCategory,
@@ -125,6 +126,7 @@ export function AuroraMenuSheet({
     qrUrl,
     tableLabel,
 }: PrintMenuTemplateProps) {
+    const t = useTranslations("printMenuStudio");
     const ink = "#1B4332";
     const gold = "#C4A35A";
     const cream = "#F4EFE4";
@@ -150,7 +152,8 @@ export function AuroraMenuSheet({
     const sidePhoto = showImages ? (photos[1] ?? null) : null;
 
     const brandLine =
-        title.trim().split(/\s+/).slice(0, 2).join(" ") || "Restaurant";
+        title.trim().split(/\s+/).slice(0, 2).join(" ") ||
+        t("restaurantFallback");
 
     return (
         <div
@@ -185,7 +188,7 @@ export function AuroraMenuSheet({
                             color: `${ink}99`,
                         }}
                     >
-                        Brewed to perfection
+                        {t("auroraEyebrow")}
                     </p>
                     <div style={{ position: "relative", marginTop: 2 }}>
                         <h1
@@ -198,7 +201,7 @@ export function AuroraMenuSheet({
                                 color: ink,
                             }}
                         >
-                            MENU
+                            {t("menuHeading")}
                         </h1>
                         <span
                             style={{
@@ -212,7 +215,7 @@ export function AuroraMenuSheet({
                                 lineHeight: 1,
                             }}
                         >
-                            List
+                            {t("listHeading")}
                         </span>
                     </div>
                     <p
@@ -223,7 +226,7 @@ export function AuroraMenuSheet({
                             color: "#3D2914cc",
                         }}
                     >
-                        {subtitle || "Good Coffee, Great Vibes."}
+                        {subtitle || t("auroraSubtitle")}
                     </p>
                 </div>
 
@@ -276,7 +279,7 @@ export function AuroraMenuSheet({
                             color: `${ink}99`,
                         }}
                     >
-                        · House ·
+                        {t("houseDivider")}
                     </p>
                 </div>
             </header>
@@ -386,9 +389,9 @@ export function AuroraMenuSheet({
                                     boxShadow: "0 2px 8px rgba(0,0,0,0.15)",
                                 }}
                             >
-                                Made with
+                                {t("madeWith")}
                                 <br />
-                                Quality
+                                {t("qualityWord")}
                                 <Heart
                                     className="size-3"
                                     style={{ color: gold, marginTop: 2 }}
@@ -463,7 +466,7 @@ export function AuroraMenuSheet({
                                     textTransform: "uppercase",
                                 }}
                             >
-                                Love our coffee? Order now!
+                                {t("auroraCta")}
                             </p>
                             <p
                                 style={{
@@ -473,9 +476,8 @@ export function AuroraMenuSheet({
                                 }}
                             >
                                 {tableLabel
-                                    ? `Seated at ${tableLabel}`
-                                    : subtitle ||
-                                      "Scan to order from your table"}
+                                    ? t("seatedAt", { table: tableLabel })
+                                    : subtitle || t("scanFromTable")}
                             </p>
                         </div>
                     </div>
@@ -505,7 +507,7 @@ export function AuroraMenuSheet({
                                     color: ink,
                                 }}
                             >
-                                Scan to order
+                                {t("scanToOrder")}
                             </div>
                         </div>
                     ) : null}
@@ -529,11 +531,11 @@ export function AuroraMenuSheet({
                 }}
             >
                 <Leaf className="size-2.5" />
-                Good coffee
+                {t("auroraTag1")}
                 <Leaf className="size-2.5" />
-                Good people
+                {t("auroraTag2")}
                 <Leaf className="size-2.5" />
-                Good times
+                {t("auroraTag3")}
             </div>
         </div>
     );

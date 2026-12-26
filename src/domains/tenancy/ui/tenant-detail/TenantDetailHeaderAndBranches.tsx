@@ -73,10 +73,10 @@ export function TenantDetailHeaderAndTabs({
                             })
                         }
                         className="inline-flex h-8 items-center gap-1.5 rounded-full border border-hairline bg-card px-3 text-[12px] font-medium text-foreground hover:bg-secondary disabled:opacity-50"
-                        title="Impersonate this restaurant's Owner account"
+                        title={t("detail.viewAsOwnerTitle")}
                     >
                         <Crown className="size-3.5 text-amber-500" />
-                        <span>View as Owner</span>
+                        <span>{t("detail.viewAsOwner")}</span>
                     </button>
                     <button
                         type="button"
@@ -89,10 +89,10 @@ export function TenantDetailHeaderAndTabs({
                             })
                         }
                         className="inline-flex h-8 items-center gap-1.5 rounded-full border border-hairline bg-card px-3 text-[12px] font-medium text-foreground hover:bg-secondary disabled:opacity-50"
-                        title="Impersonate this restaurant's Branch Manager account"
+                        title={t("detail.viewAsManagerTitle")}
                     >
                         <Eye className="size-3.5 text-primary" />
-                        <span>View as Manager</span>
+                        <span>{t("detail.viewAsManager")}</span>
                     </button>
                     <button
                         type="button"
@@ -150,7 +150,7 @@ export function TenantDetailHeaderAndTabs({
                     )}
                 >
                     <Building2 className="size-3.5" />
-                    <span>Overview & Settings</span>
+                    <span>{t("detail.tabOverviewSettings")}</span>
                 </button>
                 <button
                     type="button"
@@ -163,7 +163,7 @@ export function TenantDetailHeaderAndTabs({
                     )}
                 >
                     <Activity className="size-3.5" />
-                    <span>Activity & Movement</span>
+                    <span>{t("detail.tabActivityMovement")}</span>
                 </button>
             </div>
         </>
@@ -233,8 +233,8 @@ export function TenantDetailBranchesSection({
                                     </p>
                                     <span className="rounded-md bg-secondary px-1.5 py-0.5 text-[10px] font-medium text-slate-gray">
                                         {b.serviceMode === "BAKERY"
-                                            ? "Bakery"
-                                            : "Restaurant"}
+                                            ? t("detail.branchTypeBakery")
+                                            : t("detail.branchTypeRestaurant")}
                                     </span>
                                 </div>
                                 <p className="mt-1 text-[12px] text-slate-gray">
@@ -275,7 +275,7 @@ export function TenantDetailBranchesSection({
                                         }
                                     >
                                         <Eye className="size-3" />
-                                        <span>Open Manager</span>
+                                        <span>{t("detail.openManager")}</span>
                                     </button>
                                     <span className="text-slate-gray/40">
                                         ·
@@ -291,8 +291,8 @@ export function TenantDetailBranchesSection({
                                         }
                                     >
                                         {b.serviceMode === "BAKERY"
-                                            ? "Make restaurant"
-                                            : "Make bakery"}
+                                            ? t("detail.makeRestaurant")
+                                            : t("detail.makeBakery")}
                                     </button>
                                 </div>
                             </div>

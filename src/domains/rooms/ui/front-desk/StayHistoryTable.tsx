@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import { Receipt } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { type RoomStay } from "@/context/services/roomsApi";
 import DataTable, {
     type DataTableColumn,
@@ -35,19 +36,21 @@ export default function StayHistoryTable({
     setHistorySearch,
     setFolioStayId,
 }: Props) {
+    const t = useTranslations("rooms");
     const historyColumns = useMemo<DataTableColumn<RoomStay>[]>(
         () => [
             {
                 id: "guest",
-                header: "Room / Guest",
+                header: t("frontDesk.colRoomGuest"),
                 sortValue: r => r.roomNumber,
                 cell: r => (
                     <div>
                         <p className="text-[13px] font-semibold">
-                            Room {r.roomNumber} · {r.guestName}
+                            {t("roomNumber", { number: r.roomNumber })} ·{" "}
+                            {r.guestName}
                         </p>
                         <p className="text-[11px] text-slate-gray">
-                            {r.reservationCode || formatRoomType(r.roomType)}
+                            {r.reservationCode || formatRoomType(r.roomType, t)}
                             {r.guestPhone ? ` · ${r.guestPhone}` : ""}
                         </p>
                     </div>
@@ -55,41 +58,45 @@ export default function StayHistoryTable({
             },
             {
                 id: "dates",
-                header: "Dates",
+                header: t("frontDesk.colDates"),
                 sortValue: r => r.checkInAt,
                 cell: r => (
                     <span className="text-[12px] text-slate-gray">
                         {fmtShortDate(r.checkInAt)} →{" "}
                         {fmtShortDate(r.checkedOutAt || r.plannedCheckOutAt)} (
                         {r.stayMode === "DAY_USE"
-                            ? `${Math.max(1, r.hours || 1)}h Day-Use`
-                            : `${r.nights}n`}
+                            ? t("frontDesk.dayUseHoursShort", {
+                                  hours: Math.max(1, r.hours || 1),
+                              })
+                            : t("frontDesk.nightsShort", { nights: r.nights })}
                         )
                     </span>
                 ),
             },
             {
                 id: "status",
-                header: "Status",
+                header: t("frontDesk.colStatus"),
                 sortValue: r => r.status,
                 cell: r => <StayStatusBadge status={r.status} />,
             },
             {
                 id: "totals",
-                header: "Total / Paid",
+                header: t("frontDesk.colTotalPaid"),
                 sortValue: r => r.totalDue,
                 cell: r => (
                     <div className="text-[12px] tabular-nums">
                         <p className="font-semibold">{formatEtb(r.totalDue)}</p>
                         <p className="text-[11px] text-emerald-700 dark:text-emerald-400">
-                            Paid {formatEtb(r.amountPaid)}
+                            {t("frontDesk.paidWord", {
+                                amount: formatEtb(r.amountPaid),
+                            })}
                         </p>
                     </div>
                 ),
             },
             {
                 id: "payment",
-                header: "Payment",
+                header: t("frontDesk.colPayment"),
                 cell: r => (
                     <PaymentStatusBadge
                         status={r.paymentStatus}
@@ -111,13 +118,13 @@ export default function StayHistoryTable({
                             className="inline-flex h-7 items-center gap-1 rounded-lg border border-hairline px-2.5 text-[11px] font-medium hover:bg-secondary"
                         >
                             <Receipt className="size-3" />
-                            Folio / Receipt
+                            {t("frontDesk.folioReceiptBtn")}
                         </button>
                     </div>
                 ),
             },
         ],
-        [setFolioStayId],
+        [setFolioStayId, t],
     );
     return (
         <DataTable
@@ -125,8 +132,8 @@ export default function StayHistoryTable({
             data={history}
             rowKey={r => r.id}
             loading={loadingHistory}
-            empty="No completed stays or past reservations yet."
-            searchPlaceholder="Search past guests, room, reservation code…"
+            empty={t("frontDesk.emptyHistory")}
+            searchPlaceholder={t("frontDesk.historySearchPlaceholder")}
             searchQuery={historySearch}
             onSearchChange={value => {
                 setHistorySearch(value);

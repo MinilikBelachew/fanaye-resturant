@@ -1,5 +1,7 @@
 "use client";
 
+import { localizeOpsNotification } from "@/domains/notifications/application/localizeOpsNotification";
+
 import { useEffect, useRef } from "react";
 import { io, type Socket } from "socket.io-client";
 import { SOCKET_BASE_URL } from "@/context/env";
@@ -249,13 +251,14 @@ export function useOpsSocket() {
 
             dispatch(pushNotification({ ...raw, readAt: raw.readAt ?? null }));
 
+            const localized = localizeOpsNotification(raw);
             if (raw.type === "customer.arrived") {
-                toast.success(raw.title, raw.body ?? undefined);
+                toast.success(localized.title, localized.body ?? undefined);
             } else if (
                 raw.severity === "URGENT" ||
                 raw.severity === "ATTENTION"
             ) {
-                toast.info(raw.title, raw.body ?? undefined);
+                toast.info(localized.title, localized.body ?? undefined);
             }
         });
 

@@ -1,6 +1,7 @@
 "use client";
 
 import type { WaiterTableDetailProps } from "./table-detail/useTableSession";
+import { useTranslations } from "next-intl";
 import {
     ArrowLeft,
     ArrowLeftRight,
@@ -34,6 +35,7 @@ function sessionLabel(status: string | null | undefined) {
     return status.replaceAll("_", " ");
 }
 export default function WaiterTableDetail(props: WaiterTableDetailProps) {
+    const tExtra = useTranslations("waiterExtra");
     const session = useTableSession(props);
     const {
         canWorkFloor,
@@ -141,7 +143,7 @@ export default function WaiterTableDetail(props: WaiterTableDetailProps) {
                 </Link>
                 <div className="hidden sm:flex items-center gap-2 text-xs text-muted-foreground">
                     <span className="inline-block size-2 rounded-full bg-emerald-500 animate-pulse" />
-                    <span>Live Floor Terminal</span>
+                    <span>{tExtra("liveFloorTerminal")}</span>
                 </div>
             </div>
 
@@ -303,10 +305,11 @@ export default function WaiterTableDetail(props: WaiterTableDetailProps) {
                         <div>
                             <div className="flex items-center gap-2">
                                 <span className="rounded-full bg-amber-500/20 px-2.5 py-0.5 text-[11px] font-bold text-amber-700 dark:text-amber-300">
-                                    Bill Ready to Deliver
+                                    {tExtra("billReadyDeliver")}
                                 </span>
                                 <span className="text-xs text-slate-gray font-mono">
-                                    Bill #{bill.billNumber}
+                                    {tExtra("billNumberPrefix")}
+                                    {bill.billNumber}
                                 </span>
                             </div>
                             <p className="text-[18px] font-bold text-foreground mt-0.5">
@@ -320,7 +323,7 @@ export default function WaiterTableDetail(props: WaiterTableDetailProps) {
                             className="h-9 gap-1.5 rounded-full bg-slate-900 hover:bg-black text-white text-xs font-semibold px-4 shadow-xs"
                         >
                             <QrCode className="size-3.5 text-amber-400" />
-                            <span>Show QR E-Receipt</span>
+                            <span>{tExtra("showQrReceipt")}</span>
                         </Button>
                     </div>
                 </div>
@@ -366,8 +369,8 @@ export default function WaiterTableDetail(props: WaiterTableDetailProps) {
                                     </span>
                                 </div>
                                 <div className="flex justify-between text-[10.5px] text-muted-foreground/75 sm:text-[11px]">
-                                    <span>Tax & Service</span>
-                                    <span>Inclusive 15% VAT</span>
+                                    <span>{tExtra("taxAndService")}</span>
+                                    <span>{tExtra("inclusiveVat")}</span>
                                 </div>
                             </div>
 
@@ -412,7 +415,10 @@ export default function WaiterTableDetail(props: WaiterTableDetailProps) {
                                     <div className="rounded-[14px] bg-secondary/40 p-3 space-y-2">
                                         <div className="flex justify-between text-[12px] font-semibold text-slate-gray">
                                             <span className="inline-flex items-center gap-1.5">
-                                                BILL #{bill.billNumber}
+                                                {tExtra(
+                                                    "billNumberUpperPrefix",
+                                                )}
+                                                {bill.billNumber}
                                                 {bill.isVip ||
                                                 table.effectiveVip ? (
                                                     <span className="rounded-full border border-amber-500/35 bg-amber-500/10 px-1.5 py-0.5 text-[9px] font-semibold tracking-wide text-amber-700 dark:text-amber-400">
@@ -433,7 +439,9 @@ export default function WaiterTableDetail(props: WaiterTableDetailProps) {
                                             className="w-full h-8 gap-1.5 rounded-xl border-slate-300 text-xs font-semibold text-slate-800 hover:bg-slate-100"
                                         >
                                             <QrCode className="size-3.5 text-amber-600" />
-                                            <span>View & Show QR Receipt</span>
+                                            <span>
+                                                {tExtra("viewShowQrReceipt")}
+                                            </span>
                                         </Button>
                                     </div>
                                     <WaiterPaymentPanel
@@ -473,7 +481,7 @@ export default function WaiterTableDetail(props: WaiterTableDetailProps) {
                                             }
                                         >
                                             <ArrowLeftRight className="mr-1 size-3.5" />
-                                            Move table
+                                            {tExtra("moveTableBtn")}
                                         </Button>
                                         <Button
                                             type="button"
@@ -486,7 +494,7 @@ export default function WaiterTableDetail(props: WaiterTableDetailProps) {
                                             }
                                         >
                                             <UserRoundCog className="mr-1 size-3.5" />
-                                            Change waiter
+                                            {tExtra("changeWaiterBtn")}
                                         </Button>
                                     </div>
                                 ) : null}

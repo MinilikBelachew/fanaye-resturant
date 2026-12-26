@@ -130,7 +130,7 @@ export function useSuperAdminMarketPrices() {
             });
             toast.success(t("priceUpdated"));
         } catch (err: unknown) {
-            showMarketApiError(err, "Failed to update price.");
+            showMarketApiError(err, t("toasts.priceUpdateFailed"));
         } finally {
             setSavingKey(null);
         }
@@ -191,14 +191,21 @@ export function useSuperAdminMarketPrices() {
                 return next;
             });
             toast.success(
-                `Saved ${dirtyEntries.length} market ${dirtyEntries.length === 1 ? "price" : "prices"}.`,
+                t("toasts.savedPricesBatch", {
+                    count: dirtyEntries.length,
+                    unit:
+                        dirtyEntries.length === 1
+                            ? t("toasts.priceSingular")
+                            : t("toasts.pricePlural"),
+                }),
             );
         } catch (err: unknown) {
-            showMarketApiError(err, "Failed to save prices.");
+            showMarketApiError(err, t("toasts.priceSaveFailed"));
         }
     };
 
     return {
+        t,
         locale,
         calendarMode,
         tab,

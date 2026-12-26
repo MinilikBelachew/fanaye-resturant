@@ -120,12 +120,12 @@ export function ManagerReportsHeaderBar({
                                 )}
                             >
                                 <CalendarRange className="size-3.5" />
-                                <span>{rangeLabel ?? "Custom"}</span>
+                                <span>{rangeLabel ?? t("customRange")}</span>
                                 {isCustomRange ? (
                                     <span
                                         role="button"
                                         tabIndex={0}
-                                        aria-label="Clear range"
+                                        aria-label={t("clearRange")}
                                         onClick={e => {
                                             e.stopPropagation();
                                             onUpdateUrl({ from: "", to: "" });
@@ -146,7 +146,7 @@ export function ManagerReportsHeaderBar({
                                     from={fromDate || undefined}
                                     to={toDate || undefined}
                                     defaultSelectionMode="range"
-                                    applyLabel="Apply range"
+                                    applyLabel={t("applyRange")}
                                     onDismiss={() => setDatePickerOpen(false)}
                                     onApply={({ from, to }) => {
                                         onUpdateUrl({ from, to });
@@ -228,7 +228,7 @@ export function ManagerReportsHeaderBar({
                                     : "text-slate-gray",
                             )}
                         />
-                        <span>Chefs</span>
+                        <span>{t("chefsTab")}</span>
                     </button>
                 ) : null}
             </div>
@@ -242,15 +242,15 @@ export function ManagerReportsHeaderBar({
                     <span className="inline-flex items-center gap-2 font-medium">
                         <Banknote className="size-4 shrink-0 text-amber-600 dark:text-amber-400" />
                         <span>
-                            Pending Butchery cash handover:{" "}
+                            {t("pendingButcheryHandover")}{" "}
                             <strong className="tabular-nums">
                                 {formatEtb(pendingButcheryCash)}
                             </strong>{" "}
-                            waiting for confirmation
+                            {t("waitingForConfirmation")}
                         </span>
                     </span>
                     <span className="shrink-0 font-semibold underline">
-                        Review &amp; confirm →
+                        {t("reviewConfirm")}
                     </span>
                 </button>
             )}

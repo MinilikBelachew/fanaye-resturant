@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { RestorchSpinner } from "@/components/common/RestorchSpinner";
 import { X } from "lucide-react";
+import { useTranslations } from "next-intl";
 import {
     useCheckInReservationMutation,
     type RoomStay,
@@ -21,6 +22,7 @@ export default function CheckInReservationModal({
     stay: RoomStay | null;
     onClose: () => void;
 }) {
+    const t = useTranslations("rooms");
     const [checkInRes, { isLoading }] = useCheckInReservationMutation();
     const [collectNow, setCollectNow] = useState(false);
     const [payDraft, setPayDraft] = useState(() => emptyPaymentDraft());
@@ -44,7 +46,7 @@ export default function CheckInReservationModal({
             ? draftToPaymentInput(payDraft, "CHECK_IN")
             : undefined;
         if (collectNow && !payment) {
-            toast.error("Enter a valid payment amount");
+            toast.error(t("frontDesk.enterValidAmountError"));
             return;
         }
         try {
@@ -53,11 +55,14 @@ export default function CheckInReservationModal({
                 body: { initialPayment: payment },
             }).unwrap();
             toast.success(
-                `${stay.guestName} checked into Room ${stay.roomNumber}`,
+                t("frontDesk.checkedInToRoomToast", {
+                    guest: stay.guestName,
+                    room: stay.roomNumber,
+                }),
             );
             onClose();
         } catch (err) {
-            toast.fromUnknown(err, "Check-in failed");
+            toast.fromUnknown(err, t("frontDesk.checkInFailed"));
         }
     }
 
@@ -67,7 +72,7 @@ export default function CheckInReservationModal({
                 type="button"
                 className="absolute inset-0 bg-black/50 backdrop-blur-[2px]"
                 onClick={onClose}
-                aria-label="Close"
+                aria-label={t("closeAria")}
             />
             <form
                 onSubmit={handleConfirm}
@@ -76,17 +81,26 @@ export default function CheckInReservationModal({
                 <div className="flex items-start justify-between">
                     <div>
                         <h3 className="text-[16px] font-semibold">
-                            Check In Reservation · Room {stay.roomNumber}
+                            {t("frontDesk.checkInResTitle", {
+                                room: stay.roomNumber,
+                            })}
                         </h3>
                         <p className="text-[12px] text-slate-gray">
                             {stay.guestName} ·{" "}
                             {stay.stayMode === "DAY_USE"
-                                ? `Day-Use (${Math.max(1, stay.hours || 1)} hr)`
-                                : `${stay.nights} night(s)`}{" "}
-                            · Out {fmtShortDate(stay.plannedCheckOutAt)}
-                            {stay.stayMode === "DAY_USE"
-                                ? ` ${fmtShortTime(stay.plannedCheckOutAt)}`
-                                : ""}
+                                ? t("frontDesk.dayUseFlatDesc", {
+                                      hours: Math.max(1, stay.hours || 1),
+                                  })
+                                : t("duration.nightsCount", {
+                                      count: stay.nights,
+                                  })}
+                            {t("frontDesk.outPrefix", {
+                                date: `${fmtShortDate(stay.plannedCheckOutAt)}${
+                                    stay.stayMode === "DAY_USE"
+                                        ? ` ${fmtShortTime(stay.plannedCheckOutAt)}`
+                                        : ""
+                                }`,
+                            })}
                         </p>
                     </div>
                     <button
@@ -100,19 +114,25 @@ export default function CheckInReservationModal({
 
                 <div className="grid grid-cols-3 gap-2 rounded-xl bg-secondary/40 p-3 text-center text-[12px]">
                     <div>
-                        <p className="text-[10px] text-slate-gray">Total</p>
+                        <p className="text-[10px] text-slate-gray">
+                            {t("frontDesk.totalLabel")}
+                        </p>
                         <p className="font-semibold tabular-nums">
                             {formatEtb(stay.totalDue)}
                         </p>
                     </div>
                     <div>
-                        <p className="text-[10px] text-slate-gray">Deposit</p>
+                        <p className="text-[10px] text-slate-gray">
+                            {t("frontDesk.depositLabel")}
+                        </p>
                         <p className="font-semibold tabular-nums text-emerald-700 dark:text-emerald-400">
                             {formatEtb(stay.amountPaid)}
                         </p>
                     </div>
                     <div>
-                        <p className="text-[10px] text-slate-gray">Remaining</p>
+                        <p className="text-[10px] text-slate-gray">
+                            {t("frontDesk.remainingLabel")}
+                        </p>
                         <p className="font-semibold tabular-nums">
                             {formatEtb(Math.max(0, stay.balanceRemaining))}
                         </p>
@@ -122,7 +142,7 @@ export default function CheckInReservationModal({
                 {stay.balanceRemaining > 0.01 && (
                     <div className="space-y-3 rounded-xl border border-hairline p-3">
                         <label className="flex cursor-pointer items-center justify-between text-[13px] font-medium">
-                            <span>Collect payment on arrival</span>
+                            <span>{t("frontDesk.collectOnArrival")}</span>
                             <input
                                 type="checkbox"
                                 checked={collectNow}
@@ -148,7 +168,7 @@ export default function CheckInReservationModal({
                         onClick={onClose}
                         className="h-9 rounded-xl px-4 text-[13px] font-medium text-slate-gray hover:bg-secondary"
                     >
-                        Cancel
+                        {t("cancel")}
                     </button>
                     <button
                         type="submit"
@@ -156,7 +176,7 @@ export default function CheckInReservationModal({
                         className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-foreground px-4 text-[13px] font-semibold text-background hover:bg-foreground/90 disabled:opacity-50"
                     >
                         {isLoading && <RestorchSpinner className="size-3.5" />}
-                        Confirm check in
+                        {t("frontDesk.confirmCheckInBtn")}
                     </button>
                 </div>
             </form>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { useAppDispatch, useAppSelector } from "@/context/hooks";
 import { api } from "@/context/services";
 import { authApi } from "@/context/services/authApi";
@@ -18,6 +19,7 @@ import { usePathname, useRouter } from "@/i18n/navigation";
 import { toast } from "@/lib/toast";
 
 export function useImpersonation() {
+    const t = useTranslations("auth.impersonation");
     const dispatch = useAppDispatch();
     const router = useRouter();
     const pathname = usePathname();
@@ -58,13 +60,19 @@ export function useImpersonation() {
             );
             const destination = homePathForRole(targetRole);
             toast.success(
-                `Viewing as ${result.context.displayName} (${result.context.tenantName || result.context.branchName || result.context.roleCode})`,
+                t("viewingAsToast", {
+                    name: result.context.displayName,
+                    context:
+                        result.context.tenantName ||
+                        result.context.branchName ||
+                        result.context.roleCode,
+                }),
             );
             router.push(destination);
         } catch (err: unknown) {
             const msg =
                 (err as { data?: { message?: string } })?.data?.message ||
-                "Failed to start impersonation session.";
+                t("impersonateError");
             toast.error(msg);
         }
     }
@@ -82,10 +90,10 @@ export function useImpersonation() {
                     forceRefetch: true,
                 }),
             ).unwrap();
-            toast.success("Returned to Super Admin session.");
+            toast.success(t("returnedToast"));
             router.push(returnTo);
         } catch {
-            toast.error("Failed to restore session. Please sign in again.");
+            toast.error(t("restoreFailed"));
             router.push("/sign-in");
         } finally {
             setIsExiting(false);

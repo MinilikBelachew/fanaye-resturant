@@ -1,6 +1,7 @@
 "use client";
 
 import type { Role } from "@/domains/identity/domain/role";
+import { localizeOpsNotification } from "@/domains/notifications/application/localizeOpsNotification";
 import {
     notificationHref,
     type OpsNotification,
@@ -34,6 +35,7 @@ export default function OpsNotificationRow({
     const unread = !note.readAt;
     const visual = notificationVisual(note);
     const Icon = visual.Icon;
+    const localized = localizeOpsNotification(note);
 
     const content = (
         <div
@@ -80,7 +82,7 @@ export default function OpsNotificationRow({
                                 className="mt-1.5 size-1.5 shrink-0 rounded-full bg-amber-500"
                             />
                         ) : null}
-                        <span>{note.title}</span>
+                        <span>{localized.title}</span>
                     </p>
                     <span
                         className={cn(
@@ -93,7 +95,7 @@ export default function OpsNotificationRow({
                         {timeLabel}
                     </span>
                 </div>
-                {note.body ? (
+                {localized.body ? (
                     <p
                         className={cn(
                             "mt-0.5 line-clamp-2 leading-relaxed text-slate-gray",
@@ -101,7 +103,7 @@ export default function OpsNotificationRow({
                             unread ? "pl-3" : null,
                         )}
                     >
-                        {note.body}
+                        {localized.body}
                     </p>
                 ) : null}
                 {showType ? (
@@ -111,7 +113,7 @@ export default function OpsNotificationRow({
                             unread ? "pl-3" : null,
                         )}
                     >
-                        {note.type.replace(/\./g, " · ")}
+                        {localized.typeLabel}
                     </p>
                 ) : null}
             </div>

@@ -28,6 +28,7 @@ export default function ItemAdjustmentTable({
     onChange,
 }: Props) {
     const t = useTranslations("managerTimedPricing");
+    const tCommon = useTranslations("common");
     const [query, setQuery] = useState("");
     const [bulk, setBulk] = useState("");
     const selected = new Set(ids);
@@ -38,7 +39,7 @@ export default function ItemAdjustmentTable({
     const allVisible =
         visible.length > 0 && visible.every(item => selected.has(item.id));
     const fixed = kind === "FIXED_PRICE";
-    const unit = kind.startsWith("PERCENT") ? "%" : "ETB";
+    const unit = kind.startsWith("PERCENT") ? "%" : tCommon("currency");
     const label = t(
         (
             {
@@ -115,15 +116,15 @@ export default function ItemAdjustmentTable({
                                 {t("priceItem")}
                             </th>
                             <th scope="col" className="px-2">
-                                {t("normalPrice")} (ETB)
+                                {t("normalPrice")} ({tCommon("currency")})
                             </th>
                             <th scope="col" className="px-2">
                                 {label}
-                                {fixed ? " (ETB)" : ""}
+                                {fixed ? ` (${tCommon("currency")})` : ""}
                             </th>
                             {!fixed && (
                                 <th scope="col" className="px-2">
-                                    {t("newItemPrice")} (ETB)
+                                    {t("newItemPrice")} ({tCommon("currency")})
                                 </th>
                             )}
                         </tr>

@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { RestorchSpinner } from "@/components/common/RestorchSpinner";
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import {
     AlertTriangle,
     ArrowLeftRight,
@@ -31,24 +31,9 @@ import { InventoryNiceSelect } from "@/domains/inventory/ui/board/InventoryFormC
 import { useAppAbility } from "@/domains/identity/domain/ability";
 import { toast } from "@/lib/toast";
 
-const UNIT_CATEGORY_LABELS: Record<string, string> = {
-    weight: "Weight (kg / g)",
-    volume: "Volume (L / ml)",
-    count: "Count (pcs / dozen)",
-    pack: "Pack (bottle / box / crate)",
-};
-
-const UNIT_CATEGORY_LABELS_AM: Record<string, string> = {
-    weight: "ክብደት (ኪ.ግ / ግራም)",
-    volume: "መጠን (ሊትር / ሚ.ሊ)",
-    count: "ብዛት (ቁጥር / ደርዘን)",
-    pack: "ጥቅል (ጠርሙስ / ካርቶን)",
-};
-
 export function InventoryUnitsPanel() {
-    const locale = useLocale();
-    const isAm = locale === "am";
     const t = useTranslations("inventory.units");
+    const tPanel = useTranslations("inventory.unitsPanel");
     const { can } = useAppAbility();
     /** Owner/manager (manage) or F&B (catalog) can add units & conversions. */
     const canManageUnits =
@@ -196,10 +181,7 @@ export function InventoryUnitsPanel() {
             }
             closeSideSheet();
         } catch (err) {
-            toast.fromUnknown(
-                err,
-                isAm ? "መለኪያ ማስቀመጥ አልተቻለም" : "Failed to save unit",
-            );
+            toast.fromUnknown(err, tPanel("errSaveUnit"));
         }
     }
 
@@ -207,11 +189,7 @@ export function InventoryUnitsPanel() {
         e.preventDefault();
         const factor = Number(convForm.factor);
         if (!convForm.fromUnit || !convForm.toUnit || !factor || factor <= 0) {
-            toast.error(
-                isAm
-                    ? "ትክክለኛ የመነሻ መለኪያ፣ የመድረሻ መለኪያ እና መጠን (>0) ያስፈልጋል"
-                    : "Valid from-unit, to-unit, and factor (>0) are required",
-            );
+            toast.error(tPanel("errConvFields"));
             return;
         }
         if (convForm.fromUnit === convForm.toUnit) {
@@ -236,10 +214,7 @@ export function InventoryUnitsPanel() {
             }
             closeSideSheet();
         } catch (err) {
-            toast.fromUnknown(
-                err,
-                isAm ? "የቅየራ መጠን ማስቀመጥ አልተቻለም" : "Failed to save conversion",
-            );
+            toast.fromUnknown(err, tPanel("errSaveConv"));
         }
     }
 
@@ -255,17 +230,14 @@ export function InventoryUnitsPanel() {
             }
             setDeletingItem(null);
         } catch (err) {
-            toast.fromUnknown(
-                err,
-                isAm ? "መሰረዝ አልተቻለም" : "Could not delete item",
-            );
+            toast.fromUnknown(err, tPanel("errDelete"));
         }
     }
 
     return (
         <div className="space-y-4">
             <UnderlineTabs
-                ariaLabel={isAm ? "መለኪያዎች" : "Units"}
+                ariaLabel={tPanel("ariaUnits")}
                 value={subTab}
                 onChange={id => {
                     setSubTab(id);
@@ -275,14 +247,14 @@ export function InventoryUnitsPanel() {
                 tabs={[
                     {
                         id: "units",
-                        label: isAm ? "መለኪያዎች" : "Units",
+                        label: tPanel("tabUnits"),
                         icon: Ruler,
                         iconClassName: "text-amber-600",
                         count: units.length,
                     },
                     {
                         id: "conversions",
-                        label: isAm ? "ለውጦች" : "Conversions",
+                        label: tPanel("tabConversions"),
                         icon: ArrowLeftRight,
                         iconClassName: "text-amber-600",
                         count: conversions.length,
@@ -298,12 +270,8 @@ export function InventoryUnitsPanel() {
                                 onChange={e => setSearchQuery(e.target.value)}
                                 placeholder={
                                     subTab === "units"
-                                        ? isAm
-                                            ? "መለኪያዎችን ይፈልጉ..."
-                                            : "Search units..."
-                                        : isAm
-                                          ? "ለውጦችን ይፈልጉ..."
-                                          : "Search conversions..."
+                                        ? tPanel("searchUnits")
+                                        : tPanel("searchConversions")
                                 }
                                 className="h-8 w-[8.5rem] rounded-md border border-hairline bg-background pl-7 pr-2 text-[12px] text-foreground outline-none transition-colors focus:border-amber-500 sm:w-40"
                             />
@@ -317,12 +285,8 @@ export function InventoryUnitsPanel() {
                                 <Plus className="size-3.5" />
                                 <span>
                                     {subTab === "units"
-                                        ? isAm
-                                            ? "መለኪያ ጨምር"
-                                            : "Add unit"
-                                        : isAm
-                                          ? "ለውጥ ጨምር"
-                                          : "Add conversion"}
+                                        ? tPanel("addUnit")
+                                        : tPanel("addConversion")}
                                 </span>
                             </button>
                         ) : null}
@@ -338,20 +302,20 @@ export function InventoryUnitsPanel() {
                             <thead>
                                 <tr className="border-b border-hairline bg-secondary/50 text-[12px] font-medium uppercase tracking-wide text-slate-gray">
                                     <th className="px-5 py-3">
-                                        {isAm ? "ኮድ" : "Code"}
+                                        {tPanel("colCode")}
                                     </th>
                                     <th className="px-4 py-3">
-                                        {isAm ? "የመለኪያ ስም" : "Display Name"}
+                                        {tPanel("colDisplayName")}
                                     </th>
                                     <th className="px-4 py-3">
-                                        {isAm ? "ምድብ" : "Category"}
+                                        {tPanel("colCategory")}
                                     </th>
                                     <th className="px-4 py-3">
-                                        {isAm ? "ዓይነት" : "Type"}
+                                        {tPanel("colType")}
                                     </th>
                                     {canManageUnits ? (
                                         <th className="px-5 py-3 text-right">
-                                            {isAm ? "ተግባራት" : "Actions"}
+                                            {tPanel("colActions")}
                                         </th>
                                     ) : null}
                                 </tr>
@@ -365,9 +329,7 @@ export function InventoryUnitsPanel() {
                                         >
                                             <RestorchSpinner className="mx-auto size-6 text-amber-600 mb-2" />
                                             <span>
-                                                {isAm
-                                                    ? "መለኪያዎች በመጫን ላይ..."
-                                                    : "Loading units..."}
+                                                {tPanel("loadingUnits")}
                                             </span>
                                         </td>
                                     </tr>
@@ -379,9 +341,7 @@ export function InventoryUnitsPanel() {
                                         >
                                             <Ruler className="mx-auto size-10 stroke-[1.2] opacity-30 text-amber-600 mb-2" />
                                             <p className="font-semibold text-foreground text-[14px]">
-                                                {isAm
-                                                    ? "ምንም መለኪያ አልተገኘም"
-                                                    : "No units found"}
+                                                {tPanel("noUnits")}
                                             </p>
                                         </td>
                                     </tr>
@@ -400,27 +360,25 @@ export function InventoryUnitsPanel() {
                                                 {unit.name}
                                             </td>
                                             <td className="px-4 py-3.5 text-slate-gray">
-                                                {isAm
-                                                    ? (UNIT_CATEGORY_LABELS_AM[
-                                                          unit.category
-                                                      ] ?? unit.category)
-                                                    : (UNIT_CATEGORY_LABELS[
-                                                          unit.category
-                                                      ] ?? unit.category)}
+                                                {tPanel.has(
+                                                    `categories.${unit.category}`,
+                                                )
+                                                    ? tPanel(
+                                                          `categories.${unit.category}`,
+                                                      )
+                                                    : unit.category}
                                             </td>
                                             <td className="px-4 py-3.5">
                                                 {unit.isBuiltIn ? (
                                                     <span className="inline-flex items-center gap-1 rounded-full bg-secondary px-2.5 py-0.5 text-[11px] font-medium text-slate-gray">
                                                         <Lock className="size-3" />
-                                                        {isAm
-                                                            ? "የሲስተም መደበኛ"
-                                                            : "System Built-in"}
+                                                        {tPanel(
+                                                            "systemBuiltIn",
+                                                        )}
                                                     </span>
                                                 ) : (
                                                     <span className="inline-flex items-center rounded-full bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-500/20 px-2.5 py-0.5 text-[11px] font-semibold">
-                                                        {isAm
-                                                            ? "ብጁ መለኪያ"
-                                                            : "Custom Unit"}
+                                                        {tPanel("customUnit")}
                                                     </span>
                                                 )}
                                             </td>
@@ -436,7 +394,9 @@ export function InventoryUnitsPanel() {
                                                                     )
                                                                 }
                                                                 className="p-1.5 rounded-lg text-slate-gray hover:text-foreground hover:bg-secondary transition-colors"
-                                                                title="Edit unit"
+                                                                title={tPanel(
+                                                                    "editUnitTooltip",
+                                                                )}
                                                             >
                                                                 <Pencil className="size-4" />
                                                             </button>
@@ -447,19 +407,29 @@ export function InventoryUnitsPanel() {
                                                                         {
                                                                             type: "unit",
                                                                             id: unit.id,
-                                                                            title: `Unit "${unit.name}" (${unit.code})`,
+                                                                            title: tPanel(
+                                                                                "unitSummaryTitle",
+                                                                                {
+                                                                                    name: unit.name,
+                                                                                    code: unit.code,
+                                                                                },
+                                                                            ),
                                                                         },
                                                                     )
                                                                 }
                                                                 className="p-1.5 rounded-lg text-slate-gray hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors"
-                                                                title="Delete unit"
+                                                                title={tPanel(
+                                                                    "deleteUnitTooltip",
+                                                                )}
                                                             >
                                                                 <Trash2 className="size-4" />
                                                             </button>
                                                         </div>
                                                     ) : (
                                                         <span className="text-[11px] text-slate-gray italic">
-                                                            Locked
+                                                            {tPanel(
+                                                                "lockedLabel",
+                                                            )}
                                                         </span>
                                                     )}
                                                 </td>
@@ -476,20 +446,20 @@ export function InventoryUnitsPanel() {
                             <thead>
                                 <tr className="border-b border-hairline bg-secondary/50 text-[12px] font-medium uppercase tracking-wide text-slate-gray">
                                     <th className="px-5 py-3">
-                                        {isAm ? "የለውጥ ህግ" : "Conversion Rule"}
+                                        {tPanel("colRule")}
                                     </th>
                                     <th className="px-4 py-3">
-                                        {isAm ? "ከመለኪያ" : "From Unit"}
+                                        {tPanel("colFromUnit")}
                                     </th>
                                     <th className="px-4 py-3">
-                                        {isAm ? "ተመን (ብዜት)" : "Ratio Factor"}
+                                        {tPanel("colFactor")}
                                     </th>
                                     <th className="px-4 py-3">
-                                        {isAm ? "ወደ መለኪያ" : "To Base Unit"}
+                                        {tPanel("colToBaseUnit")}
                                     </th>
                                     {canManageUnits ? (
                                         <th className="px-5 py-3 text-right">
-                                            {isAm ? "ተግባራት" : "Actions"}
+                                            {tPanel("colActions")}
                                         </th>
                                     ) : null}
                                 </tr>
@@ -503,9 +473,7 @@ export function InventoryUnitsPanel() {
                                         >
                                             <RestorchSpinner className="mx-auto size-6 text-amber-600 mb-2" />
                                             <span>
-                                                {isAm
-                                                    ? "ለውጦች በመጫን ላይ..."
-                                                    : "Loading conversions..."}
+                                                {tPanel("loadingConversions")}
                                             </span>
                                         </td>
                                     </tr>
@@ -517,9 +485,7 @@ export function InventoryUnitsPanel() {
                                         >
                                             <ArrowLeftRight className="mx-auto size-10 stroke-[1.2] opacity-30 text-amber-600 mb-2" />
                                             <p className="font-semibold text-foreground text-[14px]">
-                                                {isAm
-                                                    ? "ምንም የለውጥ ህግ አልተገኘም"
-                                                    : "No conversion rules"}
+                                                {tPanel("noConversions")}
                                             </p>
                                         </td>
                                     </tr>
@@ -563,7 +529,9 @@ export function InventoryUnitsPanel() {
                                                                 )
                                                             }
                                                             className="p-1.5 rounded-lg text-slate-gray hover:text-foreground hover:bg-secondary transition-colors"
-                                                            title="Edit conversion"
+                                                            title={tPanel(
+                                                                "editConvTooltip",
+                                                            )}
                                                         >
                                                             <Pencil className="size-4" />
                                                         </button>
@@ -574,12 +542,21 @@ export function InventoryUnitsPanel() {
                                                                     {
                                                                         type: "conv",
                                                                         id: conv.id,
-                                                                        title: `Conversion 1 ${conv.fromUnit} = ${conv.factor} ${conv.toUnit}`,
+                                                                        title: tPanel(
+                                                                            "convSummaryTitle",
+                                                                            {
+                                                                                from: conv.fromUnit,
+                                                                                factor: conv.factor,
+                                                                                to: conv.toUnit,
+                                                                            },
+                                                                        ),
                                                                     },
                                                                 )
                                                             }
                                                             className="p-1.5 rounded-lg text-slate-gray hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors"
-                                                            title="Delete conversion"
+                                                            title={tPanel(
+                                                                "deleteConvTooltip",
+                                                            )}
                                                         >
                                                             <Trash2 className="size-4" />
                                                         </button>
@@ -612,11 +589,11 @@ export function InventoryUnitsPanel() {
                                 <h3 className="text-[16px] font-bold text-foreground">
                                     {subTab === "units"
                                         ? editingUnit
-                                            ? "Edit Unit"
-                                            : "Add Unit"
+                                            ? tPanel("editUnitTitle")
+                                            : tPanel("addUnitTitle")
                                         : editingConv
-                                          ? "Edit Conversion"
-                                          : "Add Conversion"}
+                                          ? tPanel("editConvTitle")
+                                          : tPanel("addConvTitle")}
                                 </h3>
                             </div>
                             <button
@@ -635,7 +612,7 @@ export function InventoryUnitsPanel() {
                             >
                                 <label className="block space-y-1.5 text-[12px]">
                                     <span className="font-semibold text-foreground">
-                                        Unit Code{" "}
+                                        {tPanel("unitCodeLabel")}{" "}
                                         <span className="text-rose-500">*</span>
                                     </span>
                                     <input
@@ -656,7 +633,7 @@ export function InventoryUnitsPanel() {
 
                                 <label className="block space-y-1.5 text-[12px]">
                                     <span className="font-semibold text-foreground">
-                                        {isAm ? "የሚታይ ስም" : "Display Name"}{" "}
+                                        {tPanel("displayNameLabel")}{" "}
                                         <span className="text-rose-500">*</span>
                                     </span>
                                     <input
@@ -676,7 +653,7 @@ export function InventoryUnitsPanel() {
 
                                 <div className="space-y-1.5 text-[12px]">
                                     <span className="font-semibold text-foreground">
-                                        {isAm ? "ምድብ" : "Category"}
+                                        {tPanel("categoryLabel")}
                                     </span>
                                     <InventoryNiceSelect
                                         value={unitForm.category}
@@ -694,27 +671,27 @@ export function InventoryUnitsPanel() {
                                         options={[
                                             {
                                                 value: "weight",
-                                                label: isAm
-                                                    ? "ክብደት (ኪ.ግ, ግ)"
-                                                    : "Weight (kg, g)",
+                                                label: tPanel(
+                                                    "categoriesShort.weight",
+                                                ),
                                             },
                                             {
                                                 value: "volume",
-                                                label: isAm
-                                                    ? "መጠን (ሊ, ሚ.ሊ)"
-                                                    : "Volume (L, ml)",
+                                                label: tPanel(
+                                                    "categoriesShort.volume",
+                                                ),
                                             },
                                             {
                                                 value: "count",
-                                                label: isAm
-                                                    ? "ብዛት (ቁጥር, ዕቃዎች)"
-                                                    : "Count (pieces, items)",
+                                                label: tPanel(
+                                                    "categoriesShort.count",
+                                                ),
                                             },
                                             {
                                                 value: "pack",
-                                                label: isAm
-                                                    ? "ጥቅል (ካርቶን, ከረጢት)"
-                                                    : "Pack (crates, bags, boxes)",
+                                                label: tPanel(
+                                                    "categoriesShort.pack",
+                                                ),
                                             },
                                         ]}
                                     />
@@ -726,7 +703,7 @@ export function InventoryUnitsPanel() {
                                         onClick={closeSideSheet}
                                         className="h-10 rounded-xl border border-hairline px-4 text-[13px] font-medium text-slate-gray hover:bg-secondary hover:text-foreground transition-colors"
                                     >
-                                        {isAm ? "ይቅር" : "Cancel"}
+                                        {tPanel("cancel")}
                                     </button>
                                     <button
                                         type="submit"
@@ -738,12 +715,8 @@ export function InventoryUnitsPanel() {
                                         )}
                                         <span>
                                             {editingUnit
-                                                ? isAm
-                                                    ? "መለኪያ አድስ"
-                                                    : "Update Unit"
-                                                : isAm
-                                                  ? "መለኪያ መዝግብ"
-                                                  : "Save Unit"}
+                                                ? tPanel("updateUnit")
+                                                : tPanel("saveUnit")}
                                         </span>
                                     </button>
                                 </div>
@@ -755,7 +728,7 @@ export function InventoryUnitsPanel() {
                             >
                                 <div className="space-y-1.5 text-[12px]">
                                     <span className="font-semibold text-foreground">
-                                        {isAm ? "የመነሻ መለኪያ" : "From Unit"}
+                                        {tPanel("fromUnitLabel")}
                                     </span>
                                     <InventoryNiceSelect
                                         value={convForm.fromUnit}
@@ -776,7 +749,7 @@ export function InventoryUnitsPanel() {
 
                                 <div className="space-y-1.5 text-[12px]">
                                     <span className="font-semibold text-foreground">
-                                        {isAm ? "ወደ መለኪያ" : "To Unit"}
+                                        {tPanel("toUnitLabel")}
                                     </span>
                                     <InventoryNiceSelect
                                         value={convForm.toUnit}
@@ -797,9 +770,7 @@ export function InventoryUnitsPanel() {
 
                                 <label className="block space-y-1.5 text-[12px]">
                                     <span className="font-semibold text-foreground">
-                                        {isAm
-                                            ? "የቅየራ መጠን (ፋክተር)"
-                                            : "Conversion Factor"}{" "}
+                                        {tPanel("factorLabel")}{" "}
                                         <span className="text-rose-500">*</span>
                                     </span>
                                     <input
@@ -817,7 +788,7 @@ export function InventoryUnitsPanel() {
                                         className="h-10 w-full rounded-xl border border-hairline bg-background px-3 font-mono text-[13px] text-foreground focus:outline-none focus:ring-1 focus:ring-amber-500"
                                     />
                                     <p className="text-[11px] text-slate-gray mt-1">
-                                        {isAm ? "ትርጉም፡" : "Meaning:"} 1{" "}
+                                        {tPanel("meaningPrefix")} 1{" "}
                                         <strong>
                                             {convForm.fromUnit || "..."}
                                         </strong>{" "}
@@ -825,10 +796,7 @@ export function InventoryUnitsPanel() {
                                         <strong>
                                             {convForm.toUnit || "..."}
                                         </strong>
-                                        .{" "}
-                                        {isAm
-                                            ? "ምሳሌ ቡና፡ From=kg → To=cup → Factor=96 (1 kg = 96 cups). በምግብ ላይ 1 cup ይፃፉ — 1 kg አይደለም።"
-                                            : "Coffee example: From=kg → To=cup → Factor=96 (1 kg = 96 cups). On the menu recipe use qty 1 with unit cup — not 1 kg."}
+                                        . {tPanel("coffeeExample")}
                                     </p>
                                 </label>
 
@@ -838,7 +806,7 @@ export function InventoryUnitsPanel() {
                                         onClick={closeSideSheet}
                                         className="h-10 rounded-xl border border-hairline px-4 text-[13px] font-medium text-slate-gray hover:bg-secondary hover:text-foreground transition-colors"
                                     >
-                                        {isAm ? "ይቅር" : "Cancel"}
+                                        {tPanel("cancel")}
                                     </button>
                                     <button
                                         type="submit"
@@ -850,12 +818,8 @@ export function InventoryUnitsPanel() {
                                         )}
                                         <span>
                                             {editingConv
-                                                ? isAm
-                                                    ? "ቅየራ አድስ"
-                                                    : "Update Conversion"
-                                                : isAm
-                                                  ? "ቅየራ መዝግብ"
-                                                  : "Save Conversion"}
+                                                ? tPanel("updateConv")
+                                                : tPanel("saveConv")}
                                         </span>
                                     </button>
                                 </div>
@@ -875,23 +839,14 @@ export function InventoryUnitsPanel() {
                             </div>
                             <div>
                                 <h3 className="text-[16px] font-bold text-foreground">
-                                    {isAm ? "ሰርዝ" : "Delete"}{" "}
                                     {deletingItem.type === "unit"
-                                        ? isAm
-                                            ? "መለኪያ"
-                                            : "Unit"
-                                        : isAm
-                                          ? "ቅየራ"
-                                          : "Conversion"}
+                                        ? tPanel("deleteUnitTitle")
+                                        : tPanel("deleteConvTitle")}
                                 </h3>
                                 <p className="text-[12px] text-slate-gray mt-0.5">
-                                    {isAm
-                                        ? "እርግጠኛ ነዎት መሰረዝ ይፈልጋሉ፡"
-                                        : "Are you sure you want to delete"}{" "}
-                                    <strong className="text-foreground">
-                                        {deletingItem.title}
-                                    </strong>
-                                    ?
+                                    {tPanel("deleteConfirmMsg", {
+                                        title: deletingItem.title,
+                                    })}
                                 </p>
                             </div>
                         </div>
@@ -903,7 +858,7 @@ export function InventoryUnitsPanel() {
                                 onClick={() => setDeletingItem(null)}
                                 className="h-10 rounded-xl border border-hairline px-4 text-[13px] font-medium text-slate-gray hover:bg-secondary hover:text-foreground transition-colors"
                             >
-                                {isAm ? "ይቅር" : "Cancel"}
+                                {tPanel("cancel")}
                             </button>
                             <button
                                 type="button"
@@ -914,7 +869,7 @@ export function InventoryUnitsPanel() {
                                 {(deletingUnit || deletingConv) && (
                                     <RestorchSpinner className="size-4 " />
                                 )}
-                                <span>{isAm ? "ሰርዝ" : "Delete"}</span>
+                                <span>{tPanel("deleteBtn")}</span>
                             </button>
                         </div>
                     </div>

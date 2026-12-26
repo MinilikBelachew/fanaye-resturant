@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { useLocale } from "next-intl";
+import { useTranslations } from "next-intl";
 import {
     useGetPublicTableMenuQuery,
     useGetPublicTableSessionQuery,
@@ -20,7 +20,7 @@ import type {
 } from "./guestMenuTypes";
 
 export function useGuestTableOrdering(slug: string, tableId: string) {
-    const isAm = useLocale() === "am";
+    const t = useTranslations("guestMenu");
 
     // Full menu once (cached ~30s server-side). Session status polls separately.
     const {
@@ -216,7 +216,7 @@ export function useGuestTableOrdering(slug: string, tableId: string) {
         setCart(prev => [...prev, newItem]);
         setCustomizingItem(null);
         toast.success(
-            isAm ? "ወደ ትዕዛዝ ተጨምሯል" : "Added to cart",
+            t("addedToCartToast"),
             `${customizingItem.name} (x${customizingQuantity})`,
         );
     }
@@ -258,19 +258,12 @@ export function useGuestTableOrdering(slug: string, tableId: string) {
             setCart([]);
             setCartOpen(false);
             toast.success(
-                isAm ? "ትዕዛዝ ወደ ኩሽና ተልኳል!" : "Order sent to the kitchen!",
-                isAm
-                    ? `የሚወስደው ግምታዊ ጊዜ፡ ~${res.estimatedWaitMinutes} ደቂቃ`
-                    : `Estimated preparation time: ~${res.estimatedWaitMinutes} minutes`,
+                t("orderSentToast"),
+                t("estimatedPrepDesc", { minutes: res.estimatedWaitMinutes }),
             );
             void refetch();
         } catch (err: unknown) {
-            toast.error(
-                asApiError(err).data?.message ||
-                    (isAm
-                        ? "ትዕዛዝ መላክ አልተቻለም። እባክዎ አስተናጋጅዎን ያነጋግሩ።"
-                        : "Failed to submit order. Please alert your waiter."),
-            );
+            toast.error(asApiError(err).data?.message || t("orderFailedError"));
         }
     }
 
@@ -287,32 +280,18 @@ export function useGuestTableOrdering(slug: string, tableId: string) {
             setServiceModalOpen(false);
             toast.success(
                 type === "REQUEST_BILL"
-                    ? isAm
-                        ? "ሒሳብ ተጠይቋል"
-                        : "Bill requested"
-                    : isAm
-                      ? "የአገልግሎት ጥሪ ተልኳል"
-                      : "Service alert sent",
-                isAm
-                    ? "አስተናጋጅዎ ተነግሮታል፣ አሁን ይመጣል።"
-                    : "Your waiter has been notified and is coming right over.",
+                    ? t("billRequestedToast")
+                    : t("serviceAlertSentToast"),
+                t("waiterNotifiedDesc"),
             );
         } catch {
-            toast.error(
-                isAm
-                    ? "አገልግሎቱን ማግኘት አልተቻለም። እባክዎ አስተናጋጅዎን ይጠሩ።"
-                    : "Could not reach service desk. Please wave to your waiter.",
-            );
+            toast.error(t("couldNotReachService"));
         }
     }
 
     async function handleSubmitFeedback() {
         if (feedbackRating < 1) {
-            toast.error(
-                isAm
-                    ? "እባክዎ መጀመሪያ የኮከብ ደረጃ ይምረጡ።"
-                    : "Please pick a star rating first.",
-            );
+            toast.error(t("pickStarError"));
             return;
         }
         try {
@@ -326,19 +305,9 @@ export function useGuestTableOrdering(slug: string, tableId: string) {
                 },
             }).unwrap();
             setFeedbackSubmitted(true);
-            toast.success(
-                isAm ? "ለአስተያየትዎ እናመሰግናለን!" : "Thank you for your feedback!",
-                isAm
-                    ? "አስተያየትዎ የተሻለ አገልግሎት እንድንሰጥ ይረዳናል።"
-                    : "Your comments help us serve you better.",
-            );
+            toast.success(t("feedbackThankToast"), t("feedbackThankDesc"));
         } catch (err: unknown) {
-            toast.error(
-                asApiError(err).data?.message ||
-                    (isAm
-                        ? "አስተያየትን መላክ አልተቻለም። እባክዎ እንደገና ይሞክሩ።"
-                        : "Could not send your feedback right now. Please try again."),
-            );
+            toast.error(asApiError(err).data?.message || t("feedbackError"));
         }
     }
 
@@ -348,7 +317,7 @@ export function useGuestTableOrdering(slug: string, tableId: string) {
     }
 
     return {
-        isAm,
+        t,
         isLoading,
         error,
         data,

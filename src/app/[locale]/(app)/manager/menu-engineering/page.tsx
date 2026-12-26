@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 
 export default function ManagerMenuEngineeringPage() {
     const tNav = useTranslations("appNav");
+    const tHeader = useTranslations("pageHeaders");
 
     return (
         <DashboardFrame>
@@ -14,7 +15,7 @@ export default function ManagerMenuEngineeringPage() {
                 compact
                 eyebrow={tNav("house")}
                 title={tNav("menuEngineering")}
-                description="Which dishes sell fast, which make the most profit, and where ingredient cost is eating your margin."
+                description={tHeader("menuEngineeringDesc")}
             />
             <MenuEngineeringBoard />
         </DashboardFrame>

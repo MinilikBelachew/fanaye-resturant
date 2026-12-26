@@ -5,6 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import type { DailyCloseBlocker } from "@/domains/reporting/domain/dailyCloseApi";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
+import { localizeApiError } from "@/lib/localizeApiError";
 import { blockerPrimary, blockerTitle } from "./dailyCloseHelpers";
 import { FlowStep } from "./FlowStepCard";
 
@@ -228,7 +229,11 @@ export function DailyCloseBlockersStep({
                                                     )}
                                                 </p>
                                                 <p className="text-[12px] text-slate-gray">
-                                                    {blocker.message}
+                                                    {localizeApiError({
+                                                        code: blocker.code,
+                                                        message:
+                                                            blocker.message,
+                                                    })}
                                                 </p>
                                             </div>
                                             {!isCashier &&
@@ -238,7 +243,7 @@ export function DailyCloseBlockersStep({
                                                     href="/manager/staff/active-shifts"
                                                     className="inline-flex h-8 shrink-0 items-center justify-center rounded-full border border-amber-500/40 bg-amber-500/10 px-3 text-[11px] font-semibold text-amber-900 dark:text-amber-200"
                                                 >
-                                                    Active shifts
+                                                    {t("activeShiftsBtn")}
                                                 </Link>
                                             ) : isActing ? (
                                                 <span className="text-[11px] text-slate-gray">

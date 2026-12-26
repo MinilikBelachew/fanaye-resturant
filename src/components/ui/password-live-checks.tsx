@@ -1,6 +1,7 @@
 "use client";
 
 import { Check } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 
 export function passwordLiveChecks(password: string) {
@@ -8,22 +9,20 @@ export function passwordLiveChecks(password: string) {
         {
             id: "length",
             ok: password.length >= 8,
-            label: "8+ characters",
         },
         {
             id: "letter",
             ok: /[A-Za-z]/.test(password),
-            label: "A letter",
         },
         {
             id: "number",
             ok: /\d/.test(password),
-            label: "A number",
         },
     ] as const;
 }
 
 export function PasswordLiveChecks({ value }: { value: string }) {
+    const tAuth = useTranslations("auth");
     const checks = passwordLiveChecks(value);
     return (
         <ul className="mt-1.5 space-y-0.5">
@@ -47,7 +46,7 @@ export function PasswordLiveChecks({ value }: { value: string }) {
                             <Check className="size-2.5 stroke-[3]" />
                         ) : null}
                     </span>
-                    {check.label}
+                    {tAuth(`passwordChecks.${check.id}`)}
                 </li>
             ))}
         </ul>

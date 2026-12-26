@@ -1,6 +1,7 @@
 "use client";
 
 import { BedDouble, Pencil, Plus, Printer, Wallet, X } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { RestorchSpinner } from "@/components/common/RestorchSpinner";
 import { formatEtb } from "@/lib/money";
 import { cn } from "@/lib/utils";
@@ -30,6 +31,7 @@ export default function StayFolioSheet({
     onClose: () => void;
     onRequestCheckOut?: (stayId: string) => void;
 }) {
+    const t = useTranslations("rooms");
     const state = useStayFolio(stayId);
 
     if (!stayId) return null;
@@ -55,7 +57,7 @@ export default function StayFolioSheet({
                 type="button"
                 className="absolute inset-0 bg-black/50 backdrop-blur-[2px]"
                 onClick={onClose}
-                aria-label="Close"
+                aria-label={t("closeAria")}
             />
             <aside className="absolute inset-y-0 right-0 z-10 flex h-full w-[40rem] max-w-[calc(100vw-0.5rem)] flex-col border-l border-hairline bg-background shadow-2xl animate-in slide-in-from-right duration-250">
                 {/* Header */}
@@ -68,8 +70,8 @@ export default function StayFolioSheet({
                             <div className="flex flex-wrap items-center gap-2">
                                 <h2 className="text-[16px] font-semibold">
                                     {stay
-                                        ? `Room ${stay.roomNumber} · ${stay.guestName}`
-                                        : "Guest Folio"}
+                                        ? `${t("roomNumber", { number: stay.roomNumber })} · ${stay.guestName}`
+                                        : t("folio.guestFolioTitle")}
                                 </h2>
                                 {stay && (
                                     <StayStatusBadge status={stay.status} />
@@ -87,11 +89,11 @@ export default function StayFolioSheet({
                                 <p className="mt-0.5 text-[12px] text-slate-gray">
                                     {[
                                         stay.reservationCode,
-                                        formatRoomType(stay.roomType),
+                                        formatRoomType(stay.roomType, t),
                                         stay.stayMode === "DAY_USE"
                                             ? `${fmtDate(stay.checkInAt)} · ${fmtShortTime(stay.checkInAt)} → ${fmtShortTime(stay.checkedOutAt || stay.plannedCheckOutAt)}`
                                             : `${fmtDate(stay.checkInAt)} → ${fmtDate(stay.checkedOutAt || stay.plannedCheckOutAt)}`,
-                                        formatStayDurationShort(stay),
+                                        formatStayDurationShort(stay, t),
                                     ]
                                         .filter(Boolean)
                                         .join(" · ")}
@@ -104,12 +106,12 @@ export default function StayFolioSheet({
                             <button
                                 type="button"
                                 onClick={() => setShowReceipt(true)}
-                                title="Print Folio Receipt"
+                                title={t("folio.receiptPrintTitle")}
                                 className="inline-flex h-8 items-center gap-1 rounded-xl border border-hairline px-2.5 text-[12px] font-medium hover:bg-secondary"
                             >
                                 <Printer className="size-3.5" />
                                 <span className="hidden sm:inline">
-                                    Receipt
+                                    {t("folio.receiptBtn")}
                                 </span>
                             </button>
                         )}
@@ -117,11 +119,13 @@ export default function StayFolioSheet({
                             <button
                                 type="button"
                                 onClick={() => setShowEdit(true)}
-                                title="Edit / Extend Stay"
+                                title={t("folio.editTitle")}
                                 className="inline-flex h-8 items-center gap-1 rounded-xl border border-hairline px-2.5 text-[12px] font-medium hover:bg-secondary"
                             >
                                 <Pencil className="size-3.5" />
-                                <span className="hidden sm:inline">Edit</span>
+                                <span className="hidden sm:inline">
+                                    {t("folio.editBtn")}
+                                </span>
                             </button>
                         )}
                         <button
@@ -139,7 +143,7 @@ export default function StayFolioSheet({
                     {isLoading || !folio || !stay || !totals ? (
                         <div className="flex min-h-[240px] items-center justify-center gap-2 text-[13px] text-slate-gray">
                             <RestorchSpinner className="size-4" />
-                            Loading folio…
+                            {t("folio.loadingFolio")}
                         </div>
                     ) : (
                         <>
@@ -147,7 +151,7 @@ export default function StayFolioSheet({
                             <div className="grid grid-cols-3 gap-px overflow-hidden rounded-2xl border border-hairline bg-hairline">
                                 <div className="bg-card px-3.5 py-3">
                                     <p className="text-[11px] text-slate-gray">
-                                        Total charges
+                                        {t("folio.totalCharges")}
                                     </p>
                                     <p className="mt-1 text-[17px] font-semibold tabular-nums">
                                         {formatEtb(totals.totalDue)}
@@ -155,7 +159,7 @@ export default function StayFolioSheet({
                                 </div>
                                 <div className="bg-card px-3.5 py-3">
                                     <p className="text-[11px] text-slate-gray">
-                                        Total paid
+                                        {t("folio.totalPaid")}
                                     </p>
                                     <p className="mt-1 text-[17px] font-semibold tabular-nums text-emerald-700 dark:text-emerald-400">
                                         {formatEtb(totals.amountPaid)}
@@ -164,8 +168,8 @@ export default function StayFolioSheet({
                                 <div className="bg-card px-3.5 py-3">
                                     <p className="text-[11px] text-slate-gray">
                                         {totals.balanceRemaining < -0.01
-                                            ? "Credit owed"
-                                            : "Balance due"}
+                                            ? t("folio.creditOwed")
+                                            : t("folio.balanceDue")}
                                     </p>
                                     <p
                                         className={cn(
@@ -195,8 +199,8 @@ export default function StayFolioSheet({
                                         >
                                             <Wallet className="size-3.5" />
                                             {stay.status === "RESERVED"
-                                                ? "Record deposit"
-                                                : "Collect payment"}
+                                                ? t("folio.recordDeposit")
+                                                : t("folio.collectPayment")}
                                         </button>
                                     )}
                                 {isEditable && (
@@ -206,7 +210,7 @@ export default function StayFolioSheet({
                                         className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-hairline bg-card px-3 text-[12px] font-medium hover:bg-secondary"
                                     >
                                         <Plus className="size-3.5" />
-                                        Add charge / discount
+                                        {t("folio.addChargeDiscount")}
                                     </button>
                                 )}
                                 {totals.amountPaid > 0 && (
@@ -215,7 +219,7 @@ export default function StayFolioSheet({
                                         onClick={() => openPayForm("refund")}
                                         className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-hairline bg-card px-3 text-[12px] font-medium text-slate-gray hover:bg-secondary hover:text-foreground"
                                     >
-                                        Refund
+                                        {t("folio.refundBtn")}
                                     </button>
                                 )}
                                 {isFetching && (
@@ -236,7 +240,7 @@ export default function StayFolioSheet({
                         onClick={onClose}
                         className="h-9 rounded-xl px-4 text-[13px] font-medium text-slate-gray hover:bg-secondary"
                     >
-                        Close
+                        {t("closeAria")}
                     </button>
                     {stay?.status === "IN_HOUSE" && onRequestCheckOut && (
                         <button
@@ -244,7 +248,7 @@ export default function StayFolioSheet({
                             onClick={() => onRequestCheckOut(stay.id)}
                             className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-foreground px-4 text-[13px] font-semibold text-background hover:bg-foreground/90"
                         >
-                            Proceed to Check Out
+                            {t("folio.proceedToCheckOut")}
                         </button>
                     )}
                 </div>

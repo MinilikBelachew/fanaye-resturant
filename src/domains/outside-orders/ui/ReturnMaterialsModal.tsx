@@ -36,6 +36,7 @@ export default function ReturnMaterialsModal({
     onSuccess: () => void;
 }) {
     const t = useTranslations("returnMaterialsModal");
+    const tExt = useTranslations("outsideExtra");
 
     const [lines, setLines] = useState<LineReturnState[]>(() =>
         issue.lines.map(line => {
@@ -81,16 +82,11 @@ export default function ReturnMaterialsModal({
                 },
             }).unwrap();
 
-            toast.success(
-                "Materials marked returned. Awaiting chef verification.",
-            );
+            toast.success(tExt("returnRecorded"));
             onSuccess();
             onClose();
         } catch (err: unknown) {
-            toast.error(
-                asApiError(err).data?.message ||
-                    "Failed to record returned materials.",
-            );
+            toast.error(asApiError(err).data?.message || tExt("returnFailed"));
         }
     }
 

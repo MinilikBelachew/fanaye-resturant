@@ -7,7 +7,7 @@ import {
     useState,
     type FormEvent,
 } from "react";
-import { useLocale } from "next-intl";
+import { useTranslations } from "next-intl";
 import { useAppSelector } from "@/context/hooks";
 import {
     useCreateCustomerMutation,
@@ -27,8 +27,7 @@ import {
 } from "./biometricsHelpers";
 
 export function useCustomerBiometrics(isOwnerView: boolean) {
-    const locale = useLocale();
-    const isAm = locale === "am";
+    const tBio = useTranslations("biometrics");
     const session = useAppSelector(state => state.identity.session);
     const currentBranchId = session?.branchId;
     const currentTenantId = session?.tenantId;
@@ -216,8 +215,10 @@ export function useCustomerBiometrics(isOwnerView: boolean) {
         } catch (err: unknown) {
             setCameraError(
                 asApiError(err).name === "NotAllowedError"
-                    ? "Camera permission denied. Please allow camera access in browser settings."
-                    : `Could not access camera: ${asApiError(err).message}`,
+                    ? tBio("cameraPermissionDenied")
+                    : tBio("cameraAccessError", {
+                          message: asApiError(err).message ?? "",
+                      }),
             );
         }
     };
@@ -273,8 +274,8 @@ export function useCustomerBiometrics(isOwnerView: boolean) {
                     formData.append(
                         "cameraLocation",
                         isOwnerView
-                            ? "Executive / Central Camera"
-                            : "Entrance Camera Station",
+                            ? tBio("executiveCamera")
+                            : tBio("entranceCamera"),
                     );
                     if (currentBranchId)
                         formData.append("branchId", currentBranchId);
@@ -306,7 +307,7 @@ export function useCustomerBiometrics(isOwnerView: boolean) {
                         message:
                             asApiError(err).data?.message ||
                             asApiError(err).message ||
-                            "Scan failed",
+                            tBio("scanFailed"),
                     });
                 }
             },
@@ -321,6 +322,7 @@ export function useCustomerBiometrics(isOwnerView: boolean) {
         currentBranchId,
         currentTenantId,
         isOwnerView,
+        tBio,
     ]);
 
     // Auto-scan interval (runs every 2.5s)
@@ -356,7 +358,11 @@ export function useCustomerBiometrics(isOwnerView: boolean) {
             setCreateStream(stream);
             setIsCreateCameraActive(true);
         } catch (err: unknown) {
-            alert(`Could not open camera: ${asApiError(err).message}`);
+            alert(
+                tBio("cameraOpenError", {
+                    message: asApiError(err).message ?? "",
+                }),
+            );
         }
     };
 
@@ -430,7 +436,12 @@ export function useCustomerBiometrics(isOwnerView: boolean) {
             refetch();
         } catch (err: unknown) {
             alert(
-                `Failed to update customer: ${asApiError(err).data?.message || asApiError(err).message}`,
+                tBio("updateCustomerError", {
+                    message:
+                        asApiError(err).data?.message ||
+                        asApiError(err).message ||
+                        "",
+                }),
             );
         }
     };
@@ -448,11 +459,7 @@ export function useCustomerBiometrics(isOwnerView: boolean) {
     const handleSaveCreate = async (e: FormEvent) => {
         e.preventDefault();
         if (!createPhoto) {
-            alert(
-                isAm
-                    ? "እባክዎ የቁም ፎቶ ያንሱ ወይም የምስል ፋይል ይምረጡ።"
-                    : "Please take a portrait snapshot or select an image file.",
-            );
+            alert(tBio("alertSelectPhoto"));
             return;
         }
 
@@ -475,7 +482,12 @@ export function useCustomerBiometrics(isOwnerView: boolean) {
             refetch();
         } catch (err: unknown) {
             alert(
-                `Failed to enroll customer: ${asApiError(err).data?.message || asApiError(err).message}`,
+                tBio("enrollCustomerError", {
+                    message:
+                        asApiError(err).data?.message ||
+                        asApiError(err).message ||
+                        "",
+                }),
             );
         }
     };
@@ -487,7 +499,9 @@ export function useCustomerBiometrics(isOwnerView: boolean) {
             formData.append("file", testPhoto);
             formData.append(
                 "cameraLocation",
-                isOwnerView ? "Executive Test Scan" : "Manager Photo Test",
+                isOwnerView
+                    ? tBio("executiveTestScan")
+                    : tBio("managerPhotoTest"),
             );
             if (currentBranchId) formData.append("branchId", currentBranchId);
             if (currentTenantId) formData.append("tenantId", currentTenantId);
@@ -501,29 +515,30 @@ export function useCustomerBiometrics(isOwnerView: boolean) {
                 message:
                     asApiError(err).data?.message ||
                     asApiError(err).message ||
-                    "Failed to process photo",
+                    tBio("processPhotoError"),
             });
         }
     };
 
     const handleDelete = useCallback(
         async (id: string, name: string) => {
-            if (
-                confirm(
-                    `Are you sure you want to remove customer biometric profile "${name}"?`,
-                )
-            ) {
+            if (confirm(tBio("confirmRemoveProfile", { name }))) {
                 try {
                     await deleteCustomer(id).unwrap();
                     refetch();
                 } catch (err: unknown) {
                     alert(
-                        `Failed to delete: ${asApiError(err).data?.message || asApiError(err).message}`,
+                        tBio("deleteCustomerError", {
+                            message:
+                                asApiError(err).data?.message ||
+                                asApiError(err).message ||
+                                "",
+                        }),
                     );
                 }
             }
         },
-        [deleteCustomer, refetch],
+        [deleteCustomer, refetch, tBio],
     );
 
     const stats = data?.stats || {
@@ -537,11 +552,11 @@ export function useCustomerBiometrics(isOwnerView: boolean) {
         ? getVipPerks(
               liveScanResult.customer.vipTier,
               liveScanResult.customer.totalVisits,
+              tBio,
           )
         : null;
 
     return {
-        isAm,
         viewMode,
         setViewMode,
         search,

@@ -34,7 +34,7 @@ export function useStaffPhoto(form: UseFormReturn<StaffFormValues>) {
                     filePublicUrl(uploaded.file.path) ||
                         URL.createObjectURL(file),
                 );
-                toast.success(t("staffPhoto") || "Photo uploaded successfully");
+                toast.success(t("photoUploadedSuccess"));
             } catch (err) {
                 toast.fromUnknown(err, t("photoUploadError"));
             }

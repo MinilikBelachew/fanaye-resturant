@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+
 import { use } from "react";
 import { RestorchLoader } from "@/components/common/RestorchLoader";
 import { useGetPublicSiteQuery } from "@/context/services/siteApi";
@@ -15,13 +17,14 @@ export default function PublicRestaurantSitePage({
 }: {
     params: Promise<{ slug: string }>;
 }) {
+    const t = useTranslations("sitePublic");
     const { slug } = use(params);
     const { data, isLoading, error } = useGetPublicSiteQuery(slug);
 
     if (isLoading) {
         return (
             <div className="flex min-h-svh items-center justify-center bg-background p-6">
-                <RestorchLoader size="md" label="Loading restaurant site…" />
+                <RestorchLoader size="md" label={t("loadingSite")} />
             </div>
         );
     }
@@ -29,10 +32,8 @@ export default function PublicRestaurantSitePage({
     if (error || !data?.data) {
         return (
             <div className="flex min-h-svh flex-col items-center justify-center gap-2 px-6 text-center">
-                <h1 className="text-2xl font-normal">Site not found</h1>
-                <p className="text-sm text-slate-600">
-                    This restaurant has not published a public website yet.
-                </p>
+                <h1 className="text-2xl font-normal">{t("notFoundTitle")}</h1>
+                <p className="text-sm text-slate-600">{t("notFoundDesc")}</p>
             </div>
         );
     }

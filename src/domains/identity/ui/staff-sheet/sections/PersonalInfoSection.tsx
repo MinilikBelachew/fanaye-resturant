@@ -16,7 +16,6 @@ import VehicleInfoSection from "./VehicleInfoSection";
 
 export default function PersonalInfoSection({
     t,
-    isAmharic,
     photoPreviewUrl,
     nameValue,
     uploadingPhoto,
@@ -40,13 +39,12 @@ export default function PersonalInfoSection({
                         {t("personalRoleDetails")}
                     </h3>
                     <span className="text-[11px] font-medium text-slate-400">
-                        {isAmharic ? "ደረጃ 1 ከ 3" : "Step 1 of 3"}
+                        {t("step1Of3")}
                     </span>
                 </div>
 
                 <StaffPhotoUpload
                     t={t}
-                    isAmharic={isAmharic}
                     photoPreviewUrl={photoPreviewUrl}
                     nameValue={nameValue}
                     uploadingPhoto={uploadingPhoto}

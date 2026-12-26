@@ -11,7 +11,6 @@ export type ShiftFloorLocation = NonNullable<
 export type StaffPersonalSectionProps = Pick<
     StaffState,
     | "t"
-    | "isAmharic"
     | "photoPreviewUrl"
     | "nameValue"
     | "uploadingPhoto"

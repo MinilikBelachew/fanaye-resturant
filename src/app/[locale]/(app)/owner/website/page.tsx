@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { RestorchSpinner } from "@/components/common/RestorchSpinner";
 import DashboardFrame from "@/components/custom/organisms/DashboardFrame";
 import PageHeader from "@/components/custom/organisms/PageHeader";
-import { useLocale } from "next-intl";
+import { useTranslations } from "next-intl";
 import { toast } from "@/lib/toast";
 import { useAppSelector } from "@/context/hooks";
 import {
@@ -32,7 +32,8 @@ import {
 type ViewMode = "picker" | "customizer";
 
 export default function WebsiteStudioPage() {
-    const isAm = useLocale() === "am";
+    const tHdr = useTranslations("pageHeaders");
+    const t = useTranslations("websiteStudio");
     const session = useAppSelector(state => state.identity.session);
     const { data, isLoading, error, refetch } = useGetTenantSiteQuery();
     const { data: branchesRes } = useListBranchesQuery();
@@ -92,13 +93,14 @@ export default function WebsiteStudioPage() {
                 currencyCode: item.currencyCode || "ETB",
                 imageUrl: mapped.image || item.imageUrl || null,
                 categoryId: item.categoryId || "",
-                categoryName: item.categoryName || "Menu",
+                categoryName: item.categoryName || t("fallbackMenuTitle"),
                 soldOut: item.soldOut || item.available === false,
             };
         });
-    }, [menuData?.data]);
+    }, [menuData?.data, t]);
 
-    const effectiveTenantName = site?.tenantName || "Restaurant";
+    const effectiveTenantName =
+        site?.tenantName || t("fallbackRestaurantTitle");
 
     async function handleApplyTemplate(
         tplId: WebsiteTemplateId,
@@ -129,16 +131,24 @@ export default function WebsiteStudioPage() {
 
             if (action === "publish") {
                 await publishSite().unwrap();
-                toast.success(`${template.name} is now live!`);
+                toast.success(
+                    t("toastTemplateLive", {
+                        name: t(`templates.${tplId}.name`),
+                    }),
+                );
             } else {
-                toast.success(`Loaded ${template.name} for customization.`);
+                toast.success(
+                    t("toastTemplateLoaded", {
+                        name: t(`templates.${tplId}.name`),
+                    }),
+                );
             }
             setViewMode("customizer");
             void refetch();
         } catch (err: unknown) {
             const message =
                 (err as { data?: { message?: string } })?.data?.message ||
-                "Could not apply template.";
+                t("errorCouldNotApplyTemplate");
             toast.error(message);
         }
     }
@@ -163,7 +173,7 @@ export default function WebsiteStudioPage() {
             draftData: nextDraft,
         }).unwrap();
 
-        toast.success("Website draft saved.");
+        toast.success(t("toastWebsiteDraftSaved"));
         void refetch();
     }
 
@@ -172,12 +182,12 @@ export default function WebsiteStudioPage() {
         try {
             await handleSaveCustomization(customData);
             await publishSite().unwrap();
-            toast.success("Website published live!");
+            toast.success(t("toastWebsitePublishedLive"));
             void refetch();
         } catch (err: unknown) {
             const message =
                 (err as { data?: { message?: string } })?.data?.message ||
-                "Could not publish website.";
+                t("errorCouldNotPublish");
             toast.error(message);
         }
     }
@@ -187,7 +197,7 @@ export default function WebsiteStudioPage() {
             <DashboardFrame>
                 <div className="flex min-h-[360px] items-center justify-center gap-2 text-xs text-muted-foreground">
                     <RestorchSpinner className="size-4 text-brand" />
-                    <span>Loading Website Studio…</span>
+                    <span>{t("loadingStudio")}</span>
                 </div>
             </DashboardFrame>
         );
@@ -197,16 +207,12 @@ export default function WebsiteStudioPage() {
         return (
             <DashboardFrame>
                 <PageHeader
-                    eyebrow={isAm ? "ንግድ" : "Business"}
-                    title={isAm ? "የድረ-ገጽ ስቱዲዮ" : "Website Studio"}
-                    description={
-                        isAm
-                            ? "ከተዘጋጁ 5 የሬስቶራንት ድረ-ገጾች ይምረጡ እና የራስዎን ያብጁ።"
-                            : "Choose from 5 handcrafted restaurant websites and customize your own."
-                    }
+                    eyebrow={tHdr("businessEyebrow")}
+                    title={tHdr("websiteStudioTitle")}
+                    description={tHdr("websiteStudioDesc")}
                 />
                 <div className="rounded-2xl border border-destructive-border bg-destructive-soft p-4 text-xs text-destructive">
-                    Could not load Website Studio.
+                    {t("errorLoadStudio")}
                 </div>
             </DashboardFrame>
         );

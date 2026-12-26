@@ -32,7 +32,7 @@ import type {
 import { STATION_IDS } from "@/domains/fulfillment/domain/station";
 import { createId } from "@/lib/ids";
 import { toast } from "@/lib/toast";
-import { menuItemFormSchema } from "@/lib/validators/catalog";
+import { buildMenuItemFormSchema } from "@/lib/validators/catalog";
 import { useTranslations } from "next-intl";
 import {
     type AddMenuItemSheetProps,
@@ -49,6 +49,15 @@ export function useMenuItemEditor({
 }: AddMenuItemSheetProps) {
     const t = useTranslations("menuSheets");
     const tCommon = useTranslations("common");
+    const tValidation = useTranslations("validation");
+    const tDietary = useTranslations("dietaryTags");
+    const tStations = useTranslations("stationDefaults");
+    const dietaryLabels = {
+        FASTING: tDietary("FASTING"),
+        VEGETARIAN: tDietary("VEGETARIAN"),
+        SPICY: tDietary("SPICY"),
+        CHEF_PICK: tDietary("CHEF_PICK"),
+    };
     const reduxStations = useAppSelector(state => state.station.stations);
     const { data: dbStations } = useGetStationsQuery(undefined, {
         skip: !isOpen,
@@ -133,7 +142,7 @@ export function useMenuItemEditor({
     const [description, setDescription] = useState("");
     const [price, setPrice] = useState<string>("250");
     const [stationId, setStationId] = useState<string>("");
-    const [category, setCategory] = useState("Kitchen");
+    const [category, setCategory] = useState(() => tStations("kitchenName"));
     const [expectedPrepMinutes, setExpectedPrepMinutes] = useState<number | "">(
         12,
     );
@@ -319,15 +328,20 @@ export function useMenuItemEditor({
                 // Keep local
             }
         }
-        toast.success(t("dietaryTagUpdated"), formatDietaryTagLabel(trimmed));
+        toast.success(
+            t("dietaryTagUpdated"),
+            formatDietaryTagLabel(trimmed, dietaryLabels),
+        );
         setEditingTag(null);
     }
 
     async function handleDeleteDietaryTag(tagToDelete: string) {
         setConfirmDialog({
-            title: "Remove Dietary Tag",
-            body: `Are you sure you want to remove the tag "${formatDietaryTagLabel(tagToDelete)}"?`,
-            confirmLabel: "Remove",
+            title: t("removeDietaryTagTitle"),
+            body: t("removeDietaryTagBody", {
+                tag: formatDietaryTagLabel(tagToDelete, dietaryLabels),
+            }),
+            confirmLabel: t("removeConfirm"),
             danger: true,
             onConfirm: async () => {
                 const nextTags = localDietaryTags.filter(
@@ -349,7 +363,7 @@ export function useMenuItemEditor({
                 }
                 toast.success(
                     t("dietaryTagRemoved"),
-                    formatDietaryTagLabel(tagToDelete),
+                    formatDietaryTagLabel(tagToDelete, dietaryLabels),
                 );
                 setConfirmDialog(null);
             },
@@ -386,16 +400,16 @@ export function useMenuItemEditor({
             toast.success(t("categoryUpdated"), trimmed);
             setEditingCategory(null);
         } catch (err) {
-            toast.fromUnknown(err, "Could not update category.");
+            toast.fromUnknown(err, t("categoryUpdateError"));
         }
     }
 
     async function handleDeleteCategory(id: string, name: string) {
         if (id === "__new__") return;
         setConfirmDialog({
-            title: "Remove Category",
-            body: `Are you sure you want to remove the category "${name}"? This will unassign it from all items.`,
-            confirmLabel: "Remove",
+            title: t("removeCategoryTitle"),
+            body: t("removeCategoryBody", { name }),
+            confirmLabel: t("removeConfirm"),
             danger: true,
             onConfirm: async () => {
                 try {
@@ -404,7 +418,7 @@ export function useMenuItemEditor({
                     toast.success(t("categoryRemoved"), name);
                     setConfirmDialog(null);
                 } catch (err) {
-                    toast.fromUnknown(err, "Could not remove category.");
+                    toast.fromUnknown(err, t("categoryRemoveError"));
                 }
             },
         });
@@ -511,9 +525,9 @@ export function useMenuItemEditor({
     function handleDeleteItem() {
         if (!initialItem) return;
         setConfirmDialog({
-            title: "Mark Sold Out",
-            body: `Mark "${initialItem.name}" as sold out? It will be removed from the active floor menu.`,
-            confirmLabel: "Mark Sold Out",
+            title: t("markSoldOutTitle"),
+            body: t("markSoldOutBody", { name: initialItem.name }),
+            confirmLabel: t("markSoldOutTitle"),
             danger: true,
             onConfirm: () => {
                 void markSoldOut({ id: initialItem.id })
@@ -523,7 +537,7 @@ export function useMenuItemEditor({
                         onClose();
                     })
                     .catch(err =>
-                        toast.fromUnknown(err, "Could not update menu item."),
+                        toast.fromUnknown(err, t("couldNotUpdateItem")),
                     );
             },
         });
@@ -531,7 +545,7 @@ export function useMenuItemEditor({
 
     async function handleSubmit(e: React.FormEvent) {
         e.preventDefault();
-        const parsed = menuItemFormSchema.safeParse({
+        const parsed = buildMenuItemFormSchema(tValidation).safeParse({
             name,
             description,
             price,
@@ -543,7 +557,7 @@ export function useMenuItemEditor({
         });
         if (!parsed.success) {
             const message =
-                parsed.error.issues[0]?.message || "Check the form fields.";
+                parsed.error.issues[0]?.message || t("checkFormFields");
             setSubmitError(message);
             toast.error(t("validationFailed"), message);
             return;
@@ -555,14 +569,15 @@ export function useMenuItemEditor({
         const body = {
             name: values.name,
             description:
-                values.description || `${values.name} prepared fresh to order.`,
+                values.description ||
+                t("defaultDescription", { name: values.name }),
             price: finalPrice,
             preparationStationId: values.stationId,
             categoryName:
                 values.category ||
                 newCategoryName.trim() ||
                 stations.find(s => s.id === values.stationId)?.name ||
-                "Kitchen",
+                tStations("kitchenName"),
             expectedPrepMinutes: values.expectedPrepMinutes,
             available: values.available,
             badge: badge?.trim() ? badge.trim().slice(0, 40) : null,
@@ -598,8 +613,7 @@ export function useMenuItemEditor({
             }
             onClose();
         } catch (err) {
-            const message =
-                "Could not save menu item. Check the API is running and you are signed in as manager.";
+            const message = t("saveItemError");
             setSubmitError(message);
             toast.fromUnknown(err, message);
         }
@@ -607,7 +621,7 @@ export function useMenuItemEditor({
 
     const saving = creating || updating || uploading;
     const matchingStation = stations.find(s => s.id === stationId);
-    const stationLabel = matchingStation?.name || "Kitchen";
+    const stationLabel = matchingStation?.name || tStations("kitchenName");
     const StationIcon = stationIconForName(stationLabel);
     const effectiveImage = uploadPreviewUrl;
 

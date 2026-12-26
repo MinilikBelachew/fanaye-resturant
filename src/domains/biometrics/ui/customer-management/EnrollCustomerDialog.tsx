@@ -1,6 +1,7 @@
 "use client";
 
 import type { FormEvent, RefObject } from "react";
+import { useTranslations } from "next-intl";
 import { Camera, Plus, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -25,7 +26,6 @@ export function EnrollCustomerDialog({
     open,
     onOpenChange,
     onResetForm,
-    isAm,
     createPhoto,
     createPhotoPreview,
     onClearPhoto,
@@ -51,7 +51,6 @@ export function EnrollCustomerDialog({
     open: boolean;
     onOpenChange: (open: boolean) => void;
     onResetForm: () => void;
-    isAm: boolean;
     createPhoto: File | null;
     createPhotoPreview: string | null;
     onClearPhoto: () => void;
@@ -74,6 +73,7 @@ export function EnrollCustomerDialog({
     isCreating: boolean;
     onSubmit: (e: FormEvent) => void;
 }) {
+    const tBio = useTranslations("biometrics");
     return (
         <Dialog
             open={open}
@@ -86,18 +86,17 @@ export function EnrollCustomerDialog({
                 <DialogHeader>
                     <DialogTitle className="flex items-center gap-2">
                         <Plus className="size-4 text-amber-500" />
-                        Enroll New Customer Face
+                        {tBio("enrollDialogTitle")}
                     </DialogTitle>
                     <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-                        Capture or upload a front-facing portrait to generate
-                        their offline 128-d biometric embedding.
+                        {tBio("enrollDialogDesc")}
                     </p>
                 </DialogHeader>
 
                 <form onSubmit={onSubmit} className="space-y-4 py-2">
                     <div>
                         <Label className="text-xs">
-                            Portrait Photo (Required for Face Vector)
+                            {tBio("portraitLabel")}
                         </Label>
 
                         <div className="mt-2 border-2 border-dashed border-slate-300 dark:border-slate-700 rounded-xl p-3 text-center bg-slate-50 dark:bg-slate-950 flex flex-col items-center justify-center min-h-[160px]">
@@ -105,7 +104,7 @@ export function EnrollCustomerDialog({
                                 <div className="relative">
                                     <img
                                         src={createPhotoPreview}
-                                        alt="Preview"
+                                        alt={tBio("previewAlt")}
                                         className="size-36 rounded-xl object-cover shadow"
                                     />
                                     <Button
@@ -144,7 +143,7 @@ export function EnrollCustomerDialog({
                                             className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs gap-1.5"
                                         >
                                             <Camera className="size-3.5" />
-                                            Snap Photo
+                                            {tBio("snapPhoto")}
                                         </Button>
                                         <Button
                                             type="button"
@@ -153,7 +152,7 @@ export function EnrollCustomerDialog({
                                             onClick={onStopCreateCamera}
                                             className="text-xs"
                                         >
-                                            Cancel
+                                            {tBio("cancel")}
                                         </Button>
                                     </div>
                                 </div>
@@ -161,8 +160,7 @@ export function EnrollCustomerDialog({
                                 <div className="space-y-2.5">
                                     <Camera className="size-8 text-slate-400 mx-auto" />
                                     <p className="text-xs text-slate-500">
-                                        Snap with webcam or upload a clear
-                                        portrait photo
+                                        {tBio("webcamPrompt")}
                                     </p>
                                     <div className="flex items-center justify-center gap-2">
                                         <Button
@@ -173,7 +171,7 @@ export function EnrollCustomerDialog({
                                             className="gap-1.5 text-xs border-slate-300 dark:border-slate-700"
                                         >
                                             <Camera className="size-3.5 text-amber-500" />
-                                            Use Camera
+                                            {tBio("useCamera")}
                                         </Button>
                                         <Button
                                             type="button"
@@ -185,7 +183,7 @@ export function EnrollCustomerDialog({
                                             className="gap-1.5 text-xs border-slate-300 dark:border-slate-700"
                                         >
                                             <Upload className="size-3.5 text-blue-500" />
-                                            Choose File
+                                            {tBio("chooseFile")}
                                         </Button>
                                     </div>
                                 </div>
@@ -206,29 +204,23 @@ export function EnrollCustomerDialog({
                     <div className="grid grid-cols-2 gap-3">
                         <div>
                             <Label className="text-xs">
-                                {isAm
-                                    ? "ሙሉ ስም / ቅጽል ስም"
-                                    : "Full Name / Nickname"}
+                                {tBio("enrollNameLabel")}
                             </Label>
                             <Input
                                 value={createName}
                                 onChange={e => onChangeName(e.target.value)}
-                                placeholder={
-                                    isAm
-                                        ? "አማራጭ (CUST-XXXX)"
-                                        : "Optional (defaults to CUST-XXXX)"
-                                }
+                                placeholder={tBio("enrollNamePlaceholder")}
                                 className="mt-1 text-sm"
                             />
                         </div>
                         <div>
                             <Label className="text-xs">
-                                {isAm ? "ስልክ ቁጥር" : "Phone Number"}
+                                {tBio("phoneLabel")}
                             </Label>
                             <Input
                                 value={createPhone}
                                 onChange={e => onChangePhone(e.target.value)}
-                                placeholder={isAm ? "አማራጭ" : "Optional"}
+                                placeholder={tBio("optional")}
                                 className="mt-1 text-sm"
                             />
                         </div>
@@ -237,7 +229,7 @@ export function EnrollCustomerDialog({
                     <div className="grid grid-cols-2 gap-3">
                         <div>
                             <Label className="text-xs">
-                                {isAm ? "የቪአይፒ ደረጃ" : "VIP Status"}
+                                {tBio("vipStatusLabel")}
                             </Label>
                             <Select
                                 value={createTier}
@@ -250,19 +242,13 @@ export function EnrollCustomerDialog({
                                 </SelectTrigger>
                                 <SelectContent>
                                     <SelectItem value="REGULAR">
-                                        {isAm
-                                            ? "መደበኛ (ደረጃውን የጠበቀ)"
-                                            : "Regular (Standard)"}
+                                        {tBio("tierRegular")}
                                     </SelectItem>
                                     <SelectItem value="VIP">
-                                        {isAm
-                                            ? "ቪአይፒ (10% ቅናሽ)"
-                                            : "VIP (10% Off)"}
+                                        {tBio("tierVip")}
                                     </SelectItem>
                                     <SelectItem value="VVIP">
-                                        {isAm
-                                            ? "ቪቪአይፒ (15% ቅናሽ)"
-                                            : "VVIP (15% Off)"}
+                                        {tBio("tierVvip")}
                                     </SelectItem>
                                 </SelectContent>
                             </Select>
@@ -270,16 +256,12 @@ export function EnrollCustomerDialog({
 
                         <div>
                             <Label className="text-xs">
-                                {isAm ? "የመጀመሪያ ማስታወሻዎች" : "Initial Notes"}
+                                {tBio("initialNotesLabel")}
                             </Label>
                             <Input
                                 value={createNotes}
                                 onChange={e => onChangeNotes(e.target.value)}
-                                placeholder={
-                                    isAm
-                                        ? "ለምሳሌ የቪአይፒ መቀመጫ ፍላጎት"
-                                        : "e.g. VIP booth prefer"
-                                }
+                                placeholder={tBio("initialNotesPlaceholder")}
                                 className="mt-1 text-sm"
                             />
                         </div>
@@ -295,7 +277,7 @@ export function EnrollCustomerDialog({
                                 onResetForm();
                             }}
                         >
-                            {isAm ? "ይቅር" : "Cancel"}
+                            {tBio("cancel")}
                         </Button>
                         <Button
                             type="submit"
@@ -304,8 +286,8 @@ export function EnrollCustomerDialog({
                             className="bg-amber-600 hover:bg-amber-700 text-white"
                         >
                             {isCreating
-                                ? "Extracting Vector..."
-                                : "Enroll Customer"}
+                                ? tBio("extractingVector")
+                                : tBio("enrollCustomer")}
                         </Button>
                     </DialogFooter>
                 </form>

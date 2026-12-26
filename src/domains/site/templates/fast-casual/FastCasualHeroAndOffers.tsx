@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef } from "react";
+import { useTranslations } from "next-intl";
 import { motion, useScroll, useTransform } from "framer-motion";
 import type { SiteTemplateRenderProps } from "../restaurantTemplates";
 import { DishImageOrPlaceholder } from "../shared";
@@ -31,6 +32,8 @@ export function FastCasualHeader({
     tenantName,
     config,
 }: Pick<SiteTemplateRenderProps, "tenantName" | "config">) {
+    const t = useTranslations("siteTemplates.fastCasual");
+    const tc = useTranslations("siteTemplates.common");
     return (
         <div className="sticky top-0 z-30 bg-[#920711] px-3 sm:px-6">
             <header className="mx-auto max-w-7xl rounded-b-[28px] bg-[#FEF7E8] px-5 sm:px-8 h-18 flex items-center justify-between gap-4 shadow-md">
@@ -46,14 +49,14 @@ export function FastCasualHeader({
                         href="#top"
                         className="underline underline-offset-4 decoration-2 decoration-[#920711]"
                     >
-                        Home
+                        {tc("home")}
                     </a>
                     {config.sections.menu ? (
                         <a
                             href="#menu"
                             className="hover:text-[#920711] transition-colors"
                         >
-                            Menu
+                            {tc("menu")}
                         </a>
                     ) : null}
                     {config.sections.spotlight ? (
@@ -61,7 +64,7 @@ export function FastCasualHeader({
                             href="#offers"
                             className="hover:text-[#920711] transition-colors"
                         >
-                            Offers
+                            {t("offersNav")}
                         </a>
                     ) : null}
                     {config.sections.story ? (
@@ -69,7 +72,7 @@ export function FastCasualHeader({
                             href="#about"
                             className="hover:text-[#920711] transition-colors"
                         >
-                            About
+                            {tc("about")}
                         </a>
                     ) : null}
                     {config.sections.gallery ? (
@@ -77,7 +80,7 @@ export function FastCasualHeader({
                             href="#gallery"
                             className="hover:text-[#920711] transition-colors"
                         >
-                            Gallery
+                            {tc("gallery")}
                         </a>
                     ) : null}
                 </nav>
@@ -87,7 +90,7 @@ export function FastCasualHeader({
                     className={`${FAST_CASUAL_LEAF_BTN} px-6 py-2.5 text-xs font-semibold text-white`}
                     style={{ backgroundColor: FAST_CASUAL_COLORS.maroon }}
                 >
-                    <span>{config.ctaLabel || "Explore Menu"}</span>
+                    <span>{config.ctaLabel || t("ctaLabel")}</span>
                     <span>↗</span>
                 </a>
             </header>
@@ -100,6 +103,7 @@ export function FastCasualHeroSection({
     config,
     profile,
 }: Pick<SiteTemplateRenderProps, "tenantName" | "config" | "profile">) {
+    const t = useTranslations("siteTemplates.fastCasual");
     const heroRef = useRef<HTMLElement | null>(null);
     const { scrollYProgress: heroScroll } = useScroll({
         target: heroRef,
@@ -157,7 +161,7 @@ export function FastCasualHeroSection({
                     className="inline-flex items-center gap-2 text-xs sm:text-sm font-medium tracking-wider text-white/90"
                 >
                     <span className="size-1.5 rounded-full bg-white" />
-                    <span>{config.badgeText}</span>
+                    <span>{config.badgeText || t("badgeText")}</span>
                 </motion.p>
 
                 <motion.h1
@@ -166,7 +170,7 @@ export function FastCasualHeroSection({
                     transition={{ duration: 0.6 }}
                     className="freshbox-display text-5xl sm:text-7xl lg:text-[84px] uppercase leading-[1.04] tracking-[-0.02em] text-white max-w-4xl mx-auto"
                 >
-                    {config.heroHeadline}
+                    {config.heroHeadline || t("heroHeadline")}
                 </motion.h1>
 
                 <motion.p
@@ -175,7 +179,9 @@ export function FastCasualHeroSection({
                     transition={{ duration: 0.55, delay: 0.1 }}
                     className="text-sm sm:text-base text-white/85 max-w-xl mx-auto"
                 >
-                    {profile?.tagline || config.heroSubheadline}
+                    {profile?.tagline ||
+                        config.heroSubheadline ||
+                        t("heroSubheadline")}
                 </motion.p>
 
                 <div className="pt-1 flex justify-center">
@@ -184,7 +190,7 @@ export function FastCasualHeroSection({
                         className={`${FAST_CASUAL_LEAF_BTN} px-8 py-3.5 text-sm font-semibold text-white shadow-lg`}
                         style={{ backgroundColor: FAST_CASUAL_COLORS.maroon }}
                     >
-                        <span>{config.ctaLabel || "Explore Menu"}</span>
+                        <span>{config.ctaLabel || t("ctaLabel")}</span>
                         <span>↗</span>
                     </a>
                 </div>
@@ -234,20 +240,20 @@ export function FastCasualPopularMarquee({
 }: {
     popularDishCards: FastCasualPopularDishCard[];
 }) {
+    const t = useTranslations("siteTemplates.fastCasual");
+    const tc = useTranslations("siteTemplates.common");
     return (
         <section className="bg-[#FEF7E8] py-14 sm:py-20 overflow-hidden">
             <div className="mx-auto max-w-6xl px-5 sm:px-8 text-center space-y-2 mb-10">
                 <p className="inline-flex items-center gap-2 text-xs font-semibold text-[#920711] uppercase tracking-wider">
                     <span className="size-1.5 rounded-full bg-[#920711]" />
-                    Menu
+                    {tc("menu")}
                 </p>
                 <h2 className="freshbox-display text-4xl sm:text-5xl uppercase text-[#482820]">
-                    EXPLORE OUR POPULAR DISHES
+                    {t("popularHeading")}
                 </h2>
                 <p className="text-sm text-[#7F675C] max-w-lg mx-auto">
-                    Discover a variety of freshly prepared meals, crafted to
-                    satisfy every craving with rich flavors and quality
-                    ingredients.
+                    {t("popularSubheading")}
                 </p>
             </div>
 
@@ -288,6 +294,8 @@ export function FastCasualPopularMarquee({
 export function FastCasualSpecialOffersSection({
     config,
 }: Pick<SiteTemplateRenderProps, "config">) {
+    const t = useTranslations("siteTemplates.fastCasual");
+    const tc = useTranslations("siteTemplates.common");
     return (
         <section
             id="offers"
@@ -297,14 +305,13 @@ export function FastCasualSpecialOffersSection({
                 <div className="text-center space-y-2">
                     <p className="inline-flex items-center gap-2 text-xs font-semibold text-[#920711] uppercase tracking-wider">
                         <span className="size-1.5 rounded-full bg-[#920711]" />
-                        Special Offers
+                        {t("specialOffersEyebrow")}
                     </p>
                     <h2 className="freshbox-display text-4xl sm:text-5xl uppercase text-[#482820]">
-                        {config.spotlightTitle ||
-                            "DELICIOUS DEALS YOU CAN'T MISS"}
+                        {config.spotlightTitle || t("spotlightTitle")}
                     </h2>
                     <p className="text-sm text-[#7F675C] max-w-md mx-auto">
-                        {config.spotlightNote}
+                        {config.spotlightNote || t("spotlightNote")}
                     </p>
                 </div>
 
@@ -317,16 +324,16 @@ export function FastCasualSpecialOffersSection({
                         >
                             <div className="col-span-7 space-y-3">
                                 <span className="inline-block rounded-full bg-white/75 px-3 py-1 text-[11px] font-bold uppercase text-[#482820]">
-                                    Chef&apos;s Selection
+                                    {t("chefSelection")}
                                 </span>
                                 <h3 className="freshbox-display text-2xl sm:text-3xl uppercase leading-[1.1]">
-                                    FRESHLY PREPARED SERVED AT ITS BEST
+                                    {t("special1Heading")}
                                 </h3>
                                 <a
                                     href="#menu"
                                     className={`${FAST_CASUAL_LEAF_BTN} bg-white px-5 py-2 text-xs font-bold text-[#482820] shadow-xs`}
                                 >
-                                    <span>View Menu</span>
+                                    <span>{tc("viewMenu")}</span>
                                     <span>🔥</span>
                                 </a>
                             </div>
@@ -336,7 +343,7 @@ export function FastCasualSpecialOffersSection({
                                         config.galleryImages[0] ||
                                         config.heroImageUrl
                                     }
-                                    alt="Special 1"
+                                    alt={t("special1Alt")}
                                     className="h-full w-full object-cover"
                                 />
                             </div>
@@ -348,16 +355,16 @@ export function FastCasualSpecialOffersSection({
                         >
                             <div className="col-span-7 space-y-3">
                                 <span className="inline-block rounded-full bg-[#FFAA00] px-3 py-1 text-[11px] font-bold uppercase text-[#482820]">
-                                    Grill Special
+                                    {t("grillSpecial")}
                                 </span>
                                 <h3 className="freshbox-display text-2xl sm:text-3xl uppercase leading-[1.1]">
-                                    FLAME-GRILLED BOLD &amp; FLAVORFUL
+                                    {t("special2Heading")}
                                 </h3>
                                 <a
                                     href="#menu"
                                     className={`${FAST_CASUAL_LEAF_BTN} bg-white px-5 py-2 text-xs font-bold text-[#482820] shadow-xs`}
                                 >
-                                    <span>View Menu</span>
+                                    <span>{tc("viewMenu")}</span>
                                     <span>🔥</span>
                                 </a>
                             </div>
@@ -367,7 +374,7 @@ export function FastCasualSpecialOffersSection({
                                         config.galleryImages[1] ||
                                         config.heroImageUrl
                                     }
-                                    alt="Special 2"
+                                    alt={t("special2Alt")}
                                     className="h-full w-full object-cover"
                                 />
                             </div>
@@ -382,12 +389,12 @@ export function FastCasualSpecialOffersSection({
                         <div className="flex items-start justify-between gap-4">
                             <div className="space-y-2">
                                 <span className="inline-block rounded-full bg-white text-[#0E5A3E] px-3 py-1 text-[11px] font-bold uppercase">
-                                    House Favorite
+                                    {t("houseFavorite")}
                                 </span>
                                 <h3 className="freshbox-display text-3xl sm:text-4xl uppercase leading-[1.08]">
-                                    SIGNATURE GRILL &amp; BURGERS
+                                    {t("special3Line1")}
                                     <br />
-                                    RICH. JUICY. SATISFYING.
+                                    {t("special3Line2")}
                                 </h3>
                             </div>
                         </div>
@@ -398,7 +405,7 @@ export function FastCasualSpecialOffersSection({
                                     config.galleryImages[2] ||
                                     config.heroImageUrl
                                 }
-                                alt="Signature Burgers"
+                                alt={t("signatureBurgersAlt")}
                                 className="h-full w-full object-cover hover:scale-105 transition-transform duration-500"
                             />
                         </div>
@@ -406,17 +413,17 @@ export function FastCasualSpecialOffersSection({
                         <div className="flex flex-wrap items-center justify-between gap-3">
                             <div className="flex gap-2">
                                 <span className="rounded-full bg-white px-3 py-1 text-[11px] font-bold text-[#0E5A3E] -rotate-2">
-                                    Made Fresh
+                                    {t("madeFresh")}
                                 </span>
                                 <span className="rounded-full bg-[#FFAA00] px-3 py-1 text-[11px] font-bold text-[#482820] rotate-2">
-                                    Hot Off Grill
+                                    {t("hotOffGrill")}
                                 </span>
                             </div>
                             <a
                                 href="#menu"
                                 className={`${FAST_CASUAL_LEAF_BTN} bg-white px-5 py-2.5 text-xs font-bold text-[#482820]`}
                             >
-                                <span>View Menu</span>
+                                <span>{tc("viewMenu")}</span>
                                 <span>🔥</span>
                             </a>
                         </div>

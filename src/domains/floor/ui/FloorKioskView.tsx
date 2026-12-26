@@ -20,7 +20,7 @@ function FloorBoard() {
     if (!k.kioskToken) {
         return (
             <div className="min-h-screen bg-background text-foreground flex items-center justify-center p-4 text-xs text-muted-foreground">
-                {k.isAm ? "ወደ መግቢያ በመመለስ ላይ..." : "Redirecting to Sign In..."}
+                {k.t("redirectingSignIn")}
             </div>
         );
     }
@@ -37,7 +37,7 @@ function FloorBoard() {
                                 <h1 className="text-sm sm:text-base font-bold">
                                     {k.board?.branchName ||
                                         k.branchName ||
-                                        "Shared Floor"}
+                                        k.t("sharedFloorFallback")}
                                 </h1>
                                 <span
                                     className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-mono font-semibold ${
@@ -54,8 +54,8 @@ function FloorBoard() {
                                         }`}
                                     />
                                     {k.socketConnected && !k.boardFailed
-                                        ? "LIVE"
-                                        : "RECONNECTING"}
+                                        ? k.t("statusLive")
+                                        : k.t("statusReconnecting")}
                                 </span>
                             </div>
                             <p className="text-[11px] font-mono text-muted-foreground">
@@ -76,24 +76,22 @@ function FloorBoard() {
                                 className={`size-3.5 ${k.isLoadingBoard ? "animate-spin" : ""}`}
                             />
                             <span className="hidden sm:inline">
-                                {k.isAm ? "አድስ" : "Refresh"}
+                                {k.t("refresh")}
                             </span>
                         </button>
                         {k.isPaired && (
                             <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
-                                {k.isAm ? "የተጣመረ ታብሌት" : "Paired Waiter Board"}
+                                {k.t("pairedWaiterBoard")}
                             </span>
                         )}
                         <button
                             type="button"
                             onClick={() => k.setShowExitModal(true)}
-                            title={
-                                k.isAm ? "ውጣ ወይም አለያይ" : "Exit or Unpair Tablet"
-                            }
+                            title={k.t("exitUnpairTitle")}
                             className="inline-flex items-center gap-1.5 rounded-full border border-border bg-secondary/80 hover:bg-secondary px-3 py-1.5 text-xs font-semibold text-foreground active:scale-95 transition-all cursor-pointer"
                         >
                             <Lock className="size-3.5 text-muted-foreground" />
-                            <span>{k.isAm ? "ውጣ / ቆልፍ" : "Exit / Lock"}</span>
+                            <span>{k.t("exitLockBtn")}</span>
                         </button>
                     </div>
                 </div>
@@ -109,7 +107,6 @@ function FloorBoard() {
 
             {k.viewMode === "WAITER_LIST" && !k.activeWaiterGroup ? (
                 <FloorKioskWaitersGrid
-                    isAm={k.isAm}
                     waiterGroups={k.waiterGroups}
                     readyCount={k.readyCount}
                     overdueCount={k.overdueCount}
@@ -120,7 +117,6 @@ function FloorBoard() {
                 />
             ) : (
                 <FloorKioskTablesGrid
-                    isAm={k.isAm}
                     viewMode={k.viewMode}
                     activeWaiterGroup={k.activeWaiterGroup}
                     visibleTablesCount={k.visibleTablesSource.length}
@@ -142,7 +138,6 @@ function FloorBoard() {
             )}
 
             <FloorKioskPinModal
-                isAm={k.isAm}
                 selectedTable={k.selectedTable}
                 waiterPin={k.waiterPin}
                 waiterPinError={k.waiterPinError}
@@ -155,7 +150,6 @@ function FloorBoard() {
 
             <FloorKioskExitModal
                 open={k.showExitModal}
-                isAm={k.isAm}
                 onGoToSignIn={k.handleGoToSignIn}
                 onUnpairTablet={k.handleUnpairTablet}
                 onClose={() => k.setShowExitModal(false)}

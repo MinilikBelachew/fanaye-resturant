@@ -151,7 +151,7 @@ export default function TenantsBoard() {
             },
             {
                 id: "impersonate",
-                header: "Support Access",
+                header: t("board.supportAccess"),
                 headerClassName: "text-right",
                 className: "text-right",
                 cell: row => (
@@ -167,10 +167,10 @@ export default function TenantsBoard() {
                                 })
                             }
                             className="inline-flex h-7 items-center gap-1 rounded-lg border border-hairline bg-card px-2 text-[11px] font-medium text-foreground hover:bg-secondary disabled:opacity-40"
-                            title="View as Owner"
+                            title={t("board.viewAsOwnerTitle")}
                         >
                             <Crown className="size-3 text-amber-500" />
-                            <span>Owner</span>
+                            <span>{t("board.ownerShort")}</span>
                         </button>
                         <button
                             type="button"
@@ -183,10 +183,10 @@ export default function TenantsBoard() {
                                 })
                             }
                             className="inline-flex h-7 items-center gap-1 rounded-lg border border-hairline bg-card px-2 text-[11px] font-medium text-foreground hover:bg-secondary disabled:opacity-40"
-                            title="View as Branch Manager"
+                            title={t("board.viewAsManagerTitle")}
                         >
                             <Eye className="size-3 text-primary" />
-                            <span>Manager</span>
+                            <span>{t("board.managerShort")}</span>
                         </button>
                     </div>
                 ),
@@ -364,8 +364,10 @@ export default function TenantsBoard() {
                     {(pagination?.totalPages ?? 1) > 1 ? (
                         <div className="flex items-center justify-between text-[12px] text-slate-gray">
                             <span>
-                                Page {pagination?.page ?? page} of{" "}
-                                {pagination?.totalPages ?? 1}
+                                {t("board.pageOf", {
+                                    page: pagination?.page ?? page,
+                                    total: pagination?.totalPages ?? 1,
+                                })}
                             </span>
                             <div className="flex gap-2">
                                 <button
@@ -376,7 +378,7 @@ export default function TenantsBoard() {
                                     }
                                     className="rounded-full border border-hairline px-3 py-1 disabled:opacity-50"
                                 >
-                                    Prev
+                                    {t("board.prev")}
                                 </button>
                                 <button
                                     type="button"
@@ -393,7 +395,7 @@ export default function TenantsBoard() {
                                     }
                                     className="rounded-full border border-hairline px-3 py-1 disabled:opacity-50"
                                 >
-                                    Next
+                                    {t("board.next")}
                                 </button>
                             </div>
                         </div>

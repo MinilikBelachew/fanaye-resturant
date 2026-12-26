@@ -346,7 +346,7 @@ test("ManagerPrintMenuPage & OwnerPrintMenuPage preserve branding, QR modes, cat
         {
             allowGuestOrders: true,
             welcomeMessage: "Evening Tasting",
-            subtitle: "Dine-In Food & Beverages Menu",
+            subtitle: "printMenuStudio.defaultSubtitle",
         },
     ]);
     assert.equal(toasts[0]?.[0], "success");

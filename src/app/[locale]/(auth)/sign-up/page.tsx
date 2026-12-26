@@ -72,12 +72,12 @@ export default function SignUpPage() {
             !email.trim() ||
             !password.trim()
         ) {
-            setError("Please fill out all required fields.");
+            setError(t("requiredFieldsError"));
             return;
         }
 
         if (!agreed) {
-            setError("Please accept the Terms of Service to continue.");
+            setError(t("acceptTermsError"));
             return;
         }
 
@@ -92,9 +92,7 @@ export default function SignUpPage() {
     }
 
     function handleGoogleSignUp() {
-        setError(
-            "Google sign-up is not available yet. Use email and password.",
-        );
+        setError(t("googleUnavailableError"));
     }
 
     return (
@@ -299,8 +297,8 @@ export default function SignUpPage() {
                                             className="absolute right-3.5 top-3 z-10 flex size-5 cursor-pointer items-center justify-center text-slate-gray hover:text-foreground transition-colors"
                                             title={
                                                 showPassword
-                                                    ? "Hide Password"
-                                                    : "Show Password"
+                                                    ? t("hidePassword")
+                                                    : t("showPassword")
                                             }
                                         >
                                             {showPassword ? (

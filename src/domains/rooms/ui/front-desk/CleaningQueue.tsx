@@ -1,4 +1,5 @@
 import { Sparkles } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { type HotelRoom } from "@/context/services/roomsApi";
 import { formatRoomType } from "../RoomPaymentFields";
 
@@ -13,14 +14,15 @@ export default function CleaningQueue({
     markingClean,
     handleMarkClean,
 }: Props) {
+    const t = useTranslations("rooms");
     return cleaningRooms.length === 0 ? (
         <div className="flex min-h-[170px] flex-col items-center justify-center rounded-2xl border border-dashed border-hairline bg-card text-center">
             <Sparkles className="size-8 text-emerald-500/60" />
             <p className="mt-3 text-[14px] font-semibold">
-                All checked-out rooms are clean
+                {t("frontDesk.noRoomsCleanTitle")}
             </p>
             <p className="mt-1 text-[13px] text-slate-gray">
-                Rooms waiting for housekeeping after check-out appear here.
+                {t("frontDesk.noRoomsCleanDesc")}
             </p>
         </div>
     ) : (
@@ -32,11 +34,15 @@ export default function CleaningQueue({
                 >
                     <div>
                         <p className="text-[15px] font-semibold">
-                            Room {room.roomNumber}
+                            {t("roomNumber", { number: room.roomNumber })}
                         </p>
                         <p className="text-[12px] text-slate-gray">
-                            {formatRoomType(room.roomType)}
-                            {room.floor ? ` · Floor ${room.floor}` : ""}
+                            {formatRoomType(room.roomType, t)}
+                            {room.floor
+                                ? ` · ${t("frontDesk.roomFloorLine", {
+                                      floor: room.floor,
+                                  })}`
+                                : ""}
                         </p>
                     </div>
                     <button
@@ -46,7 +52,7 @@ export default function CleaningQueue({
                         className="inline-flex h-8 items-center gap-1.5 rounded-xl bg-emerald-600 px-3 text-[12px] font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
                     >
                         <Sparkles className="size-3.5" />
-                        Mark clean
+                        {t("frontDesk.markCleanBtn")}
                     </button>
                 </div>
             ))}

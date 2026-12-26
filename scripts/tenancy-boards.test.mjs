@@ -291,7 +291,10 @@ test("TenantDetailView renders metrics, branches, feature toggles, desktop licen
     };
 
     const mocks = {
-        "next-intl": { useTranslations: () => key => key },
+        "next-intl": {
+            useLocale: () => "en",
+            useTranslations: () => key => key,
+        },
         "next/dynamic": () => () => h("div", { "data-dynamic": "1" }),
         "@/components/common/RestorchLoader": { RestorchLoader: noop },
         "@/components/common/RestorchSpinner": { RestorchSpinner: noop },
@@ -411,6 +414,7 @@ test("TenantDetailView renders metrics, branches, feature toggles, desktop licen
 test("CreateTenantSheet renders company step and advances to location step", async t => {
     const mocks = {
         "next-intl": {
+            useLocale: () => "en",
             useTranslations: () => key => key,
         },
         "@/components/ui/button": {

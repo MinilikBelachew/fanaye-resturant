@@ -48,16 +48,16 @@ export default function StaffScheduleSection({
                         <h4 className="text-[13px] font-semibold text-foreground">
                             {role === "waiter"
                                 ? rosterMode
-                                    ? "Weekly Days & Floor Tables"
-                                    : "Weekly Schedule & Floor Tables"
-                                : "Shift Schedule Window"}
+                                    ? t("weeklyDaysFloorTitle")
+                                    : t("weeklyScheduleFloorTitle")
+                                : t("shiftScheduleWindowTitle")}
                         </h4>
                         <p className="text-[11px] text-slate-gray">
                             {role === "waiter"
                                 ? rosterMode
-                                    ? "Select a day, then assign floor tables."
-                                    : "Select a day, choose its shift, then assign floor tables."
-                                : "Select a day and choose its shift."}
+                                    ? t("weeklyDaysFloorDesc")
+                                    : t("weeklyScheduleFloorDesc")
+                                : t("shiftScheduleWindowDesc")}
                         </p>
                     </div>
                 </div>
@@ -96,6 +96,8 @@ export default function StaffScheduleSection({
 
             {/* Step 1: 7-Day Weekday Selector */}
             <WeekdaySelector
+                t={t}
+                tCommon={tCommon}
                 role={role}
                 rosterMode={rosterMode}
                 isAmharic={isAmharic}
@@ -111,6 +113,7 @@ export default function StaffScheduleSection({
 
             {/* Step 2: Shift Selector (SHIFT mode) / day on-off (ROSTER) */}
             <ShiftSelector
+                t={t}
                 role={role}
                 rosterMode={rosterMode}
                 isAmharic={isAmharic}

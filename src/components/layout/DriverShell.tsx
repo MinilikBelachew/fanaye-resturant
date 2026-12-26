@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { useTranslations } from "next-intl";
 import { Truck } from "lucide-react";
 import { useAppSelector } from "@/context/hooks";
 import AccountMenu from "@/components/layout/AccountMenu";
@@ -8,6 +9,7 @@ import { ThemeToggleButton } from "@/components/theme/ThemeSwitcher";
 import { selectCurrentStaff } from "@/domains/ordering/application/selectors";
 
 export default function DriverShell({ children }: { children: ReactNode }) {
+    const t = useTranslations("driverShell");
     const staff = useAppSelector(selectCurrentStaff);
 
     return (
@@ -21,14 +23,14 @@ export default function DriverShell({ children }: { children: ReactNode }) {
                     <div>
                         <div className="flex items-center gap-1.5">
                             <span className="text-[14px] font-bold tracking-tight text-foreground">
-                                Driver Portal
+                                {t("portalTitle")}
                             </span>
                             <span className="rounded-full bg-primary-soft px-2 py-0.5 text-[10px] font-semibold text-primary">
-                                Transit
+                                {t("transitBadge")}
                             </span>
                         </div>
                         <p className="text-[11px] text-slate-gray line-clamp-1">
-                            {staff?.name || "Driver"}
+                            {staff?.name || t("driverFallback")}
                         </p>
                     </div>
                 </div>

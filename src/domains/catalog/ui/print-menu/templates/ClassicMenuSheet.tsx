@@ -45,7 +45,7 @@ export function ClassicMenuSheet({
                         {effectiveLogoUrl ? (
                             <img
                                 src={effectiveLogoUrl}
-                                alt="Restaurant Logo"
+                                alt={t("restaurantLogoAlt")}
                                 className="size-11 object-contain rounded-xl"
                                 crossOrigin="anonymous"
                             />

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import {
     AlertTriangle,
     Eye,
@@ -26,6 +27,7 @@ import { toast } from "@/lib/toast";
 const PASSWORD_REGEX = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/;
 
 export default function SuperAdminProfilePage() {
+    const t = useTranslations("superAdmin.profilePage");
     const { data: me, isLoading } = useMeQuery();
     const [updateMe, { isLoading: saving }] = useUpdateMeMutation();
 
@@ -75,11 +77,11 @@ export default function SuperAdminProfilePage() {
         const trimmedEmail = email.trim().toLowerCase();
 
         if (!trimmedFirst || !trimmedLast) {
-            toast.error("First name and last name are required.");
+            toast.error(t("nameRequiredError"));
             return;
         }
         if (!trimmedEmail || !trimmedEmail.includes("@")) {
-            toast.error("Please enter a valid email address.");
+            toast.error(t("invalidEmailError"));
             return;
         }
 
@@ -94,28 +96,26 @@ export default function SuperAdminProfilePage() {
             }).unwrap();
             toast.success(
                 emailChanged
-                    ? "Profile saved. Check your new email inbox to confirm the email change."
-                    : "Profile updated.",
+                    ? t("profileSavedEmailVerify")
+                    : t("profileUpdatedSuccess"),
             );
         } catch (err) {
-            toast.fromUnknown(err, "Could not update profile.");
+            toast.fromUnknown(err, t("profileUpdateError"));
         }
     }
 
     async function handleChangePassword(event: React.FormEvent) {
         event.preventDefault();
         if (!oldPassword) {
-            toast.error("Enter your current password.");
+            toast.error(t("enterCurrentPasswordError"));
             return;
         }
         if (!PASSWORD_REGEX.test(newPassword)) {
-            toast.error(
-                "New password must be at least 8 characters and include uppercase, lowercase, and a number.",
-            );
+            toast.error(t("passwordStrengthError"));
             return;
         }
         if (newPassword !== confirmPassword) {
-            toast.error("New passwords do not match.");
+            toast.error(t("passwordMismatchError"));
             return;
         }
 
@@ -127,26 +127,23 @@ export default function SuperAdminProfilePage() {
             setOldPassword("");
             setNewPassword("");
             setConfirmPassword("");
-            toast.success("Password updated successfully.");
+            toast.success(t("passwordUpdatedSuccess"));
         } catch (err) {
-            toast.fromUnknown(
-                err,
-                "Could not update password. Check your current password.",
-            );
+            toast.fromUnknown(err, t("passwordUpdateError"));
         }
     }
 
     return (
         <DashboardFrame>
             <PageHeader
-                eyebrow="Super Admin · Account"
-                title="Profile & Security"
-                description="Update your display name, email address, and Super Admin password."
+                eyebrow={t("eyebrow")}
+                title={t("title")}
+                description={t("description")}
             />
 
             {isLoading ? (
                 <div className="rounded-2xl border border-hairline bg-card p-6 text-[13px] text-slate-gray">
-                    Loading account details...
+                    {t("loadingAccount")}
                 </div>
             ) : (
                 <div className="grid gap-6 lg:grid-cols-2">
@@ -158,11 +155,10 @@ export default function SuperAdminProfilePage() {
                             <User className="size-4 text-[#e85d04]" />
                             <div>
                                 <h2 className="text-[15px] font-semibold">
-                                    Profile Details
+                                    {t("detailsTitle")}
                                 </h2>
                                 <p className="text-[12px] text-slate-gray">
-                                    Your Super Admin identity across the
-                                    platform.
+                                    {t("detailsSubtitle")}
                                 </p>
                             </div>
                         </div>
@@ -170,23 +166,23 @@ export default function SuperAdminProfilePage() {
                         <div className="grid gap-3 sm:grid-cols-2">
                             <div>
                                 <label className="mb-1 block text-[12px] font-medium text-slate-gray">
-                                    First Name
+                                    {t("firstNameLabel")}
                                 </label>
                                 <Input
                                     value={firstName}
                                     onChange={e => setFirstName(e.target.value)}
-                                    placeholder="First name"
+                                    placeholder={t("firstNamePlaceholder")}
                                     disabled={saving}
                                 />
                             </div>
                             <div>
                                 <label className="mb-1 block text-[12px] font-medium text-slate-gray">
-                                    Last Name
+                                    {t("lastNameLabel")}
                                 </label>
                                 <Input
                                     value={lastName}
                                     onChange={e => setLastName(e.target.value)}
-                                    placeholder="Last name"
+                                    placeholder={t("lastNamePlaceholder")}
                                     disabled={saving}
                                 />
                             </div>
@@ -194,7 +190,7 @@ export default function SuperAdminProfilePage() {
 
                         <div>
                             <label className="mb-1 block text-[12px] font-medium text-slate-gray">
-                                Email Address
+                                {t("emailLabel")}
                             </label>
                             <Input
                                 type="email"
@@ -204,8 +200,7 @@ export default function SuperAdminProfilePage() {
                                 disabled={saving}
                             />
                             <p className="mt-1 text-[11px] text-slate-gray">
-                                Changing email sends a confirmation link to the
-                                new address before switching.
+                                {t("emailVerifyHint")}
                             </p>
                         </div>
 
@@ -216,7 +211,7 @@ export default function SuperAdminProfilePage() {
                                 className="gap-2"
                             >
                                 <Save className="size-4" />
-                                {saving ? "Saving..." : "Save Profile"}
+                                {saving ? t("savingBtn") : t("saveProfileBtn")}
                             </Button>
                         </div>
                     </form>
@@ -230,11 +225,10 @@ export default function SuperAdminProfilePage() {
                                 <ShieldCheck className="size-4 text-[#e85d04]" />
                                 <div>
                                     <h2 className="text-[15px] font-semibold">
-                                        Change Password
+                                        {t("changePasswordTitle")}
                                     </h2>
                                     <p className="text-[12px] text-slate-gray">
-                                        Use at least 8 characters with
-                                        uppercase, lowercase, and a number.
+                                        {t("changePasswordSubtitle")}
                                     </p>
                                 </div>
                             </div>
@@ -244,8 +238,8 @@ export default function SuperAdminProfilePage() {
                                 className="rounded-lg p-1.5 text-slate-gray hover:bg-secondary/60 hover:text-foreground"
                                 aria-label={
                                     showPasswords
-                                        ? "Hide passwords"
-                                        : "Show passwords"
+                                        ? t("hidePasswordsAria")
+                                        : t("showPasswordsAria")
                                 }
                             >
                                 {showPasswords ? (
@@ -258,13 +252,13 @@ export default function SuperAdminProfilePage() {
 
                         <div>
                             <label className="mb-1 block text-[12px] font-medium text-slate-gray">
-                                Current Password
+                                {t("currentPasswordLabel")}
                             </label>
                             <Input
                                 type={showPasswords ? "text" : "password"}
                                 value={oldPassword}
                                 onChange={e => setOldPassword(e.target.value)}
-                                placeholder="Enter current password"
+                                placeholder={t("currentPasswordPlaceholder")}
                                 autoComplete="current-password"
                                 disabled={saving}
                             />
@@ -272,13 +266,13 @@ export default function SuperAdminProfilePage() {
 
                         <div>
                             <label className="mb-1 block text-[12px] font-medium text-slate-gray">
-                                New Password
+                                {t("newPasswordLabel")}
                             </label>
                             <Input
                                 type={showPasswords ? "text" : "password"}
                                 value={newPassword}
                                 onChange={e => setNewPassword(e.target.value)}
-                                placeholder="Enter strong new password"
+                                placeholder={t("newPasswordPlaceholder")}
                                 autoComplete="new-password"
                                 disabled={saving}
                             />
@@ -286,7 +280,7 @@ export default function SuperAdminProfilePage() {
 
                         <div>
                             <label className="mb-1 block text-[12px] font-medium text-slate-gray">
-                                Confirm New Password
+                                {t("confirmPasswordLabel")}
                             </label>
                             <Input
                                 type={showPasswords ? "text" : "password"}
@@ -294,7 +288,7 @@ export default function SuperAdminProfilePage() {
                                 onChange={e =>
                                     setConfirmPassword(e.target.value)
                                 }
-                                placeholder="Re-enter new password"
+                                placeholder={t("confirmPasswordPlaceholder")}
                                 autoComplete="new-password"
                                 disabled={saving}
                             />
@@ -307,7 +301,9 @@ export default function SuperAdminProfilePage() {
                                 className="gap-2"
                             >
                                 <KeyRound className="size-4" />
-                                {saving ? "Updating..." : "Update Password"}
+                                {saving
+                                    ? t("updatingBtn")
+                                    : t("updatePasswordBtn")}
                             </Button>
                         </div>
                     </form>
@@ -322,13 +318,10 @@ export default function SuperAdminProfilePage() {
                     </div>
                     <div>
                         <h2 className="text-[15px] font-semibold text-foreground">
-                            Reset Restaurant Orders &amp; Money
+                            {t("resetTitle")}
                         </h2>
                         <p className="text-[12px] text-slate-gray">
-                            Wipe transactional orders, bills, payments, cash
-                            drops, and daily closes so a restaurant can start
-                            fresh. Tables, staff, shifts, menu, and other
-                            tenants stay intact.
+                            {t("resetSubtitle")}
                         </p>
                     </div>
                 </div>
@@ -336,23 +329,18 @@ export default function SuperAdminProfilePage() {
                 <div className="mb-4 grid grid-cols-1 gap-3 rounded-xl bg-muted/40 p-3 text-[12px] sm:grid-cols-2">
                     <div>
                         <p className="font-semibold text-rose-600">
-                            Will be deleted (scoped to tenant/branch):
+                            {t("resetWillDeleteTitle")}
                         </p>
                         <p className="mt-1 text-slate-gray">
-                            Orders, Order Items &amp; Modifiers, Table/Room
-                            Visits, Bills, Payments, Transfer Receipts, Cash
-                            Drops, Reconciliations, Daily Closes, Butchery &amp;
-                            Outside Orders.
+                            {t("resetWillDeleteList")}
                         </p>
                     </div>
                     <div>
                         <p className="font-semibold text-emerald-600">
-                            Kept 100% untouched:
+                            {t("resetKeptTitle")}
                         </p>
                         <p className="mt-1 text-slate-gray">
-                            Dining Tables &amp; Floor Layout, Registered Waiters
-                            &amp; Staff, Shift Schedules &amp; Assignments, Menu
-                            Items, Settings, and all other tenants.
+                            {t("resetKeptList")}
                         </p>
                     </div>
                 </div>
@@ -360,7 +348,7 @@ export default function SuperAdminProfilePage() {
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div>
                         <label className="mb-1 block text-[12px] font-medium text-slate-gray">
-                            1. Select Restaurant (Tenant)
+                            {t("stepSelectTenant")}
                         </label>
                         <select
                             value={resetTenantId}
@@ -372,10 +360,10 @@ export default function SuperAdminProfilePage() {
                             }}
                             className="h-10 w-full rounded-xl border border-hairline bg-background px-3 text-[13px]"
                         >
-                            <option value="">-- Choose a restaurant --</option>
-                            {tenants.map(t => (
-                                <option key={t.id} value={t.id}>
-                                    {t.name} ({t.status})
+                            <option value="">{t("chooseTenantOption")}</option>
+                            {tenants.map(tenant => (
+                                <option key={tenant.id} value={tenant.id}>
+                                    {tenant.name} ({tenant.status})
                                 </option>
                             ))}
                         </select>
@@ -383,7 +371,7 @@ export default function SuperAdminProfilePage() {
 
                     <div>
                         <label className="mb-1 block text-[12px] font-medium text-slate-gray">
-                            2. Select Branch Scope
+                            {t("stepSelectBranch")}
                         </label>
                         <select
                             value={resetBranchId}
@@ -391,7 +379,7 @@ export default function SuperAdminProfilePage() {
                             onChange={e => setResetBranchId(e.target.value)}
                             className="h-10 w-full rounded-xl border border-hairline bg-background px-3 text-[13px] disabled:opacity-50"
                         >
-                            <option value="">All Branches of Tenant</option>
+                            <option value="">{t("allBranchesOption")}</option>
                             {tenantBranches.map(b => (
                                 <option key={b.id} value={b.id}>
                                     {b.name}
@@ -412,18 +400,16 @@ export default function SuperAdminProfilePage() {
                                 }
                                 className="size-4 rounded border-hairline"
                             />
-                            <span>
-                                Also clear manual income &amp; expense entries
-                            </span>
+                            <span>{t("clearManualFinanceLabel")}</span>
                         </label>
 
                         <div>
                             <label className="mb-1 block text-[12px] font-medium text-slate-gray">
-                                3. Type{" "}
+                                {t("stepTypeConfirmPrefix")}{" "}
                                 <span className="font-semibold text-foreground">
                                     {selectedTenant.name}
                                 </span>{" "}
-                                to confirm reset
+                                {t("stepTypeConfirmSuffix")}
                             </label>
                             <Input
                                 value={confirmTenantName}
@@ -462,12 +448,18 @@ export default function SuperAdminProfilePage() {
                                     });
                                     setConfirmTenantName("");
                                     toast.success(
-                                        `Reset complete for ${res.tenantName}${res.branchName ? ` (${res.branchName})` : ""}: ${totalDeleted} records removed.`,
+                                        t("resetSuccessToast", {
+                                            tenant: res.tenantName,
+                                            branch: res.branchName
+                                                ? ` (${res.branchName})`
+                                                : "",
+                                            count: totalDeleted,
+                                        }),
                                     );
                                 } catch (err) {
                                     toast.fromUnknown(
                                         err,
-                                        "Could not reset restaurant transactions.",
+                                        t("resetErrorToast"),
                                     );
                                 }
                             }}
@@ -475,21 +467,21 @@ export default function SuperAdminProfilePage() {
                         >
                             <RotateCcw className="size-4" />
                             {resettingTenant
-                                ? "Resetting..."
-                                : "Reset Orders & Money"}
+                                ? t("resettingBtn")
+                                : t("resetActionBtn")}
                         </Button>
                     </div>
                 )}
 
                 {lastResetResult && (
                     <div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50/70 px-4 py-3 text-[12px] text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950/30 dark:text-emerald-200">
-                        Reset completed for{" "}
+                        {t("resetCompletedPrefix")}{" "}
                         <strong>{lastResetResult.tenantName}</strong>
                         {lastResetResult.branchName
                             ? ` (${lastResetResult.branchName})`
-                            : " (all branches)"}
+                            : ` ${t("resetAllBranchesParen")}`}
                         : <strong>{lastResetResult.totalDeleted}</strong>{" "}
-                        transactional records deleted.
+                        {t("resetCompletedSuffix")}
                     </div>
                 )}
             </div>

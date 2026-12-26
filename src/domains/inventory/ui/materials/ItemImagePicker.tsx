@@ -1,6 +1,7 @@
-﻿"use client";
+"use client";
 
 import { useId, useMemo, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import { RestorchSpinner } from "@/components/common/RestorchSpinner";
 import { Check, ImagePlus, Search, Sparkles, Upload, X } from "lucide-react";
 import { useUploadMenuImageMutation } from "@/context/services/menuApi";
@@ -31,6 +32,7 @@ export function ItemThumbnail({
     name?: string;
     className?: string;
 }) {
+    const tInv = useTranslations("inventory");
     const resolved = resolveItemImage(src, name);
 
     return (
@@ -40,7 +42,7 @@ export function ItemThumbnail({
             {resolved ? (
                 <img
                     src={resolved}
-                    alt={name || "Item"}
+                    alt={name || tInv("itemDefaultAlt")}
                     className="size-full object-cover"
                     loading="lazy"
                     onError={e => {
@@ -63,6 +65,9 @@ export function ItemImagePicker({
     itemName = "",
     onSelectPreset,
 }: ItemImagePickerProps) {
+    const t = useTranslations("inventory.imagePicker");
+    const tCat = useTranslations("inventory.presetCategories");
+    const tInv = useTranslations("inventory");
     const fileInputId = useId();
     const fileInputRef = useRef<HTMLInputElement | null>(null);
     const [uploadImage, { isLoading: isUploading }] =
@@ -101,7 +106,7 @@ export function ItemImagePicker({
         if (!file) return;
 
         if (!file.type.startsWith("image/")) {
-            toast.error("Please select a valid image file (PNG, JPG, WEBP).");
+            toast.error(t("invalidImage"));
             return;
         }
 
@@ -109,10 +114,10 @@ export function ItemImagePicker({
             const res = await uploadImage(file).unwrap();
             if (res?.file?.path) {
                 onChange(res.file.path);
-                toast.success("Photo uploaded to Cloudinary");
+                toast.success(t("photoUploaded"));
             }
         } catch (err) {
-            toast.fromUnknown(err, "Could not upload image to server");
+            toast.fromUnknown(err, t("uploadFailed"));
         } finally {
             if (fileInputRef.current) {
                 fileInputRef.current.value = "";
@@ -126,7 +131,7 @@ export function ItemImagePicker({
             onSelectPreset(preset);
         }
         setPresetModalOpen(false);
-        toast.success(`Preset applied: ${preset.name}`);
+        toast.success(t("presetApplied", { name: preset.name }));
     }
 
     return (
@@ -138,13 +143,13 @@ export function ItemImagePicker({
                         <>
                             <img
                                 src={value}
-                                alt="Item preview"
+                                alt={tInv("itemPreviewAlt")}
                                 className="size-full object-cover"
                             />
                             <button
                                 type="button"
                                 onClick={() => onChange("")}
-                                aria-label="Remove image"
+                                aria-label={tInv("removeImageAria")}
                                 className="absolute inset-0 flex items-center justify-center bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity text-white"
                             >
                                 <X className="size-4" />
@@ -166,7 +171,7 @@ export function ItemImagePicker({
                             className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-hairline bg-card px-2.5 text-[12px] font-medium hover:bg-secondary transition-colors"
                         >
                             <Sparkles className="size-3.5 text-emerald-600" />
-                            <span>Presets</span>
+                            <span>{t("presetsBtn")}</span>
                         </button>
 
                         <button
@@ -181,7 +186,7 @@ export function ItemImagePicker({
                                 <Upload className="size-3.5 text-slate-gray" />
                             )}
                             <span>
-                                {isUploading ? "Uploadingâ€¦" : "Upload"}
+                                {isUploading ? t("uploading") : t("uploadBtn")}
                             </span>
                         </button>
 
@@ -191,7 +196,7 @@ export function ItemImagePicker({
                                 onClick={() => onChange("")}
                                 className="inline-flex h-8 items-center rounded-lg px-2 text-[12px] text-slate-gray hover:text-rose-600 hover:bg-rose-500/10 transition-colors"
                             >
-                                Clear
+                                {t("clearBtn")}
                             </button>
                         ) : null}
                     </div>
@@ -222,7 +227,7 @@ export function ItemImagePicker({
                             </span>
                             {matchedPreset.amharicName ? (
                                 <span className="ml-1 text-[11px] text-slate-gray">
-                                    Â· {matchedPreset.amharicName}
+                                    {` · ${matchedPreset.amharicName}`}
                                 </span>
                             ) : null}
                         </div>
@@ -233,7 +238,7 @@ export function ItemImagePicker({
                         className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 px-2.5 py-1 text-[11px] font-semibold text-white shrink-0 shadow-sm transition-colors"
                     >
                         <Check className="size-3" />
-                        Apply
+                        {t("applyBtn")}
                     </button>
                 </div>
             ) : null}
@@ -246,11 +251,10 @@ export function ItemImagePicker({
                         <div className="flex items-center justify-between border-b border-hairline px-5 py-4">
                             <div>
                                 <h3 className="text-[16px] font-semibold">
-                                    Restaurant Item Presets
+                                    {t("modalTitle")}
                                 </h3>
                                 <p className="text-[12px] text-slate-gray">
-                                    Select a real food preset to pre-fill item
-                                    details and photo.
+                                    {t("modalSubtitle")}
                                 </p>
                             </div>
                             <button
@@ -272,7 +276,7 @@ export function ItemImagePicker({
                                     onChange={e =>
                                         setSearchQuery(e.target.value)
                                     }
-                                    placeholder="Search by name in English or Amharic (e.g. Berbere, áŒ¤á, Shiro, Beef, Onion)..."
+                                    placeholder={t("searchPlaceholder")}
                                     className="h-9 w-full rounded-xl border border-hairline bg-card pl-9 pr-3 text-[13px] outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600"
                                 />
                             </div>
@@ -287,7 +291,9 @@ export function ItemImagePicker({
                                             : "bg-secondary text-slate-gray hover:text-foreground"
                                     }`}
                                 >
-                                    All ({INVENTORY_PRESETS.length})
+                                    {t("allCount", {
+                                        count: INVENTORY_PRESETS.length,
+                                    })}
                                 </button>
                                 {PRESET_CATEGORIES.map(cat => {
                                     const count = INVENTORY_PRESETS.filter(
@@ -306,9 +312,8 @@ export function ItemImagePicker({
                                                     : "bg-secondary text-slate-gray hover:text-foreground"
                                             }`}
                                         >
-                                            <span>{cat.label}</span>
-                                            <span className="ml-1 opacity-75 text-[11px]">
-                                                Â· {cat.amharic} ({count})
+                                            <span>
+                                                {`${tCat(cat.id)} (${count})`}
                                             </span>
                                         </button>
                                     );
@@ -371,8 +376,7 @@ export function ItemImagePicker({
 
                             {filteredPresets.length === 0 ? (
                                 <div className="py-12 text-center text-slate-gray text-[13px]">
-                                    No preset found matching &quot;{searchQuery}
-                                    &quot;.
+                                    {t("noMatch", { query: searchQuery })}
                                 </div>
                             ) : null}
                         </div>

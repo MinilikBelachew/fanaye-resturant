@@ -10,14 +10,15 @@ export default function OwnerMenuEngineeringDetailPage() {
     const params = useParams();
     const itemId = params.itemId as string;
     const tNav = useTranslations("appNav");
+    const tHeader = useTranslations("pageHeaders");
 
     return (
         <DashboardFrame>
             <PageHeader
                 compact
                 eyebrow={tNav("menuEngineering")}
-                title="Dish Analytics"
-                description="Deep dive into menu item performance, costs, and profit potential."
+                title={tHeader("dishAnalyticsTitle")}
+                description={tHeader("dishAnalyticsDesc")}
             />
             <div className="mt-6">
                 <MenuEngineeringItemDetail

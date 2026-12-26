@@ -1,6 +1,7 @@
 "use client";
 
 import type { StationCounterPageProps } from "./station-counter/useStationCounter";
+import { useTranslations } from "next-intl";
 import {
     Armchair,
     Banknote,
@@ -23,6 +24,7 @@ import CounterTabs from "./station-counter/CounterTabs";
 import CounterModifiers from "./station-counter/CounterModifiers";
 
 export default function StationCounterPage(props: StationCounterPageProps) {
+    const tExtra = useTranslations("stationCounterExtra");
     const counter = useStationCounter(props);
     const {
         t,
@@ -183,11 +185,10 @@ export default function StationCounterPage(props: StationCounterPageProps) {
                     <div className="rounded-2xl border border-hairline bg-card p-4 sm:p-5">
                         <div className="mb-1">
                             <h3 className="text-sm font-bold text-foreground">
-                                Daily transactions
+                                {tExtra("dailyTransactionsTitle")}
                             </h3>
                             <p className="text-[11px] text-muted-foreground">
-                                Settled payments you collected — filter by
-                                today, yesterday, or a custom date range
+                                {tExtra("dailyTransactionsDesc")}
                             </p>
                         </div>
                         <WaiterPaymentsPanel forceEnabled hideDropLink />

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { BedDouble, Sun, X } from "lucide-react";
+import { useTranslations } from "next-intl";
 import {
     useHotelRoomsQuery,
     useUpdateRoomStayMutation,
@@ -25,6 +26,7 @@ export default function EditStayModal({
     folio: RoomStayFolio;
     onClose: () => void;
 }) {
+    const t = useTranslations("rooms");
     const { stay } = folio;
     const { data: roomsRes } = useHotelRoomsQuery();
     const [updateStay, { isLoading }] = useUpdateRoomStayMutation();
@@ -67,7 +69,7 @@ export default function EditStayModal({
     async function handleSave(e: React.FormEvent) {
         e.preventDefault();
         if (!guestName.trim() || !checkOutDate) {
-            toast.error("Guest name and check-out date are required");
+            toast.error(t("editStay.requiredError"));
             return;
         }
         const plannedIn = `${checkInDate}T${isDayUse ? checkInTime || "10:00" : "14:00"}:00`;
@@ -93,10 +95,10 @@ export default function EditStayModal({
                     notes: notes.trim() || null,
                 },
             }).unwrap();
-            toast.success("Stay updated");
+            toast.success(t("editStay.updatedToast"));
             onClose();
         } catch (err) {
-            toast.fromUnknown(err, "Could not update stay");
+            toast.fromUnknown(err, t("editStay.updateFailed"));
         }
     }
 
@@ -106,7 +108,7 @@ export default function EditStayModal({
                 type="button"
                 className="absolute inset-0 bg-black/60 backdrop-blur-[2px]"
                 onClick={onClose}
-                aria-label="Close"
+                aria-label={t("closeAria")}
             />
             <form
                 onSubmit={handleSave}
@@ -114,7 +116,7 @@ export default function EditStayModal({
             >
                 <div className="flex items-center justify-between border-b border-hairline px-5 py-3.5">
                     <h3 className="text-[15px] font-semibold">
-                        Edit / Extend Stay · Room {stay.roomNumber}
+                        {t("editStay.titleWithRoom", { room: stay.roomNumber })}
                     </h3>
                     <button
                         type="button"
@@ -137,7 +139,7 @@ export default function EditStayModal({
                             )}
                         >
                             <BedDouble className="size-3.5" />
-                            Overnight
+                            {t("stayModes.overnight")}
                         </button>
                         <button
                             type="button"
@@ -150,11 +152,13 @@ export default function EditStayModal({
                             )}
                         >
                             <Sun className="size-3.5" />
-                            Day-Use / Hours
+                            {t("stayModes.dayUseHours")}
                         </button>
                     </div>
                     <div className="space-y-1">
-                        <Label className="text-[12px]">Room</Label>
+                        <Label className="text-[12px]">
+                            {t("editStay.roomLabel")}
+                        </Label>
                         <select
                             value={hotelRoomId}
                             onChange={e => setHotelRoomId(e.target.value)}
@@ -171,11 +175,14 @@ export default function EditStayModal({
                                                 r.status === "OCCUPIED"))
                                     }
                                 >
-                                    Room {r.roomNumber} (
-                                    {formatRoomType(r.roomType)}) ·{" "}
-                                    {formatEtb(r.pricePerNight)}/night
+                                    {t("roomNumber", {
+                                        number: r.roomNumber,
+                                    })}{" "}
+                                    ({formatRoomType(r.roomType, t)}) ·{" "}
+                                    {formatEtb(r.pricePerNight)}
+                                    {t("editStay.perNightSuffix")}
                                     {r.id === stay.hotelRoomId
-                                        ? " (current)"
+                                        ? t("editStay.currentSuffix")
                                         : ""}
                                 </option>
                             ))}
@@ -183,7 +190,9 @@ export default function EditStayModal({
                     </div>
                     <div className="grid grid-cols-2 gap-3">
                         <div className="space-y-1">
-                            <Label className="text-[12px]">Guest name</Label>
+                            <Label className="text-[12px]">
+                                {t("editStay.guestName")}
+                            </Label>
                             <Input
                                 value={guestName}
                                 onChange={e => setGuestName(e.target.value)}
@@ -191,7 +200,9 @@ export default function EditStayModal({
                             />
                         </div>
                         <div className="space-y-1">
-                            <Label className="text-[12px]">Phone</Label>
+                            <Label className="text-[12px]">
+                                {t("editStay.phone")}
+                            </Label>
                             <Input
                                 value={guestPhone}
                                 onChange={e => setGuestPhone(e.target.value)}
@@ -205,7 +216,7 @@ export default function EditStayModal({
                                 {stay.status === "RESERVED" && (
                                     <div className="space-y-1">
                                         <Label className="text-[11px]">
-                                            Check-in date
+                                            {t("editStay.checkInDate")}
                                         </Label>
                                         <Input
                                             type="date"
@@ -220,7 +231,7 @@ export default function EditStayModal({
                                 {stay.status === "RESERVED" && (
                                     <div className="space-y-1">
                                         <Label className="text-[11px]">
-                                            Check-in time
+                                            {t("editStay.checkInTime")}
                                         </Label>
                                         <Input
                                             type="time"
@@ -234,7 +245,7 @@ export default function EditStayModal({
                                 )}
                                 <div className="space-y-1">
                                     <Label className="text-[11px]">
-                                        Check-out date
+                                        {t("editStay.checkOutDate")}
                                     </Label>
                                     <Input
                                         type="date"
@@ -247,7 +258,7 @@ export default function EditStayModal({
                                 </div>
                                 <div className="space-y-1">
                                     <Label className="text-[11px]">
-                                        Check-out time (extend / shorten)
+                                        {t("editStay.checkOutTimeExtend")}
                                     </Label>
                                     <Input
                                         type="time"
@@ -262,7 +273,7 @@ export default function EditStayModal({
                             <div className="flex flex-wrap items-center justify-between gap-2">
                                 <div className="flex items-center gap-1.5">
                                     <span className="text-[11px] text-slate-gray">
-                                        Quick extend:
+                                        {t("editStay.quickExtend")}
                                     </span>
                                     {[1, 2, 4].map(h => (
                                         <button
@@ -278,7 +289,9 @@ export default function EditStayModal({
                                             }
                                             className="rounded-lg border border-hairline bg-background px-2 py-0.5 text-[11px] font-medium hover:bg-secondary"
                                         >
-                                            +{h}h
+                                            {t("editStay.hoursShortBtn", {
+                                                h,
+                                            })}
                                         </button>
                                     ))}
                                 </div>
@@ -290,8 +303,8 @@ export default function EditStayModal({
                                     className="text-[11px] font-medium text-brand hover:underline"
                                 >
                                     {hourlyBilling
-                                        ? "Billed per hour"
-                                        : "Flat day-use"}
+                                        ? t("editStay.billedPerHour")
+                                        : t("editStay.flatDayUse")}
                                 </button>
                             </div>
                         </div>
@@ -300,7 +313,7 @@ export default function EditStayModal({
                             {stay.status === "RESERVED" && (
                                 <div className="space-y-1">
                                     <Label className="text-[12px]">
-                                        Planned check-in
+                                        {t("editStay.plannedCheckIn")}
                                     </Label>
                                     <Input
                                         type="date"
@@ -319,7 +332,7 @@ export default function EditStayModal({
                                 )}
                             >
                                 <Label className="text-[12px]">
-                                    Planned check-out (extend / shorten)
+                                    {t("editStay.plannedCheckOutExtend")}
                                 </Label>
                                 <Input
                                     type="date"
@@ -334,7 +347,9 @@ export default function EditStayModal({
                     )}
                     <div className="grid grid-cols-3 gap-2.5">
                         <div className="space-y-1">
-                            <Label className="text-[12px]">Adults</Label>
+                            <Label className="text-[12px]">
+                                {t("adultsLabel")}
+                            </Label>
                             <Input
                                 type="number"
                                 min={1}
@@ -344,7 +359,9 @@ export default function EditStayModal({
                             />
                         </div>
                         <div className="space-y-1">
-                            <Label className="text-[12px]">Kids</Label>
+                            <Label className="text-[12px]">
+                                {t("kidsLabel")}
+                            </Label>
                             <Input
                                 type="number"
                                 min={0}
@@ -354,7 +371,9 @@ export default function EditStayModal({
                             />
                         </div>
                         <div className="space-y-1">
-                            <Label className="text-[12px]">Meal plan</Label>
+                            <Label className="text-[12px]">
+                                {t("mealPlanLabel")}
+                            </Label>
                             <select
                                 value={isDayUse ? "NONE" : mealPlan}
                                 disabled={isDayUse}
@@ -365,8 +384,10 @@ export default function EditStayModal({
                                 }
                                 className="h-9 w-full rounded-xl border border-input bg-background px-2 text-[12px] disabled:opacity-60"
                             >
-                                <option value="NONE">Room only</option>
-                                <option value="BREAKFAST">Breakfast</option>
+                                <option value="NONE">{t("roomOnly")}</option>
+                                <option value="BREAKFAST">
+                                    {t("breakfast")}
+                                </option>
                             </select>
                         </div>
                     </div>
@@ -375,9 +396,9 @@ export default function EditStayModal({
                             <Label className="text-[12px]">
                                 {isDayUse
                                     ? hourlyBilling
-                                        ? "Hourly rate (ETB / hr)"
-                                        : "Day-Use flat rate (ETB)"
-                                    : "Rate / night (ETB)"}
+                                        ? t("booking.hourlyRateLabel")
+                                        : t("booking.dayUseFlatRateLabel")
+                                    : t("booking.ratePerNightLabel")}
                             </Label>
                             <Input
                                 type="number"
@@ -390,7 +411,7 @@ export default function EditStayModal({
                         </div>
                         <div className="space-y-1">
                             <Label className="text-[12px]">
-                                Stay discount (ETB)
+                                {t("editStay.stayDiscountEtb")}
                             </Label>
                             <Input
                                 type="number"
@@ -405,11 +426,11 @@ export default function EditStayModal({
                         </div>
                     </div>
                     <div className="space-y-1">
-                        <Label className="text-[12px]">Notes</Label>
+                        <Label className="text-[12px]">{t("notesLabel")}</Label>
                         <Input
                             value={notes}
                             onChange={e => setNotes(e.target.value)}
-                            placeholder="Special requests, late arrival..."
+                            placeholder={t("editStay.notesPlaceholder")}
                             className="h-9 rounded-xl"
                         />
                     </div>
@@ -420,7 +441,7 @@ export default function EditStayModal({
                         onClick={onClose}
                         className="h-9 rounded-xl px-4 text-[13px] font-medium text-slate-gray hover:bg-secondary"
                     >
-                        Cancel
+                        {t("cancel")}
                     </button>
                     <button
                         type="submit"
@@ -428,7 +449,7 @@ export default function EditStayModal({
                         className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-foreground px-4 text-[13px] font-semibold text-background hover:bg-foreground/90 disabled:opacity-50"
                     >
                         {isLoading && <RestorchSpinner className="size-3.5" />}
-                        Save changes
+                        {t("editStay.saveChanges")}
                     </button>
                 </div>
             </form>

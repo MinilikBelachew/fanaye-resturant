@@ -9,7 +9,7 @@ export default function CustodySummary({
 }: {
     custody: CashCustodyState;
 }) {
-    const { isAmharic, selectedDate, summary } = custody;
+    const { t, selectedDate, summary } = custody;
     return (
         <>
             {/* Top KPI Summary Cards */}
@@ -18,9 +18,7 @@ export default function CustodySummary({
                 <div className="rounded-2xl border border-hairline bg-card p-4 shadow-2xs relative overflow-hidden transition-all hover:border-hairline/80 hover:shadow-xs">
                     <div className="flex items-center justify-between">
                         <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                            {isAmharic
-                                ? "በአስተናጋጆች እጅ ያለ ገንዘብ"
-                                : "Cash on Waiters"}
+                            {t("cashOnWaitersKpi")}
                         </span>
                         <div className="flex size-8 items-center justify-center rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400">
                             <Wallet className="size-4" />
@@ -36,13 +34,9 @@ export default function CustodySummary({
                                 className="px-1.5 py-0 text-[10px] font-medium"
                             >
                                 {summary.activeWaitersCount}{" "}
-                                {isAmharic ? "አስተናጋጆች" : "waiters active"}
+                                {t("waitersActiveSuffix")}
                             </Badge>
-                            <span>
-                                {isAmharic
-                                    ? "ያልተረከበ የኪስ ገንዘብ"
-                                    : "undropped pouch cash"}
-                            </span>
+                            <span>{t("undroppedPouchCash")}</span>
                         </div>
                     </div>
                 </div>
@@ -51,9 +45,7 @@ export default function CustodySummary({
                 <div className="rounded-2xl border border-hairline bg-card p-4 shadow-2xs relative overflow-hidden transition-all hover:border-hairline/80 hover:shadow-xs">
                     <div className="flex items-center justify-between">
                         <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                            {isAmharic
-                                ? "በገንዘብ ተቀባይ መሳቢያ ያለ"
-                                : "Cash in Tills / Drawers"}
+                            {t("cashInTillsKpi")}
                         </span>
                         <div className="flex size-8 items-center justify-center rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400">
                             <Landmark className="size-4" />
@@ -69,13 +61,9 @@ export default function CustodySummary({
                                 className="px-1.5 py-0 text-[10px] font-medium"
                             >
                                 {summary.activeCashiersCount}{" "}
-                                {isAmharic ? "መሳቢያዎች" : "active tills"}
+                                {t("activeTillsSuffix")}
                             </Badge>
-                            <span>
-                                {isAmharic
-                                    ? "መነሻ + የተረከቡት"
-                                    : "float + received drops"}
-                            </span>
+                            <span>{t("floatPlusDropsSub")}</span>
                         </div>
                     </div>
                 </div>
@@ -84,17 +72,11 @@ export default function CustodySummary({
                 <div className="rounded-2xl border border-hairline bg-card p-4 shadow-2xs relative overflow-hidden transition-all hover:border-hairline/80 hover:shadow-xs">
                     <div className="flex items-center justify-between">
                         <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                            {isAmharic
-                                ? selectedDate === "TODAY"
-                                    ? "ዛሬ የተረከበ ጥሬ ገንዘብ"
-                                    : selectedDate === "YESTERDAY"
-                                      ? "ትናንት የተረከበ ጥሬ ገንዘብ"
-                                      : "በተመረጠው ጊዜ የተረከበ"
-                                : selectedDate === "TODAY"
-                                  ? "Dropped to Cashier Today"
-                                  : selectedDate === "YESTERDAY"
-                                    ? "Dropped to Cashier Yesterday"
-                                    : "Dropped to Cashier in Period"}
+                            {selectedDate === "TODAY"
+                                ? t("droppedTodayTitle")
+                                : selectedDate === "YESTERDAY"
+                                  ? t("droppedYesterdayTitle")
+                                  : t("droppedPeriodTitle")}
                         </span>
                         <div className="flex size-8 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
                             <ArrowDownRight className="size-4" />
@@ -105,9 +87,7 @@ export default function CustodySummary({
                             {formatEtb(Number(summary.totalDroppedToday))}
                         </div>
                         <p className="mt-1.5 text-xs text-muted-foreground">
-                            {isAmharic
-                                ? "በተሳካ ሁኔታ የተረጋገጡ ዝውውሮች"
-                                : "Successfully verified drop transfers"}
+                            {t("verifiedTransfersSub")}
                         </p>
                     </div>
                 </div>
@@ -116,7 +96,7 @@ export default function CustodySummary({
                 <div className="rounded-2xl border border-hairline bg-card p-4 shadow-2xs relative overflow-hidden transition-all hover:border-hairline/80 hover:shadow-xs">
                     <div className="flex items-center justify-between">
                         <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                            {isAmharic ? "ያልተፈቱ አለመግባባቶች" : "Active Disputes"}
+                            {t("activeDisputesTitle")}
                         </span>
                         <div
                             className={cn(
@@ -135,12 +115,8 @@ export default function CustodySummary({
                         </div>
                         <p className="mt-1.5 text-xs text-muted-foreground">
                             {summary.activeDisputesCount > 0
-                                ? isAmharic
-                                    ? "የአስተዳዳሪ ውሳኔ የሚጠብቁ ልዩነቶች"
-                                    : "Drops with variance requiring resolution"
-                                : isAmharic
-                                  ? "ምንም የገንዘብ ልዩነት የለም"
-                                  : "Zero discrepancies flagged"}
+                                ? t("disputesRequireResolution")
+                                : t("zeroDiscrepancies")}
                         </p>
                     </div>
                 </div>

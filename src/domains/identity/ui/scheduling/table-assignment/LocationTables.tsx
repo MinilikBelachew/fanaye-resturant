@@ -10,6 +10,7 @@ export default function LocationTables({
     assignments: TableAssignments;
 }) {
     const {
+        t,
         waiter,
         expandedPlaceIds,
         toggleTable,
@@ -57,8 +58,10 @@ export default function LocationTables({
                                         {location.name}
                                     </span>
                                     <span className="shrink-0 rounded-md border border-hairline bg-background px-2 py-0.5 text-[10px] font-semibold text-slate-gray">
-                                        {selectedInPlace}/
-                                        {location.tables.length} selected
+                                        {t("selectedCountRatio", {
+                                            selected: selectedInPlace,
+                                            total: location.tables.length,
+                                        })}
                                     </span>
                                 </button>
                                 <div className="flex items-center gap-2 shrink-0">
@@ -71,7 +74,7 @@ export default function LocationTables({
                                         }
                                         className="rounded-lg border border-hairline bg-background px-2 py-1 text-[11px] font-medium text-foreground hover:bg-muted cursor-pointer"
                                     >
-                                        All here
+                                        {t("allHereBtn")}
                                     </button>
                                     <button
                                         type="button"
@@ -80,7 +83,7 @@ export default function LocationTables({
                                         }
                                         className="rounded-lg border border-hairline bg-background px-2 py-1 text-[11px] font-medium text-slate-gray hover:text-destructive cursor-pointer"
                                     >
-                                        Clear
+                                        {t("clearBtn")}
                                     </button>
                                 </div>
                             </div>
@@ -88,10 +91,10 @@ export default function LocationTables({
                                 <div className="space-y-3 p-3">
                                     <div className="flex flex-wrap items-center gap-2 rounded-lg border border-hairline bg-muted/20 px-2.5 py-2">
                                         <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-gray">
-                                            By order
+                                            {t("byOrder")}
                                         </span>
                                         <span className="text-[12px] text-slate-gray">
-                                            from
+                                            {t("rangeFromLabel")}
                                         </span>
                                         <Input
                                             type="number"
@@ -104,10 +107,13 @@ export default function LocationTables({
                                                 })
                                             }
                                             className="h-8 w-14 px-2 text-[12px] text-center"
-                                            aria-label={`${location.name} from position`}
+                                            aria-label={t(
+                                                "placeFromPositionAria",
+                                                { place: location.name },
+                                            )}
                                         />
                                         <span className="text-[12px] text-slate-gray">
-                                            to
+                                            {t("rangeToLabel")}
                                         </span>
                                         <Input
                                             type="number"
@@ -120,7 +126,10 @@ export default function LocationTables({
                                                 })
                                             }
                                             className="h-8 w-14 px-2 text-[12px] text-center"
-                                            aria-label={`${location.name} to position`}
+                                            aria-label={t(
+                                                "placeToPositionAria",
+                                                { place: location.name },
+                                            )}
                                         />
                                         <Button
                                             type="button"
@@ -137,7 +146,7 @@ export default function LocationTables({
                                                 });
                                             }}
                                         >
-                                            Select
+                                            {t("rangeSelectBtn")}
                                         </Button>
                                     </div>
                                     <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
@@ -188,15 +197,24 @@ export default function LocationTables({
                                                         )
                                                     }
                                                     labels={{
-                                                        mine: "Mine",
-                                                        free: "Free",
+                                                        mine: t("mineLabel"),
+                                                        free: t("statsFree", {
+                                                            count: 0,
+                                                        })
+                                                            ? t("legendFree")
+                                                            : t("legendFree"),
                                                         assigned: name =>
-                                                            "Taken by " +
-                                                            name.split(" ")[0],
+                                                            t("takenPrefix", {
+                                                                name: name.split(
+                                                                    " ",
+                                                                )[0],
+                                                            }),
                                                         thisWaiter:
                                                             waiterName ||
                                                             waiter?.name ||
-                                                            "Waiter",
+                                                            t(
+                                                                "waiterRoleFallback",
+                                                            ),
                                                     }}
                                                 />
                                             );
@@ -210,8 +228,7 @@ export default function LocationTables({
 
                 {tables.length === 0 && shiftFloor ? (
                     <p className="text-[13px] text-slate-gray py-4 text-center">
-                        No tables configured yet. Create them under Floor
-                        Configuration.
+                        {t("noTablesFloorConfig")}
                     </p>
                 ) : null}
 
@@ -219,15 +236,15 @@ export default function LocationTables({
                 <div className="flex flex-wrap gap-3 pt-2 text-[11px] text-slate-gray">
                     <span className="inline-flex items-center gap-1.5">
                         <span className="size-2.5 rounded-sm border border-hairline bg-card" />
-                        Free
+                        {t("legendFree")}
                     </span>
                     <span className="inline-flex items-center gap-1.5">
                         <span className="size-2.5 rounded-sm bg-indigo-500" />
-                        Taken (Other Waiter)
+                        {t("takenOtherWaiter")}
                     </span>
                     <span className="inline-flex items-center gap-1.5">
                         <span className="size-2.5 rounded-sm bg-emerald-500" />
-                        Mine
+                        {t("mineLabel")}
                     </span>
                 </div>
             </div>

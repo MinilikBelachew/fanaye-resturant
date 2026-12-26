@@ -15,11 +15,7 @@ export default function TenantActivityBoard({
     fixedTenantId?: string;
 }) {
     const a = useTenantActivityBoard(fixedTenantId);
-    const dailyColumns = useDailyActivityColumns(
-        a.effectiveTenantId,
-        a.t,
-        a.isAm,
-    );
+    const dailyColumns = useDailyActivityColumns(a.effectiveTenantId, a.t);
 
     return (
         <div className="space-y-5">

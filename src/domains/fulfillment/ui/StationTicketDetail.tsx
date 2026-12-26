@@ -2,6 +2,7 @@
 
 import { usePollingOptions } from "@/domains/notifications/application/useRealtimePollMs";
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { useAppSelector } from "@/context/hooks";
 import {
     useStationOrderItemQuery,
@@ -27,6 +28,8 @@ export default function StationTicketDetail({
     role: StationRole;
     itemId: string;
 }) {
+    const t = useTranslations("stationQueue");
+    const tState = useTranslations("stationStates");
     const [issueModalOpen, setIssueModalOpen] = useState(false);
     const stationId = useAppSelector(
         state => state.identity.session?.stationId,
@@ -45,21 +48,20 @@ export default function StationTicketDetail({
     const home = homePathForRole(role);
 
     if (isLoading) {
-        return <p className="text-slate-gray">Loading ticket…</p>;
+        return <p className="text-slate-gray">{t("loadingTicket")}</p>;
     }
 
     if (isError || !ticket) {
         return (
             <div>
                 <Link href={home} className="text-[14px] text-brand">
-                    ← Queue
+                    {t("backToQueue")}
                 </Link>
                 <h1 className="mt-3 text-[24px] font-semibold">
-                    Ticket not found
+                    {t("ticketNotFoundTitle")}
                 </h1>
                 <p className="mt-2 text-slate-gray">
-                    This order is not on this station, or it has already been
-                    served.
+                    {t("ticketNotFoundDesc")}
                 </p>
             </div>
         );
@@ -77,23 +79,23 @@ export default function StationTicketDetail({
     return (
         <div className="mx-auto w-full max-w-6xl">
             <Link href={home} className="text-[14px] text-brand">
-                ← Queue
+                {t("backToQueue")}
             </Link>
             <div className="mt-3 flex items-start justify-between gap-3">
                 <div>
                     <p className="text-[13px] text-slate-gray">
                         {ticket.outsideOrderId
-                            ? `Outside Order · ${ticket.tableDisplayName}`
+                            ? `${t("outsideOrderLabel")} · ${ticket.tableDisplayName}`
                             : ticket.tableDisplayName
                                     .toLowerCase()
                                     .startsWith("call")
                               ? ticket.tableDisplayName
-                              : `Table ${ticket.tableDisplayName}`}{" "}
+                              : `${t("tableLabel")} ${ticket.tableDisplayName}`}{" "}
                         · {ticket.waiter.displayName}
                         {ticket.tableDisplayName
                             .toLowerCase()
                             .startsWith("call")
-                            ? " (Dispatcher)"
+                            ? t("dispatcherSuffix")
                             : ""}
                     </p>
                     <h1 className="text-[32px] font-semibold">
@@ -112,14 +114,14 @@ export default function StationTicketDetail({
                     )}
                 >
                     {ticket.delayed && ticket.state !== "READY"
-                        ? "Delayed"
-                        : stationStateLabel(ticket.state)}
+                        ? t("delayedBadge")
+                        : stationStateLabel(ticket.state, tState)}
                 </span>
             </div>
 
             <article className="mt-6 rounded-[16px] border border-hairline bg-card p-5 shadow-subtle">
                 <p className="text-[12px] font-medium tracking-[0.08em] text-steel-gray uppercase">
-                    Order detail
+                    {t("orderDetailEyebrow")}
                 </p>
                 {hasExtras ? (
                     <TicketExtras
@@ -128,18 +130,18 @@ export default function StationTicketDetail({
                     />
                 ) : (
                     <p className="mt-3 text-[14px] text-slate-gray">
-                        As listed. No holds or extras.
+                        {t("asListedNoExtras")}
                     </p>
                 )}
                 <dl className="mt-5 grid grid-cols-2 gap-3 text-[14px]">
                     <div>
-                        <dt className="text-slate-gray">Ticket</dt>
+                        <dt className="text-slate-gray">{t("ticketLabel")}</dt>
                         <dd className="font-medium">
                             {ticket.orderItemId.slice(-8)}
                         </dd>
                     </div>
                     <div>
-                        <dt className="text-slate-gray">Price</dt>
+                        <dt className="text-slate-gray">{t("priceLabel")}</dt>
                         <dd className="font-medium">
                             {formatEtb(
                                 lineTotal(
@@ -151,17 +153,21 @@ export default function StationTicketDetail({
                         </dd>
                     </div>
                     <div>
-                        <dt className="text-slate-gray">Status</dt>
+                        <dt className="text-slate-gray">
+                            {t("statusFieldLabel")}
+                        </dt>
                         <dd className="font-medium">
                             {ticket.delayed
-                                ? `Delayed · ${stationStateLabel(ticket.state)}`
-                                : stationStateLabel(ticket.state)}
+                                ? `${t("delayedBadge")} · ${stationStateLabel(ticket.state, tState)}`
+                                : stationStateLabel(ticket.state, tState)}
                         </dd>
                     </div>
                     <div>
-                        <dt className="text-slate-gray">Prep time</dt>
+                        <dt className="text-slate-gray">
+                            {t("prepTimeLabel")}
+                        </dt>
                         <dd className="font-medium">
-                            ~{ticket.expectedPrepMinutes} min
+                            ~{ticket.expectedPrepMinutes} {t("minUnit")}
                         </dd>
                     </div>
                 </dl>
@@ -177,10 +183,10 @@ export default function StationTicketDetail({
                         <div className="flex items-center justify-between">
                             <div>
                                 <p className="text-xs font-medium text-amber-900">
-                                    Outside Delivery Order
+                                    {t("outsideDeliveryTitle")}
                                 </p>
                                 <p className="text-[11px] text-amber-700 mt-0.5">
-                                    Assign returnable materials for delivery
+                                    {t("outsideDeliveryDesc")}
                                 </p>
                             </div>
                             <Button
@@ -190,7 +196,7 @@ export default function StationTicketDetail({
                                 className="h-8 text-xs bg-amber-600 hover:bg-amber-700 gap-1.5"
                             >
                                 <Boxes className="size-3" />
-                                Assign Materials
+                                {t("assignMaterialsBtn")}
                             </Button>
                         </div>
                     </div>

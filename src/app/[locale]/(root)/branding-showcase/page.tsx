@@ -9,8 +9,10 @@ import { ThemeToggleButton } from "@/components/theme/ThemeSwitcher";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft, Sparkles, Maximize2 } from "lucide-react";
 import { Link } from "@/i18n/navigation";
+import { useTranslations } from "next-intl";
 
 export default function BrandingShowcasePage() {
+    const t = useTranslations("brandingShowcase");
     const [fullscreenLoading, setFullscreenLoading] = useState(false);
     const [buttonLoading, setButtonLoading] = useState(false);
 
@@ -34,23 +36,22 @@ export default function BrandingShowcasePage() {
                         className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors mb-2"
                     >
                         <ArrowLeft className="size-3.5" />
-                        <span>Back to Home</span>
+                        <span>{t("backToHome")}</span>
                     </Link>
                     <div className="flex items-center gap-3">
                         <RestorchLogo variant="mark" height={32} />
                         <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
-                            Restorch Branding & Loader Test Lab
+                            {t("title")}
                         </h1>
                     </div>
                     <p className="text-sm text-muted-foreground">
-                        Interactive test suite for logos, transparent video
-                        loaders, and reveal showcases.
+                        {t("subtitle")}
                     </p>
                 </div>
 
                 <div className="flex items-center gap-3 shrink-0">
                     <div className="flex items-center gap-2 rounded-xl border border-border bg-card px-3 py-1.5 text-xs font-medium">
-                        <span>Toggle Theme:</span>
+                        <span>{t("toggleTheme")}</span>
                         <ThemeToggleButton />
                     </div>
                 </div>
@@ -60,12 +61,9 @@ export default function BrandingShowcasePage() {
             <section className="space-y-4">
                 <div className="flex items-center justify-between">
                     <div>
-                        <h2 className="text-lg font-bold">
-                            1. Fullscreen Overlay Loader
-                        </h2>
+                        <h2 className="text-lg font-bold">{t("sec1Title")}</h2>
                         <p className="text-xs text-muted-foreground">
-                            Test the full-page route transition and initial app
-                            loading screen.
+                            {t("sec1Desc")}
                         </p>
                     </div>
                     <Button
@@ -73,7 +71,7 @@ export default function BrandingShowcasePage() {
                         className="gap-2 rounded-xl bg-primary text-primary-foreground font-semibold"
                     >
                         <Maximize2 className="size-4" />
-                        <span>Launch Fullscreen Loader (3.5s)</span>
+                        <span>{t("launchFullscreen")}</span>
                     </Button>
                 </div>
 
@@ -81,8 +79,8 @@ export default function BrandingShowcasePage() {
                     <RestorchLoader
                         fullscreen
                         size="xl"
-                        label="Restorch OS"
-                        subLabel="Synchronizing table orders and live mesh..."
+                        label={t("loaderOsLabel")}
+                        subLabel={t("loaderOsSubLabel")}
                     />
                 )}
             </section>
@@ -90,12 +88,9 @@ export default function BrandingShowcasePage() {
             {/* SECTION 2: Short Transparent Video Loader (All Sizes) */}
             <section className="space-y-4">
                 <div>
-                    <h2 className="text-lg font-bold">
-                        2. Short Video Loader (2.5s Alpha Loop)
-                    </h2>
+                    <h2 className="text-lg font-bold">{t("sec2Title")}</h2>
                     <p className="text-xs text-muted-foreground">
-                        Transparent WebM loop with MP4 fallback. No background
-                        box, automatically adapts to dark & light mode.
+                        {t("sec2Desc")}
                     </p>
                 </div>
 
@@ -103,65 +98,65 @@ export default function BrandingShowcasePage() {
                     {/* Size XS */}
                     <div className="rounded-2xl border border-border bg-card p-4 flex flex-col items-center justify-center text-center space-y-3">
                         <span className="text-[11px] font-mono font-semibold uppercase text-muted-foreground">
-                            Size XS (20px)
+                            {t("sizeXsLabel")}
                         </span>
                         <div className="h-14 flex items-center justify-center">
                             <RestorchLoader size="xs" />
                         </div>
                         <span className="text-[11px] text-muted-foreground">
-                            Inline badge
+                            {t("sizeXsDesc")}
                         </span>
                     </div>
 
                     {/* Size SM */}
                     <div className="rounded-2xl border border-border bg-card p-4 flex flex-col items-center justify-center text-center space-y-3">
                         <span className="text-[11px] font-mono font-semibold uppercase text-muted-foreground">
-                            Size SM (28px)
+                            {t("sizeSmLabel")}
                         </span>
                         <div className="h-14 flex items-center justify-center">
                             <RestorchLoader size="sm" />
                         </div>
                         <span className="text-[11px] text-muted-foreground">
-                            Table & dropdown
+                            {t("sizeSmDesc")}
                         </span>
                     </div>
 
                     {/* Size MD */}
                     <div className="rounded-2xl border border-border bg-card p-4 flex flex-col items-center justify-center text-center space-y-3">
                         <span className="text-[11px] font-mono font-semibold uppercase text-muted-foreground">
-                            Size MD (48px)
+                            {t("sizeMdLabel")}
                         </span>
                         <div className="h-14 flex items-center justify-center">
                             <RestorchLoader size="md" />
                         </div>
                         <span className="text-[11px] text-muted-foreground">
-                            Card / Panel
+                            {t("sizeMdDesc")}
                         </span>
                     </div>
 
                     {/* Size LG */}
                     <div className="rounded-2xl border border-border bg-card p-4 flex flex-col items-center justify-center text-center space-y-3">
                         <span className="text-[11px] font-mono font-semibold uppercase text-muted-foreground">
-                            Size LG (76px)
+                            {t("sizeLgLabel")}
                         </span>
                         <div className="h-14 flex items-center justify-center">
                             <RestorchLoader size="lg" />
                         </div>
                         <span className="text-[11px] text-muted-foreground">
-                            QR Table Page
+                            {t("sizeLgDesc")}
                         </span>
                     </div>
 
                     {/* Size XL */}
                     <div className="rounded-2xl border border-border bg-card p-4 flex flex-col items-center justify-center text-center space-y-3">
                         <span className="text-[11px] font-mono font-semibold uppercase text-muted-foreground">
-                            Size XL (112px)
+                            {t("sizeXlLabel")}
                         </span>
                         <div className="h-14 flex items-center justify-center">
                             <RestorchLoader size="xl" />
                         </div>
                         <span className="text-[11px] text-muted-foreground">
-                            App Bootstrap
+                            {t("sizeXlDesc")}
                         </span>
                     </div>
                 </div>
@@ -171,15 +166,15 @@ export default function BrandingShowcasePage() {
                     <div className="rounded-2xl border border-border bg-card p-6 flex items-center justify-center">
                         <RestorchLoader
                             size="md"
-                            label="Connecting to Dining Floor…"
-                            subLabel="Table #14 Active Session"
+                            label={t("demoFloorLabel")}
+                            subLabel={t("demoFloorSubLabel")}
                         />
                     </div>
                     <div className="rounded-2xl border border-border bg-card p-6 flex items-center justify-center">
                         <RestorchLoader
                             size="md"
-                            label="Reconciling Daily Shift Close…"
-                            subLabel="Verified Cash Custody: 100%"
+                            label={t("demoShiftLabel")}
+                            subLabel={t("demoShiftSubLabel")}
                         />
                     </div>
                 </div>
@@ -188,12 +183,9 @@ export default function BrandingShowcasePage() {
             {/* SECTION 3: Long Reveal Videos (Light vs Navy) */}
             <section className="space-y-4">
                 <div>
-                    <h2 className="text-lg font-bold">
-                        3. Long Brand Reveal Videos (6.0s 16:9)
-                    </h2>
+                    <h2 className="text-lg font-bold">{t("sec3Title")}</h2>
                     <p className="text-xs text-muted-foreground">
-                        Used on Sign-In & Sign-Up desktop split-screens, kiosk
-                        displays, and onboarding.
+                        {t("sec3Desc")}
                     </p>
                 </div>
 
@@ -202,7 +194,7 @@ export default function BrandingShowcasePage() {
                     <div className="rounded-2xl border border-border bg-card p-5 space-y-3">
                         <div className="flex items-center justify-between">
                             <span className="text-xs font-semibold uppercase text-muted-foreground">
-                                Light Theme Reveal (6s)
+                                {t("lightRevealTitle")}
                             </span>
                             <span className="text-[11px] font-mono text-muted-foreground">
                                 restorch-logo-light.mp4
@@ -211,7 +203,7 @@ export default function BrandingShowcasePage() {
                         <RestorchBrandVideo
                             mode="light"
                             className="aspect-video w-full rounded-xl"
-                            badgeText="Day Shift Mode"
+                            badgeText={t("dayShiftBadge")}
                         />
                     </div>
 
@@ -219,7 +211,7 @@ export default function BrandingShowcasePage() {
                     <div className="rounded-2xl border border-border bg-card p-5 space-y-3">
                         <div className="flex items-center justify-between">
                             <span className="text-xs font-semibold uppercase text-muted-foreground">
-                                Deep Navy / Dark Reveal (6s)
+                                {t("navyRevealTitle")}
                             </span>
                             <span className="text-[11px] font-mono text-muted-foreground">
                                 restorch-logo-navy.mp4
@@ -228,7 +220,7 @@ export default function BrandingShowcasePage() {
                         <RestorchBrandVideo
                             mode="navy"
                             className="aspect-video w-full rounded-xl"
-                            badgeText="Night Shift Mode"
+                            badgeText={t("nightShiftBadge")}
                         />
                     </div>
                 </div>
@@ -237,43 +229,40 @@ export default function BrandingShowcasePage() {
             {/* SECTION 4: Logo System (Auto Dark/Light) */}
             <section className="space-y-4">
                 <div>
-                    <h2 className="text-lg font-bold">
-                        4. Logo Variants & Theme Switching
-                    </h2>
+                    <h2 className="text-lg font-bold">{t("sec4Title")}</h2>
                     <p className="text-xs text-muted-foreground">
-                        Toggle the theme at top-right to watch both the logo
-                        text and videos respond instantly.
+                        {t("sec4Desc")}
                     </p>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div className="rounded-2xl border border-border bg-card p-6 flex flex-col items-center justify-center text-center space-y-3">
                         <span className="text-xs font-semibold uppercase text-muted-foreground">
-                            Full Lockup (Auto Theme)
+                            {t("fullLockupTitle")}
                         </span>
                         <div className="h-12 flex items-center justify-center">
                             <RestorchLogo variant="full" height={32} />
                         </div>
                         <span className="text-[11px] text-muted-foreground">
-                            Used in navbars and headers
+                            {t("fullLockupDesc")}
                         </span>
                     </div>
 
                     <div className="rounded-2xl border border-border bg-card p-6 flex flex-col items-center justify-center text-center space-y-3">
                         <span className="text-xs font-semibold uppercase text-muted-foreground">
-                            Swirl Torch Mark Alone
+                            {t("markAloneTitle")}
                         </span>
                         <div className="h-12 flex items-center justify-center">
                             <RestorchLogo variant="mark" height={36} />
                         </div>
                         <span className="text-[11px] text-muted-foreground">
-                            Used in collapsed sidebars and mobile
+                            {t("markAloneDesc")}
                         </span>
                     </div>
 
                     <div className="rounded-2xl border border-border bg-card p-6 flex flex-col items-center justify-center text-center space-y-3">
                         <span className="text-xs font-semibold uppercase text-muted-foreground">
-                            Inline Button Spinner
+                            {t("inlineSpinnerTitle")}
                         </span>
                         <div className="h-12 flex items-center justify-center">
                             <Button
@@ -288,13 +277,13 @@ export default function BrandingShowcasePage() {
                                 )}
                                 <span>
                                     {buttonLoading
-                                        ? "Processing…"
-                                        : "Click To Spin"}
+                                        ? t("processing")
+                                        : t("clickToSpin")}
                                 </span>
                             </Button>
                         </div>
                         <span className="text-[11px] text-muted-foreground">
-                            Active button loading
+                            {t("activeButtonLoading")}
                         </span>
                     </div>
                 </div>

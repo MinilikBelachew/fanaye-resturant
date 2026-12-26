@@ -42,6 +42,7 @@ export function ReceiveVendorSection({
     onCreateVendor: () => void;
 }) {
     const t = useTranslations("inventory");
+    const tv = useTranslations("inventory.vendors");
 
     return (
         <div className="space-y-2">
@@ -55,7 +56,7 @@ export function ReceiveVendorSection({
                 options={activeVendors.map(v => ({
                     value: v.id,
                     label: v.name,
-                    hint: `${v.branch ? `📍 ${v.branch.name}` : "🌐 Company-Wide"} · ${
+                    hint: `${v.branch ? `📍 ${v.branch.name}` : tv("companyWideEmojiShort")} · ${
                         v.type === "FARM"
                             ? t("vendorsTypeFarm")
                             : v.type === "NEGADE"
@@ -73,7 +74,7 @@ export function ReceiveVendorSection({
                         </span>
                     ) : (
                         <span className="rounded-full px-2 py-0.5 text-[10px] font-medium bg-purple-500/10 text-purple-700 dark:text-purple-300">
-                            🌐 Company-Wide
+                            {tv("companyWideEmojiShort")}
                         </span>
                     )}
                     <span

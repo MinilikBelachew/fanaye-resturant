@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import {
     useGetSuperAdminTalentRequestQuery,
     useUpdateSuperAdminTalentRequestMutation,
@@ -19,7 +20,6 @@ import {
 } from "lucide-react";
 import {
     ALLOWED_TALENT_REQUEST_TRANSITIONS,
-    TALENT_REQUEST_STATUS_META,
     TalentRequestStatusBadge,
 } from "./TalentShared";
 
@@ -33,6 +33,7 @@ function formatDt(iso: string | null) {
 }
 
 export default function SuperAdminTalentRequestDetail({ id }: { id: string }) {
+    const t = useTranslations("talentExtra");
     const {
         data: req,
         isLoading,
@@ -53,7 +54,7 @@ export default function SuperAdminTalentRequestDetail({ id }: { id: string }) {
     if (isLoading) {
         return (
             <div className="rounded-xl border border-border bg-card p-10 text-center text-sm text-muted-foreground">
-                Loading talent request details...
+                {t("requestDetail.loading")}
             </div>
         );
     }
@@ -62,14 +63,14 @@ export default function SuperAdminTalentRequestDetail({ id }: { id: string }) {
         return (
             <div className="space-y-4 rounded-xl border border-border bg-card p-8 text-center">
                 <p className="text-sm text-muted-foreground">
-                    Talent request not found.
+                    {t("requestDetail.notFound")}
                 </p>
                 <Link
                     href="/super-admin/talent"
                     className="inline-flex items-center gap-1.5 rounded-lg border border-border px-4 py-2 text-xs font-medium text-foreground hover:bg-muted"
                 >
                     <ArrowLeft className="h-3.5 w-3.5" />
-                    Back to Talent
+                    {t("requestDetail.backToTalent")}
                 </Link>
             </div>
         );
@@ -86,20 +87,29 @@ export default function SuperAdminTalentRequestDetail({ id }: { id: string }) {
                 status,
                 adminNotes: adminNotes.trim() || undefined,
             }).unwrap();
-            toast.success("Talent request updated.");
+            toast.success(t("requestDetail.updatedSuccess"));
         } catch (err: unknown) {
             const msg =
                 (err as { data?: { message?: string } })?.data?.message ??
-                "Failed to update request.";
+                t("requestDetail.updateFailed");
             toast.error(msg);
         }
     };
 
     const timeline = [
-        { label: "Contacted", at: req.contactedAt },
-        { label: "Interviewing", at: req.interviewingAt },
-        { label: "Hired", at: req.hiredAt },
-        { label: "Cancelled", at: req.cancelledAt },
+        {
+            label: t("requestDetail.timelineSteps.contacted"),
+            at: req.contactedAt,
+        },
+        {
+            label: t("requestDetail.timelineSteps.interviewing"),
+            at: req.interviewingAt,
+        },
+        { label: t("requestDetail.timelineSteps.hired"), at: req.hiredAt },
+        {
+            label: t("requestDetail.timelineSteps.cancelled"),
+            at: req.cancelledAt,
+        },
     ].filter(x => x.at !== null);
 
     return (
@@ -110,7 +120,7 @@ export default function SuperAdminTalentRequestDetail({ id }: { id: string }) {
                     className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground hover:bg-muted"
                 >
                     <ArrowLeft className="h-3.5 w-3.5" />
-                    Back to Talent
+                    {t("requestDetail.backToTalent")}
                 </Link>
                 <TalentRequestStatusBadge status={req.status} />
             </div>
@@ -140,7 +150,10 @@ export default function SuperAdminTalentRequestDetail({ id }: { id: string }) {
                                 <div className="flex items-center gap-2 text-xs text-muted-foreground">
                                     <Building2 className="h-3.5 w-3.5" />
                                     <span>
-                                        {req.tenantName ?? "Restaurant"}
+                                        {req.tenantName ??
+                                            t(
+                                                "requestDetail.restaurantFallback",
+                                            )}
                                     </span>
                                     {req.branchName ? (
                                         <span>• {req.branchName}</span>
@@ -151,8 +164,10 @@ export default function SuperAdminTalentRequestDetail({ id }: { id: string }) {
                                 </h2>
                                 <p className="text-xs font-medium text-primary">
                                     {req.talentProfile.roleTitle} •{" "}
-                                    {req.talentProfile.yearsExperience} years
-                                    experience
+                                    {t("requestDetail.yearsExperience", {
+                                        count: req.talentProfile
+                                            .yearsExperience,
+                                    })}
                                 </p>
                             </div>
                         </div>
@@ -177,7 +192,7 @@ export default function SuperAdminTalentRequestDetail({ id }: { id: string }) {
                         {req.notes ? (
                             <div className="mt-4 rounded-lg border border-border bg-muted/30 p-3 text-xs">
                                 <strong className="text-foreground">
-                                    Restaurant Notes:
+                                    {t("requestDetail.restaurantNotes")}
                                 </strong>{" "}
                                 <span className="text-muted-foreground">
                                     {req.notes}
@@ -188,7 +203,7 @@ export default function SuperAdminTalentRequestDetail({ id }: { id: string }) {
 
                     <div className="rounded-xl border border-border bg-card p-5">
                         <h3 className="text-sm font-semibold text-foreground">
-                            Timeline
+                            {t("requestDetail.timeline")}
                         </h3>
                         <div className="mt-3 space-y-2.5">
                             {timeline.map(step => (
@@ -211,12 +226,12 @@ export default function SuperAdminTalentRequestDetail({ id }: { id: string }) {
 
                 <div className="rounded-xl border border-border bg-card p-5">
                     <h3 className="text-base font-semibold text-foreground">
-                        Update Status
+                        {t("requestDetail.updateStatus")}
                     </h3>
                     <form onSubmit={handleSave} className="mt-4 space-y-4">
                         <div>
                             <label className="mb-1 block text-xs font-medium text-foreground">
-                                Status
+                                {t("requestDetail.statusLabel")}
                             </label>
                             <select
                                 disabled={isTerminal}
@@ -229,15 +244,15 @@ export default function SuperAdminTalentRequestDetail({ id }: { id: string }) {
                                 className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground disabled:opacity-60"
                             >
                                 <option value={req.status}>
-                                    {
-                                        TALENT_REQUEST_STATUS_META[req.status]
-                                            .label
-                                    }{" "}
-                                    (Current)
+                                    {t("requestDetail.currentTag", {
+                                        status: t(
+                                            `requestStatus.${req.status}`,
+                                        ),
+                                    })}
                                 </option>
                                 {nextLegal.map(st => (
                                     <option key={st} value={st}>
-                                        {TALENT_REQUEST_STATUS_META[st].label}
+                                        {t(`requestStatus.${st}`)}
                                     </option>
                                 ))}
                             </select>
@@ -245,7 +260,7 @@ export default function SuperAdminTalentRequestDetail({ id }: { id: string }) {
 
                         <div>
                             <label className="mb-1 block text-xs font-medium text-foreground">
-                                Admin Notes
+                                {t("requestDetail.adminNotes")}
                             </label>
                             <textarea
                                 rows={3}
@@ -262,12 +277,15 @@ export default function SuperAdminTalentRequestDetail({ id }: { id: string }) {
                                 disabled={isUpdating}
                                 className="w-full rounded-lg bg-primary px-4 py-2.5 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50"
                             >
-                                {isUpdating ? "Saving..." : "Update Request"}
+                                {isUpdating
+                                    ? t("requestDetail.saving")
+                                    : t("requestDetail.updateRequest")}
                             </button>
                         ) : (
                             <div className="rounded-lg border border-border bg-muted/40 p-3 text-center text-xs text-muted-foreground">
-                                Final status:{" "}
-                                {TALENT_REQUEST_STATUS_META[req.status].label}
+                                {t("requestDetail.finalStatusNotice", {
+                                    status: t(`requestStatus.${req.status}`),
+                                })}
                             </div>
                         )}
                     </form>

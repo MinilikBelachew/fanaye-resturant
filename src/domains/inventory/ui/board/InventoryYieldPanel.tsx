@@ -232,7 +232,7 @@ export default function InventoryYieldPanel({
                     <div className="fixed inset-0 z-50 flex justify-end bg-black/60 backdrop-blur-[2px] animate-in fade-in duration-200">
                         <button
                             type="button"
-                            aria-label="Close"
+                            aria-label={t("closeAria")}
                             className="absolute inset-0 cursor-default"
                             onClick={onCloseYieldSheet}
                         />

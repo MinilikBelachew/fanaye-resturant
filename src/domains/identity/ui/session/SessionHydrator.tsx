@@ -1,4 +1,5 @@
 "use client";
+import { useTranslations } from "next-intl";
 
 import { useEffect } from "react";
 import { useAppDispatch, useAppSelector } from "@/context/hooks";
@@ -41,6 +42,7 @@ export default function SessionHydrator({
 }: {
     children: React.ReactNode;
 }) {
+    const tCommon = useTranslations("common");
     const dispatch = useAppDispatch();
     const identityReady = useAppSelector(state => state.identity.hydrated);
     const opsReady = useAppSelector(state => state.ops.hydrated);
@@ -135,7 +137,7 @@ export default function SessionHydrator({
     if (!identityReady || !opsReady || !menuReady || !stationReady) {
         return (
             <div className="flex h-svh items-center justify-center bg-background text-slate-gray">
-                Loading…
+                {tCommon("loadingTitle")}
             </div>
         );
     }

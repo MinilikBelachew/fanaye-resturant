@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
 import {
     Banknote,
     BedDouble,
@@ -59,7 +60,18 @@ function downloadCsv(filename: string, headers: string[], rows: string[][]) {
     URL.revokeObjectURL(url);
 }
 
+const KNOWN_STAGES = new Set([
+    "DEPOSIT",
+    "CHECK_IN",
+    "PARTIAL",
+    "CHECK_OUT",
+    "REFUND",
+]);
+const KNOWN_METHODS = new Set(["CASH", "TRANSFER", "CARD"]);
+
 export default function HotelReportsBoard() {
+    const t = useTranslations("rooms");
+    const tBanks = useTranslations("paymentBanks");
     const pathname = usePathname();
     const roleCode = useAppSelector(
         state => state.identity.session?.roleCode ?? "",
@@ -108,7 +120,7 @@ export default function HotelReportsBoard() {
         e.preventDefault();
         const amt = Number(handoverAmount);
         if (!Number.isFinite(amt) || amt <= 0) {
-            toast.error("Enter a valid cash amount");
+            toast.error(t("reports.invalidCashAmount"));
             return;
         }
         try {
@@ -116,20 +128,20 @@ export default function HotelReportsBoard() {
                 amount: amt,
                 note: handoverNote.trim() || undefined,
             }).unwrap();
-            toast.success("Reception cash handover recorded");
+            toast.success(t("reports.handoverRecorded"));
             setHandoverAmount("");
             setHandoverNote("");
         } catch (err) {
-            toast.fromUnknown(err, "Could not record handover");
+            toast.fromUnknown(err, t("reports.handoverRecordFailed"));
         }
     }
 
     async function handleConfirm(id: string) {
         try {
             await confirmHandover(id).unwrap();
-            toast.success("Cash handover confirmed");
+            toast.success(t("reports.handoverConfirmed"));
         } catch (err) {
-            toast.fromUnknown(err, "Could not confirm handover");
+            toast.fromUnknown(err, t("reports.handoverConfirmFailed"));
         }
     }
 
@@ -139,7 +151,7 @@ export default function HotelReportsBoard() {
         () => [
             {
                 id: "paidAt",
-                header: "Time",
+                header: t("reports.colTime"),
                 sortValue: r => r.paidAt,
                 cell: r => (
                     <span className="text-[12px] text-slate-gray tabular-nums">
@@ -154,12 +166,15 @@ export default function HotelReportsBoard() {
             },
             {
                 id: "guest",
-                header: "Room / Guest",
+                header: t("reports.colRoomGuest"),
                 sortValue: r => r.roomNumber,
                 cell: r => (
                     <div>
                         <p className="text-[13px] font-semibold">
-                            Room {r.roomNumber} · {r.guestName}
+                            {t("reports.roomGuestRow", {
+                                room: r.roomNumber,
+                                guest: r.guestName,
+                            })}
                         </p>
                         {r.reservationCode && (
                             <p className="text-[11px] text-slate-gray">
@@ -171,17 +186,19 @@ export default function HotelReportsBoard() {
             },
             {
                 id: "stage",
-                header: "Stage",
+                header: t("reports.colStage"),
                 sortValue: r => r.paymentStage,
                 cell: r => (
                     <span className="rounded-full bg-secondary px-2 py-0.5 text-[11px] font-medium">
-                        {r.paymentStage.replaceAll("_", " ")}
+                        {KNOWN_STAGES.has(r.paymentStage)
+                            ? t(`paymentStages.${r.paymentStage}`)
+                            : r.paymentStage.replaceAll("_", " ")}
                     </span>
                 ),
             },
             {
                 id: "method",
-                header: "Method",
+                header: t("reports.colMethod"),
                 sortValue: r => r.method,
                 cell: r => {
                     const slip = r.receiptImageUrl
@@ -190,14 +207,18 @@ export default function HotelReportsBoard() {
                     return (
                         <div className="text-[12px]">
                             <p className="font-medium">
-                                {r.method}
+                                {KNOWN_METHODS.has(r.method)
+                                    ? t(`paymentMethods.${r.method}`)
+                                    : r.method}
                                 {r.bankProvider
-                                    ? ` · ${paymentBankLabel(r.bankProvider)}`
+                                    ? ` · ${paymentBankLabel(r.bankProvider, undefined, tBanks)}`
                                     : ""}
                             </p>
                             {r.referenceNumber && (
                                 <p className="text-[11px] text-slate-gray">
-                                    Ref: {r.referenceNumber}
+                                    {t("reports.refPrefix", {
+                                        ref: r.referenceNumber,
+                                    })}
                                 </p>
                             )}
                             {slip && (
@@ -207,7 +228,8 @@ export default function HotelReportsBoard() {
                                     rel="noreferrer"
                                     className="inline-flex items-center gap-1 text-[11px] text-brand hover:underline"
                                 >
-                                    Receipt <ExternalLink className="size-3" />
+                                    {t("reports.receiptLink")}{" "}
+                                    <ExternalLink className="size-3" />
                                 </a>
                             )}
                         </div>
@@ -216,16 +238,16 @@ export default function HotelReportsBoard() {
             },
             {
                 id: "staff",
-                header: "Collected by",
+                header: t("reports.colCollectedBy"),
                 cell: r => (
                     <span className="text-[12px] text-slate-gray">
-                        {r.collectedByName || "Front Desk"}
+                        {r.collectedByName || t("reports.frontDeskFallback")}
                     </span>
                 ),
             },
             {
                 id: "amount",
-                header: "Amount",
+                header: t("reports.colAmount"),
                 sortValue: r =>
                     r.paymentStage === "REFUND" ? -r.amount : r.amount,
                 cell: r => {
@@ -246,24 +268,24 @@ export default function HotelReportsBoard() {
                 },
             },
         ],
-        [],
+        [t, tBanks],
     );
 
     function exportPaymentsCsv() {
         downloadCsv(
             `hotel-payments-${range.from}-to-${range.to}.csv`,
             [
-                "Paid At",
-                "Room",
-                "Guest",
-                "Reservation Code",
-                "Stage",
-                "Method",
-                "Bank",
-                "Reference",
-                "Collected By",
-                "Amount (ETB)",
-                "Note",
+                t("reports.csvPaidAt"),
+                t("reports.csvRoom"),
+                t("reports.csvGuest"),
+                t("reports.csvReservationCode"),
+                t("reports.csvStage"),
+                t("reports.csvMethod"),
+                t("reports.csvBank"),
+                t("reports.csvReference"),
+                t("reports.csvCollectedBy"),
+                t("reports.csvAmountEtb"),
+                t("reports.csvNote"),
             ],
             payments.map(p => [
                 p.paidAt,
@@ -290,9 +312,9 @@ export default function HotelReportsBoard() {
             <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                 <PageHeader
                     compact
-                    eyebrow="Hotel"
-                    title="Revenue & Cash"
-                    description="Occupancy, room stay payments, F&B charged to rooms, and reception cash handovers."
+                    eyebrow={t("reports.eyebrow")}
+                    title={t("reports.title")}
+                    description={t("reports.description")}
                 />
                 <div className="flex flex-wrap items-center gap-2 self-start">
                     <Link
@@ -300,14 +322,14 @@ export default function HotelReportsBoard() {
                         className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-hairline bg-card px-3 text-[12px] font-medium hover:bg-secondary"
                     >
                         <ConciergeBell className="size-3.5" />
-                        Front desk
+                        {t("reports.frontDeskBtn")}
                     </Link>
                     <Link
                         href={roomsHref as never}
                         className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-hairline bg-card px-3 text-[12px] font-medium hover:bg-secondary"
                     >
                         <BedDouble className="size-3.5" />
-                        Rooms & Rates
+                        {t("reports.roomsRatesBtn")}
                     </Link>
                 </div>
             </div>
@@ -316,10 +338,10 @@ export default function HotelReportsBoard() {
             <div className="flex flex-wrap items-center gap-2">
                 {(
                     [
-                        { id: "today", label: "Today" },
-                        { id: "7d", label: "Last 7 days" },
-                        { id: "30d", label: "Last 30 days" },
-                        { id: "custom", label: "Custom" },
+                        { id: "today", label: t("reports.rangeToday") },
+                        { id: "7d", label: t("reports.range7d") },
+                        { id: "30d", label: t("reports.range30d") },
+                        { id: "custom", label: t("reports.rangeCustom") },
                     ] as const
                 ).map(tab => (
                     <button
@@ -358,7 +380,7 @@ export default function HotelReportsBoard() {
             {isLoading || !summary ? (
                 <div className="flex min-h-[200px] items-center justify-center gap-2 text-[13px] text-slate-gray">
                     <RestorchSpinner className="size-4" />
-                    Loading hotel report…
+                    {t("reports.loading")}
                 </div>
             ) : (
                 <div className="space-y-5">
@@ -366,52 +388,59 @@ export default function HotelReportsBoard() {
                     <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
                         <div className="rounded-2xl border border-hairline bg-card p-4">
                             <p className="text-[11px] text-slate-gray">
-                                Total Collected
+                                {t("reports.totalCollected")}
                             </p>
                             <p className="mt-1 text-[22px] font-semibold tabular-nums text-emerald-700 dark:text-emerald-400">
                                 {formatEtb(summary.revenue.totalCollected)}
                             </p>
                             <p className="mt-1 text-[11px] text-slate-gray">
-                                Room est.{" "}
+                                {t("reports.roomEstPart")}{" "}
                                 {formatEtb(
                                     summary.revenue.roomRevenueNetOfFood,
                                 )}{" "}
-                                · F&B posted{" "}
+                                {t("reports.foodPostedPart")}{" "}
                                 {formatEtb(summary.revenue.foodPostedToRoom)}
                             </p>
                         </div>
                         <div className="rounded-2xl border border-hairline bg-card p-4">
                             <p className="text-[11px] text-slate-gray">
-                                Cash vs Transfers
+                                {t("reports.cashVsTransfers")}
                             </p>
                             <p className="mt-1 text-[22px] font-semibold tabular-nums">
                                 {formatEtb(summary.revenue.cashCollected)}
                             </p>
                             <p className="mt-1 text-[11px] text-slate-gray">
-                                Transfer{" "}
+                                {t("reports.transferLabel")}{" "}
                                 {formatEtb(summary.revenue.transferCollected)}
                                 {summary.revenue.cardCollected > 0
-                                    ? ` · Card ${formatEtb(summary.revenue.cardCollected)}`
+                                    ? t("reports.cardSuffix", {
+                                          amount: formatEtb(
+                                              summary.revenue.cardCollected,
+                                          ),
+                                      })
                                     : ""}
                             </p>
                         </div>
                         <div className="rounded-2xl border border-hairline bg-card p-4">
                             <p className="text-[11px] text-slate-gray">
-                                Occupancy Now
+                                {t("reports.occupancyNow")}
                             </p>
                             <p className="mt-1 text-[22px] font-semibold tabular-nums">
                                 {summary.occupancy.occupancyPct}%
                             </p>
                             <p className="mt-1 text-[11px] text-slate-gray">
-                                {summary.occupancy.occupiedRooms}/
-                                {summary.occupancy.totalRooms} occupied ·{" "}
-                                {summary.occupancy.cleaningRooms} cleaning ·{" "}
-                                {summary.occupancy.activeReservations} reserved
+                                {t("reports.occupancyDetail", {
+                                    occupied: summary.occupancy.occupiedRooms,
+                                    total: summary.occupancy.totalRooms,
+                                    cleaning: summary.occupancy.cleaningRooms,
+                                    reserved:
+                                        summary.occupancy.activeReservations,
+                                })}
                             </p>
                         </div>
                         <div className="rounded-2xl border border-hairline bg-card p-4">
                             <p className="text-[11px] text-slate-gray">
-                                Unpaid In-House Balance
+                                {t("reports.unpaidInHouseBalance")}
                             </p>
                             <p className="mt-1 text-[22px] font-semibold tabular-nums text-rose-600 dark:text-rose-400">
                                 {formatEtb(
@@ -419,7 +448,7 @@ export default function HotelReportsBoard() {
                                 )}
                             </p>
                             <p className="mt-1 text-[11px] text-slate-gray">
-                                Booking deposits held:{" "}
+                                {t("reports.depositsHeld")}{" "}
                                 {formatEtb(
                                     summary.revenue.reservationDepositsHeld,
                                 )}
@@ -435,11 +464,11 @@ export default function HotelReportsBoard() {
                                 <div className="flex items-center gap-2">
                                     <HandCoins className="size-4 text-brand" />
                                     <h3 className="text-[14px] font-semibold">
-                                        Reception Cash Drawer & Handover
+                                        {t("reports.cashDrawerTitle")}
                                     </h3>
                                 </div>
                                 <span className="rounded-full bg-brand-soft px-2.5 py-0.5 text-[11px] font-semibold text-brand tabular-nums">
-                                    In drawer:{" "}
+                                    {t("reports.inDrawer")}{" "}
                                     {formatEtb(summary.drawer.cashInDrawer)}
                                 </span>
                             </div>
@@ -447,7 +476,7 @@ export default function HotelReportsBoard() {
                             <div className="grid grid-cols-3 gap-2 rounded-xl bg-secondary/40 p-2.5 text-center text-[11px]">
                                 <div>
                                     <p className="text-slate-gray">
-                                        Net cash (all)
+                                        {t("reports.netCashAll")}
                                     </p>
                                     <p className="font-semibold tabular-nums">
                                         {formatEtb(
@@ -456,7 +485,9 @@ export default function HotelReportsBoard() {
                                     </p>
                                 </div>
                                 <div>
-                                    <p className="text-slate-gray">Confirmed</p>
+                                    <p className="text-slate-gray">
+                                        {t("reports.confirmed")}
+                                    </p>
                                     <p className="font-semibold tabular-nums text-emerald-700 dark:text-emerald-400">
                                         {formatEtb(
                                             summary.drawer
@@ -465,7 +496,9 @@ export default function HotelReportsBoard() {
                                     </p>
                                 </div>
                                 <div>
-                                    <p className="text-slate-gray">Pending</p>
+                                    <p className="text-slate-gray">
+                                        {t("reports.pending")}
+                                    </p>
                                     <p className="font-semibold tabular-nums text-amber-600 dark:text-amber-400">
                                         {formatEtb(
                                             summary.drawer.pendingHandoverTotal,
@@ -491,7 +524,7 @@ export default function HotelReportsBoard() {
                                             ? String(
                                                   summary.drawer.cashInDrawer,
                                               )
-                                            : "Cash amount (ETB)"
+                                            : t("reports.cashAmountPlaceholder")
                                     }
                                     className="h-9 rounded-xl tabular-nums sm:w-40"
                                 />
@@ -500,7 +533,9 @@ export default function HotelReportsBoard() {
                                     onChange={e =>
                                         setHandoverNote(e.target.value)
                                     }
-                                    placeholder="Shift handover note (optional)"
+                                    placeholder={t(
+                                        "reports.handoverNotePlaceholder",
+                                    )}
                                     className="h-9 flex-1 rounded-xl text-[12px]"
                                 />
                                 <button
@@ -513,7 +548,7 @@ export default function HotelReportsBoard() {
                                     ) : (
                                         <Banknote className="size-3.5" />
                                     )}
-                                    Hand over
+                                    {t("reports.handOverBtn")}
                                 </button>
                             </form>
 
@@ -528,9 +563,13 @@ export default function HotelReportsBoard() {
                                                 <p className="font-semibold tabular-nums">
                                                     {formatEtb(h.amount)}
                                                     <span className="ml-2 text-[11px] font-normal text-slate-gray">
-                                                        by{" "}
-                                                        {h.handedOverByName ||
-                                                            "Reception"}
+                                                        {t("reports.byStaff", {
+                                                            name:
+                                                                h.handedOverByName ||
+                                                                t(
+                                                                    "reports.receptionFallback",
+                                                                ),
+                                                        })}
                                                     </span>
                                                 </p>
                                                 <p className="text-[11px] text-slate-gray">
@@ -539,14 +578,19 @@ export default function HotelReportsBoard() {
                                                         ? ` · ${h.note}`
                                                         : ""}
                                                     {h.receivedByName
-                                                        ? ` · Received by ${h.receivedByName}`
+                                                        ? t(
+                                                              "reports.receivedBySuffix",
+                                                              {
+                                                                  name: h.receivedByName,
+                                                              },
+                                                          )
                                                         : ""}
                                                 </p>
                                             </div>
                                             {h.status === "CONFIRMED" ? (
                                                 <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400">
                                                     <CheckCircle2 className="size-3" />
-                                                    Confirmed
+                                                    {t("reports.confirmed")}
                                                 </span>
                                             ) : canConfirmHandover ? (
                                                 <button
@@ -559,11 +603,11 @@ export default function HotelReportsBoard() {
                                                     }
                                                     className="h-7 rounded-lg bg-emerald-600 px-2.5 text-[11px] font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
                                                 >
-                                                    Confirm
+                                                    {t("reports.confirmBtn")}
                                                 </button>
                                             ) : (
                                                 <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-700 dark:bg-amber-950/40 dark:text-amber-400">
-                                                    Pending
+                                                    {t("reports.pending")}
                                                 </span>
                                             )}
                                         </div>
@@ -578,12 +622,12 @@ export default function HotelReportsBoard() {
                                 <div className="flex items-center gap-2">
                                     <Building2 className="size-4 text-slate-gray" />
                                     <h3 className="text-[14px] font-semibold">
-                                        Bank Transfers by Channel
+                                        {t("reports.bankTransfersTitle")}
                                     </h3>
                                 </div>
                                 {summary.byBank.length === 0 ? (
                                     <p className="text-[12px] text-slate-gray">
-                                        No bank transfers in this period.
+                                        {t("reports.noBankTransfers")}
                                     </p>
                                 ) : (
                                     <div className="grid grid-cols-2 gap-2">
@@ -593,8 +637,12 @@ export default function HotelReportsBoard() {
                                                 className="flex items-center justify-between rounded-xl border border-hairline px-3 py-2 text-[12px]"
                                             >
                                                 <span className="font-medium">
-                                                    {paymentBankLabel(b.bank)} (
-                                                    {b.count})
+                                                    {paymentBankLabel(
+                                                        b.bank,
+                                                        undefined,
+                                                        tBanks,
+                                                    )}{" "}
+                                                    ({b.count})
                                                 </span>
                                                 <span className="tabular-nums font-semibold">
                                                     {formatEtb(b.amount)}
@@ -609,12 +657,12 @@ export default function HotelReportsBoard() {
                                 <div className="flex items-center gap-2">
                                     <Wallet className="size-4 text-slate-gray" />
                                     <h3 className="text-[14px] font-semibold">
-                                        Collected by Staff
+                                        {t("reports.collectedByStaffTitle")}
                                     </h3>
                                 </div>
                                 {summary.byStaff.length === 0 ? (
                                     <p className="text-[12px] text-slate-gray">
-                                        No payments recorded in this period.
+                                        {t("reports.noPaymentsPeriod")}
                                     </p>
                                 ) : (
                                     <div className="divide-y divide-hairline overflow-hidden rounded-xl border border-hairline text-[12px]">
@@ -629,11 +677,27 @@ export default function HotelReportsBoard() {
                                                         )
                                                     </p>
                                                     <p className="text-[11px] text-slate-gray">
-                                                        Cash {formatEtb(s.cash)}{" "}
-                                                        · Transfer{" "}
-                                                        {formatEtb(s.transfer)}
+                                                        {t(
+                                                            "reports.staffCashTransferLine",
+                                                            {
+                                                                cash: formatEtb(
+                                                                    s.cash,
+                                                                ),
+                                                                transfer:
+                                                                    formatEtb(
+                                                                        s.transfer,
+                                                                    ),
+                                                            },
+                                                        )}
                                                         {s.card > 0
-                                                            ? ` · Card ${formatEtb(s.card)}`
+                                                            ? t(
+                                                                  "reports.cardSuffix",
+                                                                  {
+                                                                      amount: formatEtb(
+                                                                          s.card,
+                                                                      ),
+                                                                  },
+                                                              )
                                                             : ""}
                                                     </p>
                                                 </div>
@@ -652,7 +716,9 @@ export default function HotelReportsBoard() {
                     <section className="space-y-2">
                         <div className="flex items-center justify-between">
                             <h3 className="text-[14px] font-semibold">
-                                Payments Log ({payments.length})
+                                {t("reports.paymentsLogTitle", {
+                                    count: payments.length,
+                                })}
                             </h3>
                             <button
                                 type="button"
@@ -661,15 +727,15 @@ export default function HotelReportsBoard() {
                                 className="inline-flex h-8 items-center gap-1.5 rounded-xl border border-hairline bg-card px-3 text-[12px] font-medium hover:bg-secondary disabled:opacity-50"
                             >
                                 <Download className="size-3.5" />
-                                Export CSV
+                                {t("reports.exportCsv")}
                             </button>
                         </div>
                         <DataTable
                             columns={paymentColumns}
                             data={payments}
                             rowKey={r => r.id}
-                            empty="No room stay payments recorded in this date range."
-                            searchPlaceholder="Search room, guest, bank, reference…"
+                            empty={t("reports.emptyPayments")}
+                            searchPlaceholder={t("reports.searchPlaceholder")}
                             searchText={r =>
                                 [
                                     r.roomNumber,
@@ -677,7 +743,11 @@ export default function HotelReportsBoard() {
                                     r.reservationCode,
                                     r.method,
                                     r.bankProvider
-                                        ? paymentBankLabel(r.bankProvider)
+                                        ? paymentBankLabel(
+                                              r.bankProvider,
+                                              undefined,
+                                              tBanks,
+                                          )
                                         : "",
                                     r.referenceNumber,
                                     r.collectedByName,

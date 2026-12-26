@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import { Camera, ImagePlus, X } from "lucide-react";
 import {
     useExtractReceiptMutation,
@@ -73,8 +74,10 @@ export default function BankTransferCapture({
     compact?: boolean;
     className?: string;
 }) {
+    const tCap = useTranslations("cameraCapture");
     const fileRef = useRef<HTMLInputElement>(null);
     const [cameraOpen, setCameraOpen] = useState(false);
+    const tBanks = useTranslations("paymentBanks");
     const [uploadReceipt, { isLoading: uploading }] =
         useUploadReceiptMutation();
     const [extractReceipt, { isLoading: extracting }] =
@@ -92,10 +95,10 @@ export default function BankTransferCapture({
         }
         return FALLBACK_PAYMENT_BANK_KEYS.map(key => ({
             value: key,
-            label: paymentBankLabel(key),
+            label: paymentBankLabel(key, undefined, tBanks),
             hint: key === "telebirr" ? "TELEBIRR" : "BANK",
         }));
-    }, [enabledBanksRes]);
+    }, [enabledBanksRes, tBanks]);
 
     const channelHint = useMemo(() => {
         const map: Record<string, "BANK" | "TELEBIRR"> = {};
@@ -167,9 +170,9 @@ export default function BankTransferCapture({
             const uploaded = await uploadReceipt(file).unwrap();
             next.receiptImageUrl = uploaded.file.path;
             onChange(next);
-            toast.success("Receipt attached");
+            toast.success(tCap("receiptAttached"));
         } catch (err) {
-            toast.fromUnknown(err, "Receipt upload failed");
+            toast.fromUnknown(err, tCap("receiptUploadFailed"));
         }
     }
 
@@ -182,7 +185,7 @@ export default function BankTransferCapture({
             )}
         >
             <div className="space-y-1">
-                <Label className="text-[11px]">Bank / wallet</Label>
+                <Label className="text-[11px]">{tCap("bankWalletLabel")}</Label>
                 <Select
                     value={value.bankProvider}
                     onValueChange={next =>
@@ -193,7 +196,9 @@ export default function BankTransferCapture({
                     }
                 >
                     <SelectTrigger className="h-9 w-full rounded-xl border-hairline bg-background text-[12px] shadow-none">
-                        <SelectValue placeholder="Select bank" />
+                        <SelectValue
+                            placeholder={tCap("selectBankPlaceholder")}
+                        />
                     </SelectTrigger>
                     <SelectContent className="rounded-xl z-[200]">
                         {bankOptions.map(opt => (
@@ -218,7 +223,7 @@ export default function BankTransferCapture({
                     ) : (
                         <Camera className="size-3.5" />
                     )}
-                    {extracting ? "Scanning…" : "Scan"}
+                    {extracting ? tCap("scanning") : tCap("scan")}
                 </Button>
                 <Button
                     type="button"
@@ -232,7 +237,7 @@ export default function BankTransferCapture({
                     ) : (
                         <ImagePlus className="size-3.5" />
                     )}
-                    Upload
+                    {tCap("upload")}
                 </Button>
             </div>
 
@@ -240,7 +245,7 @@ export default function BankTransferCapture({
                 <div className="relative overflow-hidden rounded-lg border border-hairline">
                     <img
                         src={previewSrc}
-                        alt="Receipt"
+                        alt={tCap("receiptAlt")}
                         className="h-24 w-full object-cover"
                     />
                     <button
@@ -259,7 +264,7 @@ export default function BankTransferCapture({
                 </div>
             ) : (
                 <p className="text-[11px] text-slate-gray">
-                    Scan or upload the transfer receipt — no reference typing.
+                    {tCap("scanOrUploadNoTyping")}
                 </p>
             )}
 
@@ -277,7 +282,7 @@ export default function BankTransferCapture({
 
             {cameraOpen ? (
                 <CameraCapture
-                    title="Scan transfer receipt"
+                    title={tCap("scanTransferReceipt")}
                     isProcessing={busy}
                     onCancel={() => setCameraOpen(false)}
                     onCapture={dataUrl => {

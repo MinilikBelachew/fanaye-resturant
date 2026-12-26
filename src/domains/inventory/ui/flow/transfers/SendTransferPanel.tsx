@@ -1,6 +1,7 @@
 "use client";
 
 import { Plus, Send, Truck } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { RestorchSpinner } from "@/components/common/RestorchSpinner";
 import { toBaseQtyClient } from "@/domains/inventory/application/unitMath";
 import {
@@ -17,6 +18,7 @@ import { useSendTransfer } from "./useSendTransfer";
 export function SendTransferPanel() {
     const state = useSendTransfer();
     const { t } = state;
+    const tt = useTranslations("inventory.transfers");
 
     if (!state.main) {
         return (
@@ -45,7 +47,9 @@ export function SendTransferPanel() {
                     className="flex items-center gap-1.5 rounded-xl border border-hairline bg-background px-3 py-1.5 text-xs font-medium text-foreground hover:border-amber-500/40 hover:bg-surface-ivory transition-colors"
                 >
                     <Truck className="size-3.5 text-amber-600" />
-                    Fleet &amp; Drivers ({state.driverLookup.total})
+                    {tt("fleetDriversCount", {
+                        count: state.driverLookup.total,
+                    })}
                 </button>
             </div>
 
@@ -84,14 +88,14 @@ export function SendTransferPanel() {
 
                         <div>
                             <label className="block text-[11px] font-medium text-slate-gray mb-1">
-                                {t("colNote")} (Optional)
+                                {tt("colNoteOptional", { note: t("colNote") })}
                             </label>
                             <input
                                 value={state.directNote}
                                 onChange={e =>
                                     state.setDirectNote(e.target.value)
                                 }
-                                placeholder="e.g. Weekly restock order"
+                                placeholder={tt("notePlaceholder")}
                                 className="h-10 w-full rounded-xl border border-hairline bg-background px-3 text-xs"
                             />
                         </div>
@@ -100,14 +104,16 @@ export function SendTransferPanel() {
                     {/* Transit Driver (required — trip starts when driver accepts) */}
                     <div className="pt-2">
                         <label className="block text-[11px] font-medium text-slate-gray mb-1">
-                            Transit Driver *
+                            {tt("transitDriverRequired")}
                         </label>
                         {state.driverLookup.controls}
                         {state.activeDrivers.length > 0 ? (
                             <div className="flex items-center gap-2">
                                 <div className="flex-1">
                                     <InventoryNiceSelect
-                                        placeholder="Select active driver…"
+                                        placeholder={tt(
+                                            "selectActiveDriverPlaceholder",
+                                        )}
                                         value={state.selectedDriverId}
                                         options={state.activeDrivers.map(d => ({
                                             value: d.id,
@@ -120,7 +126,7 @@ export function SendTransferPanel() {
                                         error={
                                             state.triedDirectSubmit &&
                                             !state.selectedDriverId
-                                                ? "Pick a driver to assign this transfer"
+                                                ? tt("pickDriverErr")
                                                 : undefined
                                         }
                                     />
@@ -131,7 +137,7 @@ export function SendTransferPanel() {
                                         state.setDriverModalOpen(true)
                                     }
                                     className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-hairline text-slate-gray hover:border-amber-500/40 hover:text-amber-600"
-                                    title="Register new driver"
+                                    title={tt("registerNewDriverTooltip")}
                                 >
                                     <Plus className="size-4" />
                                 </button>
@@ -139,8 +145,7 @@ export function SendTransferPanel() {
                         ) : (
                             <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-500/30 bg-amber-500/5 px-3 py-2">
                                 <p className="text-xs text-slate-gray">
-                                    No active drivers yet — register one to
-                                    assign this shipment.
+                                    {tt("noActiveDriversYet")}
                                 </p>
                                 <button
                                     type="button"
@@ -150,13 +155,12 @@ export function SendTransferPanel() {
                                     className="inline-flex items-center gap-1.5 rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-amber-700"
                                 >
                                     <Plus className="size-3.5" />
-                                    Register Driver
+                                    {tt("registerDriverBtn")}
                                 </button>
                             </div>
                         )}
                         <p className="mt-1.5 text-[11px] text-slate-gray">
-                            The transfer stays Ready (SENT) until the driver
-                            accepts it in their portal.
+                            {tt("staysReadyHint")}
                         </p>
                     </div>
 
@@ -257,13 +261,16 @@ export function SendTransferPanel() {
                         {state.selectedDriverId ? (
                             <span className="text-amber-600 font-medium flex items-center gap-1.5">
                                 <Truck className="size-3.5" />
-                                {state.activeDrivers.find(
-                                    d => d.id === state.selectedDriverId,
-                                )?.displayName ?? "Driver"}{" "}
-                                assigned — trip starts when they accept
+                                {tt("driverAssignedHint", {
+                                    name:
+                                        state.activeDrivers.find(
+                                            d =>
+                                                d.id === state.selectedDriverId,
+                                        )?.displayName ?? tt("driverFallback"),
+                                })}
                             </span>
                         ) : (
-                            <span>Pick a driver to assign the shipment</span>
+                            <span>{tt("pickDriverToAssignHint")}</span>
                         )}
                     </div>
 

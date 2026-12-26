@@ -8,7 +8,7 @@ import { useSuperAdminTalent } from "./super-admin/useSuperAdminTalent";
 
 export default function SuperAdminTalentBoard() {
     const tState = useSuperAdminTalent();
-    const { isAm, poolData, reqData } = tState;
+    const { t, poolData, reqData } = tState;
     const reqCounts = reqData?.counts;
 
     return (
@@ -25,8 +25,8 @@ export default function SuperAdminTalentBoard() {
                         }`}
                     >
                         <Users className="h-4 w-4" />
-                        {isAm ? "የችሎታ ገበያ" : "Talent Pool"} (
-                        {poolData?.counts?.ALL ?? 0})
+                        {t("board.talentPoolTab")} ({poolData?.counts?.ALL ?? 0}
+                        )
                     </button>
                     <button
                         type="button"
@@ -37,8 +37,7 @@ export default function SuperAdminTalentBoard() {
                                 : "border-border bg-card text-foreground hover:bg-muted"
                         }`}
                     >
-                        {isAm ? "የቅጥርና ግንኙነት ጥያቄዎች" : "Hire & Contact Requests"}{" "}
-                        ({reqCounts?.ALL ?? 0})
+                        {t("board.hireRequestsTab")} ({reqCounts?.ALL ?? 0})
                     </button>
                 </div>
 
@@ -49,7 +48,7 @@ export default function SuperAdminTalentBoard() {
                         className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90"
                     >
                         <Plus className="h-4 w-4" />
-                        {isAm ? "አዲስ ባለሙያ መዝግብ" : "Add Talent"}
+                        {t("board.addTalent")}
                     </button>
                 ) : null}
             </div>

@@ -49,42 +49,55 @@ export function playRecognitionChime(isVip: boolean) {
     }
 }
 
+type BiometricsTranslate = (
+    key: string,
+    values?: Record<string, string | number>,
+) => string;
+
 // Computes VIP loyalty perks, discount rates, and progression towards next tier
-export function getVipPerks(tier: CustomerVipTier, totalVisits: number) {
+export function getVipPerks(
+    tier: CustomerVipTier,
+    totalVisits: number,
+    t?: BiometricsTranslate,
+) {
     if (tier === "VVIP" || totalVisits >= 15) {
         return {
-            tierLabel: "VVIP Executive",
-            discountLabel: "15% VIP Discount",
+            tierLabel: t ? t("tierVvipTitle") : "tierVvipTitle",
+            discountLabel: t ? t("tierVvipDiscount") : "tierVvipDiscount",
             discountPercent: 15,
             badgeColor: "bg-purple-500/20 text-purple-300 border-purple-500/40",
-            nextTierText: "Top Tier VIP Reached 👑",
+            nextTierText: t ? t("tierVvipMilestone") : "tierVvipMilestone",
             progressPercent: 100,
-            highlightText: "Highest hospitality & table priority",
+            highlightText: t ? t("tierVvipPerk") : "tierVvipPerk",
         };
     }
     if (tier === "VIP" || totalVisits >= 5) {
         const remaining = Math.max(0, 15 - totalVisits);
         return {
-            tierLabel: "VIP Member",
-            discountLabel: "10% VIP Discount",
+            tierLabel: t ? t("tierVipTitle") : "tierVipTitle",
+            discountLabel: t ? t("tierVipDiscount") : "tierVipDiscount",
             discountPercent: 10,
             badgeColor: "bg-amber-500/20 text-amber-300 border-amber-500/40",
-            nextTierText: `${remaining} more visit${remaining === 1 ? "" : "s"} to VVIP (15% off)`,
+            nextTierText: t
+                ? t("tierVipMilestone", { remaining })
+                : "tierVipMilestone",
             progressPercent: Math.min(
                 100,
                 Math.round(((totalVisits - 5) / 10) * 100),
             ),
-            highlightText: "Priority seating & 10% discount",
+            highlightText: t ? t("tierVipPerk") : "tierVipPerk",
         };
     }
     const remaining = Math.max(0, 5 - totalVisits);
     return {
-        tierLabel: "Regular Guest",
-        discountLabel: "Standard Menu Rates",
+        tierLabel: t ? t("tierRegularTitle") : "tierRegularTitle",
+        discountLabel: t ? t("tierRegularDiscount") : "tierRegularDiscount",
         discountPercent: 0,
         badgeColor: "bg-blue-500/20 text-blue-300 border-blue-500/40",
-        nextTierText: `${remaining} more visit${remaining === 1 ? "" : "s"} to VIP (10% off)`,
+        nextTierText: t
+            ? t("tierRegularMilestone", { remaining })
+            : "tierRegularMilestone",
         progressPercent: Math.min(100, Math.round((totalVisits / 5) * 100)),
-        highlightText: "Accumulating visit frequency",
+        highlightText: t ? t("tierRegularPerk") : "tierRegularPerk",
     };
 }

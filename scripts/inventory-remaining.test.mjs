@@ -92,6 +92,18 @@ function makeTranslations(namespace = "") {
         return `${namespace ? `${namespace}.` : ""}${key}${suffix}`;
     };
     t.has = () => true;
+    t.rich = (key, vars) => {
+        const cleanVars = vars
+            ? Object.fromEntries(
+                  Object.entries(vars).filter(([, v]) => typeof v !== "function"),
+              )
+            : undefined;
+        const suffix =
+            cleanVars && Object.keys(cleanVars).length
+                ? `:${JSON.stringify(cleanVars)}`
+                : "";
+        return `${namespace ? `${namespace}.` : ""}${key}${suffix}`;
+    };
     return t;
 }
 
@@ -390,7 +402,7 @@ test("InventoryAnalyticsBoard filters items, changes range, switches tabs, and o
     await act(() => root.render(h(InventoryAnalyticsBoard)));
     assert.ok(el.textContent.includes("Beef Ribs"));
     assert.ok(el.textContent.includes("House Sauce"));
-    assert.ok(el.textContent.includes("In transit"));
+    assert.ok(el.textContent.includes("inventory.transfers.statusLabels.IN_TRANSIT"));
 
     // Switch range preset to week -> triggers week query
     await act(async () =>

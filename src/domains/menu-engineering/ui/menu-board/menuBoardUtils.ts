@@ -28,72 +28,81 @@ export type SortKey =
     | "contributionMargin"
     | "totalContribution";
 
-export interface QuadrantMeta {
-    label: string;
-    short: string;
+export type MenuEngineeringTranslateFn = (
+    key: string,
+    values?: Record<string, string | number | Date>,
+) => string;
+
+export interface QuadrantVisualStyle {
     emoji: string;
-    action: string;
     hex: string;
     chip: string;
 }
 
-export const QUADRANT_META: Record<MenuEngineeringQuadrant, QuadrantMeta> = {
+export const QUADRANT_STYLES: Record<
+    MenuEngineeringQuadrant,
+    QuadrantVisualStyle
+> = {
     STAR: {
-        label: "Star",
-        short: "Stars",
         emoji: "⭐",
-        action: "High volume, high margin. Feature it, protect quality and keep it prominent on the menu.",
         hex: "#f59e0b",
         chip: "bg-amber-500/10 text-amber-700 border-amber-500/20 dark:text-amber-300",
     },
     PLOWHORSE: {
-        label: "Plowhorse",
-        short: "Plowhorses",
         emoji: "🐴",
-        action: "Sells well but thin margin. Trim portion cost, adjust the price, or upsell a side or drink.",
         hex: "#0284c7",
         chip: "bg-sky-500/10 text-sky-700 border-sky-500/20 dark:text-sky-300",
     },
     PUZZLE: {
-        label: "Puzzle",
-        short: "Puzzles",
         emoji: "🧩",
-        action: "Great margin but low sales. Rename or re-describe it, reposition it on the menu, and train staff to recommend it.",
         hex: "#8b5cf6",
         chip: "bg-violet-500/10 text-violet-700 border-violet-500/20 dark:text-violet-300",
     },
     DOG: {
-        label: "Dog",
-        short: "Dogs",
         emoji: "🐕",
-        action: "Low volume, low margin. Remove it or fully reinvent the dish.",
         hex: "#f43f5e",
         chip: "bg-rose-500/10 text-rose-700 border-rose-500/20 dark:text-rose-300",
     },
     UNCLASSIFIED: {
-        label: "Unclassified",
-        short: "Unclassified",
         emoji: "❔",
-        action: "Add a recipe (and ingredient costs) so this item can be placed in the matrix.",
         hex: "#94a3b8",
         chip: "bg-slate-500/10 text-slate-600 border-slate-500/20 dark:text-slate-300",
     },
 };
 
-export const COST_ISSUE_LABELS: Record<string, string> = {
-    NO_RECIPE: "Needs recipe",
-    UNCONVERTIBLE_UNIT: "Unit not convertible",
-    MISSING_COST: "Missing ingredient cost",
-};
+export function getQuadrantText(
+    quadrant: MenuEngineeringQuadrant | string,
+    t: MenuEngineeringTranslateFn,
+) {
+    const key = quadrant in QUADRANT_STYLES ? quadrant : "UNCLASSIFIED";
+    return {
+        label: t(`quadrants.${key}.label`),
+        short: t(`quadrants.${key}.short`),
+        action: t(`quadrants.${key}.action`),
+    };
+}
 
-export const PRESETS: { id: PeriodPreset; label: string }[] = [
-    { id: "today", label: "Today" },
-    { id: "7d", label: "7D" },
-    { id: "30d", label: "30D" },
-    { id: "90d", label: "90D" },
-    { id: "this_month", label: "This month" },
-    { id: "last_month", label: "Last month" },
-    { id: "custom", label: "Custom" },
+const KNOWN_COST_ISSUES = new Set([
+    "NO_RECIPE",
+    "UNCONVERTIBLE_UNIT",
+    "MISSING_COST",
+]);
+
+export function getCostIssueLabel(
+    issue: string,
+    t: MenuEngineeringTranslateFn,
+): string {
+    return KNOWN_COST_ISSUES.has(issue) ? t(`costIssues.${issue}`) : issue;
+}
+
+export const PERIOD_PRESETS: readonly PeriodPreset[] = [
+    "today",
+    "7d",
+    "30d",
+    "90d",
+    "this_month",
+    "last_month",
+    "custom",
 ];
 
 export function toDateInput(date: Date): string {
@@ -172,30 +181,33 @@ function csvCell(value: unknown): string {
     return /[",\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
 }
 
-export function exportCsv(data: MenuEngineeringResponse) {
+export function exportCsv(
+    data: MenuEngineeringResponse,
+    t: MenuEngineeringTranslateFn,
+) {
     const header = [
-        "Dish",
-        "Category",
-        "Quadrant",
-        "Sold",
-        "Menu mix %",
-        "Price",
-        "Plate cost",
-        "Food cost %",
-        "Contribution",
-        "Total contribution",
-        "Suggested price",
-        "Price gap %",
-        "Units last period",
-        "Volume trend %",
-        "Units last year",
-        "YoY trend %",
-        "Momentum",
-        "Variance-adjusted cost",
+        t("csv.dish"),
+        t("csv.category"),
+        t("csv.quadrant"),
+        t("csv.sold"),
+        t("csv.menuMixPercent"),
+        t("csv.price"),
+        t("csv.plateCost"),
+        t("csv.foodCostPercent"),
+        t("csv.contribution"),
+        t("csv.totalContribution"),
+        t("csv.suggestedPrice"),
+        t("csv.priceGapPercent"),
+        t("csv.unitsLastPeriod"),
+        t("csv.volumeTrendPercent"),
+        t("csv.unitsLastYear"),
+        t("csv.yoyTrendPercent"),
+        t("csv.momentum"),
+        t("csv.varianceAdjustedCost"),
     ];
     const rows = data.items.map(item => [
         item.name,
-        item.categoryName ?? "Uncategorized",
+        item.categoryName ?? t("uncategorized"),
         item.quadrant,
         item.quantitySold,
         item.menuMixPercent,

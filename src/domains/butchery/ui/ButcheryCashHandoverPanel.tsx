@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import { Banknote, CheckCircle2, HandCoins } from "lucide-react";
 import { RestorchSpinner } from "@/components/common/RestorchSpinner";
 import { Input } from "@/components/ui/input";
@@ -25,6 +26,7 @@ export function ButcheryCashHandoverPanel({
     allowSubmit?: boolean;
     hideWhenDisabled?: boolean;
 }) {
+    const t = useTranslations("butcheryCash");
     const roleCode = useAppSelector(
         state => state.identity.session?.roleCode ?? "",
     );
@@ -53,7 +55,7 @@ export function ButcheryCashHandoverPanel({
         return (
             <div className="flex items-center justify-center rounded-2xl border border-hairline bg-card p-8 text-xs text-slate-gray">
                 <RestorchSpinner className="mr-2 size-4" />
-                Loading butchery cash summary…
+                {t("loadingSummary")}
             </div>
         );
     }
@@ -68,7 +70,7 @@ export function ButcheryCashHandoverPanel({
         const fallback = summary?.drawer.cashInDrawer ?? 0;
         const parsed = amount.trim() ? Number(amount) : fallback;
         if (!Number.isFinite(parsed) || parsed <= 0) {
-            toast.error("Enter a cash handover amount greater than 0");
+            toast.error(t("invalidAmount"));
             return;
         }
         handoverLock.current = true;
@@ -77,13 +79,11 @@ export function ButcheryCashHandoverPanel({
                 amount: parsed,
                 note: note.trim() || undefined,
             }).unwrap();
-            toast.success(
-                `Handover of ${formatEtb(parsed)} submitted for Cashier confirmation`,
-            );
+            toast.success(t("submittedToast", { amount: formatEtb(parsed) }));
             setAmount("");
             setNote("");
         } catch (err) {
-            toast.fromUnknown(err, "Could not submit cash handover");
+            toast.fromUnknown(err, t("submitError"));
         } finally {
             handoverLock.current = false;
         }
@@ -94,9 +94,9 @@ export function ButcheryCashHandoverPanel({
         confirmLock.current = true;
         try {
             await confirmHandover(id).unwrap();
-            toast.success("Butchery cash handover confirmed");
+            toast.success(t("confirmedToast"));
         } catch (err) {
-            toast.fromUnknown(err, "Could not confirm handover");
+            toast.fromUnknown(err, t("confirmError"));
         } finally {
             confirmLock.current = false;
         }
@@ -109,15 +109,12 @@ export function ButcheryCashHandoverPanel({
                     <HandCoins className="size-4 text-brand" />
                     <div>
                         <h3 className="text-[14px] font-semibold">
-                            Butchery Cash Drawer &amp; Handover
+                            {t("title")}
                         </h3>
                         <p className="text-[11px] text-slate-gray">
-                            Approved takeaway meat cash collected vs. handed
-                            over to Cashier ({summary.range.from}
-                            {summary.range.to !== summary.range.from
-                                ? ` → ${summary.range.to}`
-                                : ""}
-                            )
+                            {t("subtitle", {
+                                range: `${summary.range.from}${summary.range.to !== summary.range.from ? ` → ${summary.range.to}` : ""}`,
+                            })}
                         </p>
                     </div>
                 </div>
@@ -129,27 +126,28 @@ export function ButcheryCashHandoverPanel({
                             : "bg-secondary text-slate-gray",
                     )}
                 >
-                    In drawer: {formatEtb(summary.drawer.cashInDrawer)}
+                    {t("inDrawer")} {formatEtb(summary.drawer.cashInDrawer)}
                 </span>
             </div>
 
             <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
                 <div className="rounded-xl bg-secondary/40 p-3">
                     <p className="text-[11px] text-slate-gray">
-                        Approved Cash (Period)
+                        {t("approvedCashPeriod")}
                     </p>
                     <p className="mt-0.5 text-[16px] font-semibold tabular-nums">
                         {formatEtb(summary.range.approvedCash)}
                     </p>
                     <p className="text-[10px] text-slate-gray">
-                        {summary.range.approvedCount} approved ·{" "}
-                        {summary.range.pendingCount} pending sale
-                        {summary.range.pendingCount === 1 ? "" : "s"}
+                        {summary.range.approvedCount} {t("approvedLabel")} ·{" "}
+                        {t("pendingSales", {
+                            count: summary.range.pendingCount,
+                        })}
                     </p>
                 </div>
                 <div className="rounded-xl bg-secondary/40 p-3">
                     <p className="text-[11px] text-slate-gray">
-                        Bank Transfers (Period)
+                        {t("bankTransfersPeriod")}
                     </p>
                     <p className="mt-0.5 text-[16px] font-semibold tabular-nums">
                         {formatEtb(summary.range.approvedTransfer)}
@@ -164,7 +162,7 @@ export function ButcheryCashHandoverPanel({
                 </div>
                 <div className="rounded-xl bg-secondary/40 p-3">
                     <p className="text-[11px] text-slate-gray">
-                        Confirmed Handed Over
+                        {t("confirmedHandedOver")}
                     </p>
                     <p className="mt-0.5 text-[16px] font-semibold tabular-nums text-emerald-700 dark:text-emerald-400">
                         {formatEtb(summary.drawer.confirmedHandoverTotal)}
@@ -172,7 +170,7 @@ export function ButcheryCashHandoverPanel({
                 </div>
                 <div className="rounded-xl bg-secondary/40 p-3">
                     <p className="text-[11px] text-slate-gray">
-                        Pending Confirmation
+                        {t("pendingConfirmation")}
                     </p>
                     <p className="mt-0.5 text-[16px] font-semibold tabular-nums text-amber-600 dark:text-amber-400">
                         {formatEtb(summary.drawer.pendingHandoverTotal)}
@@ -194,14 +192,14 @@ export function ButcheryCashHandoverPanel({
                         placeholder={
                             summary.drawer.cashInDrawer > 0
                                 ? String(summary.drawer.cashInDrawer)
-                                : "Cash amount (ETB)"
+                                : t("amountPlaceholder")
                         }
                         className="h-9 rounded-xl bg-background tabular-nums sm:w-44"
                     />
                     <Input
                         value={note}
                         onChange={e => setNote(e.target.value)}
-                        placeholder="Shift handover note (optional)"
+                        placeholder={t("notePlaceholder")}
                         className="h-9 flex-1 rounded-xl bg-background text-[12px]"
                     />
                     <button
@@ -214,14 +212,14 @@ export function ButcheryCashHandoverPanel({
                         ) : (
                             <Banknote className="size-3.5" />
                         )}
-                        Hand over to Cashier
+                        {t("handOverBtn")}
                     </button>
                 </form>
             )}
 
             {summary.handovers.length === 0 ? (
                 <p className="rounded-xl border border-dashed border-hairline px-4 py-5 text-center text-[12px] text-slate-gray">
-                    No butchery cash handovers recorded for this period yet.
+                    {t("noHandovers")}
                 </p>
             ) : (
                 <div className="divide-y divide-hairline overflow-hidden rounded-xl border border-hairline">
@@ -234,21 +232,23 @@ export function ButcheryCashHandoverPanel({
                                 <p className="font-semibold tabular-nums">
                                     {formatEtb(h.amount)}
                                     <span className="ml-2 text-[11px] font-normal text-slate-gray">
-                                        by {h.handedOverByName || "Butcher"}
+                                        {t("byPrefix")}{" "}
+                                        {h.handedOverByName ||
+                                            t("butcherFallback")}
                                     </span>
                                 </p>
                                 <p className="text-[11px] text-slate-gray">
                                     {h.businessDate}
                                     {h.note ? ` · ${h.note}` : ""}
                                     {h.receivedByName
-                                        ? ` · Confirmed by ${h.receivedByName}`
+                                        ? ` · ${t("confirmedBy", { name: h.receivedByName })}`
                                         : ""}
                                 </p>
                             </div>
                             {h.status === "CONFIRMED" ? (
                                 <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400">
                                     <CheckCircle2 className="size-3" />
-                                    Confirmed
+                                    {t("confirmedBadge")}
                                 </span>
                             ) : canConfirm ? (
                                 <button
@@ -257,11 +257,11 @@ export function ButcheryCashHandoverPanel({
                                     onClick={() => void handleConfirm(h.id)}
                                     className="h-7 rounded-lg bg-emerald-600 px-3 text-[11px] font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
                                 >
-                                    Confirm receipt
+                                    {t("confirmReceiptBtn")}
                                 </button>
                             ) : (
                                 <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-700 dark:bg-amber-950/40 dark:text-amber-400">
-                                    Pending Cashier
+                                    {t("pendingCashierBadge")}
                                 </span>
                             )}
                         </div>

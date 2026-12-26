@@ -11,6 +11,7 @@ import {
     Printer,
     RefreshCw,
 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import type {
     MenuEngineeringItem,
@@ -21,12 +22,12 @@ import type {
 import { cn } from "@/lib/utils";
 import { TargetsPopover } from "./TargetsPopover";
 import {
-    COST_ISSUE_LABELS,
-    PRESETS,
-    QUADRANT_META,
+    PERIOD_PRESETS,
+    QUADRANT_STYLES,
     exportCsv,
     formatMoney,
     formatPercent,
+    getCostIssueLabel,
     type PeriodPreset,
 } from "./menuBoardUtils";
 
@@ -77,24 +78,25 @@ export function MenuBoardFiltersBar({
     onRefresh: () => void;
     shortPeriod: boolean;
 }) {
+    const t = useTranslations("menuEngineering");
     return (
         <div className="space-y-2 rounded-xl border border-border/60 bg-card/30 p-2.5 sm:space-y-2.5 sm:p-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
                 {/* Period segmented tabs */}
                 <div className="-mx-0.5 flex items-center gap-1 overflow-x-auto rounded-lg bg-muted/40 p-1 [scrollbar-width:none] sm:flex-wrap sm:overflow-visible [&::-webkit-scrollbar]:hidden">
-                    {PRESETS.map(option => (
+                    {PERIOD_PRESETS.map(id => (
                         <button
-                            key={option.id}
+                            key={id}
                             type="button"
-                            onClick={() => onSelectPreset(option.id)}
+                            onClick={() => onSelectPreset(id)}
                             className={cn(
                                 "shrink-0 rounded-md px-2 py-0.5 text-[11px] font-normal transition-colors sm:px-2.5 sm:py-1 sm:text-xs sm:font-medium",
-                                preset === option.id
+                                preset === id
                                     ? "border border-border/40 bg-background text-foreground"
                                     : "text-muted-foreground hover:text-foreground",
                             )}
                         >
-                            {option.label}
+                            {t(`presets.${id}`)}
                         </button>
                     ))}
                 </div>
@@ -111,11 +113,11 @@ export function MenuBoardFiltersBar({
                         variant="outline"
                         size="sm"
                         disabled={!data || itemsLength === 0}
-                        onClick={() => (data ? exportCsv(data) : undefined)}
+                        onClick={() => (data ? exportCsv(data, t) : undefined)}
                         className="h-8 gap-1.5 border-border/60 text-xs font-medium"
                     >
                         <FileDown className="size-3.5" />
-                        CSV
+                        {t("filters.csv")}
                     </Button>
                     <Button
                         variant="outline"
@@ -125,7 +127,7 @@ export function MenuBoardFiltersBar({
                         className="h-8 gap-1.5 border-border/60 text-xs font-medium print:hidden"
                     >
                         <Printer className="size-3.5" />
-                        Print
+                        {t("filters.print")}
                     </Button>
                     <Button
                         variant="outline"
@@ -139,7 +141,7 @@ export function MenuBoardFiltersBar({
                                 isFetching && "animate-spin",
                             )}
                         />
-                        Refresh
+                        {t("filters.refresh")}
                     </Button>
                 </div>
             </div>
@@ -155,7 +157,7 @@ export function MenuBoardFiltersBar({
                             className="h-8 rounded-lg border border-border/60 bg-background px-2 text-xs"
                         />
                         <span className="text-xs text-muted-foreground">
-                            to
+                            {t("filters.to")}
                         </span>
                         <input
                             type="date"
@@ -171,7 +173,7 @@ export function MenuBoardFiltersBar({
                     onChange={e => onChangeBranchId(e.target.value)}
                     className="h-8 rounded-lg border border-border/60 bg-background px-2.5 text-xs text-foreground focus:outline-none"
                 >
-                    <option value="">All branches</option>
+                    <option value="">{t("filters.allBranches")}</option>
                     {branches.map(branch => (
                         <option key={branch.id} value={branch.id}>
                             {branch.name}
@@ -184,7 +186,7 @@ export function MenuBoardFiltersBar({
                     onChange={e => onChangeCategoryId(e.target.value)}
                     className="h-8 rounded-lg border border-border/60 bg-background px-2.5 text-xs text-foreground focus:outline-none"
                 >
-                    <option value="">All categories</option>
+                    <option value="">{t("filters.allCategories")}</option>
                     {categories.map(category => (
                         <option key={category.id} value={category.id}>
                             {category.name}
@@ -193,7 +195,7 @@ export function MenuBoardFiltersBar({
                 </select>
 
                 <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                    Min sold:
+                    {t("filters.minSold")}
                     <input
                         type="number"
                         min={0}
@@ -216,15 +218,14 @@ export function MenuBoardFiltersBar({
                         }
                         className="size-3.5 rounded border-border"
                     />
-                    Include inactive
+                    {t("filters.includeInactive")}
                 </label>
             </div>
 
             {shortPeriod ? (
                 <p className="flex items-center gap-1.5 text-[11px] text-amber-600 dark:text-amber-400">
                     <Info className="size-3" />
-                    Short period — menu engineering results may be unreliable.
-                    Prefer 30 days or more.
+                    {t("filters.shortPeriodWarn")}
                 </p>
             ) : null}
         </div>
@@ -250,20 +251,24 @@ export function MenuBoardSummaryStrips({
     uncostedCount: number;
     onSelect: (id: string) => void;
 }) {
+    const t = useTranslations("menuEngineering");
     return (
         <>
             {/* KPI row */}
             <div className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
                 <div className="rounded-xl border border-border/60 bg-card/30 p-2.5 sm:p-3.5">
                     <p className="text-[10px] font-normal text-muted-foreground sm:text-[11px] sm:font-medium">
-                        Revenue
+                        {t("summary.revenue")}
                     </p>
                     <p className="mt-0.5 text-[15px] font-normal tracking-tight tabular-nums text-foreground sm:mt-1 sm:text-xl sm:font-medium">
                         {formatMoney(meta?.totalRevenue ?? 0, currency)}
                     </p>
                     <p className="mt-0.5 text-[10px] text-muted-foreground sm:mt-1 sm:text-[11px]">
                         {meta
-                            ? `${meta.totalQuantitySold} units · ${meta.itemCount} items`
+                            ? t("summary.unitsAndItems", {
+                                  units: meta.totalQuantitySold,
+                                  items: meta.itemCount,
+                              })
                             : "—"}
                     </p>
                 </div>
@@ -271,7 +276,7 @@ export function MenuBoardSummaryStrips({
                 <div className="rounded-xl border border-border/60 bg-card/30 p-2.5 sm:p-3.5">
                     <div className="flex items-center justify-between">
                         <p className="text-[10px] font-normal text-muted-foreground sm:text-[11px] sm:font-medium">
-                            Avg food cost
+                            {t("summary.avgFoodCost")}
                         </p>
                         <Percent className="size-3 text-muted-foreground" />
                     </div>
@@ -280,15 +285,17 @@ export function MenuBoardSummaryStrips({
                     </p>
                     <p className="mt-0.5 text-[10px] text-muted-foreground sm:mt-1 sm:text-[11px]">
                         {meta && meta.foodCostAlertCount > 0
-                            ? `${meta.foodCostAlertCount} over target`
-                            : "Plate cost ÷ revenue"}
+                            ? t("summary.overTarget", {
+                                  count: meta.foodCostAlertCount,
+                              })
+                            : t("summary.plateCostFormula")}
                     </p>
                 </div>
 
                 <div className="rounded-xl border border-border/60 bg-card/30 p-2.5 sm:p-3.5">
                     <div className="flex items-center justify-between">
                         <p className="text-[10px] font-normal text-muted-foreground sm:text-[11px] sm:font-medium">
-                            Total contribution
+                            {t("summary.totalContribution")}
                         </p>
                         <DollarSign className="size-3 text-muted-foreground" />
                     </div>
@@ -296,14 +303,14 @@ export function MenuBoardSummaryStrips({
                         {formatMoney(meta?.totalContribution ?? 0, currency)}
                     </p>
                     <p className="mt-0.5 text-[10px] text-muted-foreground sm:mt-1 sm:text-[11px]">
-                        Margin × units sold
+                        {t("summary.marginFormula")}
                     </p>
                 </div>
 
                 <div className="rounded-xl border border-border/60 bg-card/30 p-2.5 sm:p-3.5">
                     <div className="flex items-center justify-between">
                         <p className="text-[10px] font-normal text-muted-foreground sm:text-[11px] sm:font-medium">
-                            Recipe coverage
+                            {t("summary.recipeCoverage")}
                         </p>
                         <Award className="size-3 text-muted-foreground" />
                     </div>
@@ -314,7 +321,10 @@ export function MenuBoardSummaryStrips({
                     </p>
                     <p className="mt-0.5 text-[10px] text-muted-foreground sm:mt-1 sm:text-[11px]">
                         {meta
-                            ? `${meta.recipeCoveragePercent.toFixed(0)}% costed`
+                            ? t("summary.costedPercent", {
+                                  percent:
+                                      meta.recipeCoveragePercent.toFixed(0),
+                              })
                             : "—"}
                     </p>
                 </div>
@@ -327,12 +337,15 @@ export function MenuBoardSummaryStrips({
                         <AlertTriangle className="size-4 shrink-0 text-amber-500" />
                         <div>
                             <span className="font-medium text-foreground">
-                                Waste &amp; shrinkage variance:{" "}
+                                {t("summary.varianceTitle")}{" "}
                             </span>
                             <span className="text-muted-foreground">
-                                Extra{" "}
-                                {formatMoney(meta.usageVarianceCost, currency)}{" "}
-                                of ingredient cost recorded over this period.
+                                {t("summary.varianceDetail", {
+                                    amount: formatMoney(
+                                        meta.usageVarianceCost,
+                                        currency,
+                                    ),
+                                })}
                             </span>
                         </div>
                     </div>
@@ -347,7 +360,7 @@ export function MenuBoardSummaryStrips({
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                     {(["STAR", "PLOWHORSE", "PUZZLE", "DOG"] as const).map(
                         quadrant => {
-                            const qm = QUADRANT_META[quadrant];
+                            const qm = QUADRANT_STYLES[quadrant];
                             const share =
                                 meta && meta.totalRevenue > 0
                                     ? items
@@ -369,7 +382,9 @@ export function MenuBoardSummaryStrips({
                                             className="size-2 shrink-0 rounded-full"
                                             style={{ backgroundColor: qm.hex }}
                                         />
-                                        <span>{qm.short}</span>
+                                        <span>
+                                            {t(`quadrants.${quadrant}.short`)}
+                                        </span>
                                     </div>
                                     <p className="mt-1 text-[15px] font-normal tabular-nums text-foreground sm:mt-1.5 sm:text-lg sm:font-medium">
                                         {summary.quadrantCounts[quadrant]}
@@ -389,13 +404,10 @@ export function MenuBoardSummaryStrips({
                 <div className="rounded-xl border border-amber-500/20 bg-amber-500/5 p-3">
                     <p className="flex items-center gap-1.5 text-xs font-medium text-amber-700 dark:text-amber-300">
                         <Info className="size-3.5" />
-                        {uncostedCount} item
-                        {uncostedCount === 1 ? "" : "s"} cannot be classified
-                        yet
+                        {t("summary.uncostedTitle", { count: uncostedCount })}
                     </p>
                     <p className="mt-1 text-[11px] text-muted-foreground">
-                        Missing complete recipes or ingredient costs. Add
-                        recipes in the menu builder.
+                        {t("summary.uncostedDesc")}
                     </p>
                     <div className="mt-2 flex flex-wrap gap-1">
                         {costIssues.slice(0, 8).map(item => (
@@ -409,10 +421,8 @@ export function MenuBoardSummaryStrips({
                                 <span className="ml-1 text-muted-foreground">
                                     (
                                     {item.costIssues
-                                        .map(
-                                            issue =>
-                                                COST_ISSUE_LABELS[issue] ??
-                                                issue,
+                                        .map(issue =>
+                                            getCostIssueLabel(issue, t),
                                         )
                                         .join(", ")}
                                     )
@@ -421,7 +431,9 @@ export function MenuBoardSummaryStrips({
                         ))}
                         {uncostedCount > 8 ? (
                             <span className="px-1.5 py-0.5 text-[10px] text-muted-foreground">
-                                +{uncostedCount - 8} more
+                                {t("summary.plusMore", {
+                                    count: uncostedCount - 8,
+                                })}
                             </span>
                         ) : null}
                     </div>

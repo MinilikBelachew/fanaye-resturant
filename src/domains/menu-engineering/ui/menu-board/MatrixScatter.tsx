@@ -2,9 +2,10 @@
 
 import { useMemo, useState } from "react";
 import { ChefHat } from "lucide-react";
+import { useTranslations } from "next-intl";
 import type { MenuEngineeringResponse } from "@/context/services/menuEngineeringApi";
 import {
-    QUADRANT_META,
+    QUADRANT_STYLES,
     formatMoney,
     formatPercent,
     resolveDishImage,
@@ -25,6 +26,7 @@ export function MatrixScatter({
     onSelect: (id: string) => void;
     currency: string;
 }) {
+    const t = useTranslations("menuEngineering");
     const [hoveredId, setHoveredId] = useState<string | null>(null);
 
     const plotted = useMemo(() => {
@@ -46,11 +48,10 @@ export function MatrixScatter({
             <div className="flex h-[280px] flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border/70 bg-card/20 text-center">
                 <ChefHat className="size-6 text-muted-foreground/40" />
                 <p className="text-xs font-medium text-foreground">
-                    Nothing to plot yet
+                    {t("matrix.emptyTitle")}
                 </p>
                 <p className="max-w-sm text-[11px] text-muted-foreground">
-                    Add recipes to your menu items and record sales to see the
-                    menu engineering matrix.
+                    {t("matrix.emptyDesc")}
                 </p>
             </div>
         );
@@ -90,28 +91,28 @@ export function MatrixScatter({
             <div className="flex items-center justify-between pb-2 px-1 text-xs text-muted-foreground">
                 <div className="flex items-center gap-2">
                     <span className="font-medium text-foreground">
-                        Menu Engineering Matrix
+                        {t("matrix.title")}
                     </span>
                     <span className="text-[11px] text-muted-foreground">
-                        · Click dish bubble to view recipe details
+                        {t("matrix.hint")}
                     </span>
                 </div>
                 <div className="flex items-center gap-3 text-[10px]">
                     <span className="flex items-center gap-1">
                         <span className="size-2 rounded-full bg-amber-500" />{" "}
-                        Stars
+                        {t("quadrants.STAR.short")}
                     </span>
                     <span className="flex items-center gap-1">
                         <span className="size-2 rounded-full bg-sky-500" />{" "}
-                        Plowhorses
+                        {t("quadrants.PLOWHORSE.short")}
                     </span>
                     <span className="flex items-center gap-1">
                         <span className="size-2 rounded-full bg-violet-500" />{" "}
-                        Puzzles
+                        {t("quadrants.PUZZLE.short")}
                     </span>
                     <span className="flex items-center gap-1">
                         <span className="size-2 rounded-full bg-rose-500" />{" "}
-                        Dogs
+                        {t("quadrants.DOG.short")}
                     </span>
                 </div>
             </div>
@@ -121,7 +122,7 @@ export function MatrixScatter({
                     viewBox={`0 0 ${MATRIX_W} ${MATRIX_H}`}
                     className="h-auto w-full select-none"
                     role="img"
-                    aria-label="Menu engineering matrix"
+                    aria-label={t("matrix.aria")}
                 >
                     <defs>
                         {plotted.map(item => {
@@ -155,7 +156,7 @@ export function MatrixScatter({
                         y={PAD.top}
                         width={Math.max(0, popX - PAD.left)}
                         height={Math.max(0, avgY - PAD.top)}
-                        fill={QUADRANT_META.PUZZLE.hex}
+                        fill={QUADRANT_STYLES.PUZZLE.hex}
                         opacity={0.03}
                     />
                     <rect
@@ -163,7 +164,7 @@ export function MatrixScatter({
                         y={PAD.top}
                         width={Math.max(0, PAD.left + INNER_W - popX)}
                         height={Math.max(0, avgY - PAD.top)}
-                        fill={QUADRANT_META.STAR.hex}
+                        fill={QUADRANT_STYLES.STAR.hex}
                         opacity={0.04}
                     />
                     <rect
@@ -171,7 +172,7 @@ export function MatrixScatter({
                         y={avgY}
                         width={Math.max(0, popX - PAD.left)}
                         height={Math.max(0, PAD.top + INNER_H - avgY)}
-                        fill={QUADRANT_META.DOG.hex}
+                        fill={QUADRANT_STYLES.DOG.hex}
                         opacity={0.03}
                     />
                     <rect
@@ -179,7 +180,7 @@ export function MatrixScatter({
                         y={avgY}
                         width={Math.max(0, PAD.left + INNER_W - popX)}
                         height={Math.max(0, PAD.top + INNER_H - avgY)}
-                        fill={QUADRANT_META.PLOWHORSE.hex}
+                        fill={QUADRANT_STYLES.PLOWHORSE.hex}
                         opacity={0.035}
                     />
 
@@ -247,19 +248,22 @@ export function MatrixScatter({
                         y={PAD.top + 10}
                         className="fill-muted-foreground text-[9px]"
                     >
-                        Fair share{" "}
-                        {data.meta.expectedPopularityPercent.toFixed(1)}%
+                        {t("matrix.fairShare", {
+                            percent:
+                                data.meta.expectedPopularityPercent.toFixed(1),
+                        })}
                     </text>
                     <text
                         x={PAD.left + 6}
                         y={avgY - 4}
                         className="fill-muted-foreground text-[9px]"
                     >
-                        Avg margin{" "}
-                        {formatMoney(
-                            data.meta.averageContributionMargin,
-                            currency,
-                        )}
+                        {t("matrix.avgMargin", {
+                            amount: formatMoney(
+                                data.meta.averageContributionMargin,
+                                currency,
+                            ),
+                        })}
                     </text>
 
                     {/* Quadrant corner labels */}
@@ -269,7 +273,7 @@ export function MatrixScatter({
                         textAnchor="end"
                         className="fill-amber-600/90 dark:fill-amber-400/90 text-[10px] font-medium"
                     >
-                        ⭐ Stars
+                        {QUADRANT_STYLES.STAR.emoji} {t("quadrants.STAR.short")}
                     </text>
                     <text
                         x={PAD.left + INNER_W - 8}
@@ -277,21 +281,23 @@ export function MatrixScatter({
                         textAnchor="end"
                         className="fill-sky-600/90 dark:fill-sky-400/90 text-[10px] font-medium"
                     >
-                        🐴 Plowhorses
+                        {QUADRANT_STYLES.PLOWHORSE.emoji}{" "}
+                        {t("quadrants.PLOWHORSE.short")}
                     </text>
                     <text
                         x={PAD.left + 8}
                         y={PAD.top + 14}
                         className="fill-violet-600/90 dark:fill-violet-400/90 text-[10px] font-medium"
                     >
-                        🧩 Puzzles
+                        {QUADRANT_STYLES.PUZZLE.emoji}{" "}
+                        {t("quadrants.PUZZLE.short")}
                     </text>
                     <text
                         x={PAD.left + 8}
                         y={PAD.top + INNER_H - 8}
                         className="fill-rose-600/90 dark:fill-rose-400/90 text-[10px] font-medium"
                     >
-                        🐕 Dogs
+                        {QUADRANT_STYLES.DOG.emoji} {t("quadrants.DOG.short")}
                     </text>
 
                     {/* Axis titles */}
@@ -301,7 +307,7 @@ export function MatrixScatter({
                         textAnchor="middle"
                         className="fill-muted-foreground text-[10px]"
                     >
-                        Popularity — menu mix %
+                        {t("matrix.xAxis")}
                     </text>
                     <text
                         x={14}
@@ -310,7 +316,7 @@ export function MatrixScatter({
                         transform={`rotate(-90 14 ${PAD.top + INNER_H / 2})`}
                         className="fill-muted-foreground text-[10px]"
                     >
-                        Contribution margin
+                        {t("matrix.yAxis")}
                     </text>
 
                     {/* Bubbles with Food Image inside */}
@@ -324,7 +330,7 @@ export function MatrixScatter({
                                     Math.abs(item.totalContribution ?? 0) /
                                         maxContribution,
                                 );
-                        const meta = QUADRANT_META[item.quadrant];
+                        const meta = QUADRANT_STYLES[item.quadrant];
                         const img = resolveDishImage(item);
                         const isHovered = hoveredId === item.menuItemId;
 
@@ -422,13 +428,16 @@ export function MatrixScatter({
                                 {hoveredItem.name}
                             </p>
                             <p className="text-[10px] text-muted-foreground">
-                                {hoveredItem.quantitySold} sold ·{" "}
-                                {formatPercent(hoveredItem.menuMixPercent)} mix
-                                · Margin{" "}
-                                {formatMoney(
-                                    hoveredItem.contributionMargin,
-                                    currency,
-                                )}
+                                {t("matrix.hoverMeta", {
+                                    sold: hoveredItem.quantitySold,
+                                    mix: formatPercent(
+                                        hoveredItem.menuMixPercent,
+                                    ),
+                                    margin: formatMoney(
+                                        hoveredItem.contributionMargin,
+                                        currency,
+                                    ),
+                                })}
                             </p>
                         </div>
                     </div>

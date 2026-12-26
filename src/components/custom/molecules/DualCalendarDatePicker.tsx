@@ -9,7 +9,7 @@ import {
     ChevronRight,
     RotateCcw,
 } from "lucide-react";
-import { useLocale } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import {
     type CalendarMode,
     ETHIOPIAN_DAYS,
@@ -117,6 +117,7 @@ export default function DualCalendarDatePicker({
     const isPopover = variant === "popover";
     const locale = useLocale();
     const isAmharic = locale === "am";
+    const tCal = useTranslations("calendarPicker");
     const todayYmd = useMemo(() => formatToYmd(new Date()), []);
 
     const [calendarMode, setCalendarMode] = useState<CalendarMode>("ETHIOPIAN");
@@ -366,7 +367,7 @@ export default function DualCalendarDatePicker({
                             )}
                         >
                             <CalendarDays className="size-3" />
-                            {isAmharic ? "ቀን" : "Day"}
+                            {tCal("dayLabel")}
                         </button>
                         <button
                             type="button"
@@ -382,18 +383,14 @@ export default function DualCalendarDatePicker({
                             )}
                         >
                             <ArrowRight className="size-3" />
-                            {isAmharic ? "ክልል" : "Range"}
+                            {tCal("rangeLabel")}
                         </button>
                     </div>
                 ) : (
                     <p className="text-[10px] text-muted-foreground">
                         {selectionMode === "single"
-                            ? isAmharic
-                                ? "ቀን"
-                                : "Date"
-                            : isAmharic
-                              ? "ክልል"
-                              : "Range"}
+                            ? tCal("dateLabel")
+                            : tCal("rangeLabel")}
                     </p>
                 )}
 
@@ -408,7 +405,7 @@ export default function DualCalendarDatePicker({
                                 : "text-muted-foreground hover:text-foreground",
                         )}
                     >
-                        {isAmharic ? "ዓ.ም." : "E.C."}
+                        {tCal("ecLabel")}
                     </button>
                     <button
                         type="button"
@@ -420,7 +417,7 @@ export default function DualCalendarDatePicker({
                                 : "text-muted-foreground hover:text-foreground",
                         )}
                     >
-                        {isAmharic ? "ፈረንጅ" : "G.C."}
+                        {tCal("gcLabel")}
                     </button>
                 </div>
             </div>
@@ -431,11 +428,11 @@ export default function DualCalendarDatePicker({
                         <PresetChip
                             active={draftFrom === todayYmd}
                             onClick={() => pickPresetDay(0)}
-                            label={isAmharic ? "ዛሬ" : "Today"}
+                            label={tCal("todayLabel")}
                         />
                         <PresetChip
                             onClick={() => pickPresetDay(1)}
-                            label={isAmharic ? "ትላንት" : "Yday"}
+                            label={tCal("yesterdayLabel")}
                         />
                     </>
                 ) : (
@@ -466,7 +463,7 @@ export default function DualCalendarDatePicker({
                     <div className="mb-1 flex items-center justify-between gap-1">
                         <button
                             type="button"
-                            aria-label="Previous month"
+                            aria-label={tCal("previousMonth")}
                             onClick={() => {
                                 if (calendarMode === "ETHIOPIAN") {
                                     setEthCursor(c => shiftEthMonth(c, -1));
@@ -483,7 +480,7 @@ export default function DualCalendarDatePicker({
                         </p>
                         <button
                             type="button"
-                            aria-label="Next month"
+                            aria-label={tCal("nextMonth")}
                             onClick={() => {
                                 if (calendarMode === "ETHIOPIAN") {
                                     setEthCursor(c => shiftEthMonth(c, 1));
@@ -525,12 +522,8 @@ export default function DualCalendarDatePicker({
                     {selectionMode === "range" ? (
                         <p className="mt-1 text-center text-[9px] text-muted-foreground">
                             {rangePickStep === "from"
-                                ? isAmharic
-                                    ? "መጀመሪያ"
-                                    : "Start"
-                                : isAmharic
-                                  ? "መጨረሻ"
-                                  : "End"}
+                                ? tCal("startLabel")
+                                : tCal("endLabel")}
                         </p>
                     ) : null}
                 </div>
@@ -557,7 +550,7 @@ export default function DualCalendarDatePicker({
                             type="button"
                             onClick={onClear}
                             className="inline-flex size-7 items-center justify-center rounded-md border border-hairline text-muted-foreground hover:text-foreground"
-                            title={clearLabel ?? (isAmharic ? "አጽዳ" : "Clear")}
+                            title={clearLabel ?? tCal("clearLabel")}
                         >
                             <RotateCcw className="size-3" />
                         </button>
@@ -572,7 +565,7 @@ export default function DualCalendarDatePicker({
                         className="inline-flex items-center gap-1 rounded-md bg-primary px-2.5 py-1.5 text-[10px] font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
                     >
                         <Check className="size-3" />
-                        {applyLabel ?? (isAmharic ? "ተግብር" : "Apply")}
+                        {applyLabel ?? tCal("applyLabel")}
                     </button>
                 </div>
             </div>
@@ -586,7 +579,7 @@ export default function DualCalendarDatePicker({
             {onDismiss ? (
                 <button
                     type="button"
-                    aria-label="Dismiss date picker"
+                    aria-label={tCal("dismissDatePicker")}
                     className="fixed inset-0 z-[60] cursor-default bg-transparent"
                     onClick={onDismiss}
                 />

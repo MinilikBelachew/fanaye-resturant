@@ -2,6 +2,24 @@ import type { SystemErrorItem } from "@/context/services/superAdminApi";
 
 export type ActiveTab = "errors" | "queues" | "data";
 
+export type MonitoringTranslator = (
+    key: string,
+    values?: Record<string, string | number>,
+) => string;
+
+const KNOWN_SOCKET_ROLES = new Set([
+    "PLATFORM_SUPER_ADMIN",
+    "PLATFORM_ADMIN",
+    "SUPER_ADMIN",
+    "OWNER_ADMIN",
+    "MANAGER",
+    "FNB_MANAGER",
+    "CASHIER",
+    "WAITER",
+    "FLOOR_KIOSK",
+    "UNKNOWN",
+]);
+
 export function formatUptime(seconds: number): string {
     const d = Math.floor(seconds / 86400);
     const h = Math.floor((seconds % 86400) / 3600);
@@ -11,31 +29,26 @@ export function formatUptime(seconds: number): string {
     return `${m}m`;
 }
 
-export function socketRoleLabel(roleCode: string): string {
-    const labels: Record<string, string> = {
-        PLATFORM_SUPER_ADMIN: "Super admin",
-        PLATFORM_ADMIN: "Platform admin",
-        SUPER_ADMIN: "Super admin",
-        OWNER_ADMIN: "Owner",
-        MANAGER: "Manager",
-        FNB_MANAGER: "F&B manager",
-        CASHIER: "Cashier",
-        WAITER: "Waiter",
-        FLOOR_KIOSK: "Floor kiosk",
-        UNKNOWN: "Unknown user",
-    };
-    return labels[roleCode] ?? roleCode.replaceAll("_", " ").toLowerCase();
+export function socketRoleLabel(
+    roleCode: string,
+    t: MonitoringTranslator,
+): string {
+    if (KNOWN_SOCKET_ROLES.has(roleCode)) {
+        return t(`sockets.roles.${roleCode}`);
+    }
+    return roleCode.replaceAll("_", " ").toLowerCase();
 }
 
 export function formatOnlineFor(
     connectedAt: string | null | undefined,
+    t: MonitoringTranslator,
 ): string {
-    if (!connectedAt) return "just now";
+    if (!connectedAt) return t("sockets.justNow");
     const seconds = Math.max(
         0,
         Math.round((Date.now() - new Date(connectedAt).getTime()) / 1000),
     );
-    if (seconds < 10) return "just now";
+    if (seconds < 10) return t("sockets.justNow");
     if (seconds < 60) return `${seconds}s`;
     return formatUptime(seconds);
 }
@@ -44,37 +57,41 @@ export function socketEventCopy(
     source: "ops" | "public",
     kind: string,
     detail: string,
+    t: MonitoringTranslator,
 ): { title: string; tone: string } {
     const channel =
-        source === "ops" ? "Restaurant live updates" : "Public feed";
+        source === "ops" ? t("sockets.channelOps") : t("sockets.channelPublic");
     if (kind === "connect") {
-        const role = socketRoleLabel(detail.split(" · ")[0] || "UNKNOWN");
+        const role = socketRoleLabel(detail.split(" · ")[0] || "UNKNOWN", t);
         return {
-            title: `${role} connected`,
+            title: t("sockets.roleConnected", { role }),
             tone: "text-emerald-700 dark:text-emerald-300",
         };
     }
     if (kind === "disconnect") {
-        const role = socketRoleLabel(detail.split(" · ")[0] || "UNKNOWN");
+        const role = socketRoleLabel(detail.split(" · ")[0] || "UNKNOWN", t);
         return {
-            title: `${role} left`,
+            title: t("sockets.roleLeft", { role }),
             tone: "text-stone-700 dark:text-stone-200",
         };
     }
     if (kind === "reject") {
         return {
-            title: "Connection blocked",
+            title: t("sockets.connectionBlocked"),
             tone: "text-rose-700 dark:text-rose-300",
         };
     }
     if (kind === "emit") {
         return {
-            title: source === "ops" ? "Live update sent" : "Public update sent",
+            title:
+                source === "ops"
+                    ? t("sockets.liveUpdateSent")
+                    : t("sockets.publicUpdateSent"),
             tone: "text-sky-700 dark:text-sky-300",
         };
     }
     return {
-        title: `${channel}: ${kind}`,
+        title: t("sockets.channelEvent", { channel, kind }),
         tone: "text-stone-700 dark:text-stone-200",
     };
 }

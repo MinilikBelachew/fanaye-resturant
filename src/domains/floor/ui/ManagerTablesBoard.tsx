@@ -222,10 +222,12 @@ export default function ManagerTablesBoard() {
                                     ? "bg-foreground text-background shadow-xs font-semibold"
                                     : "text-slate-gray hover:text-foreground",
                             )}
-                            title="Cards Grid View"
+                            title={t("cardsViewTitle")}
                         >
                             <LayoutGrid className="size-3.5" />
-                            <span className="hidden sm:inline">Cards</span>
+                            <span className="hidden sm:inline">
+                                {t("cardsLabel")}
+                            </span>
                         </button>
                         <button
                             type="button"
@@ -236,10 +238,12 @@ export default function ManagerTablesBoard() {
                                     ? "bg-foreground text-background shadow-xs font-semibold"
                                     : "text-slate-gray hover:text-foreground",
                             )}
-                            title="Data Table View"
+                            title={t("tableViewTitle")}
                         >
                             <Table2 className="size-3.5" />
-                            <span className="hidden sm:inline">Table</span>
+                            <span className="hidden sm:inline">
+                                {tCommon("table")}
+                            </span>
                         </button>
                     </div>
                 </div>
@@ -254,12 +258,13 @@ export default function ManagerTablesBoard() {
                     }
                     labels={{
                         table: tCommon("table"),
-                        location: "Zone / Location",
-                        status: "Status",
-                        server: t("assignedWaiterLabel") || "Assigned Server",
-                        orderStatus: "Order Progress",
-                        guests: t("guests") || "Guests",
-                        action: "Action",
+                        location: t("zoneLocationHeader"),
+                        status: tCommon("status"),
+                        server:
+                            t("assignedServerFallback") || "Assigned Server",
+                        orderStatus: t("orderProgressHeader"),
+                        guests: t("guestsHeader"),
+                        action: t("actionHeader"),
                         viewDetail: tDetail("viewDetail"),
                         available: t("available"),
                         occupied: t("occupied"),

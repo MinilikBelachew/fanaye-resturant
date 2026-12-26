@@ -46,7 +46,7 @@ export function CategoryManagerModal({
     const locale = useLocale();
     const isAm = locale === "am";
     const t = useTranslations("inventory.manageCategories");
-    const _tCommon = useTranslations("common");
+    const tInv = useTranslations("inventory");
 
     const { data: categoriesRes, isLoading } =
         useListInventoryCategoriesQuery();
@@ -170,14 +170,10 @@ export function CategoryManagerModal({
                         </div>
                         <div>
                             <h3 className="text-[16px] font-semibold text-foreground">
-                                {isAm
-                                    ? "የዕቃዎች ምድቦች ማስተዳደሪያ"
-                                    : "Manage Item Categories"}
+                                {t("title")}
                             </h3>
                             <p className="text-[12px] text-slate-gray">
-                                {isAm
-                                    ? "ለቀላል ፍለጋ እና ለወጪ ክትትል የሬስቶራንት ዕቃዎችን በምድብ ያደራጁ።"
-                                    : "Group and organize restaurant inventory items for quick filtering and cost tracking."}
+                                {t("subtitle")}
                             </p>
                         </div>
                     </div>
@@ -201,26 +197,22 @@ export function CategoryManagerModal({
                             <div className="flex items-center justify-between pb-1 border-b border-hairline">
                                 <span className="text-[13px] font-semibold text-foreground">
                                     {editingCategory
-                                        ? isAm
-                                            ? "ምድብ አርትዕ"
-                                            : "Edit Category"
-                                        : isAm
-                                          ? "አዲስ ምድብ"
-                                          : "New Category"}
+                                        ? t("editCategory")
+                                        : t("newCategory")}
                                 </span>
                                 <button
                                     type="button"
                                     onClick={resetForm}
                                     className="text-[12px] text-slate-gray hover:text-foreground"
                                 >
-                                    {isAm ? "ሰርዝ" : "Cancel"}
+                                    {t("cancel")}
                                 </button>
                             </div>
 
                             <div className="grid gap-3 sm:grid-cols-2">
                                 <div className="space-y-1">
                                     <label className="text-[11px] font-medium text-slate-gray">
-                                        Category Name (English) *
+                                        {t("nameEnLabel")}
                                     </label>
                                     <input
                                         type="text"
@@ -241,14 +233,14 @@ export function CategoryManagerModal({
                                                         .slice(0, 40),
                                             }))
                                         }
-                                        placeholder="e.g. Meat & Poultry"
+                                        placeholder={t("nameEnPlaceholder")}
                                         className="h-9 w-full rounded-lg border border-hairline bg-card px-3 text-[13px] outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600"
                                     />
                                 </div>
 
                                 <div className="space-y-1">
                                     <label className="text-[11px] font-medium text-slate-gray">
-                                        Amharic Name (የአማርኛ ስም)
+                                        {t("nameAmLabel")}
                                     </label>
                                     <input
                                         type="text"
@@ -259,7 +251,7 @@ export function CategoryManagerModal({
                                                 amharicName: e.target.value,
                                             }))
                                         }
-                                        placeholder="ለምሳሌ፡ ስጋ እና ዶሮ"
+                                        placeholder={t("nameAmPlaceholder")}
                                         className="h-9 w-full rounded-lg border border-hairline bg-card px-3 text-[13px] outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600"
                                     />
                                 </div>
@@ -268,7 +260,7 @@ export function CategoryManagerModal({
                             <div className="grid gap-3 sm:grid-cols-2">
                                 <div className="space-y-1">
                                     <label className="text-[11px] font-medium text-slate-gray">
-                                        Category Code (Unique)
+                                        {t("codeLabel")}
                                     </label>
                                     <input
                                         type="text"
@@ -281,14 +273,14 @@ export function CategoryManagerModal({
                                                     .replace(/\s+/g, "_"),
                                             }))
                                         }
-                                        placeholder="e.g. MEAT_POULTRY"
+                                        placeholder={t("codePlaceholder")}
                                         className="h-9 w-full rounded-lg border border-hairline bg-card px-3 text-[13px] font-mono outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600"
                                     />
                                 </div>
 
                                 <div className="space-y-1">
                                     <label className="text-[11px] font-medium text-slate-gray">
-                                        Description
+                                        {t("descLabel")}
                                     </label>
                                     <input
                                         type="text"
@@ -299,7 +291,7 @@ export function CategoryManagerModal({
                                                 description: e.target.value,
                                             }))
                                         }
-                                        placeholder="Optional summary or notes"
+                                        placeholder={t("descPlaceholder")}
                                         className="h-9 w-full rounded-lg border border-hairline bg-card px-3 text-[13px] outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600"
                                     />
                                 </div>
@@ -311,7 +303,7 @@ export function CategoryManagerModal({
                                     onClick={resetForm}
                                     className="rounded-lg border border-hairline bg-card px-3 py-1.5 text-[12px] font-medium hover:bg-secondary text-slate-gray"
                                 >
-                                    Cancel
+                                    {t("cancel")}
                                 </button>
                                 <button
                                     type="submit"
@@ -323,18 +315,16 @@ export function CategoryManagerModal({
                                     ) : (
                                         <Check className="size-3.5" />
                                     )}
-                                    <span>
-                                        {editingCategory
-                                            ? "Update Category"
-                                            : "Create Category"}
-                                    </span>
+                                    <span>{t("save")}</span>
                                 </button>
                             </div>
                         </form>
                     ) : (
                         <div className="flex items-center justify-between gap-2 flex-wrap">
                             <span className="text-[13px] font-semibold text-foreground">
-                                Categories ({categories.length})
+                                {t("categoriesCount", {
+                                    count: categories.length,
+                                })}
                             </span>
                             <div className="flex items-center gap-2">
                                 <button
@@ -343,11 +333,7 @@ export function CategoryManagerModal({
                                     className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-600/30 bg-emerald-500/10 hover:bg-emerald-500/20 px-3 py-1.5 text-[12px] font-semibold text-emerald-700 dark:text-emerald-400 shadow-xs transition-colors"
                                 >
                                     <Sparkles className="size-3.5" />
-                                    <span>
-                                        {isAm
-                                            ? "የተዘጋጁ ምድቦች"
-                                            : "Standard Categories"}
-                                    </span>
+                                    <span>{tInv("standardCategories")}</span>
                                 </button>
                                 <button
                                     type="button"
@@ -358,9 +344,7 @@ export function CategoryManagerModal({
                                     className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 px-3 py-1.5 text-[12px] font-semibold text-white shadow-xs transition-colors"
                                 >
                                     <Plus className="size-3.5" />
-                                    <span>
-                                        {isAm ? "አዲስ ምድብ" : "Add Category"}
-                                    </span>
+                                    <span>{tInv("addCategory")}</span>
                                 </button>
                             </div>
                         </div>
@@ -376,14 +360,10 @@ export function CategoryManagerModal({
                             <FolderPlus className="mx-auto size-8 opacity-40 text-emerald-600" />
                             <div>
                                 <p className="text-[13px] font-semibold text-foreground">
-                                    {isAm
-                                        ? "እስካሁን ምንም ምድብ የለም"
-                                        : "No categories in your store yet"}
+                                    {tInv("noCategoriesYet")}
                                 </p>
                                 <p className="text-[11px] mt-0.5 text-slate-gray max-w-sm mx-auto">
-                                    {isAm
-                                        ? "ለምግብ ቤትዎ የሚስማሙ የቁሳቁስ ምድቦችን ይምረጡ፣ ወይም ብጁ ምድብ ይጨምሩ።"
-                                        : "Choose which standard Ethiopian & general restaurant categories fit your concept, or create custom ones."}
+                                    {tInv("selectStandardPrompt")}
                                 </p>
                             </div>
                             <div className="flex items-center justify-center gap-2.5 pt-1">
@@ -394,9 +374,7 @@ export function CategoryManagerModal({
                                 >
                                     <Sparkles className="size-3.5" />
                                     <span>
-                                        {isAm
-                                            ? "ከተዘጋጁት ምድቦች ይምረጡ"
-                                            : "Select Standard Categories"}
+                                        {tInv("selectStandardCategories")}
                                     </span>
                                 </button>
                                 <button
@@ -408,9 +386,7 @@ export function CategoryManagerModal({
                                     className="inline-flex items-center gap-1.5 rounded-xl border border-hairline bg-card hover:bg-secondary px-3.5 py-2 text-[12px] font-medium text-foreground shadow-xs transition-colors"
                                 >
                                     <Plus className="size-3.5" />
-                                    <span>
-                                        {isAm ? "ብጁ ምድብ" : "Custom Category"}
-                                    </span>
+                                    <span>{tInv("addCustomCategory")}</span>
                                 </button>
                             </div>
                         </div>
@@ -447,7 +423,9 @@ export function CategoryManagerModal({
 
                                     <div className="flex items-center gap-3 shrink-0 ml-3">
                                         <span className="rounded-full bg-emerald-600/10 px-2.5 py-0.5 text-[11px] font-semibold tabular-nums text-emerald-600">
-                                            {cat.itemCount} items
+                                            {t("itemsCount", {
+                                                count: cat.itemCount,
+                                            })}
                                         </span>
 
                                         <div className="flex items-center gap-1">
@@ -487,7 +465,7 @@ export function CategoryManagerModal({
                         onClick={onClose}
                         className="rounded-xl border border-hairline bg-card px-4 py-2 text-[13px] font-medium hover:bg-secondary text-foreground transition-colors"
                     >
-                        Done
+                        {t("done")}
                     </button>
                 </div>
             </div>

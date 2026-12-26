@@ -19,7 +19,9 @@ const PAGE_SIZE = 10;
 
 export default function CashierClosedPage() {
     const t = useTranslations("cashier");
+    const tPages = useTranslations("cashierPages");
     const tCommon = useTranslations("common");
+    const tBanks = useTranslations("paymentBanks");
     const router = useRouter();
     const isBakery =
         useAppSelector(state => state.identity.session?.serviceMode) ===
@@ -44,7 +46,7 @@ export default function CashierClosedPage() {
     function methodLabel(method: string, channel: string | null) {
         const key = method.toUpperCase();
         if (key === "CASH") return t("cash");
-        if (channel) return paymentBankLabel(channel);
+        if (channel) return paymentBankLabel(channel, undefined, tBanks);
         if (key === "TRANSFER") return t("transfer");
         return method;
     }
@@ -53,12 +55,12 @@ export default function CashierClosedPage() {
         <DashboardFrame>
             <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                 <PageHeader
-                    eyebrow="Close"
-                    title="Closed bills"
+                    eyebrow={tPages("closedEyebrow")}
+                    title={tPages("closedTitle")}
                     description={
                         isBakery
-                            ? "Paid counter sales from this shift."
-                            : "Closed tables from waiter collections. Reopen needs manager approval."
+                            ? tPages("closedDescBakery")
+                            : tPages("closedDescTables")
                     }
                     compact
                 />

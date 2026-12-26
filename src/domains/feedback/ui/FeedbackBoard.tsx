@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { useLocale } from "next-intl";
+import { useTranslations } from "next-intl";
 import {
     CheckCheck,
     Globe,
@@ -25,32 +25,12 @@ import {
     useUpdateFeedbackStatusMutation,
 } from "@/context/services/feedbackApi";
 
-function getStatusLabel(status: FeedbackStatus, isAm: boolean): string {
-    if (isAm) {
-        if (status === "NEW") return "አዲስ";
-        if (status === "READ") return "የተነበበ";
-        return "የተፈታ";
-    }
-    if (status === "NEW") return "New";
-    if (status === "READ") return "Read";
-    return "Resolved";
-}
-
 const STATUS_STYLES: Record<FeedbackStatus, string> = {
     NEW: "bg-amber-500/15 text-amber-700 border-amber-500/30 dark:text-amber-300",
     READ: "bg-sky-500/15 text-sky-700 border-sky-500/30 dark:text-sky-300",
     RESOLVED:
         "bg-emerald-500/15 text-emerald-700 border-emerald-500/30 dark:text-emerald-300",
 };
-
-function getSourceLabel(source: FeedbackSource, isAm: boolean): string {
-    if (isAm) {
-        if (source === "QR_MENU") return "QR ሜኑ";
-        return "ድር ጣቢያ";
-    }
-    if (source === "QR_MENU") return "QR Menu";
-    return "Website";
-}
 
 function StarRow({
     rating,
@@ -88,7 +68,7 @@ function formatDateTime(iso: string): string {
 }
 
 export default function FeedbackBoard() {
-    const isAm = useLocale() === "am";
+    const t = useTranslations("feedback");
     const [statusFilter, setStatusFilter] = useState<FeedbackStatus | "ALL">(
         "ALL",
     );
@@ -145,7 +125,7 @@ export default function FeedbackBoard() {
             <div className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
                 <KpiCard
                     compact
-                    label={isAm ? "አማካኝ ደረጃ" : "Average rating"}
+                    label={t("avgRating")}
                     value={
                         summary
                             ? `${summary.averageRating.toFixed(1)} / 5`
@@ -153,9 +133,12 @@ export default function FeedbackBoard() {
                     }
                     hint={
                         summary
-                            ? isAm
-                                ? `በአጠቃላይ ${summary.total} ግምገማዎች`
-                                : `${summary.total} review${summary.total === 1 ? "" : "s"} total`
+                            ? t(
+                                  summary.total === 1
+                                      ? "totalReviewsOne"
+                                      : "totalReviewsOther",
+                                  { count: summary.total },
+                              )
                             : undefined
                     }
                     tone="amber"
@@ -163,27 +146,25 @@ export default function FeedbackBoard() {
                 />
                 <KpiCard
                     compact
-                    label={isAm ? "አዲስ / ያልተነበበ" : "New / unread"}
+                    label={t("newUnread")}
                     value={String(summary?.newCount ?? 0)}
-                    hint={isAm ? "ክትትል የሚጠብቅ" : "Waiting for follow-up"}
+                    hint={t("waitingFollowup")}
                     icon={<Inbox className="size-3.5" />}
                 />
                 <KpiCard
                     compact
-                    label={isAm ? "ዝቅተኛ ደረጃዎች (1–2★)" : "Low ratings (1–2★)"}
+                    label={t("lowRatings")}
                     value={String(summary?.lowRatingCount ?? 0)}
-                    hint={isAm ? "ትኩረት የሚሻ" : "Needs attention"}
+                    hint={t("needsAttention")}
                     icon={<ThumbsDown className="size-3.5" />}
                 />
                 <KpiCard
                     compact
-                    label={isAm ? "ያለፉት 30 ቀናት" : "Last 30 days"}
+                    label={t("last30Days")}
                     value={String(summary?.last30DaysCount ?? 0)}
-                    hint={
-                        isAm
-                            ? `${summary?.resolvedCount ?? 0} የተፈቱ`
-                            : `${summary?.resolvedCount ?? 0} resolved`
-                    }
+                    hint={t("resolvedCount", {
+                        count: summary?.resolvedCount ?? 0,
+                    })}
                     icon={<MessageSquareQuote className="size-3.5" />}
                 />
             </div>
@@ -203,15 +184,11 @@ export default function FeedbackBoard() {
                             }}
                             className="rounded-lg border border-border bg-background px-2 py-1 text-[11px] font-normal sm:px-2.5 sm:py-1.5 sm:text-xs"
                         >
-                            <option value="ALL">
-                                {isAm ? "ሁሉም ሁኔታዎች" : "All statuses"}
-                            </option>
-                            <option value="NEW">{isAm ? "አዲስ" : "New"}</option>
-                            <option value="READ">
-                                {isAm ? "የተነበበ" : "Read"}
-                            </option>
+                            <option value="ALL">{t("allStatuses")}</option>
+                            <option value="NEW">{t("statuses.NEW")}</option>
+                            <option value="READ">{t("statuses.READ")}</option>
                             <option value="RESOLVED">
-                                {isAm ? "የተፈታ" : "Resolved"}
+                                {t("statuses.RESOLVED")}
                             </option>
                         </select>
 
@@ -225,14 +202,12 @@ export default function FeedbackBoard() {
                             }}
                             className="rounded-lg border border-border bg-background px-2 py-1 text-[11px] font-normal sm:px-2.5 sm:py-1.5 sm:text-xs"
                         >
-                            <option value="ALL">
-                                {isAm ? "ሁሉም ምንጮች" : "All sources"}
-                            </option>
+                            <option value="ALL">{t("allSources")}</option>
                             <option value="QR_MENU">
-                                {isAm ? "QR ሜኑ" : "QR Menu"}
+                                {t("sources.QR_MENU")}
                             </option>
                             <option value="WEBSITE">
-                                {isAm ? "ድር ጣቢያ" : "Website"}
+                                {t("sources.WEBSITE")}
                             </option>
                         </select>
 
@@ -247,14 +222,12 @@ export default function FeedbackBoard() {
                             }}
                             className="rounded-lg border border-border bg-background px-2 py-1 text-[11px] font-normal sm:px-2.5 sm:py-1.5 sm:text-xs"
                         >
-                            <option value="ALL">
-                                {isAm ? "ሁሉም ደረጃዎች" : "All ratings"}
-                            </option>
+                            <option value="ALL">{t("allRatings")}</option>
                             {[5, 4, 3, 2, 1].map(star => (
                                 <option key={star} value={star}>
-                                    {isAm
-                                        ? `${star} ኮከብ`
-                                        : `${star} star${star === 1 ? "" : "s"}`}
+                                    {t(star === 1 ? "starOne" : "starOther", {
+                                        star,
+                                    })}
                                 </option>
                             ))}
                         </select>
@@ -271,33 +244,22 @@ export default function FeedbackBoard() {
                                     isFetching && "animate-spin",
                                 )}
                             />
-                            {isAm ? "አድስ" : "Refresh"}
+                            {t("refresh")}
                         </Button>
                     </div>
 
                     {isLoading ? (
                         <div className="flex items-center justify-center rounded-2xl border border-border bg-background py-14">
-                            <RestorchLoader
-                                size="md"
-                                label={
-                                    isAm
-                                        ? "የደንበኞች አስተያየት በመጫን ላይ…"
-                                        : "Loading customer feedback…"
-                                }
-                            />
+                            <RestorchLoader size="md" label={t("loading")} />
                         </div>
                     ) : items.length === 0 ? (
                         <div className="rounded-xl border border-border bg-background py-10 text-center sm:rounded-2xl sm:py-16">
                             <MessageSquareQuote className="mx-auto size-6 text-muted-foreground/50 sm:size-8" />
                             <p className="mt-2 text-[13px] font-normal sm:text-sm sm:font-medium">
-                                {isAm
-                                    ? "እስካሁን ምንም አስተያየት የለም"
-                                    : "No feedback yet"}
+                                {t("emptyTitle")}
                             </p>
                             <p className="mt-1 text-[11px] font-normal text-muted-foreground sm:text-xs">
-                                {isAm
-                                    ? "ከQR ጠረጴዛ ሜኑ እና ከድር ጣቢያዎ የሚመጡ ግምገማዎች እዚህ ይታያሉ።"
-                                    : "Reviews from the QR table menu and your website will appear here."}
+                                {t("emptyDesc")}
                             </p>
                         </div>
                     ) : (
@@ -319,16 +281,10 @@ export default function FeedbackBoard() {
                                                     STATUS_STYLES[item.status],
                                                 )}
                                             >
-                                                {getStatusLabel(
-                                                    item.status,
-                                                    isAm,
-                                                )}
+                                                {t(`statuses.${item.status}`)}
                                             </span>
                                             <span className="rounded-full border border-border px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
-                                                {getSourceLabel(
-                                                    item.source,
-                                                    isAm,
-                                                )}
+                                                {t(`sources.${item.source}`)}
                                             </span>
                                         </div>
                                         <span className="text-[11px] text-muted-foreground">
@@ -342,9 +298,7 @@ export default function FeedbackBoard() {
                                         </p>
                                     ) : (
                                         <p className="mt-2.5 text-xs italic text-muted-foreground">
-                                            {isAm
-                                                ? "ምንም አስተያየት አልተሰጠም።"
-                                                : "No comment provided."}
+                                            {t("noComment")}
                                         </p>
                                     )}
 
@@ -352,9 +306,7 @@ export default function FeedbackBoard() {
                                         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
                                             <span>
                                                 {item.customerName ||
-                                                    (isAm
-                                                        ? "ስም ያልጠቀሰ እንግዳ"
-                                                        : "Anonymous guest")}
+                                                    t("anonymousGuest")}
                                             </span>
                                             {item.tableName ? (
                                                 <span>· {item.tableName}</span>
@@ -392,12 +344,8 @@ export default function FeedbackBoard() {
                                             >
                                                 <Globe className="size-3.5" />
                                                 {item.isApprovedForSite
-                                                    ? isAm
-                                                        ? "በድረ-ገጹ ላይ"
-                                                        : "On Website"
-                                                    : isAm
-                                                      ? "ለድረ-ገጽ አጽድቅ"
-                                                      : "Approve for Site"}
+                                                    ? t("onWebsite")
+                                                    : t("approveForSite")}
                                             </Button>
                                             {item.status === "NEW" ? (
                                                 <Button
@@ -413,9 +361,7 @@ export default function FeedbackBoard() {
                                                     className="gap-1.5 text-xs"
                                                 >
                                                     <MailOpen className="size-3.5" />
-                                                    {isAm
-                                                        ? "እንደተነበበ ምልክት አድርግ"
-                                                        : "Mark read"}
+                                                    {t("markRead")}
                                                 </Button>
                                             ) : null}
                                             {item.status !== "RESOLVED" ? (
@@ -431,9 +377,7 @@ export default function FeedbackBoard() {
                                                     className="gap-1.5 text-xs"
                                                 >
                                                     <CheckCheck className="size-3.5" />
-                                                    {isAm
-                                                        ? "መፍትሔ ስጥ"
-                                                        : "Resolve"}
+                                                    {t("resolve")}
                                                 </Button>
                                             ) : (
                                                 <Button
@@ -448,9 +392,7 @@ export default function FeedbackBoard() {
                                                     }
                                                     className="text-xs"
                                                 >
-                                                    {isAm
-                                                        ? "እንደገና ክፈት"
-                                                        : "Reopen"}
+                                                    {t("reopen")}
                                                 </Button>
                                             )}
                                         </div>
@@ -463,9 +405,11 @@ export default function FeedbackBoard() {
                     {meta && meta.totalPages > 1 ? (
                         <div className="flex items-center justify-between rounded-2xl border border-border bg-background px-4 py-2.5 text-xs">
                             <span className="text-muted-foreground">
-                                {isAm
-                                    ? `ገጽ ${meta.page} ከ ${meta.totalPages} · በአጠቃላይ ${meta.total}`
-                                    : `Page ${meta.page} of ${meta.totalPages} · ${meta.total} total`}
+                                {t("pageSummary", {
+                                    page: meta.page,
+                                    totalPages: meta.totalPages,
+                                    total: meta.total,
+                                })}
                             </span>
                             <div className="flex gap-2">
                                 <Button
@@ -477,7 +421,7 @@ export default function FeedbackBoard() {
                                     }
                                     className="text-xs"
                                 >
-                                    {isAm ? "ቀዳሚ" : "Previous"}
+                                    {t("previous")}
                                 </Button>
                                 <Button
                                     variant="outline"
@@ -486,7 +430,7 @@ export default function FeedbackBoard() {
                                     onClick={() => setPage(p => p + 1)}
                                     className="text-xs"
                                 >
-                                    {isAm ? "ቀጣይ" : "Next"}
+                                    {t("next")}
                                 </Button>
                             </div>
                         </div>
@@ -497,7 +441,7 @@ export default function FeedbackBoard() {
                 <div className="space-y-3 pb-2 sm:space-y-5">
                     <div className="rounded-xl border border-border bg-background p-3 sm:rounded-2xl sm:p-4">
                         <h3 className="text-[10px] font-normal tracking-wide text-muted-foreground uppercase sm:text-xs sm:font-medium">
-                            {isAm ? "የደረጃዎች ስርጭት" : "Rating distribution"}
+                            {t("ratingDistribution")}
                         </h3>
                         <div className="mt-3 space-y-2">
                             {[5, 4, 3, 2, 1].map(star => {
@@ -532,7 +476,7 @@ export default function FeedbackBoard() {
                     {summary && summary.byBranch.length > 1 ? (
                         <div className="rounded-2xl border border-border bg-background p-4">
                             <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-                                {isAm ? "በቅርንጫፍ" : "By branch"}
+                                {t("byBranch")}
                             </h3>
                             <div className="mt-3 space-y-2.5">
                                 {summary.byBranch.map(branch => (

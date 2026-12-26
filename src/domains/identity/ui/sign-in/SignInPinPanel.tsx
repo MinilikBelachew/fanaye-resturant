@@ -15,8 +15,7 @@ import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
 interface SignInPinPanelProps {
-    isAm: boolean;
-    t: (key: string) => string;
+    t: (key: string, values?: Record<string, string | number>) => string;
     configuredTenantId: string | null;
     configuredTenantName: string | null;
     isPairingManual: boolean;
@@ -41,7 +40,6 @@ interface SignInPinPanelProps {
 }
 
 export function SignInPinPanel({
-    isAm,
     t,
     configuredTenantId,
     configuredTenantName,
@@ -71,10 +69,10 @@ export function SignInPinPanel({
                 <div className="flex items-center justify-between pb-2.5 border-b border-hairline">
                     <div>
                         <h2 className="text-[13px] font-bold text-foreground">
-                            Pair This Terminal
+                            {t("pairTitle")}
                         </h2>
                         <p className="text-[11.5px] text-slate-gray">
-                            Enter your restaurant name
+                            {t("pairSubtitle")}
                         </p>
                     </div>
                     <Store className="size-4 text-slate-gray" />
@@ -82,7 +80,7 @@ export function SignInPinPanel({
 
                 <div className="space-y-1.5">
                     <label className="text-[11px] font-semibold text-slate-gray uppercase tracking-wider block">
-                        Restaurant Name
+                        {t("restaurantNameLabel")}
                     </label>
                     <div className="relative">
                         <Building2 className="absolute left-3 top-2.5 size-3.5 text-slate-gray" />
@@ -92,14 +90,14 @@ export function SignInPinPanel({
                                 setPairingInput(e.target.value);
                                 if (error) setError("");
                             }}
-                            placeholder="e.g. Mama's Kitchen"
+                            placeholder={t("restaurantNamePlaceholder")}
                             className="h-9 pl-9 rounded-[10px] text-[13px]"
                             autoFocus
                             disabled={isVerifyingTenant}
                         />
                     </div>
                     <p className="text-[10.5px] text-slate-gray/80 leading-normal">
-                        Must be entered accurately to connect this device.
+                        {t("pairAccuracyHint")}
                     </p>
                 </div>
 
@@ -112,17 +110,11 @@ export function SignInPinPanel({
                         {isVerifyingTenant ? (
                             <>
                                 <RefreshCw className="size-3.5 animate-spin" />
-                                <span>
-                                    {isAm
-                                        ? "በማረጋገጥ ላይ..."
-                                        : "Verifying Restaurant..."}
-                                </span>
+                                <span>{t("verifyingRestaurant")}</span>
                             </>
                         ) : (
                             <>
-                                <span>
-                                    {isAm ? "ተርሚናል አገናኝ" : "Pair Terminal"}
-                                </span>
+                                <span>{t("pairTerminalBtn")}</span>
                                 <ArrowRight className="size-3.5" />
                             </>
                         )}
@@ -140,9 +132,9 @@ export function SignInPinPanel({
                             }}
                             className="w-full h-8 text-[11.5px] text-slate-gray hover:text-foreground rounded-xl"
                         >
-                            {isAm
-                                ? `ይቅር (${configuredTenantName} ይቆይ)`
-                                : `Cancel (Keep ${configuredTenantName})`}
+                            {t("cancelKeepTenant", {
+                                name: configuredTenantName ?? "",
+                            })}
                         </Button>
                     )}
                 </div>
@@ -159,7 +151,7 @@ export function SignInPinPanel({
                     <div className="flex items-center gap-2 min-w-0">
                         <span className="size-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
                         <span className="truncate text-emerald-800 dark:text-emerald-300 font-medium">
-                            {isAm ? "የወለል ቦርድ፡ " : "Floor Board: "}
+                            {t("floorBoardLabel")}
                             <strong>{pairedKioskBranch}</strong>
                         </span>
                     </div>
@@ -169,14 +161,14 @@ export function SignInPinPanel({
                             onClick={onReturnToFloorKiosk}
                             className="rounded-lg bg-emerald-600 px-2 py-1 text-[11px] font-semibold text-white hover:bg-emerald-700 cursor-pointer"
                         >
-                            {isAm ? "ተመለስ ↗" : "Return ↗"}
+                            {t("returnKioskBtn")}
                         </button>
                         <button
                             type="button"
                             onClick={onUnpairFloorKiosk}
                             className="rounded-lg border border-border bg-background px-2 py-1 text-[11px] font-medium text-foreground hover:bg-muted cursor-pointer"
                         >
-                            {isAm ? "ግንኙነት አቋርጥ" : "Unpair"}
+                            {t("unpairKioskBtn")}
                         </button>
                     </div>
                 </div>
@@ -193,10 +185,10 @@ export function SignInPinPanel({
                     type="button"
                     onClick={onUnpairTerminal}
                     className="text-[11px] text-slate-gray hover:text-foreground hover:underline transition-colors shrink-0 flex items-center gap-1"
-                    title="Switch or pair another restaurant on this device"
+                    title={t("switchRestaurantTitle")}
                 >
                     <ArrowLeftRight className="size-3" />
-                    <span>{isAm ? "ቀይር" : "Switch"}</span>
+                    <span>{t("switchBtn")}</span>
                 </button>
             </div>
 

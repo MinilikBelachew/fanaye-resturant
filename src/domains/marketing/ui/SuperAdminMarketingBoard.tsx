@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import {
     useListSuperAdminMarketingCampaignsQuery,
     useUpdateSuperAdminMarketingCampaignMutation,
@@ -28,10 +29,10 @@ import {
     MarketingPagination,
     MarketingStatusBadge,
     MarketingStatusTabs,
-    STATUS_META,
 } from "./MarketingStatusBadge";
 
 export default function SuperAdminMarketingBoard() {
+    const t = useTranslations("marketing");
     const router = useRouter();
     const [page, setPage] = useState(1);
     const [limit, setLimit] = useState(10);
@@ -61,7 +62,7 @@ export default function SuperAdminMarketingBoard() {
         if (nextStatus === campaign.status) return;
 
         if (nextStatus === "DONE" && campaign.amountDue === null) {
-            toast.info("Enter delivered views & amount due to mark Done.");
+            toast.info(t("adminBoard.markDoneHint"));
             router.push(`/super-admin/marketing/${campaign.id}`);
             return;
         }
@@ -73,12 +74,14 @@ export default function SuperAdminMarketingBoard() {
                 status: nextStatus,
             }).unwrap();
             toast.success(
-                `Status updated to ${STATUS_META[nextStatus].label}.`,
+                t("adminBoard.statusUpdated", {
+                    status: t(`statuses.${nextStatus}`),
+                }),
             );
         } catch (err: unknown) {
             const msg =
                 (err as { data?: { message?: string } })?.data?.message ??
-                "Failed to update status.";
+                t("adminBoard.statusUpdateFailed");
             toast.error(msg);
         } finally {
             setUpdatingId(null);
@@ -91,7 +94,7 @@ export default function SuperAdminMarketingBoard() {
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 <div className="rounded-xl border border-border bg-card p-4">
                     <div className="flex items-center justify-between text-xs text-muted-foreground">
-                        <span>Pending Confirmation</span>
+                        <span>{t("adminBoard.pendingConfirmation")}</span>
                         <Clock3 className="h-4 w-4 text-amber-500" />
                     </div>
                     <p className="mt-2 text-2xl font-bold text-foreground">
@@ -100,7 +103,7 @@ export default function SuperAdminMarketingBoard() {
                 </div>
                 <div className="rounded-xl border border-border bg-card p-4">
                     <div className="flex items-center justify-between text-xs text-muted-foreground">
-                        <span>Confirmed</span>
+                        <span>{t("adminBoard.confirmed")}</span>
                         <CheckCircle2 className="h-4 w-4 text-sky-500" />
                     </div>
                     <p className="mt-2 text-2xl font-bold text-foreground">
@@ -109,7 +112,7 @@ export default function SuperAdminMarketingBoard() {
                 </div>
                 <div className="rounded-xl border border-border bg-card p-4">
                     <div className="flex items-center justify-between text-xs text-muted-foreground">
-                        <span>Currently Promoting</span>
+                        <span>{t("adminBoard.currentlyPromoting")}</span>
                         <Megaphone className="h-4 w-4 text-indigo-500" />
                     </div>
                     <p className="mt-2 text-2xl font-bold text-foreground">
@@ -118,7 +121,7 @@ export default function SuperAdminMarketingBoard() {
                 </div>
                 <div className="rounded-xl border border-border bg-card p-4">
                     <div className="flex items-center justify-between text-xs text-muted-foreground">
-                        <span>Awaiting Payment</span>
+                        <span>{t("adminBoard.awaitingPayment")}</span>
                         <Wallet className="h-4 w-4 text-orange-500" />
                     </div>
                     <p className="mt-2 text-2xl font-bold text-foreground">
@@ -138,7 +141,7 @@ export default function SuperAdminMarketingBoard() {
                             setSearch(e.target.value);
                             setPage(1);
                         }}
-                        placeholder="Search restaurant, dish, or location..."
+                        placeholder={t("adminBoard.searchPlaceholder")}
                         className="w-full rounded-lg border border-border bg-background py-2 pr-3 pl-9 text-sm text-foreground outline-none focus:border-primary"
                     />
                 </div>
@@ -160,20 +163,22 @@ export default function SuperAdminMarketingBoard() {
                         <thead className="border-b border-border bg-muted/40 text-xs uppercase text-muted-foreground">
                             <tr>
                                 <th className="px-4 py-3 font-medium">
-                                    Restaurant & Dish
+                                    {t("adminBoard.colRestaurantDish")}
                                 </th>
                                 <th className="px-4 py-3 font-medium">
-                                    Target Audience
-                                </th>
-                                <th className="px-4 py-3 font-medium">Views</th>
-                                <th className="px-4 py-3 font-medium">
-                                    Status
+                                    {t("adminBoard.colTargetAudience")}
                                 </th>
                                 <th className="px-4 py-3 font-medium">
-                                    Amount Due
+                                    {t("adminBoard.colViews")}
+                                </th>
+                                <th className="px-4 py-3 font-medium">
+                                    {t("adminBoard.colStatus")}
+                                </th>
+                                <th className="px-4 py-3 font-medium">
+                                    {t("adminBoard.colAmountDue")}
                                 </th>
                                 <th className="px-4 py-3 text-right font-medium">
-                                    Details
+                                    {t("adminBoard.colDetails")}
                                 </th>
                             </tr>
                         </thead>
@@ -184,7 +189,7 @@ export default function SuperAdminMarketingBoard() {
                                         colSpan={6}
                                         className="px-4 py-10 text-center text-muted-foreground"
                                     >
-                                        Loading promotion queue...
+                                        {t("adminBoard.loading")}
                                     </td>
                                 </tr>
                             ) : campaigns.length === 0 ? (
@@ -193,8 +198,7 @@ export default function SuperAdminMarketingBoard() {
                                         colSpan={6}
                                         className="px-4 py-10 text-center text-muted-foreground"
                                     >
-                                        No promotion requests match the current
-                                        filter.
+                                        {t("adminBoard.empty")}
                                     </td>
                                 </tr>
                             ) : (
@@ -237,7 +241,9 @@ export default function SuperAdminMarketingBoard() {
                                                             <Building2 className="h-3.5 w-3.5" />
                                                             <span>
                                                                 {c.tenantName ??
-                                                                    "Tenant"}
+                                                                    t(
+                                                                        "adminBoard.tenantFallback",
+                                                                    )}
                                                             </span>
                                                         </div>
                                                         <div className="mt-0.5 font-medium text-foreground group-hover:text-primary">
@@ -256,8 +262,13 @@ export default function SuperAdminMarketingBoard() {
                                                 <div className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
                                                     <Users className="h-3 w-3" />
                                                     <span>
-                                                        Ages {c.targetAgeMin}–
-                                                        {c.targetAgeMax}
+                                                        {t(
+                                                            "adminBoard.agesRange",
+                                                            {
+                                                                min: c.targetAgeMin,
+                                                                max: c.targetAgeMax,
+                                                            },
+                                                        )}
                                                     </span>
                                                 </div>
                                             </td>
@@ -274,7 +285,12 @@ export default function SuperAdminMarketingBoard() {
                                             <td className="px-4 py-3">
                                                 {nextLegal.length > 0 ? (
                                                     <select
-                                                        aria-label={`Change status for ${c.menuItemName}`}
+                                                        aria-label={t(
+                                                            "adminBoard.changeStatusLabel",
+                                                            {
+                                                                dish: c.menuItemName,
+                                                            },
+                                                        )}
                                                         value={c.status}
                                                         disabled={isRowUpdating}
                                                         onChange={e =>
@@ -289,11 +305,9 @@ export default function SuperAdminMarketingBoard() {
                                                         <option
                                                             value={c.status}
                                                         >
-                                                            {
-                                                                STATUS_META[
-                                                                    c.status
-                                                                ].label
-                                                            }
+                                                            {t(
+                                                                `statuses.${c.status}`,
+                                                            )}
                                                         </option>
                                                         {nextLegal.map(st => (
                                                             <option
@@ -301,11 +315,9 @@ export default function SuperAdminMarketingBoard() {
                                                                 value={st}
                                                             >
                                                                 →{" "}
-                                                                {
-                                                                    STATUS_META[
-                                                                        st
-                                                                    ].label
-                                                                }
+                                                                {t(
+                                                                    `statuses.${st}`,
+                                                                )}
                                                             </option>
                                                         ))}
                                                     </select>
@@ -316,8 +328,12 @@ export default function SuperAdminMarketingBoard() {
                                                 )}
                                                 {c.paymentReference ? (
                                                     <div className="mt-1 text-[11px] text-purple-600 dark:text-purple-300">
-                                                        Ref:{" "}
-                                                        {c.paymentReference}
+                                                        {t(
+                                                            "adminBoard.refPrefix",
+                                                            {
+                                                                ref: c.paymentReference,
+                                                            },
+                                                        )}
                                                     </div>
                                                 ) : null}
                                             </td>
@@ -331,7 +347,9 @@ export default function SuperAdminMarketingBoard() {
                                                     href={`/super-admin/marketing/${c.id}`}
                                                     className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-3 py-1.5 text-xs font-medium text-foreground transition hover:bg-muted"
                                                 >
-                                                    <span>View</span>
+                                                    <span>
+                                                        {t("adminBoard.view")}
+                                                    </span>
                                                     <ArrowUpRight className="h-3.5 w-3.5" />
                                                 </Link>
                                             </td>

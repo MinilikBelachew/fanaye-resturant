@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
 import {
     ArrowRight,
     CheckCircle2,
@@ -31,6 +32,7 @@ export default function CashierHandoverModal({
     currentVersion,
     expectedCash = 0,
 }: CashierHandoverModalProps) {
+    const t = useTranslations("cashierHandover");
     const { data: candidates, isLoading: candidatesLoading } =
         useHandoverCandidatesQuery(undefined, { skip: !isOpen });
     const [executeHandover, { isLoading: submitting }] = useHandoverMutation();
@@ -69,21 +71,19 @@ export default function CashierHandoverModal({
             countedInput.trim() === "" ||
             Number.isNaN(parseFloat(countedInput))
         ) {
-            setError(
-                "Enter the physical cash counted in the drawer (0 is allowed if empty).",
-            );
+            setError(t("enterCountedRequired"));
             return;
         }
         if (counted < 0) {
-            setError("Counted cash cannot be negative.");
+            setError(t("countedNegativeError"));
             return;
         }
         if (floatNext > counted) {
-            setError("Starting float cannot exceed the total cash in drawer.");
+            setError(t("floatExceedsCountedError"));
             return;
         }
         if (!selectedCandidateId) {
-            setError("Please select the incoming cashier who will take over.");
+            setError(t("selectIncomingError"));
             return;
         }
         setStep("incoming_pin");
@@ -92,7 +92,7 @@ export default function CashierHandoverModal({
     const handleConfirmHandover = async () => {
         setError("");
         if (!incomingPin || incomingPin.trim().length < 4) {
-            setError("Incoming cashier must enter a 4 digit security PIN.");
+            setError(t("incomingPinRequiredError"));
             return;
         }
 
@@ -108,13 +108,14 @@ export default function CashierHandoverModal({
 
             setCompletedSummary(res);
             setStep("complete");
-            toast.success("Shift successfully handed over to next cashier!");
+            toast.success(t("handoverSuccessToast"));
         } catch (err: unknown) {
+            const fallback = t("handoverFailedError");
             const msg =
                 err && typeof err === "object" && "data" in err
                     ? (err as { data?: { message?: string } }).data?.message ||
-                      "Failed to complete handover."
-                    : "Failed to complete handover.";
+                      fallback
+                    : fallback;
             setError(msg);
             toast.error(msg);
         }
@@ -140,19 +141,19 @@ export default function CashierHandoverModal({
                     <div>
                         <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-soft px-2.5 py-0.5 text-xs font-normal text-brand">
                             <ShieldCheck className="size-3.5" />
-                            Shift Handover & Drawer Transfer
+                            {t("badgeTitle")}
                         </span>
                         <h3 className="mt-1.5 text-base font-normal tracking-tight text-foreground">
                             {step === "complete"
-                                ? "Handover Completed"
-                                : "Transfer Cash Desk to Next Cashier"}
+                                ? t("titleComplete")
+                                : t("titleActive")}
                         </h3>
                     </div>
                     <button
                         type="button"
                         onClick={handleClose}
                         className="rounded-lg p-1.5 text-muted-foreground hover:bg-secondary hover:text-foreground transition-colors cursor-pointer"
-                        aria-label="Close"
+                        aria-label={t("closeAria")}
                     >
                         <X className="size-5" />
                     </button>
@@ -170,7 +171,7 @@ export default function CashierHandoverModal({
                         {/* Expected Cash Tile */}
                         <div className="rounded-xl border border-hairline bg-secondary/30 p-3.5">
                             <div className="flex items-center justify-between text-xs text-muted-foreground">
-                                <span>Expected Drawer Balance (Ledger)</span>
+                                <span>{t("expectedLedgerBalance")}</span>
                                 <span className="font-normal text-foreground text-sm font-mono">
                                     ETB {expectedCash.toFixed(2)}
                                 </span>
@@ -180,7 +181,7 @@ export default function CashierHandoverModal({
                         {/* Physical Cash Count */}
                         <div>
                             <label className="block text-xs font-normal text-foreground mb-1">
-                                Physical Cash Counted in Drawer (ETB)
+                                {t("countedCashLabel")}
                             </label>
                             <div className="relative">
                                 <DollarSign className="absolute left-3 top-2.5 size-4 text-muted-foreground" />
@@ -198,7 +199,7 @@ export default function CashierHandoverModal({
                             </div>
                             <div className="mt-1.5 flex items-center justify-between text-[11px]">
                                 <span className="text-muted-foreground">
-                                    Variance:
+                                    {t("varianceLabel")}
                                 </span>
                                 <span
                                     className={cn(
@@ -211,10 +212,14 @@ export default function CashierHandoverModal({
                                     )}
                                 >
                                     {variance === 0
-                                        ? "±0.00 ETB (Exact Match)"
+                                        ? t("varianceExact")
                                         : variance > 0
-                                          ? `+${variance.toFixed(2)} ETB (Overage)`
-                                          : `${variance.toFixed(2)} ETB (Shortage)`}
+                                          ? t("varianceOverage", {
+                                                amount: variance.toFixed(2),
+                                            })
+                                          : t("varianceShortage", {
+                                                amount: variance.toFixed(2),
+                                            })}
                                 </span>
                             </div>
                         </div>
@@ -222,12 +227,11 @@ export default function CashierHandoverModal({
                         {/* Allocation: Float vs Safe Drop */}
                         <div className="rounded-xl border border-hairline bg-secondary/20 p-3.5 space-y-3">
                             <p className="text-xs font-normal text-foreground">
-                                Drawer Allocation
+                                {t("drawerAllocationTitle")}
                             </p>
                             <div>
                                 <label className="block text-[11px] text-muted-foreground mb-1">
-                                    Leave as Starting Float for Next Cashier
-                                    (ETB)
+                                    {t("floatNextLabel")}
                                 </label>
                                 <input
                                     type="number"
@@ -245,7 +249,7 @@ export default function CashierHandoverModal({
                             <div className="flex items-center justify-between border-t border-hairline pt-2 text-xs">
                                 <span className="flex items-center gap-1.5 text-muted-foreground">
                                     <Vault className="size-3.5 text-amber-500" />
-                                    Safe Drop to Office:
+                                    {t("safeDropOffice")}
                                 </span>
                                 <span className="font-normal font-mono text-foreground">
                                     ETB {safeDrop.toFixed(2)}
@@ -256,11 +260,11 @@ export default function CashierHandoverModal({
                         {/* Incoming Cashier Selection */}
                         <div>
                             <label className="block text-xs font-normal text-foreground mb-1.5">
-                                Select Incoming Cashier
+                                {t("selectIncomingLabel")}
                             </label>
                             {candidatesLoading ? (
                                 <div className="rounded-xl border border-hairline bg-secondary/20 p-3 text-center text-xs text-muted-foreground">
-                                    Loading branch cashiers...
+                                    {t("loadingCashiers")}
                                 </div>
                             ) : candidates && candidates.length > 0 ? (
                                 <div className="grid gap-2 max-h-48 overflow-y-auto pr-1">
@@ -304,7 +308,7 @@ export default function CashierHandoverModal({
                                                             }
                                                         </p>
                                                         <span className="inline-block rounded-md bg-secondary px-1.5 py-0.2 text-[10px] font-normal text-muted-foreground">
-                                                            Cashier
+                                                            {t("cashierBadge")}
                                                         </span>
                                                     </div>
                                                 </div>
@@ -317,9 +321,7 @@ export default function CashierHandoverModal({
                                 </div>
                             ) : (
                                 <div className="rounded-xl border border-amber-500/20 bg-amber-500/10 p-3 text-xs text-amber-700 dark:text-amber-400">
-                                    No other active cashiers found in this
-                                    branch. Only staff with the Cashier role can
-                                    take over.
+                                    {t("noOtherCashiers")}
                                 </div>
                             )}
                         </div>
@@ -327,13 +329,13 @@ export default function CashierHandoverModal({
                         {/* Handover Note */}
                         <div>
                             <label className="block text-[11px] font-normal text-muted-foreground mb-1">
-                                Notes (Optional)
+                                {t("notesOptional")}
                             </label>
                             <input
                                 type="text"
                                 value={notes}
                                 onChange={e => setNotes(e.target.value)}
-                                placeholder="e.g. Afternoon shift handover, verified 500 ETB bills"
+                                placeholder={t("notesPlaceholder")}
                                 className="w-full rounded-lg border border-hairline bg-card px-3 py-1.5 text-xs text-foreground focus:border-brand focus:outline-none"
                             />
                         </div>
@@ -345,7 +347,7 @@ export default function CashierHandoverModal({
                                 onClick={handleClose}
                                 className="rounded-xl border border-hairline px-4 py-2 text-xs font-normal text-muted-foreground hover:bg-secondary cursor-pointer"
                             >
-                                Cancel
+                                {t("cancelBtn")}
                             </button>
                             <button
                                 type="button"
@@ -353,7 +355,7 @@ export default function CashierHandoverModal({
                                 disabled={!selectedCandidateId || counted <= 0}
                                 className="inline-flex items-center gap-1.5 rounded-xl bg-brand px-4 py-2 text-xs font-normal text-white hover:bg-brand/90 transition-colors disabled:opacity-50 cursor-pointer"
                             >
-                                Next: Verify Incoming Cashier
+                                {t("nextVerifyBtn")}
                                 <ArrowRight className="size-3.5" />
                             </button>
                         </div>
@@ -372,20 +374,19 @@ export default function CashierHandoverModal({
                                     )}
                                     alt={
                                         selectedCandidate?.displayName ||
-                                        "Cashier"
+                                        t("cashierBadge")
                                     }
                                     className="size-full object-cover"
                                 />
                             </div>
                             <h4 className="text-sm font-normal text-foreground">
-                                Incoming Cashier Verification
+                                {t("incomingVerificationTitle")}
                             </h4>
                             <p className="text-xs text-muted-foreground">
                                 <span className="font-normal text-foreground">
                                     {selectedCandidate?.displayName}
                                 </span>
-                                , please enter your security PIN to confirm
-                                taking custody of the drawer.
+                                {t("incomingPinPromptSuffix")}
                             </p>
                         </div>
 
@@ -393,7 +394,7 @@ export default function CashierHandoverModal({
                         <div className="grid grid-cols-2 gap-2 text-xs">
                             <div className="rounded-lg border border-hairline bg-card p-2.5">
                                 <p className="text-[10px] text-muted-foreground">
-                                    Counted Cash
+                                    {t("countedCashCard")}
                                 </p>
                                 <p className="font-normal font-mono text-foreground">
                                     ETB {counted.toFixed(2)}
@@ -401,7 +402,7 @@ export default function CashierHandoverModal({
                             </div>
                             <div className="rounded-lg border border-hairline bg-card p-2.5">
                                 <p className="text-[10px] text-muted-foreground">
-                                    Starting Float for You
+                                    {t("startingFloatCard")}
                                 </p>
                                 <p className="font-normal font-mono text-brand">
                                     ETB {floatNext.toFixed(2)}
@@ -412,7 +413,7 @@ export default function CashierHandoverModal({
                         {/* PIN Input */}
                         <div>
                             <label className="block text-xs font-normal text-foreground mb-1 text-center">
-                                Enter 4 Digit PIN
+                                {t("enter4DigitPin")}
                             </label>
                             <input
                                 type="password"
@@ -436,7 +437,7 @@ export default function CashierHandoverModal({
                                 onClick={() => setStep("count")}
                                 className="rounded-xl border border-hairline px-4 py-2 text-xs font-normal text-muted-foreground hover:bg-secondary cursor-pointer"
                             >
-                                Back
+                                {t("backBtn")}
                             </button>
                             <button
                                 type="button"
@@ -445,8 +446,8 @@ export default function CashierHandoverModal({
                                 className="inline-flex items-center gap-1.5 rounded-xl bg-brand px-5 py-2 text-xs font-normal text-white hover:bg-brand/90 transition-colors disabled:opacity-50 cursor-pointer"
                             >
                                 {submitting
-                                    ? "Transferring Drawer..."
-                                    : "Confirm & Complete Handover"}
+                                    ? t("transferringDrawer")
+                                    : t("confirmCompleteBtn")}
                                 <CheckCircle2 className="size-3.5" />
                             </button>
                         </div>
@@ -460,24 +461,24 @@ export default function CashierHandoverModal({
                             <CheckCircle2 className="size-7" />
                         </div>
                         <h4 className="text-base font-normal text-foreground">
-                            Handover Complete
+                            {t("handoverCompleteTitle")}
                         </h4>
                         <p className="text-xs text-muted-foreground">
-                            Drawer custody transferred from{" "}
+                            {t("custodyFrom")}
                             <span className="font-normal text-foreground">
                                 {completedSummary.outgoingCashierName}
                             </span>{" "}
-                            to{" "}
+                            {t("custodyTo")}
                             <span className="font-normal text-foreground">
                                 {completedSummary.incomingCashierName}
                             </span>
-                            .
+                            {t("custodyPeriod")}
                         </p>
 
                         <div className="rounded-xl border border-hairline bg-secondary/30 p-4 space-y-2 text-left text-xs">
                             <div className="flex justify-between">
                                 <span className="text-muted-foreground">
-                                    Physical Cash Counted:
+                                    {t("physicalCashCountedRow")}
                                 </span>
                                 <span className="font-normal font-mono text-foreground">
                                     {completedSummary.countedAmountFormatted}
@@ -485,7 +486,7 @@ export default function CashierHandoverModal({
                             </div>
                             <div className="flex justify-between">
                                 <span className="text-muted-foreground">
-                                    Opening Float Transferred:
+                                    {t("floatTransferredRow")}
                                 </span>
                                 <span className="font-normal font-mono text-brand">
                                     {completedSummary.floatTransferredFormatted}
@@ -493,7 +494,7 @@ export default function CashierHandoverModal({
                             </div>
                             <div className="flex justify-between">
                                 <span className="text-muted-foreground">
-                                    Safe Drop Deposited:
+                                    {t("safeDropDepositedRow")}
                                 </span>
                                 <span className="font-normal font-mono text-foreground">
                                     {completedSummary.safeDropAmountFormatted}
@@ -501,7 +502,7 @@ export default function CashierHandoverModal({
                             </div>
                             <div className="flex justify-between">
                                 <span className="text-muted-foreground">
-                                    Reconciliation Variance:
+                                    {t("reconVarianceRow")}
                                 </span>
                                 <span className="font-normal font-mono text-foreground">
                                     {completedSummary.varianceAmountFormatted}
@@ -515,7 +516,7 @@ export default function CashierHandoverModal({
                                 onClick={handleClose}
                                 className="rounded-xl bg-brand px-6 py-2.5 text-xs font-normal text-white hover:bg-brand/90 transition-colors cursor-pointer"
                             >
-                                Finish & Exit
+                                {t("finishExitBtn")}
                             </button>
                         </div>
                     </div>

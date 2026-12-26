@@ -30,6 +30,7 @@ import { cn } from "@/lib/utils";
 
 export default function DriverPortalBoard() {
     const t = useTranslations("inventory.drivers");
+    const tp = useTranslations("inventory.driverPortal");
     const staff = useAppSelector(selectCurrentStaff);
     const polling = usePollingOptions("live");
     const { data, isLoading, isFetching, refetch } =
@@ -61,11 +62,14 @@ export default function DriverPortalBoard() {
         try {
             await startTrip({ id: transfer.id }).unwrap();
             toast.success(
-                "Trip Started",
-                `Delivery to ${transfer.toLocation?.name || "destination"} is now In-Transit.`,
+                tp("toastTripStartedTitle"),
+                tp("toastTripStartedDesc", {
+                    destination:
+                        transfer.toLocation?.name || tp("destinationFallback"),
+                }),
             );
         } catch (err) {
-            toast.fromUnknown(err, "Could not start trip. Please try again.");
+            toast.fromUnknown(err, tp("toastTripStartFailed"));
         }
     }
 
@@ -79,12 +83,9 @@ export default function DriverPortalBoard() {
                 delete next[transferId];
                 return next;
             });
-            toast.success(
-                "Arrival Recorded",
-                "Destination branch has been notified of your delivery.",
-            );
+            toast.success(tp("toastArrivalTitle"), tp("toastArrivalDesc"));
         } catch (err) {
-            toast.fromUnknown(err, "Failed to record arrival.");
+            toast.fromUnknown(err, tp("toastArrivalFailed"));
         }
     }
 
@@ -102,11 +103,11 @@ export default function DriverPortalBoard() {
                                 <h1 className="text-[17px] font-bold text-foreground">
                                     {driverInfo?.name ||
                                         staff?.name ||
-                                        "Driver"}
+                                        tp("defaultDriverTitle")}
                                 </h1>
                                 <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
                                     <span className="size-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                                    Active Fleet
+                                    {tp("activeFleetBadge")}
                                 </span>
                             </div>
                             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-1 text-[12px] text-slate-gray">
@@ -142,7 +143,9 @@ export default function DriverPortalBoard() {
                                 isFetching && "animate-spin",
                             )}
                         />
-                        <span>{isFetching ? "Syncing..." : "Sync"}</span>
+                        <span>
+                            {isFetching ? tp("syncing") : tp("syncBtn")}
+                        </span>
                     </Button>
                 </div>
             </div>
@@ -191,7 +194,7 @@ export default function DriverPortalBoard() {
                 <div className="flex flex-col items-center justify-center rounded-2xl border border-hairline bg-card py-16 text-center">
                     <RotateCw className="size-8 animate-spin text-primary" />
                     <p className="mt-3 text-[14px] font-medium text-foreground">
-                        Loading your assigned transit runs...
+                        {tp("loadingRuns")}
                     </p>
                 </div>
             ) : activeTab === "active" ? (
@@ -203,12 +206,13 @@ export default function DriverPortalBoard() {
                                 <h2 className="flex items-center gap-2 text-[14px] font-bold tracking-tight text-foreground">
                                     <span className="flex size-2 rounded-full bg-cyan-500 animate-ping" />
                                     <span>
-                                        In-Transit Trips (
-                                        {inTransitTransfers.length})
+                                        {tp("inTransitHeading", {
+                                            count: inTransitTransfers.length,
+                                        })}
                                     </span>
                                 </h2>
                                 <span className="text-[11px] font-medium text-cyan-600 dark:text-cyan-400">
-                                    On the road
+                                    {tp("onTheRoad")}
                                 </span>
                             </div>
 
@@ -224,7 +228,7 @@ export default function DriverPortalBoard() {
                                             <div className="border-b border-cyan-500/20 bg-cyan-500/5 px-4 py-2.5 flex items-center justify-between">
                                                 <span className="inline-flex items-center gap-1.5 text-[12px] font-bold text-cyan-700 dark:text-cyan-300">
                                                     <Navigation className="size-3.5" />
-                                                    TRIP IN TRANSIT
+                                                    {tp("tripInTransitBadge")}
                                                 </span>
                                                 <span className="text-[11px] text-slate-gray font-mono">
                                                     #{transfer.id.slice(0, 8)}
@@ -236,13 +240,15 @@ export default function DriverPortalBoard() {
                                                 <div className="flex items-center justify-between gap-3 rounded-xl bg-muted/40 p-3">
                                                     <div className="min-w-0 flex-1">
                                                         <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-gray">
-                                                            From (Origin)
+                                                            {tp("fromOrigin")}
                                                         </span>
                                                         <p className="font-semibold text-foreground text-[14px] truncate">
                                                             {transfer
                                                                 .fromLocation
                                                                 ?.name ||
-                                                                "Warehouse"}
+                                                                tp(
+                                                                    "warehouseFallback",
+                                                                )}
                                                         </p>
                                                     </div>
                                                     <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-cyan-500/10 text-cyan-600">
@@ -250,12 +256,16 @@ export default function DriverPortalBoard() {
                                                     </div>
                                                     <div className="min-w-0 flex-1 text-right">
                                                         <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-gray">
-                                                            To (Destination)
+                                                            {tp(
+                                                                "toDestination",
+                                                            )}
                                                         </span>
                                                         <p className="font-semibold text-foreground text-[14px] truncate">
                                                             {transfer.toLocation
                                                                 ?.name ||
-                                                                "Branch"}
+                                                                tp(
+                                                                    "branchFallback",
+                                                                )}
                                                         </p>
                                                     </div>
                                                 </div>
@@ -263,10 +273,12 @@ export default function DriverPortalBoard() {
                                                 {/* Cargo Manifest Lines */}
                                                 <div>
                                                     <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-gray">
-                                                        Cargo Manifest (
-                                                        {transfer.lines
-                                                            ?.length || 0}{" "}
-                                                        items)
+                                                        {tp("cargoManifest", {
+                                                            count:
+                                                                transfer.lines
+                                                                    ?.length ||
+                                                                0,
+                                                        })}
                                                     </span>
                                                     <div className="mt-1.5 divide-y divide-hairline rounded-xl border border-hairline bg-card/60">
                                                         {transfer.lines?.map(
@@ -281,7 +293,9 @@ export default function DriverPortalBoard() {
                                                                         {line
                                                                             .ingredient
                                                                             ?.name ||
-                                                                            "Item"}
+                                                                            tp(
+                                                                                "itemFallback",
+                                                                            )}
                                                                     </span>
                                                                     <span className="shrink-0 font-mono font-bold text-foreground">
                                                                         {
@@ -302,7 +316,8 @@ export default function DriverPortalBoard() {
 
                                                 {transfer.note ? (
                                                     <p className="rounded-lg bg-muted/30 px-3 py-2 text-[12px] text-slate-gray italic">
-                                                        Note: {transfer.note}
+                                                        {tp("noteLabel")}{" "}
+                                                        {transfer.note}
                                                     </p>
                                                 ) : null}
 
@@ -318,21 +333,23 @@ export default function DriverPortalBoard() {
                                                         className="w-full h-11 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white font-semibold text-[14px] shadow-sm cursor-pointer"
                                                     >
                                                         <MapPin className="size-4 mr-2" />
-                                                        Mark Arrived at
-                                                        Destination
+                                                        {tp("markArrivedBtn")}
                                                     </Button>
                                                 ) : (
                                                     <div className="rounded-xl border border-cyan-500/30 bg-cyan-500/5 p-3.5 space-y-3">
                                                         <div className="flex items-center gap-2 text-cyan-800 dark:text-cyan-200">
                                                             <CheckCircle2 className="size-4 shrink-0" />
                                                             <span className="text-[13px] font-bold">
-                                                                Confirm Arrival
-                                                                at{" "}
-                                                                {
-                                                                    transfer
-                                                                        .toLocation
-                                                                        ?.name
-                                                                }
+                                                                {tp(
+                                                                    "confirmArrivalAt",
+                                                                    {
+                                                                        destination:
+                                                                            transfer
+                                                                                .toLocation
+                                                                                ?.name ??
+                                                                            "",
+                                                                    },
+                                                                )}
                                                             </span>
                                                         </div>
                                                         <input
@@ -372,8 +389,12 @@ export default function DriverPortalBoard() {
                                                                 className="flex-1 h-9 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[13px] font-semibold cursor-pointer"
                                                             >
                                                                 {isArriving
-                                                                    ? "Saving..."
-                                                                    : "Confirm Arrival"}
+                                                                    ? tp(
+                                                                          "savingBtn",
+                                                                      )
+                                                                    : tp(
+                                                                          "confirmArrivalBtn",
+                                                                      )}
                                                             </Button>
                                                             <Button
                                                                 type="button"
@@ -385,7 +406,9 @@ export default function DriverPortalBoard() {
                                                                 }
                                                                 className="h-9 rounded-lg text-[13px] cursor-pointer"
                                                             >
-                                                                Cancel
+                                                                {tp(
+                                                                    "cancelBtn",
+                                                                )}
                                                             </Button>
                                                         </div>
                                                     </div>
@@ -404,19 +427,20 @@ export default function DriverPortalBoard() {
                             <h2 className="flex items-center gap-2 text-[14px] font-bold tracking-tight text-foreground">
                                 <Box className="size-4 text-amber-500" />
                                 <span>
-                                    Pending Pickups ({pendingTransfers.length})
+                                    {tp("pendingPickupsHeading", {
+                                        count: pendingTransfers.length,
+                                    })}
                                 </span>
                             </h2>
                             <span className="text-[11px] font-medium text-amber-600 dark:text-amber-400">
-                                Awaiting your acceptance
+                                {tp("awaitingAcceptance")}
                             </span>
                         </div>
 
                         {pendingTransfers.length === 0 ? (
                             <div className="rounded-2xl border border-dashed border-hairline bg-card/60 p-6 text-center">
                                 <p className="text-[13px] text-slate-gray">
-                                    No pending pickup transfers currently
-                                    assigned to your vehicle.
+                                    {tp("noPendingPickups")}
                                 </p>
                             </div>
                         ) : (
@@ -429,7 +453,7 @@ export default function DriverPortalBoard() {
                                         <div className="flex items-center justify-between">
                                             <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-amber-700 dark:text-amber-300">
                                                 <Clock className="size-3" />
-                                                New Assignment — Accept to Start
+                                                {tp("newAssignmentBadge")}
                                             </span>
                                             <span className="text-[11px] text-slate-gray font-mono">
                                                 #{transfer.id.slice(0, 8)}
@@ -440,11 +464,12 @@ export default function DriverPortalBoard() {
                                         <div className="flex items-center justify-between gap-3 rounded-xl bg-muted/30 p-3">
                                             <div className="min-w-0 flex-1">
                                                 <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-gray">
-                                                    Pickup At
+                                                    {tp("pickupAt")}
                                                 </span>
                                                 <p className="font-semibold text-foreground text-[14px] truncate">
                                                     {transfer.fromLocation
-                                                        ?.name || "Warehouse"}
+                                                        ?.name ||
+                                                        tp("warehouseFallback")}
                                                 </p>
                                             </div>
                                             <div className="flex size-7 shrink-0 items-center justify-center rounded-full bg-secondary text-slate-gray">
@@ -452,11 +477,12 @@ export default function DriverPortalBoard() {
                                             </div>
                                             <div className="min-w-0 flex-1 text-right">
                                                 <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-gray">
-                                                    Deliver To
+                                                    {tp("deliverTo")}
                                                 </span>
                                                 <p className="font-semibold text-foreground text-[14px] truncate">
                                                     {transfer.toLocation
-                                                        ?.name || "Branch"}
+                                                        ?.name ||
+                                                        tp("branchFallback")}
                                                 </p>
                                             </div>
                                         </div>
@@ -465,12 +491,14 @@ export default function DriverPortalBoard() {
                                         <div className="rounded-xl border border-hairline bg-card/50 p-2.5">
                                             <div className="text-[12px] text-slate-gray flex items-center justify-between mb-1">
                                                 <span className="font-medium">
-                                                    Cargo list
+                                                    {tp("cargoListLabel")}
                                                 </span>
                                                 <span>
-                                                    {transfer.lines?.length ||
-                                                        0}{" "}
-                                                    product(s)
+                                                    {tp("productsCount", {
+                                                        count:
+                                                            transfer.lines
+                                                                ?.length || 0,
+                                                    })}
                                                 </span>
                                             </div>
                                             <div className="flex flex-wrap gap-1.5">
@@ -497,8 +525,8 @@ export default function DriverPortalBoard() {
                                         >
                                             <Truck className="size-4 mr-2" />
                                             {isStarting
-                                                ? "Starting..."
-                                                : "Accept & Start Trip"}
+                                                ? tp("startingBtn")
+                                                : tp("acceptStartBtn")}
                                         </Button>
                                     </div>
                                 ))}
@@ -513,12 +541,10 @@ export default function DriverPortalBoard() {
                                 <ShieldCheck className="size-6" />
                             </div>
                             <h3 className="text-[16px] font-bold text-foreground">
-                                All Caught Up!
+                                {tp("allCaughtUpTitle")}
                             </h3>
                             <p className="mx-auto max-w-sm text-[13px] text-slate-gray">
-                                You have no active runs. When a central
-                                warehouse or branch dispatches stock to your
-                                vehicle, it will appear here instantly.
+                                {tp("allCaughtUpDesc")}
                             </p>
                         </div>
                     ) : null}
@@ -527,48 +553,56 @@ export default function DriverPortalBoard() {
                 /* Completed Deliveries Tab */
                 <div className="space-y-3">
                     <h2 className="text-[14px] font-bold tracking-tight text-foreground">
-                        Recent Delivered Transfers ({completedTransfers.length})
+                        {tp("completedHeading", {
+                            count: completedTransfers.length,
+                        })}
                     </h2>
 
                     {completedTransfers.length === 0 ? (
                         <div className="rounded-2xl border border-hairline bg-card p-8 text-center text-[13px] text-slate-gray">
-                            No completed trips recorded yet.
+                            {tp("noCompletedTrips")}
                         </div>
                     ) : (
                         <div className="space-y-3">
-                            {completedTransfers.map(t => (
+                            {completedTransfers.map(tr => (
                                 <div
-                                    key={t.id}
+                                    key={tr.id}
                                     className="rounded-2xl border border-hairline bg-card p-4 shadow-xs space-y-2.5 opacity-90"
                                 >
                                     <div className="flex items-center justify-between">
                                         <span
                                             className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-semibold ${
-                                                t.status === "ARRIVED"
+                                                tr.status === "ARRIVED"
                                                     ? "bg-cyan-500/10 text-cyan-700 dark:text-cyan-400"
                                                     : "bg-emerald-500/10 text-emerald-600"
                                             }`}
                                         >
                                             <CheckCircle2 className="size-3" />
-                                            {t.status === "ARRIVED"
-                                                ? "Arrived (Pending Branch Acceptance)"
-                                                : "Delivered & Received"}
+                                            {tr.status === "ARRIVED"
+                                                ? tp("arrivedPendingAcceptance")
+                                                : tp("deliveredReceived")}
                                         </span>
                                         <span className="text-[11px] text-slate-gray font-mono">
-                                            #{t.id.slice(0, 8)}
+                                            #{tr.id.slice(0, 8)}
                                         </span>
                                     </div>
 
                                     <div className="flex items-center justify-between text-[13px] font-medium text-foreground">
-                                        <span>{t.fromLocation?.name}</span>
+                                        <span>{tr.fromLocation?.name}</span>
                                         <ArrowRight className="size-3 text-slate-gray" />
-                                        <span>{t.toLocation?.name}</span>
+                                        <span>{tr.toLocation?.name}</span>
                                     </div>
 
                                     <p className="text-[11px] text-slate-gray">
-                                        {t.lines?.length || 0} item(s) delivered
-                                        {t.receivedAt
-                                            ? ` • Received ${new Date(t.receivedAt).toLocaleDateString()}`
+                                        {tp("itemsDelivered", {
+                                            count: tr.lines?.length || 0,
+                                        })}
+                                        {tr.receivedAt
+                                            ? tp("receivedDateSuffix", {
+                                                  date: new Date(
+                                                      tr.receivedAt,
+                                                  ).toLocaleDateString(),
+                                              })
                                             : ""}
                                     </p>
                                 </div>

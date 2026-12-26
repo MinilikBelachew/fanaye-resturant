@@ -50,6 +50,8 @@ function DeleteModal({
     onConfirm: () => void;
     onCancel: () => void;
 }) {
+    const t = useTranslations("managerStations");
+    const tCommon = useTranslations("common");
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
             {/* backdrop */}
@@ -57,7 +59,7 @@ function DeleteModal({
                 type="button"
                 className="absolute inset-0 bg-black/50 backdrop-blur-[2px]"
                 onClick={onCancel}
-                aria-label="Close"
+                aria-label={tCommon("close")}
             />
             {/* dialog */}
             <div className="relative z-10 w-full max-w-sm rounded-2xl border border-hairline bg-card p-6 shadow-xl">
@@ -66,6 +68,7 @@ function DeleteModal({
                     type="button"
                     onClick={onCancel}
                     disabled={isDeleting}
+                    aria-label={tCommon("close")}
                     className="absolute right-4 top-4 flex size-7 items-center justify-center rounded-full text-slate-gray hover:bg-secondary"
                 >
                     <X className="size-4" />
@@ -77,14 +80,10 @@ function DeleteModal({
                 </div>
 
                 <h2 className="mt-4 text-[16px] font-semibold text-foreground">
-                    Delete station?
+                    {t("deleteDialogTitle")}
                 </h2>
                 <p className="mt-1.5 text-[13px] text-slate-gray">
-                    <span className="font-medium text-foreground">
-                        {station.name}
-                    </span>{" "}
-                    will be permanently removed. Menu items linked to it will
-                    lose their station assignment.
+                    {t("deleteDialogBody", { name: station.name })}
                 </p>
 
                 <div className="mt-5 flex gap-2">
@@ -94,7 +93,7 @@ function DeleteModal({
                         disabled={isDeleting}
                         className="flex-1 h-10 rounded-xl border border-hairline text-[13px] font-medium text-foreground hover:bg-secondary disabled:opacity-50"
                     >
-                        Cancel
+                        {tCommon("cancel")}
                     </button>
                     <button
                         type="button"
@@ -107,7 +106,7 @@ function DeleteModal({
                         ) : (
                             <Trash2 className="size-4" />
                         )}
-                        Delete
+                        {tCommon("delete")}
                     </button>
                 </div>
             </div>
@@ -119,6 +118,7 @@ function DeleteModal({
 export default function ManagerStationsPage() {
     const t = useTranslations("managerStations");
     const tCommon = useTranslations("common");
+    const tHdr = useTranslations("pageHeaders");
     const dispatch = useAppDispatch();
 
     const pollMs = useRealtimePollMs(12_000);
@@ -209,8 +209,8 @@ export default function ManagerStationsPage() {
             <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                 <PageHeader
                     compact
-                    eyebrow="House"
-                    title="Stations"
+                    eyebrow={tHdr("houseEyebrow")}
+                    title={tHdr("managerStationsTitle")}
                     description={t("pageDesc")}
                 />
                 <div className="flex flex-wrap items-center gap-2 self-start">

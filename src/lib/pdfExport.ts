@@ -3,6 +3,52 @@
 import { toast } from "@/lib/toast";
 import type { jsPDF as JsPDFInstance } from "jspdf";
 
+const DEFAULT_PDF_MESSAGES = {
+    generating: "Generating PDF...",
+    renderingReceipt: "Rendering {width}mm thermal POS receipt...",
+    renderingMenu: "Rendering pixel-perfect vector menu via browser engine...",
+    downloaded: "PDF Downloaded!",
+    savedAs: "Saved directly as {filename}",
+    exportFailed: "PDF Export Failed",
+    exportFailedDesc:
+        "Could not generate PDF. Please ensure all menu assets are accessible.",
+    generatingMulti: "Generating Multi-Page PDF...",
+    renderingPages: "Rendering all {count} pages of table cards...",
+    savedAllPages: "Saved all {count} pages as {filename}",
+    multiFailedDesc: "Could not generate multi-page PDF. Please try again.",
+};
+
+function detectPdfLocale(): "am" | "en" {
+    if (typeof window === "undefined") return "en";
+    return document.documentElement.lang?.startsWith("am") ||
+        /^\/am(\/|$)/.test(window.location.pathname)
+        ? "am"
+        : "en";
+}
+
+function formatPdfMsg(
+    template: string,
+    vars?: Record<string, string | number>,
+): string {
+    if (!vars) return template;
+    return template.replace(/\{(\w+)\}/g, (_, k) =>
+        String(vars[k] ?? `{${k}}`),
+    );
+}
+
+async function getPdfMessages(): Promise<typeof DEFAULT_PDF_MESSAGES> {
+    const locale = detectPdfLocale();
+    try {
+        const mod =
+            locale === "am"
+                ? await import("@/locales/am/shared.json")
+                : await import("@/locales/en/shared.json");
+        return mod.pdfExport ?? DEFAULT_PDF_MESSAGES;
+    } catch {
+        return DEFAULT_PDF_MESSAGES;
+    }
+}
+
 interface ExportPdfOptions {
     filename?: string;
     orientation?: "portrait" | "landscape";
@@ -38,12 +84,13 @@ export async function exportElementToPdf(
 
     const receiptWidthMm =
         customReceiptWidthMm || (format === "receipt" || isReceipt ? 80 : 80);
+    const msg = await getPdfMessages();
 
     toast.info(
-        "Generating PDF...",
+        msg.generating,
         isReceipt
-            ? `Rendering ${receiptWidthMm}mm thermal POS receipt...`
-            : "Rendering pixel-perfect vector menu via browser engine...",
+            ? formatPdfMsg(msg.renderingReceipt, { width: receiptWidthMm })
+            : msg.renderingMenu,
     );
 
     try {
@@ -160,14 +207,11 @@ export async function exportElementToPdf(
 
         img.src = "";
         pdf.save(filename);
-        toast.success("PDF Downloaded!", `Saved directly as ${filename}`);
+        toast.success(msg.downloaded, formatPdfMsg(msg.savedAs, { filename }));
         return true;
     } catch (error) {
         console.error("Direct PDF export error:", error);
-        toast.error(
-            "PDF Export Failed",
-            "Could not generate PDF. Please ensure all menu assets are accessible.",
-        );
+        toast.error(msg.exportFailed, msg.exportFailedDesc);
         return false;
     }
 }
@@ -187,10 +231,11 @@ export async function exportElementsToMultiPagePdf(
     } = options;
 
     if (!elements.length) return false;
+    const msg = await getPdfMessages();
 
     toast.info(
-        "Generating Multi-Page PDF...",
-        `Rendering all ${elements.length} pages of table cards...`,
+        msg.generatingMulti,
+        formatPdfMsg(msg.renderingPages, { count: elements.length }),
     );
 
     try {
@@ -235,16 +280,16 @@ export async function exportElementsToMultiPagePdf(
 
         pdf.save(filename);
         toast.success(
-            "PDF Downloaded!",
-            `Saved all ${elements.length} pages as ${filename}`,
+            msg.downloaded,
+            formatPdfMsg(msg.savedAllPages, {
+                count: elements.length,
+                filename,
+            }),
         );
         return true;
     } catch (error) {
         console.error("Multi-page PDF export error:", error);
-        toast.error(
-            "PDF Export Failed",
-            "Could not generate multi-page PDF. Please try again.",
-        );
+        toast.error(msg.exportFailed, msg.multiFailedDesc);
         return false;
     }
 }

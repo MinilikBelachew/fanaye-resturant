@@ -240,7 +240,7 @@ export function ReceiveLineItemsSection({
                     className="flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-hairline py-3 text-[12px] font-medium text-brand hover:border-brand/40 hover:bg-brand/5 transition-all"
                 >
                     <Plus className="size-4" />
-                    {t("receiveAddItem") || "+ Add another item"}
+                    {t("receiveAddItem")}
                 </button>
             </div>
 
@@ -249,11 +249,10 @@ export function ReceiveLineItemsSection({
                 <div className="flex items-center justify-between rounded-xl border border-brand/20 bg-brand/5 px-4 py-3 text-[12px]">
                     <div>
                         <span className="font-semibold text-foreground">
-                            {validLinesCount}{" "}
-                            {t("receiveItemsLabel") || "items"}
+                            {validLinesCount} {t("receiveItemsLabel")}
                         </span>
                         <span className="ml-1 text-slate-gray">
-                            {t("receiveLineTotal") || "total"}
+                            {t("receiveLineTotal")}
                         </span>
                     </div>
                     <span className="font-mono text-[15px] font-bold text-foreground">

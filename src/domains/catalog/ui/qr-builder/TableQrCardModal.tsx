@@ -51,11 +51,13 @@ export const TableQrCardModal: React.FC<TableQrCardModalProps> = ({
     onOpenChange,
     tables,
     config,
-    restaurantName = "Your Restaurant",
+    restaurantName,
     slug,
     managesAllBranches = false,
 }) => {
     const t = useTranslations("qrMenuStudio");
+    const tCommon = useTranslations("common");
+    const resolvedRestaurantName = restaurantName ?? t("defaultRestaurantName");
     const [selectedLocation, setSelectedLocation] = useState<string>("all");
     const [layout, setLayout] = useState<CardLayout>("tent");
     const [theme, setTheme] = useState<ColorTheme>("amber");
@@ -84,7 +86,7 @@ export const TableQrCardModal: React.FC<TableQrCardModalProps> = ({
         tables.some(table => Boolean(table.branchName?.trim()));
 
     function floorKeyFor(table: AdminTableQrItem) {
-        const loc = table.locationName || "Main Hall";
+        const loc = table.locationName || t("mainHall");
         if (showBranchInUi && table.branchName) {
             return `${table.branchName} · ${loc}`;
         }
@@ -162,7 +164,7 @@ export const TableQrCardModal: React.FC<TableQrCardModalProps> = ({
     function downloadSvg(table: AdminTableQrItem) {
         const svgEl = document.getElementById(`qr-svg-${table.id}`);
         if (!svgEl) {
-            toast.error("Could not find QR element");
+            toast.error(t("qrElementNotFound"));
             return;
         }
         const svgData = new XMLSerializer().serializeToString(svgEl);
@@ -178,16 +180,16 @@ export const TableQrCardModal: React.FC<TableQrCardModalProps> = ({
         document.body.removeChild(link);
         URL.revokeObjectURL(url);
         toast.success(
-            "QR Code downloaded",
-            `${table.displayName} SVG vector downloaded.`,
+            t("qrDownloadedTitle"),
+            t("qrDownloadedDesc", { name: table.displayName }),
         );
     }
 
     function downloadAllSvgs() {
         if (filteredTables.length === 0) return;
         toast.info(
-            "Downloading all SVGs",
-            `Downloading ${filteredTables.length} QR vector files...`,
+            t("downloadingAllTitle"),
+            t("downloadingAllDesc", { count: filteredTables.length }),
         );
         filteredTables.forEach((table, index) => {
             setTimeout(() => {
@@ -261,7 +263,7 @@ export const TableQrCardModal: React.FC<TableQrCardModalProps> = ({
                         }`}
                     >
                         <Sparkles className="size-3 text-amber-500" />
-                        {restaurantName}
+                        {resolvedRestaurantName}
                     </div>
                     <h3
                         className={`mt-2 text-2xl font-black tracking-tight ${
@@ -343,7 +345,7 @@ export const TableQrCardModal: React.FC<TableQrCardModalProps> = ({
                             {config.wifiPassword ||
                             config.wifiRequiresPassword ? (
                                 <span className="text-slate-600 dark:text-slate-300">
-                                    {t("passPrefix")} ask staff
+                                    {t("passPrefix")} {t("askStaff")}
                                 </span>
                             ) : null}
                         </div>
@@ -442,7 +444,7 @@ export const TableQrCardModal: React.FC<TableQrCardModalProps> = ({
                                 variant="outline"
                                 onClick={handlePrintVectorPdf}
                                 className="gap-1.5 shadow-none border-amber-600/30 text-amber-700 hover:bg-amber-50 hover:text-amber-800 dark:border-amber-500/30 dark:text-amber-400 dark:hover:bg-amber-950/40"
-                                title="Opens browser print dialog. Choose 'Save as PDF' to generate an infinite-resolution Vector PDF."
+                                title={t("vectorPdfTooltip")}
                             >
                                 <Printer className="size-3.5" />
                                 {t("vectorPdf")}
@@ -462,7 +464,7 @@ export const TableQrCardModal: React.FC<TableQrCardModalProps> = ({
                                 type="button"
                                 onClick={() => onOpenChange(false)}
                                 className="flex size-8 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
-                                aria-label="Close"
+                                aria-label={tCommon("close")}
                             >
                                 <X className="size-4" />
                             </button>
@@ -584,7 +586,7 @@ export const TableQrCardModal: React.FC<TableQrCardModalProps> = ({
                                 placeholder={defaultOrigin}
                                 onChange={e => setCustomOrigin(e.target.value)}
                                 className="h-8 w-full rounded-md border border-border bg-background px-2.5 text-[12px] text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-foreground/20"
-                                title="For phone testing on the same Wi-Fi, use your computer IP (e.g. http://192.168.1.50:3000)"
+                                title={t("qrLinkHostHint")}
                             />
                         </div>
 
@@ -613,7 +615,7 @@ export const TableQrCardModal: React.FC<TableQrCardModalProps> = ({
 
                         <div className="space-y-1.5">
                             <p className="text-[11px] text-muted-foreground">
-                                Options
+                                {t("optionsLabel")}
                             </p>
                             <div className="flex flex-wrap gap-1">
                                 {hasWifiCredentials ? (

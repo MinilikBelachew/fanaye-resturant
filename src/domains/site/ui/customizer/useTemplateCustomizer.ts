@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import type { TenantProfile } from "@/context/services/siteApi";
 import {
     getTemplate,
@@ -28,6 +29,7 @@ export function useTemplateCustomizer({
     initialConfig: PerTemplateConfig;
     initialProfile?: TenantProfile | null;
 }) {
+    const t = useTranslations("websiteStudio");
     const templateMeta = getTemplate(templateId);
 
     const [activeTab, setActiveTab] = useState<"template" | "business">(
@@ -49,7 +51,7 @@ export function useTemplateCustomizer({
         email: initialProfile?.email ?? branchData?.email ?? "",
         address: initialProfile?.address ?? branchData?.address ?? "",
         city: initialProfile?.city ?? branchData?.city ?? "",
-        hours: initialProfile?.hours ?? "Mon – Sun · 8:00 AM – 10:00 PM",
+        hours: initialProfile?.hours ?? t("defaultHours"),
         instagram: initialProfile?.instagram ?? "",
         facebook: initialProfile?.facebook ?? "",
         tiktok: initialProfile?.tiktok ?? "",

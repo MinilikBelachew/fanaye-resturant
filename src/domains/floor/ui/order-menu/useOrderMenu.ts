@@ -37,6 +37,7 @@ export function useOrderMenu({
     onClose,
 }: AddOrderMenuProps) {
     const t = useTranslations("waiter");
+    const tExtra = useTranslations("waiterExtra");
     const tCommon = useTranslations("common");
     const isDispatcher = variant === "dispatcher";
     const { data, isLoading, isError } = useWaiterMenuQuery(
@@ -348,7 +349,7 @@ export function useOrderMenu({
             );
         });
         if (incomplete) {
-            setError("Finish options on each dish before sending.");
+            setError(tExtra("finishOptionsError"));
             return;
         }
 
@@ -382,6 +383,7 @@ export function useOrderMenu({
         variant,
         onClose,
         t,
+        tExtra,
         tCommon,
         isDispatcher,
         data,

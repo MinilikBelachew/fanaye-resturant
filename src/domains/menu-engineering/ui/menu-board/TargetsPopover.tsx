@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Save, Target, X } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { RestorchSpinner } from "@/components/common/RestorchSpinner";
 import { Button } from "@/components/ui/button";
 import {
@@ -17,6 +18,7 @@ export function TargetsPopover({
     fallbackTarget: number;
     fallbackAlert: number;
 }) {
+    const t = useTranslations("menuEngineering");
     const [open, setOpen] = useState(false);
     const popoverRef = useRef<HTMLDivElement | null>(null);
 
@@ -76,7 +78,7 @@ export function TargetsPopover({
             >
                 <Target className="size-3.5 text-muted-foreground" />
                 <span>
-                    Targets:{" "}
+                    {t("targets.prefix")}{" "}
                     <span className="font-mono text-foreground font-medium">
                         {targetValue}%
                     </span>
@@ -92,7 +94,7 @@ export function TargetsPopover({
                     <div className="flex items-center justify-between border-b border-border/40 pb-2.5">
                         <div className="flex items-center gap-1.5 text-xs font-medium text-foreground">
                             <Target className="size-3.5 text-muted-foreground" />
-                            <span>Pricing Targets &amp; Alerts</span>
+                            <span>{t("targets.title")}</span>
                         </div>
                         <button
                             type="button"
@@ -106,7 +108,7 @@ export function TargetsPopover({
                     <div className="mt-3.5 space-y-3">
                         <div className="flex items-center justify-between gap-3">
                             <label className="text-xs text-muted-foreground">
-                                Target food cost
+                                {t("targets.targetFoodCost")}
                             </label>
                             <div className="flex items-center gap-1">
                                 <input
@@ -136,7 +138,7 @@ export function TargetsPopover({
 
                         <div className="flex items-center justify-between gap-3">
                             <label className="text-xs text-muted-foreground">
-                                Alert threshold
+                                {t("targets.alertThreshold")}
                             </label>
                             <div className="flex items-center gap-1">
                                 <input
@@ -165,9 +167,7 @@ export function TargetsPopover({
                         </div>
 
                         <p className="text-[11px] text-muted-foreground leading-relaxed pt-1">
-                            Dishes above {alertValue}% food cost are
-                            highlighted. Suggested price is calculated as plate
-                            cost ÷ target.
+                            {t("targets.helpText", { alert: alertValue })}
                         </p>
 
                         <div className="flex items-center justify-end gap-2 pt-2 border-t border-border/40">
@@ -177,7 +177,7 @@ export function TargetsPopover({
                                 onClick={() => setOpen(false)}
                                 className="h-7.5 px-3 text-xs"
                             >
-                                Cancel
+                                {t("targets.cancel")}
                             </Button>
                             <Button
                                 size="sm"
@@ -190,7 +190,7 @@ export function TargetsPopover({
                                 ) : (
                                     <Save className="size-3" />
                                 )}
-                                {saved ? "Saved" : "Save"}
+                                {saved ? t("targets.saved") : t("targets.save")}
                             </Button>
                         </div>
                     </div>

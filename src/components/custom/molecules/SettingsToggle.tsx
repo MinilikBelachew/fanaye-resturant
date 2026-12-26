@@ -1,13 +1,14 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 
 export default function SettingsToggle({
     enabled,
     disabled,
     onToggle,
-    onLabel = "On",
-    offLabel = "Off",
+    onLabel,
+    offLabel,
     className,
 }: {
     enabled: boolean;
@@ -17,6 +18,7 @@ export default function SettingsToggle({
     offLabel?: string;
     className?: string;
 }) {
+    const tCommon = useTranslations("common");
     return (
         <button
             type="button"
@@ -45,7 +47,9 @@ export default function SettingsToggle({
                 />
             </span>
             <span className="min-w-[2rem] font-normal text-muted-foreground">
-                {enabled ? onLabel : offLabel}
+                {enabled
+                    ? (onLabel ?? tCommon("on"))
+                    : (offLabel ?? tCommon("off"))}
             </span>
         </button>
     );

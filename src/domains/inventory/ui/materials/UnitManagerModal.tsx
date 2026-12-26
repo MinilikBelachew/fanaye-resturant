@@ -20,11 +20,17 @@ import { InventoryNiceSelect } from "@/domains/inventory/ui/board/InventoryFormC
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 
-const UNIT_CATEGORY_LABELS: Record<string, string> = {
-    weight: "Weight (kg / g)",
-    volume: "Volume (L / ml)",
-    count: "Count (pcs / dozen)",
-    pack: "Pack (bottle / box / crate)",
+const UNIT_CATEGORY_KEYS: Record<
+    string,
+    | "unitCategoryWeight"
+    | "unitCategoryVolume"
+    | "unitCategoryCount"
+    | "unitCategoryPack"
+> = {
+    weight: "unitCategoryWeight",
+    volume: "unitCategoryVolume",
+    count: "unitCategoryCount",
+    pack: "unitCategoryPack",
 };
 
 export function UnitManagerModal({
@@ -212,7 +218,7 @@ function UnitsSection() {
                             onChange={e =>
                                 setForm(s => ({ ...s, name: e.target.value }))
                             }
-                            placeholder="Jar"
+                            placeholder={t("unitJarPlaceholder")}
                             className="h-10 w-full rounded-xl border border-hairline bg-background px-3 text-[13px]"
                         />
                     </label>
@@ -223,8 +229,8 @@ function UnitsSection() {
                         <InventoryNiceSelect
                             value={form.category}
                             placeholder=""
-                            options={Object.entries(UNIT_CATEGORY_LABELS).map(
-                                ([value, label]) => ({ value, label }),
+                            options={Object.entries(UNIT_CATEGORY_KEYS).map(
+                                ([value, key]) => ({ value, label: t(key) }),
                             )}
                             onChange={v =>
                                 setForm(s => ({
@@ -276,8 +282,9 @@ function UnitsSection() {
                                 {unit.name}
                             </p>
                             <p className="text-[11px] text-slate-gray">
-                                {UNIT_CATEGORY_LABELS[unit.category] ??
-                                    unit.category}
+                                {UNIT_CATEGORY_KEYS[unit.category]
+                                    ? t(UNIT_CATEGORY_KEYS[unit.category])
+                                    : unit.category}
                             </p>
                         </div>
                         {unit.isBuiltIn ? (

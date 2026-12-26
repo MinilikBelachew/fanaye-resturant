@@ -16,7 +16,7 @@ import PageHeader from "@/components/custom/organisms/PageHeader";
 import { Badge } from "@/components/ui/badge";
 
 import { Link } from "@/i18n/navigation";
-import { useLocale } from "next-intl";
+import { useTranslations } from "next-intl";
 import { useManagerHandoverDetailQuery } from "@/context/services/shiftsApi";
 import { formatEtb } from "@/lib/money";
 
@@ -29,7 +29,7 @@ export default function ShiftHandoverDetailBoard({
     handoverId,
     basePath = "/manager/staff",
 }: ShiftHandoverDetailBoardProps) {
-    const isAm = useLocale() === "am";
+    const t = useTranslations("shiftHandovers.detail");
     const { data, isLoading, isError } =
         useManagerHandoverDetailQuery(handoverId);
 
@@ -45,20 +45,16 @@ export default function ShiftHandoverDetailBoard({
                     className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-gray hover:text-foreground transition-colors w-fit"
                 >
                     <ArrowLeft className="size-3.5" />
-                    {isAm ? "ወደ ፈረቃ ርክክቦች ተመለስ" : "Back to Shift Handovers"}
+                    {t("back")}
                 </Link>
 
                 {isLoading ? (
                     <div className="rounded-[20px] border border-hairline bg-card p-12 text-center text-xs text-slate-gray">
-                        {isAm
-                            ? "የርክክብ ዝርዝር በመጫን ላይ..."
-                            : "Loading handover details..."}
+                        {t("loading")}
                     </div>
                 ) : isError || !data ? (
                     <div className="rounded-[20px] border border-destructive-border bg-destructive-soft p-8 text-center text-xs text-destructive">
-                        {isAm
-                            ? "ይህንን የፈረቃ ርክክብ መረጃ መጫን አልተቻለም።"
-                            : "Could not load this shift handover record."}
+                        {t("error")}
                     </div>
                 ) : (
                     <>
@@ -68,19 +64,15 @@ export default function ShiftHandoverDetailBoard({
                                 compact
                                 eyebrow={
                                     data.kind === "CASHIER"
-                                        ? isAm
-                                            ? "የካሸር ካዝና (መቀበያ) ርክክብ"
-                                            : "Cashier Drawer Handover"
-                                        : isAm
-                                          ? "የአስተናጋጅ ጠረጴዛ እና ገንዘብ ርክክብ"
-                                          : "Waiter Table & Cash Handover"
+                                        ? t("cashierEyebrow")
+                                        : t("waiterEyebrow")
                                 }
                                 title={`${data.outgoingName} → ${data.incomingName}`}
-                                description={
-                                    isAm
-                                        ? `የተጠናቀቀበት፡ ${new Date(data.handedOverAt).toLocaleString()}`
-                                        : `Completed on ${new Date(data.handedOverAt).toLocaleString()}`
-                                }
+                                description={t("completedOn", {
+                                    date: new Date(
+                                        data.handedOverAt,
+                                    ).toLocaleString(),
+                                })}
                             />
                             <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
                                 <Badge
@@ -91,12 +83,8 @@ export default function ShiftHandoverDetailBoard({
                                     }
                                 >
                                     {data.kind === "CASHIER"
-                                        ? isAm
-                                            ? "የካሸር ርክክብ"
-                                            : "Cashier Handover"
-                                        : isAm
-                                          ? "የአስተናጋጅ ርክክብ"
-                                          : "Waiter Handover"}
+                                        ? t("cashierBadge")
+                                        : t("waiterBadge")}
                                 </Badge>
                                 {data.kind === "CASHIER" && (
                                     <span
@@ -112,10 +100,8 @@ export default function ShiftHandoverDetailBoard({
                                             <CheckCircle2 className="size-3" />
                                         )}
                                         {hasVariance
-                                            ? `${isAm ? "ልዩነት" : "Variance"}: ${varianceNum > 0 ? "+" : ""}${formatEtb(varianceNum)}`
-                                            : isAm
-                                              ? "ካዝናው ትክክል ነው"
-                                              : "Drawer Balanced"}
+                                            ? `${t("varianceLabel")}: ${varianceNum > 0 ? "+" : ""}${formatEtb(varianceNum)}`
+                                            : t("drawerBalanced")}
                                     </span>
                                 )}
                             </div>
@@ -124,7 +110,7 @@ export default function ShiftHandoverDetailBoard({
                         {data.notes ? (
                             <div className="rounded-[16px] border border-hairline bg-secondary/30 px-4 py-3 text-xs text-foreground">
                                 <span className="font-semibold text-slate-gray mr-1.5">
-                                    {isAm ? "የርክክብ ማስታወሻ:" : "Handover Note:"}
+                                    {t("handoverNote")}
                                 </span>
                                 {data.notes}
                             </div>
@@ -134,19 +120,13 @@ export default function ShiftHandoverDetailBoard({
                         <div className="rounded-[20px] border border-hairline bg-card p-5 shadow-subtle space-y-4">
                             <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
                                 <Banknote className="size-4 text-brand" />
-                                <span>
-                                    {isAm
-                                        ? "የገንዘብ እና የርክክብ ዝርዝር መግለጫ"
-                                        : "Money & Custody Breakdown"}
-                                </span>
+                                <span>{t("moneyBreakdown")}</span>
                             </div>
 
                             {data.kind === "CASHIER" ? (
                                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
                                     <StatBox
-                                        label={
-                                            isAm ? "የመነሻ ተቀማጭ" : "Opening Float"
-                                        }
+                                        label={t("openingFloat")}
                                         value={formatEtb(
                                             Number(
                                                 data.money.openingFloat ?? 0,
@@ -154,21 +134,13 @@ export default function ShiftHandoverDetailBoard({
                                         )}
                                     />
                                     <StatBox
-                                        label={
-                                            isAm
-                                                ? "የተሰበሰበ ጥሬ ገንዘብ"
-                                                : "Cash Collected"
-                                        }
+                                        label={t("cashCollected")}
                                         value={formatEtb(
                                             Number(data.money.cashCollected),
                                         )}
                                     />
                                     <StatBox
-                                        label={
-                                            isAm
-                                                ? "ከአስተናጋጆች የተቀበለው ገንዘብ"
-                                                : "Waiter Drops Received"
-                                        }
+                                        label={t("waiterDropsReceived")}
                                         value={formatEtb(
                                             Number(
                                                 data.money.cashDropsReceived ??
@@ -177,21 +149,13 @@ export default function ShiftHandoverDetailBoard({
                                         )}
                                     />
                                     <StatBox
-                                        label={
-                                            isAm
-                                                ? "ጥሬ ያልሆነ (ቴሌብር/ባንክ)"
-                                                : "Non-Cash (Transfer/Card)"
-                                        }
+                                        label={t("nonCashCollected")}
                                         value={formatEtb(
                                             Number(data.money.nonCashCollected),
                                         )}
                                     />
                                     <StatBox
-                                        label={
-                                            isAm
-                                                ? "በካዝናው የሚጠበቅ ገንዘብ"
-                                                : "Expected Drawer Cash"
-                                        }
+                                        label={t("expectedDrawerCash")}
                                         value={formatEtb(
                                             Number(
                                                 data.money.expectedCash ?? 0,
@@ -199,11 +163,7 @@ export default function ShiftHandoverDetailBoard({
                                         )}
                                     />
                                     <StatBox
-                                        label={
-                                            isAm
-                                                ? "በእጅ የተቆጠረ ገንዘብ"
-                                                : "Physical Counted"
-                                        }
+                                        label={t("physicalCounted")}
                                         value={formatEtb(
                                             Number(
                                                 data.money.countedAmount ?? 0,
@@ -212,11 +172,7 @@ export default function ShiftHandoverDetailBoard({
                                         highlight
                                     />
                                     <StatBox
-                                        label={
-                                            isAm
-                                                ? "ለሚቀጥለው ካሸር የተላለፈ"
-                                                : "Float to Next Cashier"
-                                        }
+                                        label={t("floatToNext")}
                                         value={formatEtb(
                                             Number(
                                                 data.money
@@ -225,11 +181,7 @@ export default function ShiftHandoverDetailBoard({
                                         )}
                                     />
                                     <StatBox
-                                        label={
-                                            isAm
-                                                ? "ወደ ዋናው ካዝና የገባ"
-                                                : "Safe Drop Deposited"
-                                        }
+                                        label={t("safeDropDeposited")}
                                         value={formatEtb(
                                             Number(
                                                 data.money.safeDropAmount ?? 0,
@@ -237,7 +189,7 @@ export default function ShiftHandoverDetailBoard({
                                         )}
                                     />
                                     <StatBox
-                                        label={isAm ? "ልዩነት" : "Variance"}
+                                        label={t("varianceLabel")}
                                         value={`${varianceNum > 0 ? "+" : ""}${formatEtb(varianceNum)}`}
                                         danger={hasVariance}
                                     />
@@ -245,11 +197,7 @@ export default function ShiftHandoverDetailBoard({
                             ) : (
                                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
                                     <StatBox
-                                        label={
-                                            isAm
-                                                ? "የተረከበው ጥሬ ገንዘብ"
-                                                : "Cash Handed Over"
-                                        }
+                                        label={t("cashHandedOver")}
                                         value={formatEtb(
                                             Number(
                                                 data.money
@@ -259,11 +207,7 @@ export default function ShiftHandoverDetailBoard({
                                         highlight
                                     />
                                     <StatBox
-                                        label={
-                                            isAm
-                                                ? "ያልተዘጉ ጠረጴዛዎች ዋጋ"
-                                                : "Open Tables Value"
-                                        }
+                                        label={t("openTablesValue")}
                                         value={formatEtb(
                                             Number(
                                                 data.money
@@ -272,31 +216,19 @@ export default function ShiftHandoverDetailBoard({
                                         )}
                                     />
                                     <StatBox
-                                        label={
-                                            isAm
-                                                ? "በፈረቃው የተሰበሰበ ጥሬ"
-                                                : "Cash Collected in Shift"
-                                        }
+                                        label={t("cashCollectedShift")}
                                         value={formatEtb(
                                             Number(data.money.cashCollected),
                                         )}
                                     />
                                     <StatBox
-                                        label={
-                                            isAm
-                                                ? "የተሰበሰበ ጥሬ ያልሆነ"
-                                                : "Non-Cash Collected"
-                                        }
+                                        label={t("nonCashCollectedWaiter")}
                                         value={formatEtb(
                                             Number(data.money.nonCashCollected),
                                         )}
                                     />
                                     <StatBox
-                                        label={
-                                            isAm
-                                                ? "ለካሸር የተረከበ ጥሬ"
-                                                : "Cash Dropped to Cashier"
-                                        }
+                                        label={t("cashDroppedCashier")}
                                         value={formatEtb(
                                             Number(
                                                 data.money.cashDropsGiven ?? 0,
@@ -314,25 +246,20 @@ export default function ShiftHandoverDetailBoard({
                                 <div className="flex items-center justify-between">
                                     <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
                                         <UtensilsCrossed className="size-4 text-brand" />
-                                        <span>
-                                            {isAm
-                                                ? "የምግብ፣ መጠጥ እና ማብሰያ ክፍል ዝርዝር"
-                                                : "Food, Beverage & Station Breakdown"}
-                                        </span>
+                                        <span>{t("stationBreakdown")}</span>
                                     </div>
                                     <span className="text-xs text-slate-gray">
                                         {data.stationBreakdown.reduce(
                                             (s, b) => s + b.itemCount,
                                             0,
                                         )}{" "}
-                                        {isAm ? "እቃዎች" : "items"}
+                                        {t("items")}
                                     </span>
                                 </div>
 
                                 {data.stationBreakdown.length === 0 ? (
                                     <p className="py-4 text-xs text-slate-gray">
-                                        No items recorded in this handover
-                                        scope.
+                                        {t("noStationItems")}
                                     </p>
                                 ) : (
                                     <div className="divide-y divide-hairline">
@@ -346,10 +273,9 @@ export default function ShiftHandoverDetailBoard({
                                                         {st.stationName}
                                                     </span>
                                                     <span className="ml-2 rounded-full bg-secondary px-2 py-0.5 text-[11px] text-slate-gray">
-                                                        {st.itemCount}{" "}
-                                                        {st.itemCount === 1
-                                                            ? "item"
-                                                            : "items"}
+                                                        {t("itemCountBadge", {
+                                                            count: st.itemCount,
+                                                        })}
                                                     </span>
                                                 </div>
                                                 <span className="font-mono font-semibold text-foreground">
@@ -367,17 +293,12 @@ export default function ShiftHandoverDetailBoard({
                             <div className="rounded-[20px] border border-hairline bg-card p-5 shadow-subtle space-y-3">
                                 <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
                                     <CreditCard className="size-4 text-brand" />
-                                    <span>
-                                        {isAm
-                                            ? "በፈረቃው የተሰበሰቡ ክፍያዎች"
-                                            : "Payments Collected in Shift"}
-                                    </span>
+                                    <span>{t("paymentsCollectedShift")}</span>
                                 </div>
 
                                 {data.paymentMethods.length === 0 ? (
                                     <p className="py-4 text-xs text-slate-gray">
-                                        No payments recorded during this
-                                        outgoing shift.
+                                        {t("noPaymentsRecorded")}
                                     </p>
                                 ) : (
                                     <div className="divide-y divide-hairline">
@@ -417,9 +338,9 @@ export default function ShiftHandoverDetailBoard({
                                 <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
                                     <Clock className="size-4 text-brand" />
                                     <span>
-                                        {isAm
-                                            ? `ከአስተናጋጆች የተረከበ ጥሬ ገንዘብ (${data.cashDrops.length})`
-                                            : `Waiter Cash Drops Received (${data.cashDrops.length})`}
+                                        {t("waiterDropsCount", {
+                                            count: data.cashDrops.length,
+                                        })}
                                     </span>
                                 </div>
                                 <div className="divide-y divide-hairline">
@@ -456,17 +377,16 @@ export default function ShiftHandoverDetailBoard({
                                     <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
                                         <Table2 className="size-4 text-brand" />
                                         <span>
-                                            {isAm
-                                                ? `የተላለፉ ጠረጴዛዎች እና ትዕዛዞች (${data.tables.length})`
-                                                : `Transferred Tables & Orders (${data.tables.length})`}
+                                            {t("transferredTablesCount", {
+                                                count: data.tables.length,
+                                            })}
                                         </span>
                                     </div>
                                 </div>
 
                                 {data.tables.length === 0 ? (
                                     <div className="rounded-[20px] border border-hairline bg-card p-8 text-center text-xs text-slate-gray">
-                                        No open tables were active at the time
-                                        of this handover.
+                                        {t("noOpenTables")}
                                     </div>
                                 ) : (
                                     <div className="space-y-4">
@@ -508,9 +428,7 @@ export default function ShiftHandoverDetailBoard({
                                                     </div>
                                                     <div className="text-right">
                                                         <span className="text-[11px] text-slate-gray block">
-                                                            {isAm
-                                                                ? "የጠረጴዛው ጠቅላላ"
-                                                                : "Table Total"}
+                                                            {t("tableTotal")}
                                                         </span>
                                                         <span className="font-mono text-sm font-bold text-brand">
                                                             {formatEtb(
@@ -541,9 +459,9 @@ export default function ShiftHandoverDetailBoard({
                                                             <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-[11px]">
                                                                 <div>
                                                                     <dt className="text-slate-gray">
-                                                                        {isAm
-                                                                            ? "ማብሰያ"
-                                                                            : "Station"}
+                                                                        {t(
+                                                                            "station",
+                                                                        )}
                                                                     </dt>
                                                                     <dd className="font-medium text-foreground">
                                                                         {
@@ -553,9 +471,9 @@ export default function ShiftHandoverDetailBoard({
                                                                 </div>
                                                                 <div>
                                                                     <dt className="text-slate-gray">
-                                                                        {isAm
-                                                                            ? "ብዛት"
-                                                                            : "Qty"}
+                                                                        {t(
+                                                                            "qty",
+                                                                        )}
                                                                     </dt>
                                                                     <dd className="font-mono font-medium">
                                                                         {
@@ -565,9 +483,9 @@ export default function ShiftHandoverDetailBoard({
                                                                 </div>
                                                                 <div>
                                                                     <dt className="text-slate-gray">
-                                                                        {isAm
-                                                                            ? "ነጠላ"
-                                                                            : "Unit"}
+                                                                        {t(
+                                                                            "unit",
+                                                                        )}
                                                                     </dt>
                                                                     <dd className="font-mono text-foreground">
                                                                         {formatEtb(
@@ -579,9 +497,9 @@ export default function ShiftHandoverDetailBoard({
                                                                 </div>
                                                                 <div>
                                                                     <dt className="text-slate-gray">
-                                                                        {isAm
-                                                                            ? "ጠቅላላ"
-                                                                            : "Total"}
+                                                                        {t(
+                                                                            "total",
+                                                                        )}
                                                                     </dt>
                                                                     <dd className="font-mono font-semibold text-foreground">
                                                                         {formatEtb(
@@ -600,34 +518,28 @@ export default function ShiftHandoverDetailBoard({
                                                         <thead className="border-b border-hairline/60 bg-secondary/15 text-[10.5px] font-semibold uppercase tracking-wider text-slate-gray">
                                                             <tr>
                                                                 <th className="px-5 py-2">
-                                                                    {isAm
-                                                                        ? "እቃ / ምግብ"
-                                                                        : "Item"}
+                                                                    {t("item")}
                                                                 </th>
                                                                 <th className="px-3 py-2">
-                                                                    {isAm
-                                                                        ? "ማብሰያ ክፍል"
-                                                                        : "Station"}
+                                                                    {t(
+                                                                        "station",
+                                                                    )}
                                                                 </th>
                                                                 <th className="px-3 py-2 text-center">
-                                                                    {isAm
-                                                                        ? "ብዛት"
-                                                                        : "Qty"}
+                                                                    {t("qty")}
                                                                 </th>
                                                                 <th className="px-3 py-2 text-right">
-                                                                    {isAm
-                                                                        ? "ነጠላ ዋጋ"
-                                                                        : "Unit Price"}
+                                                                    {t(
+                                                                        "unitPrice",
+                                                                    )}
                                                                 </th>
                                                                 <th className="px-3 py-2 text-right">
-                                                                    {isAm
-                                                                        ? "ጠቅላላ"
-                                                                        : "Total"}
+                                                                    {t("total")}
                                                                 </th>
                                                                 <th className="px-5 py-2 text-right">
-                                                                    {isAm
-                                                                        ? "ሁኔታ"
-                                                                        : "Status"}
+                                                                    {t(
+                                                                        "status",
+                                                                    )}
                                                                 </th>
                                                             </tr>
                                                         </thead>

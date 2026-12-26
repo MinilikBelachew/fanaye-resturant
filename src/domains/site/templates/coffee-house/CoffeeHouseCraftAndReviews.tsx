@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef } from "react";
+import { useTranslations } from "next-intl";
 import { motion, useScroll, useTransform } from "framer-motion";
 import type { SiteTemplateRenderProps } from "../restaurantTemplates";
 import { InlineWebsiteReviewForm } from "../shared";
@@ -27,6 +28,8 @@ export function CoffeeHouseCraftAndReviews({
         customerName?: string | null;
     }>;
 }) {
+    const t = useTranslations("siteTemplates.coffeeHouse");
+    const tc = useTranslations("siteTemplates.common");
     const cc = config.customCopy ?? {};
 
     const counterRef = useRef<HTMLElement | null>(null);
@@ -52,8 +55,8 @@ export function CoffeeHouseCraftAndReviews({
     const reviewParallaxEven = useTransform(reviewsProgress, [0, 1], [36, -36]);
     const reviewParallaxOdd = useTransform(reviewsProgress, [0, 1], [-24, 24]);
 
-    const craftDeck = buildCoffeeCraftDeck(config);
-    const reviewCards = buildCoffeeReviewCards(approvedReviews);
+    const craftDeck = buildCoffeeCraftDeck(config, t);
+    const reviewCards = buildCoffeeReviewCards(approvedReviews, t, tc);
     const roomPhotos = [
         config.heroImageUrl,
         ...(config.galleryImages ?? []),
@@ -72,18 +75,16 @@ export function CoffeeHouseCraftAndReviews({
                 >
                     <div className="mx-auto max-w-[1400px] px-5 sm:px-8 space-y-14">
                         <div className="pb-4 border-b border-[#F4EDE2]/12 flex items-center justify-between sumac-mono text-[11px] uppercase tracking-[0.12em] text-[#9A9188]">
-                            <span>
-                                {cc.craftEyebrow || "(04) FROM THE OVEN & BAR"}
-                            </span>
-                            <span>SMALL-BATCH ROASTERY &amp; BAKERY</span>
+                            <span>{cc.craftEyebrow || t("craftEyebrow")}</span>
+                            <span>{t("smallBatchBakery")}</span>
                         </div>
 
                         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
                             <h2 className="lg:col-span-6 sumac-serif text-4xl sm:text-6xl font-semibold leading-[1.05] tracking-[-0.02em]">
-                                {cc.craftTitle || "Four ways we craft."}
+                                {cc.craftTitle || t("craftTitle")}
                             </h2>
                             <p className="lg:col-span-6 text-[16px] text-[#9A9188] max-w-lg leading-relaxed">
-                                {config.spotlightNote}
+                                {config.spotlightNote || t("spotlightNote")}
                             </p>
                         </div>
 
@@ -144,16 +145,15 @@ export function CoffeeHouseCraftAndReviews({
                     >
                         <img
                             src={config.galleryImages[0] || config.heroImageUrl}
-                            alt="The espresso bar"
+                            alt={t("espressoBarAlt")}
                             className="h-full w-full object-cover"
                         />
                         <div className="absolute inset-0 bg-gradient-to-t from-[#110E0C]/85 via-[#110E0C]/35 to-transparent flex flex-col items-center justify-center text-center px-6">
                             <h2 className="sumac-serif text-4xl sm:text-6xl lg:text-[72px] font-semibold text-[#F4EDE2]">
-                                {cc.counterTitle || "The espresso bar."}
+                                {cc.counterTitle || t("counterTitle")}
                             </h2>
                             <p className="mt-3 text-base sm:text-lg text-[#F4EDE2]/85 max-w-lg">
-                                {cc.counterSubtitle ||
-                                    "Ten counter seats facing the roaster and pour-over bar, brewed right in front of you."}
+                                {cc.counterSubtitle || t("counterSubtitle")}
                             </p>
                         </div>
                     </motion.div>
@@ -168,8 +168,14 @@ export function CoffeeHouseCraftAndReviews({
                 >
                     <div className="mx-auto max-w-[1400px] px-5 sm:px-8 space-y-10">
                         <div className="pb-4 border-b border-[#F4EDE2]/12 flex items-center justify-between sumac-mono text-[11px] uppercase tracking-[0.12em] text-[#9A9188]">
-                            <span>{cc.galleryEyebrow || "(05) THE ROOM"}</span>
-                            <span>INSIDE {tenantName.toUpperCase()}</span>
+                            <span>
+                                {cc.galleryEyebrow || t("galleryEyebrow")}
+                            </span>
+                            <span>
+                                {t("insideTenant", {
+                                    tenantUpper: tenantName.toUpperCase(),
+                                })}
+                            </span>
                         </div>
 
                         <div className="relative">
@@ -184,7 +190,10 @@ export function CoffeeHouseCraftAndReviews({
                                     >
                                         <img
                                             src={src}
-                                            alt={`${tenantName} room ${idx + 1}`}
+                                            alt={t("roomAlt", {
+                                                tenantName,
+                                                index: idx + 1,
+                                            })}
                                             className="h-full w-full object-cover hover:scale-105 transition-transform duration-700"
                                         />
                                     </div>
@@ -193,8 +202,7 @@ export function CoffeeHouseCraftAndReviews({
                             <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
                                 <div className="bg-[#110E0C]/75 backdrop-blur-sm px-8 py-5 border border-[#F4EDE2]/15 text-center">
                                     <h3 className="sumac-serif text-3xl sm:text-5xl font-semibold text-[#F4EDE2]">
-                                        {cc.galleryTitle ||
-                                            "One oven. Warm mornings."}
+                                        {cc.galleryTitle || t("galleryTitle")}
                                     </h3>
                                 </div>
                             </div>
@@ -213,11 +221,10 @@ export function CoffeeHouseCraftAndReviews({
                     <div className="mx-auto max-w-[1400px] px-5 sm:px-8 space-y-16">
                         <div className="lg:sticky lg:top-28 z-0 text-center max-w-2xl mx-auto space-y-3">
                             <p className="sumac-mono text-[11px] uppercase tracking-[0.14em] text-[#F4EDE2]/80">
-                                {cc.reviewsEyebrow || "GUEST NOTES"}
+                                {cc.reviewsEyebrow || t("reviewsEyebrow")}
                             </p>
                             <h2 className="sumac-serif text-4xl sm:text-6xl font-semibold leading-[1.05]">
-                                {cc.reviewsTitle ||
-                                    "What the city says about us."}
+                                {cc.reviewsTitle || t("reviewsTitle")}
                             </h2>
                         </div>
 

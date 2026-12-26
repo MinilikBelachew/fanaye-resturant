@@ -13,8 +13,8 @@ export default function LandingNavbar() {
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
     const pathname = usePathname();
     const locale = useLocale();
-    const isAm = locale === "am";
     const t = useTranslations("nav");
+    const tExtra = useTranslations("landingExtra.navExtra");
     const { calendarMode, setCalendarMode } = useCalendarMode();
 
     const isMarketPrices = pathname?.startsWith("/market-prices");
@@ -23,19 +23,19 @@ export default function LandingNavbar() {
 
     const navLinks = [
         {
-            name: isAm ? "ዋና ገጽ" : "Home",
+            name: tExtra("home"),
             href: isHomePage ? "#home" : `/${locale}#home`,
             isRoute: false,
         },
         {
-            name: isAm ? "መድረክ" : "Platform",
+            name: tExtra("platform"),
             href: isHomePage
                 ? "#connected-platform"
                 : `/${locale}#connected-platform`,
             isRoute: false,
         },
         {
-            name: isAm ? "ባህሪያት" : "Features",
+            name: tExtra("features"),
             href: isHomePage ? "#features" : `/${locale}#features`,
             isRoute: false,
         },
@@ -45,17 +45,17 @@ export default function LandingNavbar() {
             isRoute: false,
         },
         {
-            name: isAm ? "የገበያ ዋጋ" : "Market Prices",
+            name: tExtra("marketPrices"),
             href: "/market-prices",
             isRoute: true,
         },
         {
-            name: isAm ? "ምስክርነቶች" : "Testimonials",
+            name: tExtra("testimonials"),
             href: isHomePage ? "#testimonials" : `/${locale}#testimonials`,
             isRoute: false,
         },
         {
-            name: isAm ? "ጥያቄዎች" : "FAQ",
+            name: tExtra("faq"),
             href: isHomePage ? "#faq" : `/${locale}#faq`,
             isRoute: false,
         },
@@ -115,7 +115,7 @@ export default function LandingNavbar() {
                         <div
                             className="hidden sm:inline-flex items-center rounded-full border border-border/70 dark:border-white/10 bg-background/60 p-0.5 text-[10px] font-mono font-semibold"
                             role="group"
-                            aria-label="Calendar mode"
+                            aria-label={tExtra("calendarModeAria")}
                         >
                             <button
                                 type="button"
@@ -125,11 +125,7 @@ export default function LandingNavbar() {
                                         ? "bg-orange-500 text-white"
                                         : "text-muted-foreground hover:text-foreground"
                                 }`}
-                                title={
-                                    isAm
-                                        ? "የኢትዮጵያ ዘመን አቆጣጠር"
-                                        : "Ethiopian Calendar"
-                                }
+                                title={tExtra("ecTooltip")}
                             >
                                 EC
                             </button>
@@ -141,11 +137,7 @@ export default function LandingNavbar() {
                                         ? "bg-foreground text-background"
                                         : "text-muted-foreground hover:text-foreground"
                                 }`}
-                                title={
-                                    isAm
-                                        ? "የፈረንጆች ዘመን አቆጣጠር"
-                                        : "Gregorian Calendar"
-                                }
+                                title={tExtra("gcTooltip")}
                             >
                                 GC
                             </button>
@@ -166,7 +158,7 @@ export default function LandingNavbar() {
                             type="button"
                             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
                             className="flex md:hidden size-8 items-center justify-center rounded-full border border-border/70 bg-background/60 text-foreground"
-                            aria-label="Toggle navigation menu"
+                            aria-label={tExtra("toggleMenuAria")}
                         >
                             {mobileMenuOpen ? (
                                 <X className="size-4" />

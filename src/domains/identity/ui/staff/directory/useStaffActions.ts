@@ -11,6 +11,7 @@ import { validateStrongPassword } from "@/domains/identity/ui/staff-sheet/helper
 
 export function useStaffActions(refetch: () => void) {
     const t = useTranslations("managerStaff");
+    const tValidation = useTranslations("validation");
     const [resetPin, { isLoading: resettingPin }] =
         useResetAdminStaffPinMutation();
     const [resetPassword, { isLoading: resettingPassword }] =
@@ -59,7 +60,7 @@ export function useStaffActions(refetch: () => void) {
     async function handleSavePassword() {
         if (!passwordTarget) return;
         const trimmed = passwordValue.trim();
-        const strongErr = validateStrongPassword(trimmed);
+        const strongErr = validateStrongPassword(trimmed, tValidation);
         if (strongErr) {
             toast.error(strongErr);
             return;

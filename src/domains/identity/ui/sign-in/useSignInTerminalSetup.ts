@@ -16,15 +16,13 @@ import {
 } from "./signInHelpers";
 
 interface UseSignInTerminalSetupParams {
-    isAm: boolean;
-    t: (key: string) => string;
+    t: (key: string, values?: Record<string, string | number>) => string;
     setError: (err: string) => void;
     setPin: (pin: string) => void;
     navigateToRoleHome: (roleCode: string, stationCode?: string | null) => void;
 }
 
 export function useSignInTerminalSetup({
-    isAm,
     t,
     setError,
     setPin,
@@ -80,7 +78,7 @@ export function useSignInTerminalSetup({
         const kioskToken = localStorage.getItem("restorch_floor_kiosk_token");
         const branch =
             localStorage.getItem("restorch_floor_kiosk_branch_name") ||
-            "Shared Floor";
+            t("sharedFloorFallback");
 
         const params = new URLSearchParams(window.location.search);
         if (params.get("kiosk_exit") === "1" || params.get("manager") === "1") {
@@ -93,7 +91,7 @@ export function useSignInTerminalSetup({
         if (isPaired && kioskToken) {
             router.replace("/floor-kiosk");
         }
-    }, [router]);
+    }, [router, t]);
 
     // Check localStorage on mount & auto-pair offline server installations
     useEffect(() => {
@@ -125,11 +123,7 @@ export function useSignInTerminalSetup({
         if (e) e.preventDefault();
         const trimmed = pairingInput.trim();
         if (!trimmed) {
-            setError(
-                isAm
-                    ? "እባክዎ የሬስቶራንትዎን ስም ያስገቡ።"
-                    : "Please enter your restaurant name.",
-            );
+            setError(t("enterRestaurantNameError"));
             return;
         }
 
@@ -147,9 +141,7 @@ export function useSignInTerminalSetup({
                 (err as { data?: { message?: string }; message?: string })?.data
                     ?.message ||
                 (err as { message?: string })?.message ||
-                (isAm
-                    ? "ሬስቶራንቱ አልተገኘም። እባክዎ በትክክል የተሰጠዎትን ስም ያስገቡ።"
-                    : "Restaurant not found. Please enter the exact restaurant name provided by your administrator.");
+                t("restaurantNotFoundError");
             setError(message);
         }
     };
@@ -167,9 +159,7 @@ export function useSignInTerminalSetup({
     const handleUnpairFloorKiosk = () => {
         clearFloorKioskPairing();
         setPairedKioskBranch(null);
-        toast.success(
-            isAm ? "ታብሌቱ በተሳካ ሁኔታ ተላቋል።" : "Tablet unpaired successfully.",
-        );
+        toast.success(t("tabletUnpairedSuccess"));
     };
 
     const handleFirstTimeSetupSubmit = async (e: FormEvent) => {
@@ -179,16 +169,12 @@ export function useSignInTerminalSetup({
             !setupEmail.trim() ||
             !setupPassword.trim()
         ) {
-            toast.error(
-                "Please fill in Cloud Server URL, Manager Email, and Password.",
-            );
+            toast.error(t("fillSetupFieldsError"));
             return;
         }
 
         try {
-            toast.info(
-                "Connecting to Cloud server and activating restaurant...",
-            );
+            toast.info(t("connectingCloudInfo"));
             const session = await firstTimeSetup({
                 cloudUrl: setupCloudUrl.trim(),
                 email: setupEmail.trim(),
@@ -206,7 +192,7 @@ export function useSignInTerminalSetup({
             const activeName =
                 session.context.branchName ||
                 session.context.displayName ||
-                "Restaurant";
+                t("restaurantFallback");
 
             if (activeTenantId) {
                 handlePairRestaurant({
@@ -215,7 +201,7 @@ export function useSignInTerminalSetup({
                 });
             }
 
-            toast.success(`Welcome! ${activeName} is now active.`);
+            toast.success(t("welcomeActiveToast", { name: activeName }));
             setShowFirstTimeModal(false);
 
             navigateToRoleHome(
@@ -227,7 +213,7 @@ export function useSignInTerminalSetup({
                 (err as { data?: { message?: string }; message?: string })?.data
                     ?.message ||
                 (err as { message?: string })?.message ||
-                "Failed to connect to Cloud server.";
+                t("cloudConnectError");
             toast.error(message);
         }
     };
@@ -236,7 +222,9 @@ export function useSignInTerminalSetup({
         if (!kioskPairPrompt) return;
         persistKioskSession(kioskPairPrompt, true);
         toast.success(
-            `Paired as Shared Waiter Board for ${kioskPairPrompt.branchName}!`,
+            t("pairedSharedBoardToast", {
+                branch: kioskPairPrompt.branchName,
+            }),
         );
         setKioskPairPrompt(null);
         router.push("/floor-kiosk");

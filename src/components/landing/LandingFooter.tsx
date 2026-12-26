@@ -1,141 +1,118 @@
 "use client";
 
-import { useLocale } from "next-intl";
+import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 
 const FOOTER_COLUMNS = [
     {
-        title: "Platform",
-        titleAm: "መድረክ",
+        titleKey: "colPlatform",
         links: [
             {
-                label: "Front of House",
-                labelAm: "የአዳራሽ አገልግሎት",
+                labelKey: "linkFrontOfHouse",
                 href: "#connected-platform",
             },
             {
-                label: "Kitchen KDS",
-                labelAm: "ኩሽና (KDS)",
+                labelKey: "linkKitchenKds",
                 href: "#connected-platform",
             },
             {
-                label: "Inventory & Store",
-                labelAm: "ክምችት እና ስቶር",
+                labelKey: "linkInventoryStore",
                 href: "#connected-platform",
             },
             {
-                label: "Cashier & Z-Report",
-                labelAm: "ካሼር እና Z-Report",
+                labelKey: "linkCashierZReport",
                 href: "#how-it-works",
             },
             {
-                label: "Delivery & Hotel",
-                labelAm: "ዴሊቨሪ እና ሆቴል",
+                labelKey: "linkDeliveryHotel",
                 href: "#connected-platform",
             },
         ],
     },
     {
-        title: "Solutions",
-        titleAm: "መፍትሄዎች",
+        titleKey: "colSolutions",
         links: [
             {
-                label: "Restaurants & Lounges",
-                labelAm: "ሬስቶራንቶች እና ላውንጆች",
+                labelKey: "linkRestaurantsLounges",
                 href: "#connected-platform",
             },
             {
-                label: "Hotels & Resorts",
-                labelAm: "ሆቴሎች እና ሪዞርቶች",
+                labelKey: "linkHotelsResorts",
                 href: "#connected-platform",
             },
             {
-                label: "Cafés & Bakeries",
-                labelAm: "ካፌዎች እና ዳቦ ቤቶች",
+                labelKey: "linkCafesBakeries",
                 href: "#connected-platform",
             },
             {
-                label: "Market Prices",
-                labelAm: "የገበያ ዋጋ",
+                labelKey: "linkMarketPrices",
                 href: "/market-prices",
                 isRoute: true,
             },
             {
-                label: "Testimonials",
-                labelAm: "ምስክርነቶች",
+                labelKey: "linkTestimonials",
                 href: "#testimonials",
             },
         ],
     },
     {
-        title: "Roles",
-        titleAm: "ሚናዎች",
+        titleKey: "colRoles",
         links: [
             {
-                label: "Owner Admin",
-                labelAm: "ባለቤት",
+                labelKey: "linkOwnerAdmin",
                 href: "/sign-in",
                 isRoute: true,
             },
             {
-                label: "Branch Manager",
-                labelAm: "የቅርንጫፍ ስራ አስኪያጅ",
+                labelKey: "linkBranchManager",
                 href: "/sign-in",
                 isRoute: true,
             },
             {
-                label: "Waiter POS",
-                labelAm: "አስተናጋጅ POS",
+                labelKey: "linkWaiterPos",
                 href: "/sign-in",
                 isRoute: true,
             },
             {
-                label: "Kitchen & Bar",
-                labelAm: "ኩሽና እና ባር",
+                labelKey: "linkKitchenBar",
                 href: "/sign-in",
                 isRoute: true,
             },
             {
-                label: "Store & Cashier",
-                labelAm: "ስቶር እና ካሼር",
+                labelKey: "linkStoreCashier",
                 href: "/sign-in",
                 isRoute: true,
             },
         ],
     },
     {
-        title: "Resources",
-        titleAm: "መርጃዎች",
+        titleKey: "colResources",
         links: [
             {
-                label: "How It Works",
-                labelAm: "እንዴት ይሰራል",
+                labelKey: "linkHowItWorks",
                 href: "#how-it-works",
             },
             {
-                label: "Testimonials",
-                labelAm: "ምስክርነቶች",
+                labelKey: "linkTestimonials",
                 href: "#testimonials",
             },
             {
-                label: "Market Prices",
-                labelAm: "የገበያ ዋጋ",
+                labelKey: "linkMarketPrices",
                 href: "/market-prices",
                 isRoute: true,
             },
-            { label: "FAQs", labelAm: "ተደጋጋሚ ጥያቄዎች", href: "#faq" },
+            { labelKey: "linkFaqs", href: "#faq" },
             {
-                label: "Get Started",
-                labelAm: "ይጀምሩ",
+                labelKey: "linkGetStarted",
                 href: "/sign-in",
                 isRoute: true,
             },
         ],
     },
-];
+] as const;
 
 export default function LandingFooter() {
-    const isAm = useLocale() === "am";
+    const t = useTranslations("landingExtra.footer");
 
     return (
         <footer className="relative overflow-hidden border-t border-border/60 bg-secondary/25 dark:bg-background text-foreground pt-16 sm:pt-20">
@@ -143,30 +120,26 @@ export default function LandingFooter() {
                 {/* 5-Column Footer Links */}
                 <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-8 sm:gap-10">
                     {FOOTER_COLUMNS.map(col => (
-                        <div key={col.title}>
+                        <div key={col.titleKey}>
                             <h4 className="text-sm font-semibold tracking-tight text-foreground">
-                                {isAm ? col.titleAm : col.title}
+                                {t(col.titleKey)}
                             </h4>
                             <ul className="mt-4 space-y-2.5 text-xs sm:text-[13px] text-muted-foreground">
                                 {col.links.map(item => (
-                                    <li key={item.label}>
-                                        {item.isRoute ? (
+                                    <li key={item.labelKey}>
+                                        {"isRoute" in item && item.isRoute ? (
                                             <Link
                                                 href={item.href}
                                                 className="hover:text-orange-600 dark:hover:text-orange-400 transition-colors"
                                             >
-                                                {isAm
-                                                    ? item.labelAm
-                                                    : item.label}
+                                                {t(item.labelKey)}
                                             </Link>
                                         ) : (
                                             <a
                                                 href={item.href}
                                                 className="hover:text-orange-600 dark:hover:text-orange-400 transition-colors"
                                             >
-                                                {isAm
-                                                    ? item.labelAm
-                                                    : item.label}
+                                                {t(item.labelKey)}
                                             </a>
                                         )}
                                     </li>
@@ -178,7 +151,7 @@ export default function LandingFooter() {
                     {/* Contact Column */}
                     <div>
                         <h4 className="text-sm font-semibold tracking-tight text-foreground">
-                            {isAm ? "ያግኙን" : "Contact"}
+                            {t("contactHeading")}
                         </h4>
                         <ul className="mt-4 space-y-2.5 text-xs sm:text-[13px] text-muted-foreground">
                             <li>
@@ -197,17 +170,13 @@ export default function LandingFooter() {
                                     +251 911 000 000
                                 </a>
                             </li>
-                            <li>
-                                {isAm ? "ቦሌ፣ አዲስ አበባ" : "Bole, Addis Ababa"}
-                            </li>
+                            <li>{t("cityAddress")}</li>
                             <li>
                                 <Link
                                     href="/sign-in"
                                     className="font-medium text-orange-600 dark:text-orange-400 hover:underline transition-colors"
                                 >
-                                    {isAm
-                                        ? "ወደ ስራ ቦታ ይግቡ →"
-                                        : "Launch Workspace →"}
+                                    {t("launchWorkspace")}
                                 </Link>
                             </li>
                         </ul>
@@ -218,15 +187,11 @@ export default function LandingFooter() {
                 <div className="mt-12 border-t border-border/60 pt-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
                     <div className="space-y-1.5 text-xs sm:text-[13px] text-muted-foreground">
                         <p className="text-foreground/85">
-                            {isAm
-                                ? "Restorch Hospitality OS፣ ቦሌ መድኃኔዓለም፣ አዲስ አበባ፣ ኢትዮጵያ።"
-                                : "Restorch Hospitality OS, Bole Medhanealem, Addis Ababa, Ethiopia."}
+                            {t("legalAddress")}
                         </p>
                         <p>
                             &copy; {new Date().getFullYear()} Restorch.{" "}
-                            {isAm
-                                ? "መብቱ በህግ የተጠበቀ ነው።"
-                                : "All rights reserved."}
+                            {t("copyrightSuffix")}
                         </p>
                     </div>
 

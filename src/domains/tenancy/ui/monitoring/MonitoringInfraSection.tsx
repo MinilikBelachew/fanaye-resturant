@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import {
     Activity,
     AlertOctagon,
@@ -39,6 +40,11 @@ export function MonitoringInfraSection({
     heapPct,
     overallTone,
 }: MonitoringInfraSectionProps) {
+    const t = useTranslations("superAdmin.monitoring");
+    const statusText = effectiveOverview
+        ? (t(`overallStatuses.${effectiveOverview.overallStatus}`) ??
+          effectiveOverview.overallStatus)
+        : "";
     return (
         <>
             {effectiveOverview && (
@@ -54,13 +60,14 @@ export function MonitoringInfraSection({
                             <AlertTriangle className="h-5 w-5" />
                         )}
                         <span className="text-sm font-semibold">
-                            System Status: {effectiveOverview.overallStatus}
+                            {t("systemStatusLabel", { status: statusText })}
                         </span>
                         <span className="text-xs opacity-75">
-                            Checked{" "}
-                            {new Date(
-                                effectiveOverview.checkedAt,
-                            ).toLocaleTimeString()}
+                            {t("checkedAt", {
+                                time: new Date(
+                                    effectiveOverview.checkedAt,
+                                ).toLocaleTimeString(),
+                            })}
                         </span>
                     </div>
                     {effectiveOverview.infrastructure.process.dockerImage && (
@@ -77,7 +84,7 @@ export function MonitoringInfraSection({
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 <div className="rounded-xl border border-stone-200 bg-white p-4 dark:border-stone-800 dark:bg-stone-900">
                     <div className="flex items-center justify-between text-xs font-medium text-stone-500">
-                        <span>PostgreSQL</span>
+                        <span>{t("postgres")}</span>
                         <Database className="h-4 w-4 text-stone-400" />
                     </div>
                     <div className="mt-2 flex items-baseline gap-2">
@@ -89,8 +96,11 @@ export function MonitoringInfraSection({
                                     : "text-rose-600"
                             }`}
                         >
-                            {effectiveOverview?.infrastructure.postgres
-                                .status ?? "—"}
+                            {effectiveOverview?.infrastructure.postgres.status
+                                ? t(
+                                      `serviceStates.${effectiveOverview.infrastructure.postgres.status}`,
+                                  )
+                                : "—"}
                         </span>
                         {effectiveOverview?.infrastructure.postgres.latencyMs !=
                             null && (
@@ -98,7 +108,7 @@ export function MonitoringInfraSection({
                                 {
                                     effectiveOverview.infrastructure.postgres
                                         .latencyMs
-                                }
+                                }{" "}
                                 ms
                             </span>
                         )}
@@ -107,7 +117,7 @@ export function MonitoringInfraSection({
 
                 <div className="rounded-xl border border-stone-200 bg-white p-4 dark:border-stone-800 dark:bg-stone-900">
                     <div className="flex items-center justify-between text-xs font-medium text-stone-500">
-                        <span>Redis &amp; Queues</span>
+                        <span>{t("redisQueues")}</span>
                         <Activity className="h-4 w-4 text-stone-400" />
                     </div>
                     <div className="mt-2 flex items-baseline gap-2">
@@ -122,8 +132,11 @@ export function MonitoringInfraSection({
                                       : "text-rose-600"
                             }`}
                         >
-                            {effectiveOverview?.infrastructure.redis.status ??
-                                "—"}
+                            {effectiveOverview?.infrastructure.redis.status
+                                ? t(
+                                      `serviceStates.${effectiveOverview.infrastructure.redis.status}`,
+                                  )
+                                : "—"}
                         </span>
                         {effectiveOverview?.infrastructure.redis.latencyMs !=
                             null && (
@@ -131,7 +144,7 @@ export function MonitoringInfraSection({
                                 {
                                     effectiveOverview.infrastructure.redis
                                         .latencyMs
-                                }
+                                }{" "}
                                 ms
                             </span>
                         )}
@@ -140,24 +153,35 @@ export function MonitoringInfraSection({
 
                 <div className="rounded-xl border border-stone-200 bg-white p-4 dark:border-stone-800 dark:bg-stone-900">
                     <div className="flex items-center justify-between text-xs font-medium text-stone-500">
-                        <span>API Process</span>
+                        <span>{t("apiProcess")}</span>
                         <Server className="h-4 w-4 text-stone-400" />
                     </div>
                     <div className="mt-2 text-xl font-bold text-stone-900 dark:text-stone-100">
                         {effectiveOverview
-                            ? `${effectiveOverview.infrastructure.process.cpuPct ?? 0}% CPU`
+                            ? t("cpuBadge", {
+                                  pct:
+                                      effectiveOverview.infrastructure.process
+                                          .cpuPct ?? 0,
+                              })
                             : "—"}
                     </div>
                     <div className="mt-0.5 text-xs text-stone-500">
                         {effectiveOverview
-                            ? `${effectiveOverview.infrastructure.process.memoryRssMb} MB RSS · Up ${formatUptime(effectiveOverview.infrastructure.process.uptimeSec)}`
-                            : "Loading..."}
+                            ? t("rssUptimeMeta", {
+                                  rss: effectiveOverview.infrastructure.process
+                                      .memoryRssMb,
+                                  uptime: formatUptime(
+                                      effectiveOverview.infrastructure.process
+                                          .uptimeSec,
+                                  ),
+                              })
+                            : t("loading")}
                     </div>
                 </div>
 
                 <div className="rounded-xl border border-stone-200 bg-white p-4 dark:border-stone-800 dark:bg-stone-900">
                     <div className="flex items-center justify-between text-xs font-medium text-stone-500">
-                        <span>Open Errors</span>
+                        <span>{t("openErrors")}</span>
                         <AlertTriangle className="h-4 w-4 text-rose-500" />
                     </div>
                     <div className="mt-2 flex items-baseline gap-2">
@@ -165,10 +189,14 @@ export function MonitoringInfraSection({
                             {effectiveOverview?.errorsSummary.open ?? 0}
                         </span>
                         <span className="text-xs text-stone-500">
-                            ({effectiveOverview?.errorsSummary.critical ?? 0}{" "}
-                            critical ·{" "}
-                            {effectiveOverview?.errorsSummary.resolved ?? 0}{" "}
-                            resolved)
+                            {t("errorsSummaryMeta", {
+                                critical:
+                                    effectiveOverview?.errorsSummary.critical ??
+                                    0,
+                                resolved:
+                                    effectiveOverview?.errorsSummary.resolved ??
+                                    0,
+                            })}
                         </span>
                     </div>
                 </div>
@@ -179,7 +207,7 @@ export function MonitoringInfraSection({
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
                         <div className="rounded-xl border border-stone-200 bg-white p-4 dark:border-stone-800 dark:bg-stone-900">
                             <div className="text-xs font-medium text-stone-500">
-                                Host CPU
+                                {t("hostCpu")}
                             </div>
                             <div className="mt-2 text-2xl font-bold tabular-nums text-stone-900 dark:text-stone-100">
                                 {host?.cpuPct ?? 0}%
@@ -194,13 +222,16 @@ export function MonitoringInfraSection({
                             </div>
                             <p className="mt-2 truncate text-[11px] text-stone-500">
                                 {host
-                                    ? `${host.cpuCount} cores · ${host.cpuModel}`
-                                    : "Waiting for samples"}
+                                    ? t("coresMeta", {
+                                          cores: host.cpuCount,
+                                          model: host.cpuModel,
+                                      })
+                                    : t("waitingForSamples")}
                             </p>
                         </div>
                         <div className="rounded-xl border border-stone-200 bg-white p-4 dark:border-stone-800 dark:bg-stone-900">
                             <div className="text-xs font-medium text-stone-500">
-                                Host memory
+                                {t("hostMemory")}
                             </div>
                             <div className="mt-2 text-2xl font-bold tabular-nums text-stone-900 dark:text-stone-100">
                                 {host?.memPct ?? 0}%
@@ -215,13 +246,17 @@ export function MonitoringInfraSection({
                             </div>
                             <p className="mt-2 text-[11px] text-stone-500">
                                 {host
-                                    ? `${host.memUsedMb} / ${host.memTotalMb} MB · ${host.memFreeMb} MB free`
-                                    : "Waiting for samples"}
+                                    ? t("memoryMeta", {
+                                          used: host.memUsedMb,
+                                          total: host.memTotalMb,
+                                          free: host.memFreeMb,
+                                      })
+                                    : t("waitingForSamples")}
                             </p>
                         </div>
                         <div className="rounded-xl border border-stone-200 bg-white p-4 dark:border-stone-800 dark:bg-stone-900">
                             <div className="text-xs font-medium text-stone-500">
-                                API heap
+                                {t("apiHeap")}
                             </div>
                             <div className="mt-2 text-2xl font-bold tabular-nums text-stone-900 dark:text-stone-100">
                                 {heapPct}%
@@ -235,18 +270,17 @@ export function MonitoringInfraSection({
                                 />
                             </div>
                             <p className="mt-2 text-[11px] text-stone-500">
-                                {liveOverview.infrastructure.process.heapUsedMb}{" "}
-                                /{" "}
-                                {
-                                    liveOverview.infrastructure.process
-                                        .heapTotalMb
-                                }{" "}
-                                MB heap
+                                {t("heapMeta", {
+                                    used: liveOverview.infrastructure.process
+                                        .heapUsedMb,
+                                    total: liveOverview.infrastructure.process
+                                        .heapTotalMb,
+                                })}
                             </p>
                         </div>
                         <div className="rounded-xl border border-stone-200 bg-white p-4 dark:border-stone-800 dark:bg-stone-900">
                             <div className="text-xs font-medium text-stone-500">
-                                Server
+                                {t("server")}
                             </div>
                             <div className="mt-2 truncate text-sm font-semibold text-stone-900 dark:text-stone-100">
                                 {host?.hostname ?? "—"}
@@ -255,11 +289,11 @@ export function MonitoringInfraSection({
                                 {host?.platform ?? "—"}
                             </p>
                             <p className="mt-1 text-[11px] text-stone-500">
-                                Node{" "}
-                                {
-                                    liveOverview.infrastructure.process
-                                        .nodeVersion
-                                }
+                                {t("nodeVersion", {
+                                    version:
+                                        liveOverview.infrastructure.process
+                                            .nodeVersion,
+                                })}
                             </p>
                         </div>
                     </div>
@@ -268,10 +302,10 @@ export function MonitoringInfraSection({
                         <div className="rounded-xl border border-stone-200 bg-white p-4 dark:border-stone-800 dark:bg-stone-900">
                             <div className="mb-3 flex items-center justify-between">
                                 <h2 className="text-sm font-semibold text-stone-800 dark:text-stone-200">
-                                    CPU usage
+                                    {t("cpuUsage")}
                                 </h2>
                                 <span className="text-[11px] text-stone-500">
-                                    Last 3 minutes
+                                    {t("last3Minutes")}
                                 </span>
                             </div>
                             <div className="h-52 w-full">
@@ -301,7 +335,7 @@ export function MonitoringInfraSection({
                                         <Line
                                             type="monotone"
                                             dataKey="hostCpuPct"
-                                            name="Host CPU"
+                                            name={t("seriesHostCpu")}
                                             stroke="#0ea5e9"
                                             strokeWidth={2}
                                             dot={false}
@@ -310,7 +344,7 @@ export function MonitoringInfraSection({
                                         <Line
                                             type="monotone"
                                             dataKey="processCpuPct"
-                                            name="API process"
+                                            name={t("seriesApiProcess")}
                                             stroke="#f59e0b"
                                             strokeWidth={2}
                                             dot={false}
@@ -323,10 +357,10 @@ export function MonitoringInfraSection({
                         <div className="rounded-xl border border-stone-200 bg-white p-4 dark:border-stone-800 dark:bg-stone-900">
                             <div className="mb-3 flex items-center justify-between">
                                 <h2 className="text-sm font-semibold text-stone-800 dark:text-stone-200">
-                                    Memory usage
+                                    {t("memoryUsage")}
                                 </h2>
                                 <span className="text-[11px] text-stone-500">
-                                    Last 3 minutes
+                                    {t("last3Minutes")}
                                 </span>
                             </div>
                             <div className="h-52 w-full">
@@ -370,7 +404,7 @@ export function MonitoringInfraSection({
                                         <Line
                                             type="monotone"
                                             dataKey="hostMemPct"
-                                            name="Host RAM"
+                                            name={t("seriesHostRam")}
                                             stroke="#8b5cf6"
                                             strokeWidth={2}
                                             dot={false}
@@ -379,7 +413,7 @@ export function MonitoringInfraSection({
                                         <Line
                                             type="monotone"
                                             dataKey="heapPct"
-                                            name="API heap"
+                                            name={t("seriesApiHeap")}
                                             stroke="#f59e0b"
                                             strokeWidth={2}
                                             dot={false}
@@ -401,6 +435,7 @@ export function MonitoringErrorTrendChart({
 }: {
     effectiveOverview: SystemMonitoringState["effectiveOverview"];
 }) {
+    const t = useTranslations("superAdmin.monitoring");
     if (!effectiveOverview || effectiveOverview.trend.length === 0) {
         return null;
     }
@@ -408,7 +443,7 @@ export function MonitoringErrorTrendChart({
     return (
         <div className="rounded-xl border border-stone-200 bg-white p-4 dark:border-stone-800 dark:bg-stone-900">
             <h2 className="mb-3 text-sm font-semibold text-stone-800 dark:text-stone-200">
-                7-Day Error Occurrences
+                {t("errorTrendTitle")}
             </h2>
             <div className="h-44 w-full">
                 <ResponsiveContainer width="100%" height="100%">
@@ -425,20 +460,20 @@ export function MonitoringErrorTrendChart({
                             dataKey="critical"
                             stackId="a"
                             fill="#e11d48"
-                            name="Critical"
+                            name={t("severities.CRITICAL")}
                             radius={[2, 2, 0, 0]}
                         />
                         <Bar
                             dataKey="error"
                             stackId="a"
                             fill="#f97316"
-                            name="Error"
+                            name={t("severities.ERROR")}
                         />
                         <Bar
                             dataKey="warn"
                             stackId="a"
                             fill="#f59e0b"
-                            name="Warn"
+                            name={t("severities.WARN")}
                         />
                     </BarChart>
                 </ResponsiveContainer>

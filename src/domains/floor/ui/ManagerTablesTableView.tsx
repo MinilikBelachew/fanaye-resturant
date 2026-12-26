@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { useTranslations } from "next-intl";
 import Image from "next/image";
 import { BellRing, ChefHat, ChevronRight, Sparkles, Users } from "lucide-react";
 import type {
@@ -38,12 +39,15 @@ export function ManagerTablesTableView({
     onSelectTable,
     labels,
 }: ManagerTablesTableViewProps) {
+    const t = useTranslations("managerTables");
     const groups = groupFloorTables(tables, locations);
 
     if (tables.length === 0) {
         return (
             <div className="rounded-[18px] border border-hairline bg-card p-12 text-center">
-                <p className="text-[14px] text-slate-gray">No tables found.</p>
+                <p className="text-[14px] text-slate-gray">
+                    {t("noTablesFound")}
+                </p>
             </div>
         );
     }
@@ -74,7 +78,7 @@ export function ManagerTablesTableView({
                                 ) : null}
                             </div>
                             <span className="text-[12px] font-medium text-slate-gray">
-                                {group.tables.length} tables
+                                {group.tables.length} {t("tablesSuffix")}
                             </span>
                         </div>
 
@@ -195,7 +199,9 @@ export function ManagerTablesTableView({
                                                                 {
                                                                     table.readyItemCount
                                                                 }{" "}
-                                                                ready
+                                                                {t(
+                                                                    "readyShort",
+                                                                )}
                                                             </span>
                                                         </span>
                                                     ) : table.cookingItemCount >
@@ -206,16 +212,20 @@ export function ManagerTablesTableView({
                                                                 {
                                                                     table.cookingItemCount
                                                                 }{" "}
-                                                                cooking
+                                                                {t(
+                                                                    "cookingShort",
+                                                                )}
                                                             </span>
                                                         </span>
                                                     ) : occupied ? (
                                                         <span className="text-[12px] font-medium text-slate-gray">
-                                                            Seated
+                                                            {t("seatedStatus")}
                                                         </span>
                                                     ) : (
                                                         <span className="text-[12px] text-slate-gray">
-                                                            Ready for seating
+                                                            {t(
+                                                                "readyForSeating",
+                                                            )}
                                                         </span>
                                                     )}
                                                 </td>

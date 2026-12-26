@@ -17,6 +17,7 @@ export default function OrderMenuHeader({ order }: { order: OrderMenuState }) {
         tableLabel,
         onClose,
         t,
+        tExtra,
         isDispatcher,
         data,
         searchQuery,
@@ -39,7 +40,9 @@ export default function OrderMenuHeader({ order }: { order: OrderMenuState }) {
                 >
                     <ArrowLeft className="size-4" />
                     <span className="hidden md:inline text-[13px] font-semibold ml-1.5">
-                        {isDispatcher ? "Back to call" : "Back to Table"}
+                        {isDispatcher
+                            ? tExtra("backToCall")
+                            : tExtra("backToTable")}
                     </span>
                 </Button>
                 <div className="hidden sm:block h-5 w-px bg-hairline shrink-0" />
@@ -53,7 +56,9 @@ export default function OrderMenuHeader({ order }: { order: OrderMenuState }) {
                             "bg-primary-soft text-primary",
                         )}
                     >
-                        {isDispatcher ? "Call pickup" : "Take Order"}
+                        {isDispatcher
+                            ? tExtra("callPickupBadge")
+                            : tExtra("takeOrderBadge")}
                     </span>
                     {data?.activePeriod ? (
                         <span className="hidden rounded-full bg-secondary px-2.5 py-0.5 text-[10.5px] font-medium text-slate-gray lg:inline-flex shrink-0">
@@ -89,7 +94,11 @@ export default function OrderMenuHeader({ order }: { order: OrderMenuState }) {
                     type="button"
                     onClick={toggleHideImages}
                     aria-pressed={hideImages}
-                    title={hideImages ? "Show dish images" : "Hide dish images"}
+                    title={
+                        hideImages
+                            ? tExtra("showImagesTitle")
+                            : tExtra("hideImagesTitle")
+                    }
                     className={cn(
                         "flex size-8 sm:h-9 sm:w-auto sm:px-2.5 items-center justify-center gap-1.5 rounded-full border text-slate-gray transition-colors shrink-0",
                         hideImages
@@ -103,7 +112,9 @@ export default function OrderMenuHeader({ order }: { order: OrderMenuState }) {
                         <ImageIcon className="size-3.5 sm:size-4" />
                     )}
                     <span className="hidden sm:inline text-[11px] font-semibold">
-                        {hideImages ? "Images off" : "Images"}
+                        {hideImages
+                            ? tExtra("imagesOff")
+                            : tExtra("imagesLabel")}
                     </span>
                 </button>
 
@@ -123,7 +134,7 @@ export default function OrderMenuHeader({ order }: { order: OrderMenuState }) {
 
                 <button
                     type="button"
-                    aria-label="Close"
+                    aria-label={tExtra("closeAria")}
                     className="flex size-8 sm:size-9 items-center justify-center rounded-full border border-hairline bg-card text-slate-gray transition-colors hover:bg-accent hover:text-foreground shrink-0"
                     onClick={onClose}
                 >

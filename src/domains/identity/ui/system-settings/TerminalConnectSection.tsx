@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import QRCode from "qrcode";
 import {
     Wifi,
@@ -28,72 +29,62 @@ import { toast } from "@/lib/toast";
 
 import { useGetSyncStatusQuery } from "@/context/services/syncApi";
 
+type StationKey =
+    | "waiter"
+    | "kitchen"
+    | "cashier"
+    | "barista"
+    | "softDrinks"
+    | "bakery";
+
 interface StationLink {
-    title: string;
+    key: StationKey;
     path: string;
-    description: string;
     icon: React.ElementType;
-    badge: string;
     badgeColor: string;
 }
 
 const STATIONS: StationLink[] = [
     {
-        title: "Waiters & Floor POS",
+        key: "waiter",
         path: "/waiter",
-        description:
-            "Mobile ordering, table floor plan, split bills, and order status.",
         icon: Smartphone,
-        badge: "Floor Staff",
         badgeColor: "bg-orange-500/10 text-orange-600 border-orange-500/20",
     },
     {
-        title: "Kitchen Display (KDS)",
+        key: "kitchen",
         path: "/kitchen",
-        description:
-            "Live kitchen tickets, order queue, prep timers, and order ready beeps.",
         icon: UtensilsCrossed,
-        badge: "Chef Station",
         badgeColor: "bg-red-500/10 text-red-600 border-red-500/20",
     },
     {
-        title: "Cashier Register",
+        key: "cashier",
         path: "/cashier",
-        description:
-            "Bill settlements, cash drawers, thermal receipt printing, and daily reconciliation.",
         icon: Receipt,
-        badge: "Cashier",
         badgeColor: "bg-emerald-500/10 text-emerald-600 border-emerald-500/20",
     },
     {
-        title: "Barista & Coffee",
+        key: "barista",
         path: "/barista",
-        description:
-            "Dedicated station for espresso, buna, tea, and specialty beverages.",
         icon: Coffee,
-        badge: "Buna Station",
         badgeColor: "bg-amber-500/10 text-amber-600 border-amber-500/20",
     },
     {
-        title: "Bar & Drinks",
+        key: "softDrinks",
         path: "/soft-drinks",
-        description:
-            "Beverage station for soft drinks, beers, wines, and bottled water.",
         icon: Wine,
-        badge: "Bar Station",
         badgeColor: "bg-blue-500/10 text-blue-600 border-blue-500/20",
     },
     {
-        title: "Bakery & Desserts",
+        key: "bakery",
         path: "/cakes",
-        description: "Live dispatch for cakes, pastries, and dessert orders.",
         icon: Cake,
-        badge: "Bakery",
         badgeColor: "bg-pink-500/10 text-pink-600 border-pink-500/20",
     },
 ];
 
 export default function TerminalConnectSection() {
+    const t = useTranslations("settings.terminalConnect");
     const { data: syncStatus } = useGetSyncStatusQuery();
     const [origin, setOrigin] = useState<string>("");
     const [qrCodeUrl, setQrCodeUrl] = useState<string>("");
@@ -136,7 +127,7 @@ export default function TerminalConnectSection() {
         if (typeof navigator !== "undefined") {
             navigator.clipboard.writeText(text);
             setCopiedPath(path);
-            toast.success("Link copied to clipboard!");
+            toast.success(t("copiedToast"));
             setTimeout(() => setCopiedPath(null), 2500);
         }
     };
@@ -156,11 +147,10 @@ export default function TerminalConnectSection() {
                             </div>
                             <div>
                                 <CardTitle className="text-base font-semibold">
-                                    Local Restaurant Network (Wi-Fi)
+                                    {t("networkTitle")}
                                 </CardTitle>
                                 <CardDescription className="text-xs">
-                                    Staff tablets and phones connect to this
-                                    address over local Wi-Fi without internet.
+                                    {t("networkDesc")}
                                 </CardDescription>
                             </div>
                         </div>
@@ -169,7 +159,7 @@ export default function TerminalConnectSection() {
                             className="w-fit px-3 py-1 text-xs font-mono font-medium bg-emerald-500/10 text-emerald-600 border-emerald-500/20 flex items-center gap-1.5"
                         >
                             <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-                            Server Live
+                            {t("serverLive")}
                         </Badge>
                     </div>
                 </CardHeader>
@@ -188,12 +178,12 @@ export default function TerminalConnectSection() {
                                 {copiedPath === "main" ? (
                                     <>
                                         <Check className="h-3.5 w-3.5 text-emerald-600" />
-                                        Copied
+                                        {t("copiedBtn")}
                                     </>
                                 ) : (
                                     <>
                                         <Copy className="h-3.5 w-3.5" />
-                                        Copy Address
+                                        {t("copyAddress")}
                                     </>
                                 )}
                             </Button>
@@ -203,7 +193,7 @@ export default function TerminalConnectSection() {
                     {/* Available Network IPs and Custom IP Picker */}
                     <div className="mt-4 pt-4 border-t border-border/50">
                         <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">
-                            Select Network Interface or Enter Static IP:
+                            {t("selectIpHeading")}
                         </div>
                         <div className="flex flex-wrap items-center gap-2 mb-3">
                             {detectedIps.map(item => (
@@ -236,14 +226,14 @@ export default function TerminalConnectSection() {
                                     className="h-8 text-xs text-muted-foreground"
                                     onClick={() => setCustomIp("")}
                                 >
-                                    Reset to Default
+                                    {t("resetDefault")}
                                 </Button>
                             )}
                         </div>
                         <div className="flex items-center gap-2">
                             <input
                                 type="text"
-                                placeholder="Or type custom static IP (e.g. 192.168.1.150)..."
+                                placeholder={t("customIpPlaceholder")}
                                 value={customIp}
                                 onChange={e =>
                                     setCustomIp(e.target.value.trim())
@@ -261,11 +251,10 @@ export default function TerminalConnectSection() {
                     <CardHeader className="pb-2">
                         <div className="flex items-center gap-2 text-primary font-semibold text-sm">
                             <QrCode className="h-4 w-4" />
-                            Scan to Connect Staff Phone
+                            {t("scanTitle")}
                         </div>
                         <CardDescription className="text-xs">
-                            Point any smartphone camera at this QR code to open
-                            the restaurant app immediately.
+                            {t("scanDesc")}
                         </CardDescription>
                     </CardHeader>
                     <CardContent className="flex flex-col items-center justify-center py-4">
@@ -273,18 +262,17 @@ export default function TerminalConnectSection() {
                             {qrCodeUrl ? (
                                 <img
                                     src={qrCodeUrl}
-                                    alt="Staff QR Code"
+                                    alt={t("qrAlt")}
                                     className="w-48 h-48 rounded-xl object-contain"
                                 />
                             ) : (
                                 <div className="w-48 h-48 flex items-center justify-center bg-muted text-muted-foreground text-xs">
-                                    Generating QR...
+                                    {t("generatingQr")}
                                 </div>
                             )}
                         </div>
                         <p className="mt-3 text-xs text-muted-foreground text-center max-w-[220px]">
-                            Works on Android and iPhone without downloading from
-                            App Store.
+                            {t("deviceCompatHint")}
                         </p>
                     </CardContent>
                 </Card>
@@ -292,11 +280,10 @@ export default function TerminalConnectSection() {
                 <Card className="md:col-span-7 border-border bg-card shadow-sm">
                     <CardHeader className="pb-3">
                         <CardTitle className="text-base font-semibold">
-                            3-Step Quick Setup Guide
+                            {t("guideTitle")}
                         </CardTitle>
                         <CardDescription className="text-xs">
-                            How waiters and kitchen staff connect in under 30
-                            seconds.
+                            {t("guideDesc")}
                         </CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-4">
@@ -306,13 +293,10 @@ export default function TerminalConnectSection() {
                             </div>
                             <div>
                                 <h4 className="text-sm font-medium text-foreground">
-                                    Connect to Restaurant Wi-Fi
+                                    {t("step1Title")}
                                 </h4>
                                 <p className="text-xs text-muted-foreground mt-0.5">
-                                    Turn on Wi-Fi on the waiter phone or kitchen
-                                    tablet, and select your restaurant network
-                                    (or the PC Mobile Hotspot). No internet
-                                    connection is needed.
+                                    {t("step1Desc")}
                                 </p>
                             </div>
                         </div>
@@ -323,11 +307,10 @@ export default function TerminalConnectSection() {
                             </div>
                             <div>
                                 <h4 className="text-sm font-medium text-foreground">
-                                    Scan QR Code or Open Link
+                                    {t("step2Title")}
                                 </h4>
                                 <p className="text-xs text-muted-foreground mt-0.5">
-                                    Scan the QR code on the left, or open
-                                    Chrome/Safari and enter{" "}
+                                    {t("step2Desc")}{" "}
                                     <code>
                                         {origin || "http://192.168.137.1:3000"}
                                     </code>
@@ -342,13 +325,10 @@ export default function TerminalConnectSection() {
                             </div>
                             <div>
                                 <h4 className="text-sm font-medium text-foreground">
-                                    Enter Staff PIN
+                                    {t("step3Title")}
                                 </h4>
                                 <p className="text-xs text-muted-foreground mt-0.5">
-                                    The waiter or chef enters their 4-digit PIN.
-                                    The system automatically loads their
-                                    assigned station (Floor Map or Kitchen
-                                    Display).
+                                    {t("step3Desc")}
                                 </p>
                             </div>
                         </div>
@@ -360,7 +340,7 @@ export default function TerminalConnectSection() {
             <div>
                 <h3 className="text-sm font-semibold text-foreground mb-3 flex items-center gap-2">
                     <UtensilsCrossed className="h-4 w-4 text-primary" />
-                    Dedicated Station URLs (Kitchen, Bar, Cashier)
+                    {t("stationUrlsHeading")}
                 </h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
                     {STATIONS.map(station => {
@@ -381,19 +361,23 @@ export default function TerminalConnectSection() {
                                             </div>
                                             <div>
                                                 <CardTitle className="text-sm font-medium">
-                                                    {station.title}
+                                                    {t(
+                                                        `stations.${station.key}.title`,
+                                                    )}
                                                 </CardTitle>
                                                 <Badge
                                                     variant="outline"
                                                     className={`text-[10px] px-1.5 py-0 mt-0.5 font-normal ${station.badgeColor}`}
                                                 >
-                                                    {station.badge}
+                                                    {t(
+                                                        `stations.${station.key}.badge`,
+                                                    )}
                                                 </Badge>
                                             </div>
                                         </div>
                                     </div>
                                     <CardDescription className="text-xs mt-2 line-clamp-2">
-                                        {station.description}
+                                        {t(`stations.${station.key}.desc`)}
                                     </CardDescription>
                                 </CardHeader>
                                 <CardContent className="p-4 pt-2">
@@ -406,7 +390,7 @@ export default function TerminalConnectSection() {
                                                 size="icon"
                                                 variant="ghost"
                                                 className="h-7 w-7 text-muted-foreground hover:text-foreground"
-                                                title="Copy Link"
+                                                title={t("copyLinkTooltip")}
                                                 onClick={() =>
                                                     copyToClipboard(
                                                         fullUrl,
@@ -424,7 +408,7 @@ export default function TerminalConnectSection() {
                                                 size="icon"
                                                 variant="ghost"
                                                 className="h-7 w-7 text-muted-foreground hover:text-foreground"
-                                                title="Open Station in New Tab"
+                                                title={t("openTabTooltip")}
                                                 onClick={() =>
                                                     window.open(
                                                         fullUrl,

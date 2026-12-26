@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import { motion, useScroll, useTransform } from "framer-motion";
 import { formatEtb } from "@/lib/money";
 import type { SiteTemplateRenderProps } from "../restaurantTemplates";
@@ -19,6 +20,8 @@ export function CoffeeHouseMenuAndTimeline({
     menuItems: SiteTemplateRenderProps["menuItems"];
     sand: string;
 }) {
+    const t = useTranslations("siteTemplates.coffeeHouse");
+    const tc = useTranslations("siteTemplates.common");
     const cc = config.customCopy ?? {};
     const [hoveredDishIdx, setHoveredDishIdx] = useState<number | null>(null);
     const [showFullMenu, setShowFullMenu] = useState(false);
@@ -31,7 +34,7 @@ export function CoffeeHouseMenuAndTimeline({
     const timelineX = useTransform(timelineProgress, [0, 1], ["0%", "-26%"]);
 
     const signatureItems = menuItems.slice(0, 6);
-    const timelineStages = buildCoffeeTimelineStages(config);
+    const timelineStages = buildCoffeeTimelineStages(config, t);
 
     return (
         <>
@@ -42,16 +45,16 @@ export function CoffeeHouseMenuAndTimeline({
                 >
                     <div className="mx-auto max-w-[1400px] px-5 sm:px-8 space-y-12">
                         <div className="pb-4 border-b border-[#F4EDE2]/12 flex items-center justify-between sumac-mono text-[11px] uppercase tracking-[0.12em] text-[#9A9188]">
-                            <span>{cc.menuEyebrow || "(02) THE MENU"}</span>
-                            <span>SIGNATURES · HOVER TO TASTE</span>
+                            <span>{cc.menuEyebrow || t("menuEyebrow")}</span>
+                            <span>{t("signaturesHover")}</span>
                         </div>
 
                         <h2 className="sumac-serif text-4xl sm:text-6xl lg:text-[68px] font-semibold leading-[1.05] tracking-[-0.02em]">
                             {cc.menuTitle || (
                                 <>
-                                    Six favorites we&apos;re{" "}
+                                    {t("menuTitlePart1")}{" "}
                                     <span style={{ color: sand }}>
-                                        known for.
+                                        {t("menuTitleHighlight")}
                                     </span>
                                 </>
                             )}
@@ -99,7 +102,7 @@ export function CoffeeHouseMenuAndTimeline({
                                         <p className="col-span-8 sm:col-span-4 text-sm sm:text-[15px] text-[#9A9188] line-clamp-2">
                                             {item.description ||
                                                 item.categoryName ||
-                                                "Prepared fresh to order."}
+                                                tc("preparedFresh")}
                                         </p>
                                         <span
                                             className="col-span-4 sm:col-span-2 text-right sumac-mono text-xs sm:text-sm"
@@ -136,9 +139,7 @@ export function CoffeeHouseMenuAndTimeline({
 
                         <div className="flex flex-wrap items-center justify-between gap-4 pt-2">
                             <p className="text-sm text-[#9A9188] max-w-md">
-                                Every espresso can be poured with oat or almond
-                                milk, and pastries are baked in small batches
-                                throughout the morning.
+                                {t("oatAlmondNote")}
                             </p>
                             <button
                                 type="button"
@@ -146,8 +147,8 @@ export function CoffeeHouseMenuAndTimeline({
                                 className="rounded-full border border-[#F4EDE2]/30 px-6 py-2.5 text-[14px] font-medium text-[#F4EDE2] hover:border-[#D2AA7D] hover:text-[#D2AA7D] transition-colors cursor-pointer"
                             >
                                 {showFullMenu
-                                    ? "Hide full menu"
-                                    : "The full menu"}
+                                    ? t("hideFullMenu")
+                                    : t("theFullMenu")}
                             </button>
                         </div>
 
@@ -158,8 +159,8 @@ export function CoffeeHouseMenuAndTimeline({
                                     accentColor={sand}
                                     variant="editorial"
                                     layout={config.menuLayout ?? "editorial"}
-                                    title="Full Cafe & Bakery Menu"
-                                    subtitle="Live kitchen & barista offerings."
+                                    title={t("fullMenuTitle")}
+                                    subtitle={t("fullMenuSubtitle")}
                                 />
                             </div>
                         ) : null}
@@ -178,11 +179,14 @@ export function CoffeeHouseMenuAndTimeline({
                                 <div className="space-y-3">
                                     <p className="sumac-mono text-[11px] uppercase tracking-[0.12em] text-[#9A9188]">
                                         {cc.timelineEyebrow ||
-                                            `(03) A DAY AT ${tenantName.toUpperCase()}`}
+                                            t("timelineEyebrowDefault", {
+                                                tenantUpper:
+                                                    tenantName.toUpperCase(),
+                                            })}
                                     </p>
                                     <h2 className="sumac-serif text-4xl sm:text-6xl font-semibold tracking-[-0.02em]">
                                         {cc.timelineTitle ||
-                                            "From the oven to the last espresso."}
+                                            t("timelineTitleDefault")}
                                     </h2>
                                 </div>
 
@@ -279,7 +283,7 @@ export function CoffeeHouseMenuAndTimeline({
                                 transition={{ duration: 0.65 }}
                                 className="sumac-serif text-5xl sm:text-7xl lg:text-[96px] font-semibold leading-none tracking-[-0.02em] text-[#3A3530]"
                             >
-                                {cc.transitionTop || "Roast first."}
+                                {cc.transitionTop || t("transitionTop")}
                             </motion.p>
                             <motion.p
                                 initial={{ opacity: 0, x: 24 }}
@@ -288,7 +292,7 @@ export function CoffeeHouseMenuAndTimeline({
                                 transition={{ duration: 0.65, delay: 0.1 }}
                                 className="sumac-serif text-5xl sm:text-7xl lg:text-[96px] font-semibold leading-none tracking-[-0.02em] text-right text-[#A67346]"
                             >
-                                {cc.transitionBottom || "Sweet later."}
+                                {cc.transitionBottom || t("transitionBottom")}
                             </motion.p>
                         </div>
                     </section>

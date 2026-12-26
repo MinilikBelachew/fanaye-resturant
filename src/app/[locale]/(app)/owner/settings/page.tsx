@@ -23,7 +23,7 @@ import {
     Landmark,
     Wifi,
 } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -82,22 +82,38 @@ type SettingsTab =
     | "features"
     | "backup";
 
-const TABS: { id: SettingsTab; label: string; icon: React.ElementType }[] = [
-    { id: "general", label: "General", icon: Settings },
-    { id: "lookups", label: "Lookups", icon: Landmark },
-    { id: "role-access", label: "Role access", icon: KeyRound },
-    { id: "floor-kitchen", label: "Floor & Kitchen", icon: ChefHat },
-    { id: "fleet", label: "Supply & Fleet", icon: Truck },
-    { id: "terminals", label: "Connect Staff & Devices", icon: Wifi },
-    { id: "sync", label: "Cloud Sync", icon: Globe },
-    { id: "features", label: "Features & Modules", icon: SlidersHorizontal },
-    { id: "backup", label: "Backup & Restore", icon: HardDriveDownload },
+const TABS: {
+    id: SettingsTab;
+    labelKey:
+        | "general"
+        | "lookups"
+        | "roleAccess"
+        | "floorKitchen"
+        | "fleet"
+        | "terminals"
+        | "sync"
+        | "features"
+        | "backup";
+    icon: React.ElementType;
+}[] = [
+    { id: "general", labelKey: "general", icon: Settings },
+    { id: "lookups", labelKey: "lookups", icon: Landmark },
+    { id: "role-access", labelKey: "roleAccess", icon: KeyRound },
+    { id: "floor-kitchen", labelKey: "floorKitchen", icon: ChefHat },
+    { id: "fleet", labelKey: "fleet", icon: Truck },
+    { id: "terminals", labelKey: "terminals", icon: Wifi },
+    { id: "sync", labelKey: "sync", icon: Globe },
+    { id: "features", labelKey: "features", icon: SlidersHorizontal },
+    { id: "backup", labelKey: "backup", icon: HardDriveDownload },
 ];
 
 const VALID_TABS = new Set<SettingsTab>(TABS.map(t => t.id));
 
 export default function OwnerSettingsPage() {
+    const locale = useLocale();
+    const isAm = locale === "am";
     const t = useTranslations("owner");
+    const tPage = useTranslations("owner.settingsPage");
     const tTopBar = useTranslations("topbar");
     const tRoles = useTranslations("roleLabels");
     const searchParams = useSearchParams();
@@ -255,8 +271,8 @@ export default function OwnerSettingsPage() {
             <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
                 <PageHeader
                     compact
-                    eyebrow="Business"
-                    title="Settings"
+                    eyebrow={tPage("eyebrow")}
+                    title={tPage("title")}
                     description={t("settingsDesc")}
                 />
                 {(activeTab === "general" ||
@@ -296,7 +312,7 @@ export default function OwnerSettingsPage() {
                             )}
                         >
                             <Icon className="size-3 sm:size-3.5" />
-                            {tab.label}
+                            {tPage(`tabs.${tab.labelKey}`)}
                         </button>
                     );
                 })}
@@ -373,13 +389,13 @@ export default function OwnerSettingsPage() {
                                 <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
                                     <Calendar className="size-3 shrink-0 text-muted-foreground sm:size-3.5" />
                                     <h2 className="text-[12px] font-normal text-foreground sm:text-[13px] sm:font-medium">
-                                        Calendar
+                                        {tPage("calendarHeading")}
                                     </h2>
                                 </div>
                                 <p className="flex items-center gap-1.5 text-[10px] font-normal text-muted-foreground sm:text-[11px]">
                                     <Clock3 className="size-3 shrink-0" />
                                     <span className="truncate">
-                                        Africa/Addis_Ababa (UTC+3)
+                                        {tPage("timezoneValue")}
                                     </span>
                                 </p>
                             </div>
@@ -399,10 +415,14 @@ export default function OwnerSettingsPage() {
                                     )}
                                 >
                                     <p className="text-[11px] font-normal sm:text-[12px] sm:font-medium">
-                                        E.C. · Ethiopian
+                                        {tPage("ecLabel")}
                                     </p>
                                     <p className="mt-0.5 truncate text-[10px] font-normal opacity-80 sm:text-[11px]">
-                                        {getEthiopianDateDetails().formattedAm}
+                                        {isAm
+                                            ? getEthiopianDateDetails()
+                                                  .formattedAm
+                                            : getEthiopianDateDetails()
+                                                  .formattedEn}
                                     </p>
                                 </button>
                                 <button
@@ -419,11 +439,11 @@ export default function OwnerSettingsPage() {
                                     )}
                                 >
                                     <p className="text-[11px] font-normal sm:text-[12px] sm:font-medium">
-                                        G.C. · Gregorian
+                                        {tPage("gcLabel")}
                                     </p>
                                     <p className="mt-0.5 truncate text-[10px] font-normal opacity-80 sm:text-[11px]">
                                         {new Date().toLocaleDateString(
-                                            "en-US",
+                                            isAm ? "am-ET" : "en-US",
                                             {
                                                 month: "short",
                                                 day: "numeric",
@@ -524,22 +544,17 @@ export default function OwnerSettingsPage() {
                             <div className="space-y-1">
                                 <h2 className="text-[12px] font-normal sm:text-[14px] sm:font-medium tracking-tight text-foreground flex items-center gap-2">
                                     <Truck className="size-4 text-primary" />
-                                    <span>
-                                        Branch Supply Requests &amp; Fleet
-                                        Transit
-                                    </span>
+                                    <span>{tPage("fleetTitle")}</span>
                                 </h2>
                                 <p className="text-[11px] font-normal text-slate-gray sm:text-[12px]">
-                                    Configure auto-approval rules and driver
-                                    assignment requirements for inter-branch
-                                    inventory transfers.
+                                    {tPage("fleetDesc")}
                                 </p>
                             </div>
                             <Badge
                                 variant="outline"
                                 className="text-[9px] font-normal uppercase sm:text-[10px] sm:font-medium text-primary border-primary-border bg-primary-soft"
                             >
-                                Transit Rules
+                                {tPage("transitRulesBadge")}
                             </Badge>
                         </div>
 
@@ -549,8 +564,7 @@ export default function OwnerSettingsPage() {
                                 <div className="space-y-0.5">
                                     <div className="flex items-center gap-2">
                                         <p className="text-[12px] font-normal sm:text-[13px] sm:font-medium text-foreground">
-                                            Require Owner Approval for Supply
-                                            Requests
+                                            {tPage("requireApprovalTitle")}
                                         </p>
                                         <span
                                             className={cn(
@@ -561,14 +575,14 @@ export default function OwnerSettingsPage() {
                                             )}
                                         >
                                             {!autoApproveSupplyRequests
-                                                ? "Active (ON)"
-                                                : "Bypassed (OFF)"}
+                                                ? tPage("statusActiveOn")
+                                                : tPage("statusBypassedOff")}
                                         </span>
                                     </div>
                                     <p className="text-[11px] font-normal text-slate-gray sm:text-[12px] leading-relaxed">
                                         {!autoApproveSupplyRequests
-                                            ? "ON — Only the restaurant owner can approve or reject branch supply requests. Once approved, the central storekeeper can start preparing (PREPARING status). If rejected, the request cannot move forward."
-                                            : "OFF — Owner review is bypassed. Central storekeepers can immediately start preparing (PREPARING status) and dispatch stock to branches."}
+                                            ? tPage("requireApprovalOnDesc")
+                                            : tPage("requireApprovalOffDesc")}
                                     </p>
                                 </div>
                                 <button
@@ -582,7 +596,7 @@ export default function OwnerSettingsPage() {
                                             ? "bg-emerald-600"
                                             : "bg-zinc-300 dark:bg-zinc-700",
                                     )}
-                                    title="Toggle Owner Approval requirement"
+                                    title={tPage("toggleApprovalTitle")}
                                 >
                                     <span
                                         className={cn(
@@ -599,13 +613,10 @@ export default function OwnerSettingsPage() {
                             <div className="flex items-start justify-between gap-4 rounded-xl border border-hairline bg-surface-ivory/40 p-3 dark:bg-card/40 sm:p-3.5">
                                 <div className="space-y-0.5">
                                     <p className="text-[12px] font-normal sm:text-[13px] sm:font-medium text-foreground">
-                                        Require Driver Assignment for Dispatch
+                                        {tPage("requireDriverTitle")}
                                     </p>
                                     <p className="text-[11px] font-normal text-slate-gray sm:text-[12px] leading-relaxed">
-                                        When enabled, shipments leaving the
-                                        central warehouse must have a registered
-                                        driver and vehicle licence plate
-                                        assigned before departure.
+                                        {tPage("requireDriverDesc")}
                                     </p>
                                 </div>
                                 <button
@@ -642,12 +653,10 @@ export default function OwnerSettingsPage() {
                         <div className="space-y-1">
                             <h3 className="text-[12px] font-normal sm:text-[14px] sm:font-medium text-foreground flex items-center gap-2">
                                 <SlidersHorizontal className="size-4 text-primary" />
-                                <span>Operational Feature Controls</span>
+                                <span>{tPage("featuresTitle")}</span>
                             </h3>
                             <p className="text-[11px] font-normal text-slate-gray sm:text-[12px]">
-                                Enable or disable operational add-on modules for
-                                your restaurant. Disabling keeps your staff
-                                dashboard focused and streamlined.
+                                {tPage("featuresDesc")}
                             </p>
                         </div>
 
@@ -661,7 +670,7 @@ export default function OwnerSettingsPage() {
                                     <div className="space-y-1">
                                         <div className="flex items-center gap-2">
                                             <span className="text-[12px] font-normal sm:text-[13px] sm:font-medium text-foreground">
-                                                Basic Inventory Tracking
+                                                {tPage("basicInventoryTitle")}
                                             </span>
                                             <Badge
                                                 variant={
@@ -671,15 +680,12 @@ export default function OwnerSettingsPage() {
                                                 }
                                             >
                                                 {featureInventory
-                                                    ? "Active"
-                                                    : "Pure POS"}
+                                                    ? tPage("badgeActive")
+                                                    : tPage("purePosBadge")}
                                             </Badge>
                                         </div>
                                         <p className="text-[11px] text-slate-gray">
-                                            Tracks raw ingredients, stock levels
-                                            and recipes. When OFF, your system
-                                            runs as a pure POS with no stock
-                                            counting.
+                                            {tPage("basicInventoryDesc")}
                                         </p>
                                     </div>
                                 </div>
@@ -717,7 +723,7 @@ export default function OwnerSettingsPage() {
                                     <div className="space-y-1">
                                         <div className="flex items-center gap-2">
                                             <span className="text-[12px] font-normal sm:text-[13px] sm:font-medium text-foreground">
-                                                Central Warehouse & Transfers
+                                                {tPage("centralWarehouseTitle")}
                                             </span>
                                             <Badge
                                                 variant={
@@ -727,15 +733,12 @@ export default function OwnerSettingsPage() {
                                                 }
                                             >
                                                 {featureCentralWarehouse
-                                                    ? "Active"
-                                                    : "Single Store"}
+                                                    ? tPage("badgeActive")
+                                                    : tPage("singleStoreBadge")}
                                             </Badge>
                                         </div>
                                         <p className="text-[11px] text-slate-gray">
-                                            Unlocks central main warehouse,
-                                            inter-branch transfer supply
-                                            requests and multi-location
-                                            logistics.
+                                            {tPage("centralWarehouseDesc")}
                                         </p>
                                     </div>
                                 </div>
@@ -775,7 +778,7 @@ export default function OwnerSettingsPage() {
                                     <div className="space-y-1">
                                         <div className="flex items-center gap-2">
                                             <span className="text-[12px] font-normal sm:text-[13px] sm:font-medium text-foreground">
-                                                Telegram Cloud Backups
+                                                {tPage("telegramBackupsTitle")}
                                             </span>
                                             <Badge
                                                 variant={
@@ -785,14 +788,12 @@ export default function OwnerSettingsPage() {
                                                 }
                                             >
                                                 {featureTelegramBackup
-                                                    ? "Active"
-                                                    : "Disabled"}
+                                                    ? tPage("badgeActive")
+                                                    : tPage("badgeDisabled")}
                                             </Badge>
                                         </div>
                                         <p className="text-[11px] text-slate-gray">
-                                            Automated midnight .sql.gz database
-                                            exports sent directly to your
-                                            verified personal Telegram bot chat.
+                                            {tPage("telegramBackupsDesc")}
                                         </p>
                                     </div>
                                 </div>
@@ -832,8 +833,7 @@ export default function OwnerSettingsPage() {
                                     <div className="space-y-1">
                                         <div className="flex items-center gap-2">
                                             <span className="text-[12px] font-normal sm:text-[13px] sm:font-medium text-foreground">
-                                                Outside Orders & Returnable
-                                                Tableware Tracking
+                                                {tPage("outsideOrdersTitle")}
                                             </span>
                                             <Badge
                                                 variant={
@@ -843,16 +843,12 @@ export default function OwnerSettingsPage() {
                                                 }
                                             >
                                                 {featureOutsideOrders
-                                                    ? "Active"
-                                                    : "In-House Only"}
+                                                    ? tPage("badgeActive")
+                                                    : tPage("inHouseOnlyBadge")}
                                             </Badge>
                                         </div>
                                         <p className="text-[11px] text-slate-gray">
-                                            Enables off-site orders for
-                                            neighboring offices/buildings in
-                                            Waiter & Manager, and unlocks the
-                                            Kitchen/Bar Returnable Materials
-                                            tracking log for dishes and trays.
+                                            {tPage("outsideOrdersDesc")}
                                         </p>
                                     </div>
                                 </div>
@@ -892,7 +888,7 @@ export default function OwnerSettingsPage() {
                                     <div className="space-y-1">
                                         <div className="flex items-center gap-2">
                                             <span className="text-[12px] font-normal sm:text-[13px] sm:font-medium text-foreground">
-                                                AI Voice Business Advisor
+                                                {tPage("aiAdvisorTitle")}
                                             </span>
                                             <Badge
                                                 variant={
@@ -902,14 +898,12 @@ export default function OwnerSettingsPage() {
                                                 }
                                             >
                                                 {featureAiAdvisor
-                                                    ? "Active"
-                                                    : "Disabled"}
+                                                    ? tPage("badgeActive")
+                                                    : tPage("badgeDisabled")}
                                             </Badge>
                                         </div>
                                         <p className="text-[11px] text-slate-gray">
-                                            Voice-powered speech assistant with
-                                            instant business intelligence
-                                            analytics and revenue queries.
+                                            {tPage("aiAdvisorDesc")}
                                         </p>
                                     </div>
                                 </div>

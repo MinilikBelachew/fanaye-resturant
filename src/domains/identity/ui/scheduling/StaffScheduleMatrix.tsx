@@ -44,7 +44,6 @@ export default function StaffScheduleMatrix({
 }: StaffScheduleMatrixProps) {
     const schedule = useScheduleMatrix(multiBranch);
     const {
-        isAmharic,
         t,
         dispatch,
         branchFilter,
@@ -255,10 +254,9 @@ export default function StaffScheduleMatrix({
                                 <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
                                     <Sunrise className="size-3.5 shrink-0 text-sky-600 dark:text-sky-400 sm:size-4" />
                                     <span className="truncate text-[10px] font-bold text-foreground sm:text-xs">
-                                        {t("morningShift")} · 7:00 AM–3:00 PM{" "}
-                                        {isAmharic
-                                            ? "(1:00 ጠዋት – 9:00 ከሰዓት)"
-                                            : ""}
+                                        {t("morningShift")} ·{" "}
+                                        {t("morningTimeRange")}
+                                        {t("morningEthRange")}
                                     </span>
                                 </div>
                                 {analytics.morningCashier ? (
@@ -284,10 +282,9 @@ export default function StaffScheduleMatrix({
                                 <div className="flex items-center gap-2">
                                     <Sunset className="size-4 text-indigo-600 dark:text-indigo-400" />
                                     <span className="text-xs font-bold text-foreground">
-                                        {t("afternoonShift")} · 3:00 PM–11:00 PM{" "}
-                                        {isAmharic
-                                            ? "(9:00 ከሰዓት – 5:00 ማታ)"
-                                            : ""}
+                                        {t("afternoonShift")} ·{" "}
+                                        {t("afternoonTimeRange")}
+                                        {t("afternoonEthRange")}
                                     </span>
                                 </div>
                                 {analytics.afternoonCashier ? (
@@ -313,10 +310,9 @@ export default function StaffScheduleMatrix({
                                 <div className="flex items-center gap-2">
                                     <Moon className="size-4 text-indigo-600 dark:text-indigo-400" />
                                     <span className="text-xs font-bold text-foreground">
-                                        {t("nightShift")} · 11:00 PM–7:00 AM{" "}
-                                        {isAmharic
-                                            ? "(5:00 ማታ – 1:00 ጠዋት)"
-                                            : ""}
+                                        {t("nightShift")} ·{" "}
+                                        {t("nightTimeRange")}
+                                        {t("nightEthRange")}
                                     </span>
                                 </div>
                                 {analytics.nightCashier ? (

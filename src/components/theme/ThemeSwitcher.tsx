@@ -1,22 +1,28 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { Monitor, Moon, Sun } from "lucide-react";
 import { useTheme, type ThemeMode } from "@/components/theme/ThemeProvider";
 import { cn } from "@/lib/utils";
 
-const OPTIONS: { id: ThemeMode; label: string; icon: typeof Sun }[] = [
-    { id: "light", label: "Light", icon: Sun },
-    { id: "dark", label: "Dark", icon: Moon },
-    { id: "system", label: "System", icon: Monitor },
+const OPTIONS: {
+    id: ThemeMode;
+    labelKey: "light" | "dark" | "system";
+    icon: typeof Sun;
+}[] = [
+    { id: "light", labelKey: "light", icon: Sun },
+    { id: "dark", labelKey: "dark", icon: Moon },
+    { id: "system", labelKey: "system", icon: Monitor },
 ];
 
 export function ThemeToggleButton({ className }: { className?: string }) {
+    const t = useTranslations("topbar");
     const { resolved, setMode } = useTheme();
     const dark = resolved === "dark";
     return (
         <button
             type="button"
-            aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
+            aria-label={dark ? t("switchToLight") : t("switchToDark")}
             className={cn(
                 "flex size-8 items-center justify-center rounded-md text-slate-gray hover:bg-secondary hover:text-foreground",
                 className,
@@ -29,25 +35,27 @@ export function ThemeToggleButton({ className }: { className?: string }) {
 }
 
 export default function ThemeSwitcher() {
+    const t = useTranslations("topbar");
     const { mode, setMode } = useTheme();
 
     return (
         <div
             role="radiogroup"
-            aria-label="Theme"
+            aria-label={t("theme")}
             className="flex rounded-[10px] bg-secondary p-0.5"
         >
             {OPTIONS.map(option => {
                 const Icon = option.icon;
                 const active = mode === option.id;
+                const txt = t(option.labelKey);
                 return (
                     <button
                         key={option.id}
                         type="button"
                         role="radio"
                         aria-checked={active}
-                        aria-label={option.label}
-                        title={option.label}
+                        aria-label={txt}
+                        title={txt}
                         onClick={() => setMode(option.id)}
                         className={cn(
                             "flex h-7 flex-1 items-center justify-center rounded-[8px] transition-colors",

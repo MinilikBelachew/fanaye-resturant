@@ -1,6 +1,7 @@
 "use client";
 
 import { BedDouble, Clock, Sun } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { type StayMode } from "@/context/services/roomsApi";
 import { cn } from "@/lib/utils";
 
@@ -14,6 +15,7 @@ export function StayModeToggle({
     hourlyBilling: boolean;
     onChange: (mode: StayMode, hourly: boolean) => void;
 }) {
+    const t = useTranslations("rooms");
     return (
         <div className="grid grid-cols-3 gap-1 rounded-xl bg-secondary p-1">
             <button
@@ -27,7 +29,7 @@ export function StayModeToggle({
                 )}
             >
                 <BedDouble className="size-3.5" />
-                Overnight
+                {t("stayModes.overnight")}
             </button>
             <button
                 type="button"
@@ -40,7 +42,7 @@ export function StayModeToggle({
                 )}
             >
                 <Sun className="size-3.5" />
-                Day-Use
+                {t("stayModes.dayUse")}
             </button>
             <button
                 type="button"
@@ -53,7 +55,7 @@ export function StayModeToggle({
                 )}
             >
                 <Clock className="size-3.5" />
-                Hourly
+                {t("stayModes.hourly")}
             </button>
         </div>
     );

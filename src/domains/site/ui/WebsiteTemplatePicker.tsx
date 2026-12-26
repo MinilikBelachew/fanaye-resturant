@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { RestorchSpinner } from "@/components/common/RestorchSpinner";
 import {
     Check,
@@ -47,6 +48,7 @@ export default function WebsiteTemplatePicker({
     ) => void;
     onCancel?: () => void;
 }) {
+    const t = useTranslations("websiteStudio");
     const [selectedId, setSelectedId] = useState<WebsiteTemplateId>(
         activeTemplateId ?? "modern-bistro",
     );
@@ -63,15 +65,13 @@ export default function WebsiteTemplatePicker({
                 <div className="min-w-0">
                     <span className="inline-flex items-center gap-1 rounded-full border border-orange-500/25 bg-orange-500/10 px-2 py-0.5 text-[10px] font-normal text-orange-600 dark:text-orange-400 sm:gap-1.5 sm:px-3 sm:py-1 sm:text-[11px] sm:font-medium">
                         <Sparkles className="size-2.5 sm:size-3" />
-                        <span>5 Curated Restaurant Websites</span>
+                        <span>{t("badge5Websites")}</span>
                     </span>
                     <h1 className="mt-1.5 text-base font-medium tracking-tight text-foreground sm:mt-2 sm:text-2xl sm:font-bold">
-                        Choose a Website for {tenantName}
+                        {t("chooseWebsiteFor", { name: tenantName })}
                     </h1>
                     <p className="mt-0.5 hidden text-sm text-muted-foreground sm:mt-1 sm:block">
-                        Pick any of the 5 handcrafted designs below. Each
-                        website saves its own customizations separately, while
-                        your live menu and contact info stay synced.
+                        {t("pickerSubtitle")}
                     </p>
                 </div>
 
@@ -82,7 +82,7 @@ export default function WebsiteTemplatePicker({
                         onClick={onCancel}
                         className="self-start rounded-full h-7 px-2.5 text-[11px] font-normal sm:h-8 sm:self-auto sm:text-xs sm:font-medium"
                     >
-                        Back to Customizer
+                        {t("backToCustomizer")}
                     </Button>
                 ) : null}
             </div>
@@ -110,18 +110,18 @@ export default function WebsiteTemplatePicker({
                                 <div className="relative aspect-[16/9] w-full overflow-hidden bg-stone-900 sm:aspect-[16/10]">
                                     <img
                                         src={cfg.heroImageUrl}
-                                        alt={tpl.name}
+                                        alt={t(`templates.${tpl.id}.name`)}
                                         className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
                                     />
                                     <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent" />
 
                                     <div className="absolute top-1.5 left-1.5 flex items-center gap-1 sm:top-3 sm:left-3 sm:gap-2">
                                         <span className="rounded-full bg-black/65 backdrop-blur-md px-1.5 py-0.5 text-[8px] font-normal text-white border border-white/15 sm:px-2.5 sm:text-[10px] sm:font-medium">
-                                            {tpl.category}
+                                            {t(`templates.${tpl.id}.category`)}
                                         </span>
                                         {isCurrent ? (
                                             <span className="rounded-full bg-emerald-600 px-1.5 py-0.5 text-[8px] font-medium text-white sm:px-2.5 sm:text-[10px]">
-                                                Active
+                                                {t("activeBadge")}
                                             </span>
                                         ) : null}
                                     </div>
@@ -136,7 +136,7 @@ export default function WebsiteTemplatePicker({
                                     >
                                         <Eye className="size-2.5 sm:size-3" />
                                         <span className="hidden xs:inline sm:inline">
-                                            Preview
+                                            {t("previewBtn")}
                                         </span>
                                     </button>
 
@@ -150,18 +150,18 @@ export default function WebsiteTemplatePicker({
                                                 }}
                                             />
                                             <h3 className="text-[11px] font-medium leading-tight truncate sm:text-base sm:font-bold">
-                                                {tpl.name}
+                                                {t(`templates.${tpl.id}.name`)}
                                             </h3>
                                         </div>
                                         <p className="mt-0.5 hidden text-[11px] text-white/80 line-clamp-1 sm:block">
-                                            {tpl.vibe}
+                                            {t(`templates.${tpl.id}.vibe`)}
                                         </p>
                                     </div>
                                 </div>
 
                                 <div className="hidden p-4 space-y-2 sm:block">
                                     <p className="text-xs text-muted-foreground leading-relaxed">
-                                        {tpl.tagline}
+                                        {t(`templates.${tpl.id}.tagline`)}
                                     </p>
                                 </div>
                             </div>
@@ -183,7 +183,7 @@ export default function WebsiteTemplatePicker({
                                     ) : (
                                         <Pencil className="size-3" />
                                     )}
-                                    <span>Customize</span>
+                                    <span>{t("customizeBtn")}</span>
                                 </Button>
 
                                 <Button
@@ -199,7 +199,7 @@ export default function WebsiteTemplatePicker({
                                 >
                                     <Rocket className="size-3" />
                                     <span className="hidden sm:inline">
-                                        Publish
+                                        {t("publishBtn")}
                                     </span>
                                 </Button>
                             </div>
@@ -214,10 +214,10 @@ export default function WebsiteTemplatePicker({
                     <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-card px-3 py-2 sm:gap-3 sm:px-6 sm:py-3">
                         <div className="flex items-center gap-2 sm:gap-3">
                             <span className="text-xs font-medium sm:text-sm sm:font-bold">
-                                {previewTemplate.name}
+                                {t(`templates.${previewTemplate.id}.name`)}
                             </span>
                             <span className="hidden sm:inline text-xs text-muted-foreground">
-                                Previewing with {tenantName} & your live menu
+                                {t("previewingWith", { name: tenantName })}
                             </span>
                         </div>
 
@@ -234,7 +234,7 @@ export default function WebsiteTemplatePicker({
                                             ? "bg-secondary text-foreground"
                                             : "text-muted-foreground",
                                     )}
-                                    title="Desktop"
+                                    title={t("desktopViewport")}
                                 >
                                     <Monitor className="size-3.5 sm:size-4" />
                                 </button>
@@ -247,7 +247,7 @@ export default function WebsiteTemplatePicker({
                                             ? "bg-secondary text-foreground"
                                             : "text-muted-foreground",
                                     )}
-                                    title="Mobile"
+                                    title={t("mobileViewport")}
                                 >
                                     <Smartphone className="size-3.5 sm:size-4" />
                                 </button>
@@ -264,7 +264,7 @@ export default function WebsiteTemplatePicker({
                                 className="rounded-xl gap-1 h-7 px-2 text-[11px] font-normal sm:h-8 sm:gap-1.5 sm:text-xs sm:font-medium"
                             >
                                 <Check className="size-3" />
-                                <span>Use This Website</span>
+                                <span>{t("useThisWebsite")}</span>
                             </Button>
 
                             <Button

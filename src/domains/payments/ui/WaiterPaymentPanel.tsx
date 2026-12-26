@@ -1,6 +1,7 @@
 "use client";
 
 import type { WaiterPaymentPanelProps } from "./waiter-payment/useWaiterPayment";
+import { useTranslations } from "next-intl";
 import { Camera, ImagePlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,6 +12,7 @@ import ReceiptCapture from "./waiter-payment/ReceiptCapture";
 import PhotoSettlement from "./waiter-payment/PhotoSettlement";
 
 export default function WaiterPaymentPanel(props: WaiterPaymentPanelProps) {
+    const tPay = useTranslations("waiterPayment");
     const payment = useWaiterPayment(props);
     const {
         bill,
@@ -107,14 +109,13 @@ export default function WaiterPaymentPanel(props: WaiterPaymentPanelProps) {
                     </div>
                 ) : (
                     <p className="rounded-xl border border-hairline bg-secondary/30 px-3 py-2 text-[12px] text-slate-gray">
-                        Cash is collected by the waiter. Use transfer below, or
-                        receive a waiter cash drop.
+                        {tPay("cashByWaiterNote")}
                     </p>
                 )}
 
                 <div className="space-y-3 border-t border-hairline pt-3">
                     <p className="text-[12px] font-medium tracking-[0.08em] text-steel-gray uppercase">
-                        Digital / Transfer Verification
+                        {tPay("digitalTransferHeading")}
                     </p>
                     <div>
                         <label className="text-[12px] text-slate-gray">
@@ -182,7 +183,7 @@ export default function WaiterPaymentPanel(props: WaiterPaymentPanelProps) {
                             }}
                         >
                             <ImagePlus className="h-4 w-4" />
-                            Photo &amp; Settle (No Verify)
+                            {tPay("photoSettleBtn")}
                         </Button>
                     </div>
 
@@ -257,8 +258,7 @@ export default function WaiterPaymentPanel(props: WaiterPaymentPanelProps) {
                 {pendingFallback ? (
                     <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 space-y-2">
                         <p className="text-[12px] text-amber-800 dark:text-amber-200 font-medium">
-                            Verifier unreachable — photo is already attached.
-                            Submit now for manual Manager/Cashier review:
+                            {tPay("verifierUnreachableBanner")}
                         </p>
                         <Button
                             type="button"
@@ -274,7 +274,7 @@ export default function WaiterPaymentPanel(props: WaiterPaymentPanelProps) {
                         >
                             {payingTransfer
                                 ? t("recording")
-                                : "Submit with Receipt Photo (Unverified)"}
+                                : tPay("submitUnverifiedBtn")}
                         </Button>
                     </div>
                 ) : null}

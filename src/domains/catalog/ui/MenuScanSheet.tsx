@@ -16,6 +16,7 @@ import {
     useImportScannedMenuMutation,
     useScanMenuFromImageMutation,
 } from "@/context/services/menuApi";
+import { useTranslations } from "next-intl";
 import type { ScannedMenuItem } from "@/domains/catalog/domain/menuApi";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -42,6 +43,8 @@ export default function MenuScanSheet({
     isOpen: boolean;
     onClose: () => void;
 }) {
+    const t = useTranslations("menuSheets.scan");
+    const tCommon = useTranslations("common");
     const { data: metaData } = useAdminMenuMetaQuery();
     const stations = metaData?.data.stations ?? [];
     const [scanMenu, { isLoading: scanning }] = useScanMenuFromImageMutation();
@@ -92,9 +95,7 @@ export default function MenuScanSheet({
                     await videoRef.current.play();
                 }
             } catch {
-                setCameraError(
-                    "Camera unavailable. Upload a menu photo instead.",
-                );
+                setCameraError(t("cameraUnavailable"));
             }
         }
         void start();
@@ -102,7 +103,7 @@ export default function MenuScanSheet({
             cancelled = true;
             stopCamera();
         };
-    }, [isOpen]);
+    }, [isOpen, t]);
 
     function stopCamera() {
         streamRef.current?.getTracks().forEach(track => track.stop());
@@ -122,14 +123,11 @@ export default function MenuScanSheet({
             );
             setStep("preview");
             toast.success(
-                `Found ${result.itemCount} item${result.itemCount === 1 ? "" : "s"}`,
-                "Review the preview, then create the menu.",
+                t("foundToastTitle", { count: result.itemCount }),
+                t("foundToastDesc"),
             );
         } catch (err) {
-            toast.fromUnknown(
-                err,
-                "Could not read this menu image. Try a clearer photo.",
-            );
+            toast.fromUnknown(err, t("scanError"));
         }
     }
 
@@ -175,25 +173,25 @@ export default function MenuScanSheet({
     async function handleCreate() {
         const payload = items.filter(item => item.selected !== false);
         if (payload.length === 0) {
-            toast.error("Select at least one item to create.");
+            toast.error(t("selectAtLeastOne"));
             return;
         }
         const missingStation = payload.find(item => !item.preparationStationId);
         if (missingStation) {
-            toast.error(`Pick a station for “${missingStation.name}”.`);
+            toast.error(t("pickStationFor", { name: missingStation.name }));
             return;
         }
         try {
             const result = await importMenu({ items: payload }).unwrap();
             toast.success(
-                `Created ${result.createdCount} menu item${result.createdCount === 1 ? "" : "s"}`,
+                t("createdToastTitle", { count: result.createdCount }),
                 result.errors?.length
-                    ? `${result.errors.length} skipped with errors`
+                    ? t("skippedWithErrors", { count: result.errors.length })
                     : undefined,
             );
             onClose();
         } catch (err) {
-            toast.fromUnknown(err, "Could not create menu items.");
+            toast.fromUnknown(err, t("createError"));
         }
     }
 
@@ -205,18 +203,17 @@ export default function MenuScanSheet({
                 <div className="flex items-center justify-between border-b border-hairline px-4 py-3 sm:px-5">
                     <div>
                         <p className="text-[15px] font-semibold tracking-tight">
-                            Build menu from photo
+                            {t("title")}
                         </p>
                         <p className="text-[12px] text-slate-gray">
-                            Scan or upload a printed menu, preview items, then
-                            create them.
+                            {t("subtitle")}
                         </p>
                     </div>
                     <button
                         type="button"
                         className="flex size-8 items-center justify-center rounded-md hover:bg-secondary"
                         onClick={onClose}
-                        aria-label="Close"
+                        aria-label={tCommon("close")}
                     >
                         <X className="size-4" />
                     </button>
@@ -229,7 +226,7 @@ export default function MenuScanSheet({
                                 {previewUrl && scanning ? (
                                     <img
                                         src={previewUrl}
-                                        alt="Menu preview"
+                                        alt={t("previewAlt")}
                                         className="max-h-[420px] w-full object-contain"
                                     />
                                 ) : (
@@ -257,7 +254,7 @@ export default function MenuScanSheet({
                                     ) : (
                                         <Camera className="size-4" />
                                     )}
-                                    Capture menu
+                                    {t("captureBtn")}
                                 </Button>
                                 <Button
                                     variant="outline"
@@ -266,7 +263,7 @@ export default function MenuScanSheet({
                                     onClick={() => fileRef.current?.click()}
                                 >
                                     <Upload className="size-4" />
-                                    Upload image
+                                    {t("uploadBtn")}
                                 </Button>
                                 <input
                                     ref={fileRef}
@@ -282,7 +279,7 @@ export default function MenuScanSheet({
                             {scanning ? (
                                 <p className="flex items-center gap-2 text-[13px] text-slate-gray">
                                     <ScanLine className="size-4 animate-pulse text-brand" />
-                                    Reading menu with AI…
+                                    {t("readingAi")}
                                 </p>
                             ) : null}
                         </div>
@@ -292,7 +289,7 @@ export default function MenuScanSheet({
                                 <div className="overflow-hidden rounded-[16px] border border-hairline">
                                     <img
                                         src={previewUrl}
-                                        alt="Scanned menu"
+                                        alt={t("scannedAlt")}
                                         className="max-h-40 w-full object-cover object-top"
                                     />
                                 </div>
@@ -300,8 +297,10 @@ export default function MenuScanSheet({
 
                             <div className="flex items-center justify-between gap-3">
                                 <p className="text-[13px] text-slate-gray">
-                                    {selectedCount} selected · {items.length}{" "}
-                                    found
+                                    {t("selectedSummary", {
+                                        selected: selectedCount,
+                                        total: items.length,
+                                    })}
                                 </p>
                                 <Button
                                     variant="outline"
@@ -313,7 +312,7 @@ export default function MenuScanSheet({
                                     }}
                                 >
                                     <ImagePlus className="size-3.5" />
-                                    Rescan
+                                    {t("rescanBtn")}
                                 </Button>
                             </div>
 
@@ -343,7 +342,7 @@ export default function MenuScanSheet({
                                                             false,
                                                     })
                                                 }
-                                                aria-label="Toggle item"
+                                                aria-label={t("toggleAria")}
                                             >
                                                 {item.selected !== false ? (
                                                     <Check className="size-3" />
@@ -358,7 +357,9 @@ export default function MenuScanSheet({
                                                                 .value,
                                                         })
                                                     }
-                                                    placeholder="Item name"
+                                                    placeholder={t(
+                                                        "itemNamePlaceholder",
+                                                    )}
                                                 />
                                                 <Input
                                                     value={item.price}
@@ -368,7 +369,9 @@ export default function MenuScanSheet({
                                                                 .value,
                                                         })
                                                     }
-                                                    placeholder="Price"
+                                                    placeholder={t(
+                                                        "pricePlaceholder",
+                                                    )}
                                                 />
                                                 <Input
                                                     value={
@@ -381,7 +384,9 @@ export default function MenuScanSheet({
                                                                     .value,
                                                         })
                                                     }
-                                                    placeholder="Category"
+                                                    placeholder={t(
+                                                        "categoryPlaceholder",
+                                                    )}
                                                 />
                                                 <select
                                                     className="h-9 rounded-md border border-hairline bg-transparent px-3 text-sm"
@@ -398,7 +403,9 @@ export default function MenuScanSheet({
                                                     }
                                                 >
                                                     <option value="" disabled>
-                                                        Station
+                                                        {t(
+                                                            "stationPlaceholder",
+                                                        )}
                                                     </option>
                                                     {stations.map(station => (
                                                         <option
@@ -416,7 +423,7 @@ export default function MenuScanSheet({
                                                 onClick={() =>
                                                     removeItem(index)
                                                 }
-                                                aria-label="Remove item"
+                                                aria-label={t("removeAria")}
                                             >
                                                 <Trash2 className="size-4" />
                                             </button>
@@ -429,7 +436,7 @@ export default function MenuScanSheet({
                                                         event.target.value,
                                                 })
                                             }
-                                            placeholder="Description (optional)"
+                                            placeholder={t("descPlaceholder")}
                                         />
                                     </li>
                                 ))}
@@ -441,7 +448,7 @@ export default function MenuScanSheet({
                 {step === "preview" ? (
                     <div className="flex items-center justify-end gap-2 border-t border-hairline px-4 py-3 sm:px-5">
                         <Button variant="outline" onClick={onClose}>
-                            Cancel
+                            {tCommon("cancel")}
                         </Button>
                         <Button
                             onClick={() => void handleCreate()}
@@ -453,8 +460,7 @@ export default function MenuScanSheet({
                             ) : (
                                 <Check className="size-4" />
                             )}
-                            Create {selectedCount} item
-                            {selectedCount === 1 ? "" : "s"}
+                            {t("createItemsBtn", { count: selectedCount })}
                         </Button>
                     </div>
                 ) : null}

@@ -14,6 +14,7 @@ import {
     Warehouse,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import { localizeApiError } from "@/lib/localizeApiError";
 import CashierHandoverModal from "@/domains/payments/ui/CashierHandoverModal";
 import { useLocale, useTranslations } from "next-intl";
 import { useAppSelector } from "@/context/hooks";
@@ -88,6 +89,7 @@ type DeskPhase =
 
 export default function CashierShiftPage() {
     const t = useTranslations("cashier");
+    const tPages = useTranslations("cashierPages");
     const tCommon = useTranslations("common");
     const tRoles = useTranslations("roleLabels");
     const locale = useLocale();
@@ -198,7 +200,11 @@ export default function CashierShiftPage() {
                 }
             ).data;
             if (data?.code === "CASHIER_DRAWER_ALREADY_OPEN" && data.message) {
-                return data.message;
+                return localizeApiError({
+                    code: data.code,
+                    message: data.message,
+                    fallback: t("couldNotUpdateShift"),
+                });
             }
             if (data?.errors?.shift === "openTables") {
                 return t("closeOpenTables", { count: data.openTables ?? 0 });
@@ -219,7 +225,11 @@ export default function CashierShiftPage() {
                 return t("shiftChangedRefresh");
             }
             if (data?.message && typeof data.message === "string") {
-                return data.message;
+                return localizeApiError({
+                    code: data?.code,
+                    message: data.message,
+                    fallback: t("couldNotUpdateShift"),
+                });
             }
         }
         return t("couldNotUpdateShift");
@@ -292,8 +302,12 @@ export default function CashierShiftPage() {
             <div className="space-y-5 animate-in fade-in duration-200">
                 <PageHeader
                     compact
-                    eyebrow="Shift"
-                    title={clockedIn ? "Cash desk" : "Off the clock"}
+                    eyebrow={tPages("shiftEyebrow")}
+                    title={
+                        clockedIn
+                            ? tPages("shiftCashDeskTitle")
+                            : tPages("shiftOffClockTitle")
+                    }
                     description={
                         clockedIn ? t("cashDeskDesc") : t("offTheClockDesc")
                     }
@@ -313,7 +327,9 @@ export default function CashierShiftPage() {
                                 <div className="relative flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-full border border-hairline bg-secondary">
                                     <img
                                         src={getStaffAvatarUrl(staff?.name)}
-                                        alt={staff?.name || "Cashier"}
+                                        alt={
+                                            staff?.name || t("cashierAvatarAlt")
+                                        }
                                         className="size-full object-cover"
                                     />
                                     <span
@@ -448,7 +464,7 @@ export default function CashierShiftPage() {
                                         onClick={() => setOpenHandover(true)}
                                     >
                                         <ArrowRightLeft className="size-4" />
-                                        Handover to Next Cashier
+                                        {tPages("shiftHandoverBtn")}
                                     </Button>
                                     {phase !== "awaiting_drops" ? (
                                         <Button variant="outline" asChild>
@@ -602,10 +618,10 @@ export default function CashierShiftPage() {
                     <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                         <div>
                             <p className="text-[13px] font-medium text-foreground">
-                                My weekly schedule
+                                {tPages("shiftWeeklyScheduleTitle")}
                             </p>
                             <p className="text-[11px] text-slate-gray">
-                                Assigned shifts for this week
+                                {tPages("shiftWeeklyScheduleDesc")}
                             </p>
                         </div>
                         {/* Calendar mode toggle */}
@@ -624,7 +640,7 @@ export default function CashierShiftPage() {
                                 )}
                             >
                                 <span className="text-[10px]">🇪🇹</span>
-                                Ethiopian
+                                {tPages("shiftEthiopianBtn")}
                             </button>
                             <button
                                 type="button"
@@ -640,7 +656,7 @@ export default function CashierShiftPage() {
                                 )}
                             >
                                 <Globe className="size-3" />
-                                Gregorian
+                                {tPages("shiftGregorianBtn")}
                             </button>
                         </div>
                     </div>
@@ -710,13 +726,15 @@ export default function CashierShiftPage() {
                                                 {isActive ? (
                                                     <span className="inline-flex items-center gap-0.5 rounded-full bg-emerald-500/15 px-1.5 py-0.5 text-[8px] font-semibold text-emerald-600">
                                                         <span className="size-1 rounded-full bg-emerald-500" />
-                                                        Active
+                                                        {tPages(
+                                                            "shiftActiveBadge",
+                                                        )}
                                                     </span>
                                                 ) : null}
                                             </div>
                                         ) : (
                                             <p className="mt-1.5 text-[10px] text-slate-gray">
-                                                Off
+                                                {tPages("shiftOffBadge")}
                                             </p>
                                         )}
                                     </div>

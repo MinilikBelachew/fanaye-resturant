@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { Check, Volume2 } from "lucide-react";
 import {
     useGetChefSettingsQuery,
@@ -21,6 +22,7 @@ export default function KitchenSoundSettingsCard({
 }: {
     branchId?: string;
 }) {
+    const t = useTranslations("kitchenSound");
     const { data, isLoading } = useGetChefSettingsQuery(
         branchId ? { branchId } : undefined,
     );
@@ -43,15 +45,11 @@ export default function KitchenSoundSettingsCard({
             if (next) {
                 playKitchenNewOrderChime(activePreset);
             }
-            toast.success(
-                next
-                    ? "Kitchen new-order sound & alert enabled."
-                    : "Kitchen new-order sound disabled.",
-            );
+            toast.success(next ? t("soundEnabled") : t("soundDisabled"));
         } catch (err: unknown) {
             const msg =
                 (err as { data?: { message?: string } })?.data?.message ||
-                "Could not update kitchen sound setting.";
+                t("soundUpdateError");
             toast.error(msg);
         }
     };
@@ -65,18 +63,14 @@ export default function KitchenSoundSettingsCard({
             }).unwrap();
             if (next) {
                 speakKitchenNewOrders([
-                    { quantity: 2, itemName: "Vegetable Noodles" },
+                    { quantity: 2, itemName: t("sampleItem") },
                 ]);
             }
-            toast.success(
-                next
-                    ? "Kitchen will call out item name and quantity."
-                    : "Kitchen voice callout disabled.",
-            );
+            toast.success(next ? t("voiceEnabled") : t("voiceDisabled"));
         } catch (err: unknown) {
             const msg =
                 (err as { data?: { message?: string } })?.data?.message ||
-                "Could not update kitchen voice setting.";
+                t("voiceUpdateError");
             toast.error(msg);
         }
     };
@@ -89,14 +83,12 @@ export default function KitchenSoundSettingsCard({
                 branchId,
                 kitchenOrderSoundPreset: preset,
             }).unwrap();
-            const label =
-                KITCHEN_SOUND_PRESETS.find(p => p.id === preset)?.label ??
-                preset;
-            toast.success(`Kitchen sound updated to "${label}".`);
+            const label = t(`presets.${preset}.label`);
+            toast.success(t("presetUpdated", { label }));
         } catch (err: unknown) {
             const msg =
                 (err as { data?: { message?: string } })?.data?.message ||
-                "Could not update kitchen sound preset.";
+                t("presetUpdateError");
             toast.error(msg);
         }
     };
@@ -106,11 +98,10 @@ export default function KitchenSoundSettingsCard({
             <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0 space-y-1">
                     <h3 className="text-[12px] font-normal text-foreground sm:text-[13px] sm:font-medium">
-                        Kitchen new-order sound
+                        {t("title")}
                     </h3>
                     <p className="max-w-2xl text-[12px] text-muted-foreground leading-relaxed">
-                        Play a chime and show an alert on kitchen &amp; station
-                        displays when a new order arrives.
+                        {t("description")}
                     </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
@@ -125,7 +116,7 @@ export default function KitchenSoundSettingsCard({
                             className="h-8 text-[11px]"
                         >
                             <Volume2 className="mr-1.5 size-3.5" />
-                            Test
+                            {t("test")}
                         </Button>
                     ) : null}
                     <SettingsToggle
@@ -139,13 +130,10 @@ export default function KitchenSoundSettingsCard({
             <div className="mt-3 flex flex-wrap items-start justify-between gap-3 border-t border-hairline pt-3">
                 <div className="min-w-0 space-y-1">
                     <h3 className="text-[12px] font-normal text-foreground sm:text-[13px] sm:font-medium">
-                        Voice callout
+                        {t("voiceCallout")}
                     </h3>
                     <p className="max-w-2xl text-[12px] text-muted-foreground leading-relaxed">
-                        When a new ticket arrives, speak the item name and
-                        quantity (for example &quot;2 Vegetable Noodles&quot;).
-                        Uses the tablet speaker. Mute on the kitchen screen
-                        silences both chime and voice.
+                        {t("voiceCalloutDesc")}
                     </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
@@ -158,14 +146,14 @@ export default function KitchenSoundSettingsCard({
                                 speakKitchenNewOrders([
                                     {
                                         quantity: 2,
-                                        itemName: "Vegetable Noodles",
+                                        itemName: t("sampleItem"),
                                     },
                                 ])
                             }
                             className="h-8 text-[11px]"
                         >
                             <Volume2 className="mr-1.5 size-3.5" />
-                            Test voice
+                            {t("testVoice")}
                         </Button>
                     ) : null}
                     <SettingsToggle
@@ -179,7 +167,7 @@ export default function KitchenSoundSettingsCard({
             {enabled ? (
                 <div className="mt-3 border-t border-hairline pt-3">
                     <p className="mb-2 text-[12px] font-medium text-foreground">
-                        Alert sound
+                        {t("alertSound")}
                     </p>
                     <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
                         {KITCHEN_SOUND_PRESETS.map(preset => {
@@ -200,14 +188,14 @@ export default function KitchenSoundSettingsCard({
                                 >
                                     <div className="flex items-center justify-between gap-2">
                                         <span className="text-[12px] font-semibold text-foreground">
-                                            {preset.label}
+                                            {t(`presets.${preset.id}.label`)}
                                         </span>
                                         {selected ? (
                                             <Check className="size-3.5 text-primary" />
                                         ) : null}
                                     </div>
                                     <p className="mt-0.5 text-[11px] text-muted-foreground line-clamp-2">
-                                        {preset.description}
+                                        {t(`presets.${preset.id}.description`)}
                                     </p>
                                 </button>
                             );

@@ -15,6 +15,7 @@ import {
     Award,
     Percent,
 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import {
@@ -29,75 +30,12 @@ import {
 } from "@/domains/catalog/application/menuImages";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-
-interface QuadrantMeta {
-    label: string;
-    short: string;
-    emoji: string;
-    action: string;
-    hex: string;
-    chip: string;
-}
-
-const QUADRANT_META: Record<string, QuadrantMeta> = {
-    STAR: {
-        label: "Star",
-        short: "Stars",
-        emoji: "⭐",
-        action: "High volume, high margin. Feature it, protect quality and keep it prominent on the menu.",
-        hex: "#f59e0b",
-        chip: "bg-amber-500/10 text-amber-700 border-amber-500/20 dark:text-amber-300",
-    },
-    PLOWHORSE: {
-        label: "Plowhorse",
-        short: "Plowhorses",
-        emoji: "🐴",
-        action: "Sells well but thin margin. Trim portion cost, adjust the price, or upsell a side or drink.",
-        hex: "#0284c7",
-        chip: "bg-sky-500/10 text-sky-700 border-sky-500/20 dark:text-sky-300",
-    },
-    PUZZLE: {
-        label: "Puzzle",
-        short: "Puzzles",
-        emoji: "🧩",
-        action: "Great margin but low sales. Rename or re-describe it, reposition it on the menu, and train staff to recommend it.",
-        hex: "#8b5cf6",
-        chip: "bg-violet-500/10 text-violet-700 border-violet-500/20 dark:text-violet-300",
-    },
-    DOG: {
-        label: "Dog",
-        short: "Dogs",
-        emoji: "🐕",
-        action: "Low volume, low margin. Remove it or fully reinvent the dish.",
-        hex: "#f43f5e",
-        chip: "bg-rose-500/10 text-rose-700 border-rose-500/20 dark:text-rose-300",
-    },
-    UNCLASSIFIED: {
-        label: "Unclassified",
-        short: "Unclassified",
-        emoji: "❔",
-        action: "Add a recipe (and ingredient costs) so this item can be placed in the matrix.",
-        hex: "#94a3b8",
-        chip: "bg-slate-500/10 text-slate-600 border-slate-500/20 dark:text-slate-300",
-    },
-};
-
-function formatMoney(value: number | null, currency: string): string {
-    if (value == null) return "—";
-    try {
-        return new Intl.NumberFormat(undefined, {
-            style: "currency",
-            currency,
-            maximumFractionDigits: 2,
-        }).format(value);
-    } catch {
-        return `${value.toFixed(2)} ${currency}`;
-    }
-}
-
-function formatPercent(value: number | null): string {
-    return value == null ? "—" : `${value.toFixed(1)}%`;
-}
+import {
+    QUADRANT_STYLES,
+    formatMoney,
+    formatPercent,
+    getQuadrantText,
+} from "./menu-board/menuBoardUtils";
 
 function TrendBadge({ value }: { value: number | null }) {
     if (value == null) {
@@ -128,19 +66,20 @@ function MomentumBadge({
 }: {
     momentum: MenuEngineeringTrendDirection;
 }) {
+    const t = useTranslations("menuEngineering");
     const map = {
         RISING: {
-            label: "Rising",
+            label: t("table.momentum.RISING"),
             cls: "border-emerald-500/20 bg-emerald-500/5 text-emerald-700 dark:text-emerald-300",
             icon: <ArrowUpRight className="size-2.5" />,
         },
         FALLING: {
-            label: "Falling",
+            label: t("table.momentum.FALLING"),
             cls: "border-rose-500/20 bg-rose-500/5 text-rose-700 dark:text-rose-300",
             icon: <ArrowDownRight className="size-2.5" />,
         },
         FLAT: {
-            label: "Flat",
+            label: t("table.momentum.FLAT"),
             cls: "border-border/60 bg-muted/30 text-muted-foreground",
             icon: null,
         },
@@ -190,15 +129,16 @@ function RecipeBreakdown({
     lines: MenuEngineeringRecipeLine[];
     currency: string;
 }) {
+    const t = useTranslations("menuEngineering");
     if (lines.length === 0) {
         return (
             <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border/70 p-8 text-center">
                 <ChefHat className="size-6 text-muted-foreground/40" />
                 <p className="mt-2 text-xs font-medium text-foreground">
-                    No recipe lines found
+                    {t("detail.noRecipeLines")}
                 </p>
                 <p className="text-[11px] text-muted-foreground">
-                    This item has no plate cost yet.
+                    {t("detail.noPlateCostYet")}
                 </p>
             </div>
         );
@@ -209,16 +149,16 @@ function RecipeBreakdown({
                 <thead className="border-b border-border/50 bg-muted/20 text-[10px] text-muted-foreground">
                     <tr>
                         <th className="px-3.5 py-2 text-left font-medium">
-                            Ingredient
+                            {t("detail.colIngredient")}
                         </th>
                         <th className="px-3.5 py-2 text-right font-medium">
-                            Qty
+                            {t("detail.colQty")}
                         </th>
                         <th className="px-3.5 py-2 text-right font-medium">
-                            Unit Cost
+                            {t("detail.colUnitCost")}
                         </th>
                         <th className="px-3.5 py-2 text-right font-medium">
-                            Line Cost
+                            {t("detail.colLineCost")}
                         </th>
                     </tr>
                 </thead>
@@ -242,8 +182,8 @@ function RecipeBreakdown({
                                         )}
                                     >
                                         {line.costSource === "LEDGER"
-                                            ? "Latest"
-                                            : "List"}
+                                            ? t("detail.sourceLatest")
+                                            : t("detail.sourceList")}
                                     </span>
                                 </div>
                             </td>
@@ -296,6 +236,7 @@ export default function MenuEngineeringItemDetail({
     itemId: string;
     backPath: string;
 }) {
+    const t = useTranslations("menuEngineering");
     const router = useRouter();
     const { data, isLoading } = useGetMenuEngineeringQuery();
     const [simPrice, setSimPrice] = useState<number | null>(null);
@@ -331,7 +272,7 @@ export default function MenuEngineeringItemDetail({
                 <div className="flex flex-col items-center gap-2">
                     <RestorchSpinner className="size-5 text-muted-foreground" />
                     <p className="text-xs text-muted-foreground">
-                        Loading dish performance…
+                        {t("detail.loading")}
                     </p>
                 </div>
             </div>
@@ -343,10 +284,10 @@ export default function MenuEngineeringItemDetail({
             <div className="flex h-[320px] flex-col items-center justify-center text-center">
                 <ChefHat className="size-7 text-muted-foreground/30 mb-2" />
                 <h3 className="text-sm font-medium text-foreground">
-                    Dish not found
+                    {t("detail.notFoundTitle")}
                 </h3>
                 <p className="mt-1 text-xs text-muted-foreground">
-                    Could not find engineering data for this item.
+                    {t("detail.notFoundDesc")}
                 </p>
                 <Button
                     variant="outline"
@@ -354,7 +295,8 @@ export default function MenuEngineeringItemDetail({
                     className="mt-4 text-xs"
                     onClick={() => router.push(backPath)}
                 >
-                    <ArrowLeft className="mr-1.5 size-3.5" /> Back to Dashboard
+                    <ArrowLeft className="mr-1.5 size-3.5" />{" "}
+                    {t("detail.backToDashboard")}
                 </Button>
             </div>
         );
@@ -363,7 +305,10 @@ export default function MenuEngineeringItemDetail({
     const currency = data?.meta.currencyCode ?? "ETB";
     const targetFoodCostPercent =
         data?.meta.targets.targetFoodCostPercent ?? 30;
-    const meta = QUADRANT_META[item.quadrant] ?? QUADRANT_META.UNCLASSIFIED;
+    const style =
+        QUADRANT_STYLES[item.quadrant] ?? QUADRANT_STYLES.UNCLASSIFIED;
+    const qText = getQuadrantText(item.quadrant, t);
+    const meta = { ...style, ...qText };
     const buckets = data?.meta.buckets ?? [];
 
     const price = simPrice ?? item.price;
@@ -386,7 +331,7 @@ export default function MenuEngineeringItemDetail({
                     href={backPath}
                     className="hover:text-foreground transition-colors"
                 >
-                    Menu Engineering
+                    {t("detail.breadcrumb")}
                 </Link>
                 <ChevronRight className="size-3 text-muted-foreground/50" />
                 <span className="text-foreground font-medium">{item.name}</span>
@@ -416,7 +361,7 @@ export default function MenuEngineeringItemDetail({
                                 {item.foodCostAlert && (
                                     <span className="inline-flex items-center gap-1 rounded-full border border-rose-500/20 bg-rose-500/80 px-2 py-0.5 text-[9px] font-medium text-white">
                                         <AlertTriangle className="size-2.5" />{" "}
-                                        High Cost
+                                        {t("detail.highCostBadge")}
                                     </span>
                                 )}
                             </div>
@@ -424,7 +369,7 @@ export default function MenuEngineeringItemDetail({
                                 {item.name}
                             </h1>
                             <p className="text-[11px] text-white/80">
-                                {item.categoryName ?? "Uncategorized"}
+                                {item.categoryName ?? t("uncategorized")}
                                 {item.stationName
                                     ? ` · ${item.stationName}`
                                     : ""}
@@ -435,17 +380,17 @@ export default function MenuEngineeringItemDetail({
                     {/* Quick Stats Grid */}
                     <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                         <Stat
-                            label="Price"
+                            label={t("detail.statPrice")}
                             value={formatMoney(item.price, currency)}
                             icon={<DollarSign className="size-3.5" />}
                         />
                         <Stat
-                            label="Plate Cost"
+                            label={t("detail.statPlateCost")}
                             value={formatMoney(item.plateCost, currency)}
                             icon={<ChefHat className="size-3.5" />}
                         />
                         <Stat
-                            label="Margin"
+                            label={t("detail.statMargin")}
                             value={formatMoney(
                                 item.contributionMargin,
                                 currency,
@@ -453,7 +398,7 @@ export default function MenuEngineeringItemDetail({
                             icon={<Percent className="size-3.5" />}
                         />
                         <Stat
-                            label="Food Cost %"
+                            label={t("detail.statFoodCost")}
                             value={formatPercent(item.foodCostPercent)}
                             icon={<Target className="size-3.5" />}
                         />
@@ -465,7 +410,7 @@ export default function MenuEngineeringItemDetail({
                     <div>
                         <div className="flex items-center justify-between">
                             <h3 className="text-xs font-medium text-muted-foreground">
-                                Strategic Action
+                                {t("detail.strategicAction")}
                             </h3>
                             <MomentumBadge momentum={item.momentum} />
                         </div>
@@ -484,9 +429,11 @@ export default function MenuEngineeringItemDetail({
 
                     <div className="mt-4 pt-3 border-t border-border/40">
                         <div className="flex items-center justify-between text-[11px] text-muted-foreground mb-2">
-                            <span>Sales Momentum</span>
+                            <span>{t("detail.salesMomentum")}</span>
                             <span className="font-mono text-foreground font-medium">
-                                {item.quantitySold} sold
+                                {t("insights.soldValue", {
+                                    count: item.quantitySold,
+                                })}
                             </span>
                         </div>
                         <div className="flex h-9 items-end gap-1">
@@ -500,7 +447,11 @@ export default function MenuEngineeringItemDetail({
                                         style={{
                                             height: `${Math.max(4, height)}%`,
                                         }}
-                                        title={`${val} units on ${buckets[i]?.label ?? i}`}
+                                        title={t("detail.bucketTooltip", {
+                                            count: val,
+                                            bucket:
+                                                buckets[i]?.label ?? String(i),
+                                        })}
                                     />
                                 );
                             })}
@@ -516,13 +467,13 @@ export default function MenuEngineeringItemDetail({
                         key={tab}
                         onClick={() => setActiveTab(tab)}
                         className={cn(
-                            "rounded-md px-3 py-1.5 text-xs font-medium capitalize transition-colors",
+                            "rounded-md px-3 py-1.5 text-xs font-medium transition-colors",
                             activeTab === tab
                                 ? "bg-muted/70 text-foreground"
                                 : "text-muted-foreground hover:text-foreground hover:bg-muted/30",
                         )}
                     >
-                        {tab}
+                        {t(`detail.tabs.${tab}`)}
                     </button>
                 ))}
             </div>
@@ -534,12 +485,12 @@ export default function MenuEngineeringItemDetail({
                         <div className="space-y-3">
                             <div className="rounded-xl border border-border/60 bg-card/30 p-4">
                                 <h4 className="text-xs font-medium text-muted-foreground mb-4">
-                                    Sales Performance
+                                    {t("detail.salesPerformance")}
                                 </h4>
                                 <div className="grid grid-cols-2 gap-4">
                                     <div className="space-y-1">
                                         <p className="text-[11px] text-muted-foreground">
-                                            Volume growth
+                                            {t("detail.volumeGrowth")}
                                         </p>
                                         <div className="flex items-baseline gap-2">
                                             <span className="text-xl font-medium font-mono tabular-nums">
@@ -552,12 +503,12 @@ export default function MenuEngineeringItemDetail({
                                             />
                                         </div>
                                         <p className="text-[10px] text-muted-foreground">
-                                            vs previous period
+                                            {t("detail.vsPreviousPeriod")}
                                         </p>
                                     </div>
                                     <div className="space-y-1">
                                         <p className="text-[11px] text-muted-foreground">
-                                            Market share
+                                            {t("detail.marketShare")}
                                         </p>
                                         <div className="flex items-baseline gap-2">
                                             <span className="text-xl font-medium font-mono tabular-nums">
@@ -567,7 +518,7 @@ export default function MenuEngineeringItemDetail({
                                             </span>
                                         </div>
                                         <p className="text-[10px] text-muted-foreground">
-                                            of total category sales
+                                            {t("detail.ofTotalCategorySales")}
                                         </p>
                                     </div>
                                 </div>
@@ -575,12 +526,12 @@ export default function MenuEngineeringItemDetail({
 
                             <div className="rounded-xl border border-border/60 bg-card/30 p-4">
                                 <h4 className="text-xs font-medium text-muted-foreground mb-4">
-                                    Profit Impact
+                                    {t("detail.profitImpact")}
                                 </h4>
                                 <div className="grid grid-cols-2 gap-4">
                                     <div className="space-y-1">
                                         <p className="text-[11px] text-muted-foreground">
-                                            Total contribution
+                                            {t("table.cols.totalContribution")}
                                         </p>
                                         <span className="text-xl font-medium font-mono tabular-nums text-foreground">
                                             {formatMoney(
@@ -589,12 +540,12 @@ export default function MenuEngineeringItemDetail({
                                             )}
                                         </span>
                                         <p className="text-[10px] text-muted-foreground">
-                                            Revenue − Food cost
+                                            {t("detail.revenueMinusFoodCost")}
                                         </p>
                                     </div>
                                     <div className="space-y-1">
                                         <p className="text-[11px] text-muted-foreground">
-                                            Margin quality
+                                            {t("detail.marginQuality")}
                                         </p>
                                         <span className="text-xl font-medium font-mono tabular-nums text-foreground">
                                             {formatPercent(
@@ -602,7 +553,7 @@ export default function MenuEngineeringItemDetail({
                                             )}
                                         </span>
                                         <p className="text-[10px] text-muted-foreground">
-                                            Contribution per unit
+                                            {t("detail.contributionPerUnit")}
                                         </p>
                                     </div>
                                 </div>
@@ -615,18 +566,18 @@ export default function MenuEngineeringItemDetail({
                                     <AlertTriangle className="size-4 shrink-0 text-rose-500 mt-0.5" />
                                     <div>
                                         <h4 className="text-xs font-medium text-rose-700 dark:text-rose-400">
-                                            High Cost Alert
+                                            {t("detail.highCostAlertTitle")}
                                         </h4>
                                         <p className="mt-1 text-xs text-muted-foreground leading-relaxed">
-                                            Food cost is{" "}
+                                            {t("detail.highCostAlertBefore")}
                                             <span className="font-medium text-rose-600">
                                                 {formatPercent(
                                                     item.foodCostPercent,
                                                 )}
                                             </span>
-                                            , exceeding target of{" "}
-                                            {targetFoodCostPercent}%. Review
-                                            portion sizes or pricing.
+                                            {t("detail.highCostAlertAfter", {
+                                                target: targetFoodCostPercent,
+                                            })}
                                         </p>
                                     </div>
                                 </div>
@@ -636,7 +587,7 @@ export default function MenuEngineeringItemDetail({
                                 <div className="rounded-xl border border-border/60 bg-card/30 p-4">
                                     <div className="flex items-center justify-between mb-3">
                                         <h4 className="text-xs font-medium text-muted-foreground">
-                                            Top Cost Driver
+                                            {t("detail.topCostDriver")}
                                         </h4>
                                         <Flame className="size-3.5 text-rose-500" />
                                     </div>
@@ -649,11 +600,15 @@ export default function MenuEngineeringItemDetail({
                                                 }
                                             </p>
                                             <p className="text-[11px] text-muted-foreground">
-                                                {formatPercent(
-                                                    item.topCostDriver
-                                                        .percentOfPlateCost,
-                                                )}{" "}
-                                                of plate cost
+                                                {t(
+                                                    "detail.percentOfPlateCost",
+                                                    {
+                                                        percent: formatPercent(
+                                                            item.topCostDriver
+                                                                .percentOfPlateCost,
+                                                        ),
+                                                    },
+                                                )}
                                             </p>
                                         </div>
                                         <p className="text-sm font-medium font-mono tabular-nums text-foreground">
@@ -674,10 +629,10 @@ export default function MenuEngineeringItemDetail({
                         <div className="space-y-2">
                             <div className="flex items-center justify-between text-xs text-muted-foreground">
                                 <span className="font-medium text-foreground">
-                                    Standard Plate Cost
+                                    {t("detail.standardPlateCost")}
                                 </span>
                                 <span className="text-[11px]">
-                                    Yield: 1 serving
+                                    {t("detail.yieldOneServing")}
                                 </span>
                             </div>
                             <RecipeBreakdown
@@ -689,10 +644,12 @@ export default function MenuEngineeringItemDetail({
                         <div className="space-y-2">
                             <div className="flex items-center justify-between text-xs text-muted-foreground">
                                 <span className="font-medium text-foreground">
-                                    Theoretical Consumption
+                                    {t("detail.theoreticalConsumption")}
                                 </span>
                                 <span className="text-[11px] font-mono">
-                                    {item.quantitySold} units sold
+                                    {t("detail.unitsSold", {
+                                        count: item.quantitySold,
+                                    })}
                                 </span>
                             </div>
 
@@ -701,13 +658,13 @@ export default function MenuEngineeringItemDetail({
                                     <thead className="border-b border-border/50 bg-muted/20 text-[10px] text-muted-foreground">
                                         <tr>
                                             <th className="px-3.5 py-2 text-left font-medium">
-                                                Ingredient
+                                                {t("detail.colIngredient")}
                                             </th>
                                             <th className="px-3.5 py-2 text-right font-medium">
-                                                Total Qty Used
+                                                {t("detail.colTotalQtyUsed")}
                                             </th>
                                             <th className="px-3.5 py-2 text-right font-medium">
-                                                Usage Cost
+                                                {t("detail.colUsageCost")}
                                             </th>
                                         </tr>
                                     </thead>
@@ -746,7 +703,7 @@ export default function MenuEngineeringItemDetail({
                                                 colSpan={2}
                                                 className="px-3.5 py-2.5 text-right text-[11px] text-muted-foreground"
                                             >
-                                                Total Period Cost
+                                                {t("detail.totalPeriodCost")}
                                             </td>
                                             <td className="px-3.5 py-2.5 text-right text-xs tabular-nums font-mono text-foreground font-medium">
                                                 {formatMoney(
@@ -766,22 +723,21 @@ export default function MenuEngineeringItemDetail({
                                 <Award className="size-4 shrink-0 text-amber-500 mt-0.5" />
                                 <div>
                                     <h4 className="text-xs font-medium text-amber-700 dark:text-amber-400">
-                                        Variance-Adjusted Plate Cost
+                                        {t("detail.varianceAdjustedTitle")}
                                     </h4>
                                     <p className="mt-1 text-xs text-muted-foreground leading-relaxed">
-                                        Including recorded waste and stock count
-                                        shrinkage, actual plate cost is
+                                        {t("detail.varianceAdjustedBefore")}
                                         <span className="font-medium text-foreground mx-1">
                                             {formatMoney(
                                                 item.usageAdjustedPlateCost,
                                                 currency,
                                             )}
                                         </span>
-                                        (+
-                                        {formatPercent(
-                                            item.varianceDeltaPercent,
-                                        )}{" "}
-                                        variance).
+                                        {t("detail.varianceAdjustedAfter", {
+                                            variance: formatPercent(
+                                                item.varianceDeltaPercent,
+                                            ),
+                                        })}
                                     </p>
                                 </div>
                             </div>
@@ -793,18 +749,19 @@ export default function MenuEngineeringItemDetail({
                     <div className="max-w-xl mx-auto space-y-6 py-2">
                         <div className="text-center space-y-1">
                             <h4 className="text-sm font-medium text-foreground">
-                                Profitability Simulator
+                                {t("detail.simulatorTitle")}
                             </h4>
                             <p className="text-xs text-muted-foreground">
-                                Adjust price and portion to evaluate impact
-                                against your {targetFoodCostPercent}% target.
+                                {t("detail.simulatorDesc", {
+                                    target: targetFoodCostPercent,
+                                })}
                             </p>
                         </div>
 
                         <div className="grid gap-3 sm:grid-cols-2">
                             <div className="space-y-1.5 rounded-xl border border-border/60 bg-card/30 p-3.5">
                                 <label className="text-[11px] text-muted-foreground">
-                                    Simulated Price
+                                    {t("detail.simulatedPrice")}
                                 </label>
                                 <div className="relative">
                                     <input
@@ -823,7 +780,7 @@ export default function MenuEngineeringItemDetail({
 
                             <div className="space-y-1.5 rounded-xl border border-border/60 bg-card/30 p-3.5">
                                 <label className="text-[11px] text-muted-foreground">
-                                    Portion Multiplier
+                                    {t("detail.portionMultiplier")}
                                 </label>
                                 <div className="relative">
                                     <input
@@ -847,7 +804,7 @@ export default function MenuEngineeringItemDetail({
                         <div className="grid gap-3 sm:grid-cols-2">
                             <div className="rounded-xl border border-border/60 bg-card/30 p-4 text-center">
                                 <p className="text-[11px] text-muted-foreground">
-                                    Simulated Food Cost
+                                    {t("detail.simulatedFoodCost")}
                                 </p>
                                 <p
                                     className={cn(
@@ -864,7 +821,7 @@ export default function MenuEngineeringItemDetail({
                             </div>
                             <div className="rounded-xl border border-border/60 bg-card/30 p-4 text-center">
                                 <p className="text-[11px] text-muted-foreground">
-                                    Simulated Margin
+                                    {t("detail.simulatedMargin")}
                                 </p>
                                 <p className="mt-1 text-2xl font-medium font-mono tabular-nums text-foreground">
                                     {formatMoney(simMargin, currency)}
@@ -874,8 +831,9 @@ export default function MenuEngineeringItemDetail({
 
                         <div className="rounded-xl border border-border/60 bg-card/30 p-4 text-center">
                             <p className="text-xs text-muted-foreground">
-                                To achieve {targetFoodCostPercent}% target with
-                                this portion, recommend charging:
+                                {t("detail.recommendCharging", {
+                                    target: targetFoodCostPercent,
+                                })}
                             </p>
                             <p className="mt-1 text-2xl font-medium text-foreground font-mono tabular-nums">
                                 {formatMoney(simSuggestedPrice, currency)}

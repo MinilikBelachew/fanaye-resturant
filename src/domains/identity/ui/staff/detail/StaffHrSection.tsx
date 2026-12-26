@@ -253,15 +253,14 @@ export default function StaffHrSection({
 
             <section className="rounded-2xl border border-hairline bg-card p-4">
                 <h3 className="text-[12px] font-medium uppercase tracking-[0.08em] text-slate-gray">
-                    Pay history
+                    {t("payHistoryTitle")}
                 </h3>
                 <p className="mt-1 text-[11px] text-slate-gray">
-                    Paid amounts from Finance → Payroll (frozen after mark
-                    paid).
+                    {t("payHistoryHint")}
                 </p>
                 {(payHistoryRes?.data?.length ?? 0) === 0 ? (
                     <p className="mt-3 text-[13px] text-muted-foreground">
-                        No payments recorded yet.
+                        {t("payHistoryEmpty")}
                     </p>
                 ) : (
                     <div className="mt-3 overflow-x-auto">
@@ -269,19 +268,19 @@ export default function StaffHrSection({
                             <thead className="text-slate-gray">
                                 <tr>
                                     <th className="px-2 py-1.5 font-medium">
-                                        Period
+                                        {t("colPeriod")}
                                     </th>
                                     <th className="px-2 py-1.5 font-medium text-right">
-                                        Base
+                                        {t("colBase")}
                                     </th>
                                     <th className="px-2 py-1.5 font-medium text-right">
-                                        OT
+                                        {t("colOt")}
                                     </th>
                                     <th className="px-2 py-1.5 font-medium text-right">
-                                        Net
+                                        {t("colNet")}
                                     </th>
                                     <th className="px-2 py-1.5 font-medium">
-                                        Method
+                                        {t("colMethod")}
                                     </th>
                                 </tr>
                             </thead>

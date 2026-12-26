@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
 import { Landmark } from "lucide-react";
 import {
     useGetEnabledPaymentBanksQuery,
@@ -57,6 +58,7 @@ function SettingSwitch({
  * (or apply / inherit restaurant defaults).
  */
 export default function PaymentBanksSettingsCard() {
+    const t = useTranslations("paymentBanksSettings");
     const session = useAppSelector(state => state.identity.session);
     const branchId = session?.branchId ?? undefined;
     const tenantId = session?.tenantId ?? undefined;
@@ -92,7 +94,7 @@ export default function PaymentBanksSettingsCard() {
 
     async function persistBranch(nextKeys: string[]) {
         if (!branchId) {
-            toast.error("No branch selected.");
+            toast.error(t("noBranchSelected"));
             return;
         }
         await setBranchBanks({
@@ -105,7 +107,7 @@ export default function PaymentBanksSettingsCard() {
     async function toggleBank(key: string) {
         const currentlyOn = selectedSet.has(key);
         if (currentlyOn && selected.length === 1) {
-            toast.error("Keep at least one payment bank enabled.");
+            toast.error(t("keepAtLeastOne"));
             return;
         }
         const next = currentlyOn
@@ -116,16 +118,17 @@ export default function PaymentBanksSettingsCard() {
         setPendingKey(key);
         try {
             await persistBranch(next);
+            const label = catalog.find(b => b.key === key)?.label ?? key;
             toast.success(
                 currentlyOn
-                    ? `${catalog.find(b => b.key === key)?.label ?? key} disabled`
-                    : `${catalog.find(b => b.key === key)?.label ?? key} enabled`,
+                    ? t("bankDisabled", { label })
+                    : t("bankEnabled", { label }),
             );
         } catch (err: unknown) {
             setSelected(selected);
             const msg =
                 (err as { data?: { message?: string } })?.data?.message ||
-                "Could not update bank";
+                t("couldNotUpdateBank");
             toast.error(String(msg));
         } finally {
             setPendingKey(null);
@@ -134,7 +137,7 @@ export default function PaymentBanksSettingsCard() {
 
     async function saveAsRestaurantDefault() {
         if (!tenantId) {
-            toast.error("No restaurant context.");
+            toast.error(t("noRestaurantContext"));
             return;
         }
         try {
@@ -148,12 +151,12 @@ export default function PaymentBanksSettingsCard() {
                     enabledPaymentBankKeys: null,
                 }).unwrap();
             }
-            toast.success("Saved as restaurant default for all branches");
+            toast.success(t("savedRestaurantDefault"));
             void refetch();
         } catch (err: unknown) {
             const msg =
                 (err as { data?: { message?: string } })?.data?.message ||
-                "Could not save restaurant banks";
+                t("couldNotSaveRestaurantBanks");
             toast.error(String(msg));
         }
     }
@@ -165,12 +168,12 @@ export default function PaymentBanksSettingsCard() {
                 branchId,
                 enabledPaymentBankKeys: null,
             }).unwrap();
-            toast.success("Branch now inherits restaurant banks");
+            toast.success(t("branchInheritsRestaurant"));
             void refetch();
         } catch (err: unknown) {
             const msg =
                 (err as { data?: { message?: string } })?.data?.message ||
-                "Could not clear override";
+                t("couldNotClearOverride");
             toast.error(String(msg));
         }
     }
@@ -184,21 +187,19 @@ export default function PaymentBanksSettingsCard() {
                 <div className="space-y-1 min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                         <h3 className="text-[12px] font-normal text-foreground sm:text-sm sm:font-medium">
-                            Payment banks
+                            {t("title")}
                         </h3>
                         <Badge
                             variant="outline"
                             className="text-[10.5px] font-medium"
                         >
                             {isBranchOverride
-                                ? "Branch override"
-                                : "Restaurant default"}
+                                ? t("branchOverrideBadge")
+                                : t("restaurantDefaultBadge")}
                         </Badge>
                     </div>
                     <p className="text-xs text-muted-foreground max-w-xl leading-relaxed">
-                        Toggle which banks waiters can select when receiving
-                        transfer payments. Changes save for this branch
-                        immediately.
+                        {t("description")}
                     </p>
                 </div>
             </div>
@@ -235,8 +236,8 @@ export default function PaymentBanksSettingsCard() {
                                         onToggle={() =>
                                             void toggleBank(bank.key)
                                         }
-                                        onLabel="On"
-                                        offLabel="Off"
+                                        onLabel={t("onLabel")}
+                                        offLabel={t("offLabel")}
                                     />
                                 </div>
                             );
@@ -255,8 +256,8 @@ export default function PaymentBanksSettingsCard() {
                             onClick={() => void saveAsRestaurantDefault()}
                         >
                             {savingTenant
-                                ? "Saving…"
-                                : "Apply to whole restaurant"}
+                                ? t("saving")
+                                : t("applyToWholeRestaurant")}
                         </Button>
                         {isBranchOverride ? (
                             <Button
@@ -267,7 +268,7 @@ export default function PaymentBanksSettingsCard() {
                                 disabled={saving}
                                 onClick={() => void clearBranchOverride()}
                             >
-                                Use restaurant default
+                                {t("useRestaurantDefault")}
                             </Button>
                         ) : null}
                     </div>

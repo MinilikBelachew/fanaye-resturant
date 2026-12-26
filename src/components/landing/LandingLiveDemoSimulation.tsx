@@ -23,91 +23,95 @@ type StationKey = "waiter" | "kitchen" | "barista" | "tinaverify" | "cashier";
 
 export default function LandingLiveDemoSimulation() {
     const [activeStation, setActiveStation] = useState<StationKey>("kitchen");
-    const [kitchenItems, setKitchenItems] = useState([
+    const t = useTranslations("stations");
+    const td = useTranslations("landingExtra.liveDemo");
+
+    const kitchenItems = [
         {
             id: 1,
-            name: "Truffle Tagliatelle & Parmigiano",
+            name: td("item1Name"),
             qty: 2,
-            mod: "Extra Truffle • Gluten-Free",
+            mod: td("item1Mod"),
             status: "preparing",
-            time: "3m 40s",
+            time: td("item1Time"),
             urgent: false,
             img: "/media/pasta.jpg",
         },
         {
             id: 2,
-            name: "Signature Wagyu Burger",
+            name: td("item2Name"),
             qty: 1,
-            mod: "Brioche Bun • Caramelized Onions",
+            mod: td("item2Mod"),
             status: "ready",
-            time: "1m 15s",
+            time: td("item2Time"),
             urgent: false,
             img: "/media/burger.jpg",
         },
         {
             id: 3,
-            name: "Artisanal Wood-Fired Pizza",
+            name: td("item3Name"),
             qty: 2,
-            mod: "Fresh Mozzarella • Basil",
+            mod: td("item3Mod"),
             status: "preparing",
-            time: "6m 20s",
+            time: td("item3Time"),
             urgent: true,
             img: "/media/pizza.jpg",
         },
-    ]);
+    ];
+    const [bumpingState, setBumpingState] = useState<Record<number, string>>(
+        {},
+    );
+    const resolvedKitchenItems = kitchenItems.map(item => ({
+        ...item,
+        status: bumpingState[item.id] ?? item.status,
+    }));
     const [isSimulating, setIsSimulating] = useState(false);
-    const t = useTranslations("stations");
 
     const stations = [
         {
             id: "waiter" as StationKey,
             label: t("waiterTab"),
             icon: Smartphone,
-            tag: "Table Floor",
-            desc: "Fast item dispatch & table timeline",
+            tag: td("tagWaiter"),
+            desc: td("descWaiter"),
         },
         {
             id: "kitchen" as StationKey,
             label: t("kitchenTab"),
             icon: ChefHat,
-            tag: "Hot Line",
-            desc: "Urgency timers & touch item bumping",
+            tag: td("tagKitchen"),
+            desc: td("descKitchen"),
         },
         {
             id: "barista" as StationKey,
             label: t("baristaTab"),
             icon: Coffee,
-            tag: "Drink Bar",
-            desc: "Modifiers & synchronized beverage queue",
+            tag: td("tagBarista"),
+            desc: td("descBarista"),
         },
         {
             id: "tinaverify" as StationKey,
             label: t("tinaVerifyTab"),
             icon: ShieldCheck,
-            tag: "Anti-Fraud",
-            desc: "Instant bank transfer verification",
+            tag: td("tagTinaVerify"),
+            desc: td("descTinaVerify"),
         },
         {
             id: "cashier" as StationKey,
             label: t("cashierTab"),
             icon: Receipt,
-            tag: "Custody Hub",
-            desc: "Open checks & recorded cash drops",
+            tag: td("tagCashier"),
+            desc: td("descCashier"),
         },
     ];
 
     const handleBumpItem = (id: number) => {
-        setKitchenItems(prev =>
-            prev.map(item =>
-                item.id === id
-                    ? {
-                          ...item,
-                          status:
-                              item.status === "ready" ? "preparing" : "ready",
-                      }
-                    : item,
-            ),
-        );
+        const currentItem = resolvedKitchenItems.find(item => item.id === id);
+        if (!currentItem) return;
+        setBumpingState(prev => ({
+            ...prev,
+            [id]: currentItem.status === "ready" ? "preparing" : "ready",
+        }));
     };
 
     const handleRunSimulation = () => {
@@ -230,56 +234,59 @@ export default function LandingLiveDemoSimulation() {
                                         <div>
                                             <div className="flex items-center gap-2">
                                                 <h3 className="font-bold text-foreground text-sm">
-                                                    Table 08 • VIP Patio
+                                                    {td("waiterTableTitle")}
                                                 </h3>
                                                 <span className="rounded-full bg-secondary px-2 py-0.2 text-[10px] font-semibold text-foreground">
-                                                    4 Guests
+                                                    {td("guestsCount", {
+                                                        count: 4,
+                                                    })}
                                                 </span>
                                             </div>
                                             <p className="text-[11px] text-muted-foreground">
-                                                Waiter: Alex M. • Session:
-                                                #TS-9482
+                                                {td("waiterSessionLine")}
                                             </p>
                                         </div>
                                     </div>
                                     <span className="rounded-lg border border-border bg-secondary/50 px-2.5 py-1 text-[11px] text-foreground">
-                                        Auto-Routing: 3 Stations
+                                        {td("autoRoutingBadge")}
                                     </span>
                                 </div>
 
                                 <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                                     <div className="rounded-xl border border-border/70 bg-background/50 p-3 space-y-2">
                                         <div className="flex items-center justify-between text-[11px] font-semibold text-muted-foreground pb-1.5 border-b border-border/40">
-                                            <span>Kitchen Dispatch</span>
+                                            <span>{td("kitchenDispatch")}</span>
                                             <span className="text-foreground font-mono">
-                                                2 items
+                                                {td("itemsCount", { count: 2 })}
                                             </span>
                                         </div>
                                         <div className="space-y-1.5 text-xs">
                                             <div className="flex items-start justify-between">
                                                 <div>
                                                     <p className="font-medium text-foreground">
-                                                        Truffle Pasta
+                                                        {td(
+                                                            "trufflePastaShort",
+                                                        )}
                                                     </p>
                                                     <p className="text-[10px] text-muted-foreground">
-                                                        Extra Parmigiano
+                                                        {td("trufflePastaMod")}
                                                     </p>
                                                 </div>
                                                 <span className="rounded bg-secondary px-1 py-0.2 text-[9px] text-muted-foreground">
-                                                    Cooking (3m)
+                                                    {td("cookingTime")}
                                                 </span>
                                             </div>
                                             <div className="flex items-start justify-between">
                                                 <div>
                                                     <p className="font-medium text-foreground">
-                                                        Wagyu Burger
+                                                        {td("wagyuBurgerShort")}
                                                     </p>
                                                     <p className="text-[10px] text-muted-foreground">
-                                                        Brioche Bun
+                                                        {td("wagyuBurgerMod")}
                                                     </p>
                                                 </div>
                                                 <span className="rounded bg-secondary px-1 py-0.2 text-[9px] text-foreground">
-                                                    Ready
+                                                    {td("readyBadge")}
                                                 </span>
                                             </div>
                                         </div>
@@ -287,36 +294,36 @@ export default function LandingLiveDemoSimulation() {
 
                                     <div className="rounded-xl border border-border/70 bg-background/50 p-3 space-y-2">
                                         <div className="flex items-center justify-between text-[11px] font-semibold text-muted-foreground pb-1.5 border-b border-border/40">
-                                            <span>Barista & Drinks</span>
+                                            <span>{td("baristaDrinks")}</span>
                                             <span className="text-foreground font-mono">
-                                                2 items
+                                                {td("itemsCount", { count: 2 })}
                                             </span>
                                         </div>
                                         <div className="space-y-1.5 text-xs">
                                             <div className="flex items-start justify-between">
                                                 <div>
                                                     <p className="font-medium text-foreground">
-                                                        Oat Flat White
+                                                        {td("oatFlatWhite")}
                                                     </p>
                                                     <p className="text-[10px] text-muted-foreground">
-                                                        Extra Shot
+                                                        {td("extraShot")}
                                                     </p>
                                                 </div>
                                                 <span className="rounded bg-secondary px-1 py-0.2 text-[9px] text-foreground">
-                                                    Ready
+                                                    {td("readyBadge")}
                                                 </span>
                                             </div>
                                             <div className="flex items-start justify-between">
                                                 <div>
                                                     <p className="font-medium text-foreground">
-                                                        Berry Macchiato
+                                                        {td("berryMacchiato")}
                                                     </p>
                                                     <p className="text-[10px] text-muted-foreground">
-                                                        Cold Foam
+                                                        {td("coldFoam")}
                                                     </p>
                                                 </div>
                                                 <span className="rounded bg-secondary px-1 py-0.2 text-[9px] text-foreground">
-                                                    Ready
+                                                    {td("readyBadge")}
                                                 </span>
                                             </div>
                                         </div>
@@ -325,28 +332,34 @@ export default function LandingLiveDemoSimulation() {
                                     <div className="rounded-xl border border-border/70 bg-background/50 p-3 flex flex-col justify-between">
                                         <div>
                                             <div className="flex items-center justify-between text-[11px] font-semibold text-muted-foreground pb-1.5 border-b border-border/40">
-                                                <span>Check & Settlement</span>
+                                                <span>
+                                                    {td("checkSettlement")}
+                                                </span>
                                                 <span className="text-foreground font-mono">
-                                                    Ready
+                                                    {td("readyBadge")}
                                                 </span>
                                             </div>
                                             <div className="mt-2 space-y-1 text-[11px]">
                                                 <div className="flex justify-between text-muted-foreground">
-                                                    <span>Subtotal</span>
+                                                    <span>
+                                                        {td("subtotal")}
+                                                    </span>
                                                     <span className="font-mono text-foreground">
                                                         $124.50
                                                     </span>
                                                 </div>
                                                 <div className="flex justify-between text-muted-foreground">
                                                     <span>
-                                                        Service Charge (10%)
+                                                        {td("serviceCharge")}
                                                     </span>
                                                     <span className="font-mono text-foreground">
                                                         $12.45
                                                     </span>
                                                 </div>
                                                 <div className="flex justify-between text-xs font-bold text-foreground pt-1 border-t border-border/40">
-                                                    <span>Total Check</span>
+                                                    <span>
+                                                        {td("totalCheck")}
+                                                    </span>
                                                     <span className="font-mono text-foreground">
                                                         $136.95
                                                     </span>
@@ -362,7 +375,7 @@ export default function LandingLiveDemoSimulation() {
                                         >
                                             <ShieldCheck className="size-3.5" />
                                             <span>
-                                                Collect with TinaVerify™
+                                                {td("collectTinaVerify")}
                                             </span>
                                         </button>
                                     </div>
@@ -377,18 +390,17 @@ export default function LandingLiveDemoSimulation() {
                                     <div className="flex items-center gap-2">
                                         <ChefHat className="size-4 text-foreground" />
                                         <h3 className="font-bold text-foreground text-xs sm:text-sm">
-                                            Kitchen Display System (KDS) — Hot
-                                            Line
+                                            {td("kdsHeading")}
                                         </h3>
                                     </div>
                                     <span className="flex items-center gap-1 rounded-full bg-secondary px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
-                                        <Clock className="size-3" /> Average
-                                        Prep: 7.5m
+                                        <Clock className="size-3" />{" "}
+                                        {td("avgPrepBadge")}
                                     </span>
                                 </div>
 
                                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                                    {kitchenItems.map(item => (
+                                    {resolvedKitchenItems.map(item => (
                                         <div
                                             key={item.id}
                                             className={cn(
@@ -410,7 +422,8 @@ export default function LandingLiveDemoSimulation() {
                                                                 : "bg-secondary text-foreground",
                                                         )}
                                                     >
-                                                        QTY {item.qty}
+                                                        {td("qtyPrefix")}{" "}
+                                                        {item.qty}
                                                     </span>
                                                     <span className="flex items-center gap-1 text-muted-foreground font-mono text-[10px]">
                                                         <Clock className="size-2.5" />{" "}
@@ -454,14 +467,18 @@ export default function LandingLiveDemoSimulation() {
                                                     <>
                                                         <Check className="size-3.5" />
                                                         <span>
-                                                            Ready at Hotpass
+                                                            {td(
+                                                                "readyAtHotpass",
+                                                            )}
                                                         </span>
                                                     </>
                                                 ) : (
                                                     <>
                                                         <Bell className="size-3.5" />
                                                         <span>
-                                                            Mark Item Ready
+                                                            {td(
+                                                                "markItemReady",
+                                                            )}
                                                         </span>
                                                     </>
                                                 )}
@@ -479,12 +496,11 @@ export default function LandingLiveDemoSimulation() {
                                     <div className="flex items-center gap-2">
                                         <Coffee className="size-4 text-muted-foreground" />
                                         <h3 className="font-bold text-foreground text-xs sm:text-sm">
-                                            Barista & Specialty Beverage
-                                            Dispatch
+                                            {td("baristaHeading")}
                                         </h3>
                                     </div>
                                     <span className="rounded-full bg-secondary px-2.5 py-0.5 text-[10px] font-medium text-foreground">
-                                        Queue: 1.8 min/drink
+                                        {td("queueAvgBadge")}
                                     </span>
                                 </div>
 
@@ -495,23 +511,25 @@ export default function LandingLiveDemoSimulation() {
                                                 <span className="font-bold text-foreground">
                                                     T-08 • #1042
                                                 </span>
-                                                <span>0:45s ago</span>
+                                                <span>{td("time45sAgo")}</span>
                                             </div>
                                             <div className="mt-2 flex items-center gap-2">
                                                 <div className="relative size-10 shrink-0 overflow-hidden rounded-lg border border-border">
                                                     <Image
                                                         src="/media/latte.jpg"
-                                                        alt="Latte"
+                                                        alt={td("latteAlt")}
                                                         fill
                                                         className="object-cover"
                                                     />
                                                 </div>
                                                 <div>
                                                     <h4 className="text-xs font-bold text-foreground">
-                                                        Double Oat Flat White
+                                                        {td(
+                                                            "doubleOatFlatWhite",
+                                                        )}
                                                     </h4>
                                                     <p className="text-[10px] text-muted-foreground">
-                                                        Oat Milk • Extra Shot
+                                                        {td("oatMilkExtraShot")}
                                                     </p>
                                                 </div>
                                             </div>
@@ -519,10 +537,10 @@ export default function LandingLiveDemoSimulation() {
                                         <div className="mt-3 flex items-center justify-between text-[10px] font-medium text-foreground pt-2 border-t border-border">
                                             <span className="flex items-center gap-1">
                                                 <CheckCircle2 className="size-3" />{" "}
-                                                Dispatched
+                                                {td("dispatched")}
                                             </span>
                                             <span className="text-muted-foreground">
-                                                Waiter Alerted
+                                                {td("waiterAlerted")}
                                             </span>
                                         </div>
                                     </div>
@@ -533,23 +551,25 @@ export default function LandingLiveDemoSimulation() {
                                                 <span className="font-bold text-foreground">
                                                     T-14 • #1045
                                                 </span>
-                                                <span>2:10s ago</span>
+                                                <span>
+                                                    {td("time2m10sAgo")}
+                                                </span>
                                             </div>
                                             <div className="mt-2 flex items-center gap-2">
                                                 <div className="relative size-10 shrink-0 overflow-hidden rounded-lg border border-border">
                                                     <Image
                                                         src="/media/macchiato.jpg"
-                                                        alt="Macchiato"
+                                                        alt={td("macchiatoAlt")}
                                                         fill
                                                         className="object-cover"
                                                     />
                                                 </div>
                                                 <div>
                                                     <h4 className="text-xs font-bold text-foreground">
-                                                        Caramel Macchiato
+                                                        {td("caramelMacchiato")}
                                                     </h4>
                                                     <p className="text-[10px] text-muted-foreground">
-                                                        Vanilla • Cold Foam
+                                                        {td("vanillaColdFoam")}
                                                     </p>
                                                 </div>
                                             </div>
@@ -558,7 +578,7 @@ export default function LandingLiveDemoSimulation() {
                                             type="button"
                                             className="mt-3 w-full rounded-lg bg-secondary hover:bg-foreground hover:text-background py-1.5 text-[11px] font-semibold text-foreground transition"
                                         >
-                                            Mark Drink Ready
+                                            {td("markDrinkReady")}
                                         </button>
                                     </div>
 
@@ -568,23 +588,25 @@ export default function LandingLiveDemoSimulation() {
                                                 <span className="font-bold text-foreground">
                                                     T-03 • #1046
                                                 </span>
-                                                <span>Just now</span>
+                                                <span>{td("justNow")}</span>
                                             </div>
                                             <div className="mt-2 flex items-center gap-2">
                                                 <div className="relative size-10 shrink-0 overflow-hidden rounded-lg border border-border">
                                                     <Image
                                                         src="/media/cheesecake.jpg"
-                                                        alt="Pastry"
+                                                        alt={td("pastryAlt")}
                                                         fill
                                                         className="object-cover"
                                                     />
                                                 </div>
                                                 <div>
                                                     <h4 className="text-xs font-bold text-foreground">
-                                                        Pistachio Cheesecake
+                                                        {td(
+                                                            "pistachioCheesecake",
+                                                        )}
                                                     </h4>
                                                     <p className="text-[10px] text-muted-foreground">
-                                                        Bakery Counter
+                                                        {td("bakeryCounter")}
                                                     </p>
                                                 </div>
                                             </div>
@@ -593,7 +615,7 @@ export default function LandingLiveDemoSimulation() {
                                             type="button"
                                             className="mt-3 w-full rounded-lg bg-secondary hover:bg-foreground hover:text-background py-1.5 text-[11px] font-semibold text-foreground transition"
                                         >
-                                            Mark Ready
+                                            {td("markReady")}
                                         </button>
                                     </div>
                                 </div>
@@ -607,12 +629,11 @@ export default function LandingLiveDemoSimulation() {
                                     <div className="flex items-center gap-2">
                                         <ShieldCheck className="size-4 text-foreground" />
                                         <h3 className="font-bold text-foreground text-xs sm:text-sm">
-                                            TinaVerify™ AI Bank Transfer
-                                            Validator
+                                            {td("tinaVerifyHeading")}
                                         </h3>
                                     </div>
                                     <span className="rounded-full bg-secondary border border-border px-2 py-0.5 text-[10px] font-semibold text-foreground">
-                                        Anti-Fraud Active
+                                        {td("antiFraudActive")}
                                     </span>
                                 </div>
 
@@ -620,18 +641,18 @@ export default function LandingLiveDemoSimulation() {
                                     <div className="rounded-xl border border-border/80 bg-background/60 p-4 space-y-3">
                                         <div className="flex items-center justify-between text-[11px]">
                                             <span className="font-mono text-muted-foreground">
-                                                TRANSFER SLIP #FT2409
+                                                {td("transferSlipLabel")}
                                             </span>
                                             <span className="font-semibold text-foreground flex items-center gap-1">
                                                 <CheckCircle2 className="size-3" />{" "}
-                                                Telebirr / CBE Confirmed
+                                                {td("bankConfirmed")}
                                             </span>
                                         </div>
 
                                         <div className="rounded-lg border border-border bg-secondary/30 p-2.5 space-y-1.5 font-mono text-[11px]">
                                             <div className="flex justify-between">
                                                 <span className="text-muted-foreground">
-                                                    Tx Reference ID:
+                                                    {td("txRefLabel")}
                                                 </span>
                                                 <span className="font-bold text-foreground">
                                                     FT24090889218
@@ -639,15 +660,15 @@ export default function LandingLiveDemoSimulation() {
                                             </div>
                                             <div className="flex justify-between">
                                                 <span className="text-muted-foreground">
-                                                    Sender:
+                                                    {td("senderLabel")}
                                                 </span>
                                                 <span className="text-foreground">
-                                                    SOLOMON B.
+                                                    {td("senderName")}
                                                 </span>
                                             </div>
                                             <div className="flex justify-between">
                                                 <span className="text-muted-foreground">
-                                                    Amount Paid:
+                                                    {td("amountPaidLabel")}
                                                 </span>
                                                 <span className="font-bold text-foreground font-mono">
                                                     $136.95
@@ -667,23 +688,20 @@ export default function LandingLiveDemoSimulation() {
                                                         "animate-spin",
                                                 )}
                                             />
-                                            <span>
-                                                Re-Validate Transfer Reference
-                                            </span>
+                                            <span>{td("revalidateBtn")}</span>
                                         </button>
                                     </div>
 
                                     <div className="relative aspect-[16/9] rounded-xl overflow-hidden border border-border">
                                         <Image
                                             src="/images/landing/tinaverify_audit.jpg"
-                                            alt="TinaVerify AI settlement console"
+                                            alt={td("tinaVerifyConsoleAlt")}
                                             fill
                                             className="object-cover"
                                         />
                                         <div className="absolute inset-0 bg-gradient-to-t from-background/90 via-transparent to-transparent flex items-end p-3">
                                             <p className="text-[11px] font-mono text-white font-medium">
-                                                ✓ Cryptographic Bank Reference
-                                                Locked
+                                                {td("cryptoLockedMsg")}
                                             </p>
                                         </div>
                                     </div>
@@ -698,36 +716,36 @@ export default function LandingLiveDemoSimulation() {
                                     <div className="flex items-center gap-2">
                                         <Receipt className="size-4 text-foreground" />
                                         <h3 className="font-bold text-foreground text-xs sm:text-sm">
-                                            Cashier Financial Control Desk &
-                                            Shift Close
+                                            {td("cashierHeading")}
                                         </h3>
                                     </div>
                                     <span className="rounded-lg bg-secondary px-2.5 py-0.5 text-[10px] font-mono text-foreground">
-                                        Shift A • Martha K.
+                                        {td("shiftBadge")}
                                     </span>
                                 </div>
 
                                 <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
                                     <div className="rounded-xl border border-border/80 bg-background/50 p-3">
                                         <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                                            Open Table Checks
+                                            {td("openTableChecks")}
                                         </span>
                                         <div className="mt-1.5 flex items-baseline gap-1.5">
                                             <span className="text-xl font-bold text-foreground font-mono">
-                                                14 Checks
+                                                {td("checksCount")}
                                             </span>
                                         </div>
                                         <div className="mt-2 space-y-1 text-[11px] text-muted-foreground">
                                             <div className="flex justify-between">
-                                                <span>Table 02</span>
+                                                <span>{td("table02")}</span>
                                                 <span className="font-mono text-foreground">
                                                     $82.00
                                                 </span>
                                             </div>
                                             <div className="flex justify-between">
-                                                <span>Table 08</span>
+                                                <span>{td("table08")}</span>
                                                 <span className="font-mono text-foreground">
-                                                    $136.95 (Settled)
+                                                    $136.95{" "}
+                                                    {td("settledSuffix")}
                                                 </span>
                                             </div>
                                         </div>
@@ -735,7 +753,7 @@ export default function LandingLiveDemoSimulation() {
 
                                     <div className="rounded-xl border border-border/80 bg-background/50 p-3">
                                         <span className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                                            Recorded Cash Drops
+                                            {td("recordedCashDrops")}
                                         </span>
                                         <div className="mt-1.5 flex items-baseline gap-1.5">
                                             <span className="text-xl font-bold text-foreground font-mono">
@@ -744,13 +762,13 @@ export default function LandingLiveDemoSimulation() {
                                         </div>
                                         <div className="mt-2 space-y-1 text-[11px] text-muted-foreground">
                                             <div className="flex justify-between">
-                                                <span>Drop #12 (Alex M.)</span>
+                                                <span>{td("drop12")}</span>
                                                 <span className="font-mono text-foreground">
                                                     $320.00 ✓
                                                 </span>
                                             </div>
                                             <div className="flex justify-between">
-                                                <span>Drop #13 (Sara T.)</span>
+                                                <span>{td("drop13")}</span>
                                                 <span className="font-mono text-foreground">
                                                     $620.00 ✓
                                                 </span>
@@ -761,19 +779,17 @@ export default function LandingLiveDemoSimulation() {
                                     <div className="rounded-xl border border-border bg-secondary/50 p-3 flex flex-col justify-between">
                                         <div>
                                             <span className="text-[10px] font-bold uppercase tracking-wider text-foreground">
-                                                Operational Close
+                                                {td("operationalClose")}
                                             </span>
                                             <p className="mt-1 text-[11px] text-muted-foreground">
-                                                Instant shift audit balancing
-                                                cash drops, TinaVerify slips &
-                                                Register custody.
+                                                {td("operationalCloseDesc")}
                                             </p>
                                         </div>
                                         <button
                                             type="button"
                                             className="mt-2 w-full rounded-lg bg-foreground py-1.5 text-xs font-semibold text-background hover:bg-foreground/90 transition"
                                         >
-                                            Generate Shift Close Report
+                                            {td("generateShiftReport")}
                                         </button>
                                     </div>
                                 </div>
@@ -784,10 +800,9 @@ export default function LandingLiveDemoSimulation() {
                         <div className="mt-4 pt-3 border-t border-border/50 flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted-foreground">
                             <div className="flex items-center gap-1.5">
                                 <Flame className="size-3.5 text-foreground" />
-                                <span>Timeline:</span>
+                                <span>{td("timelineLabel")}</span>
                                 <span className="font-medium text-foreground">
-                                    Table Claimed ➔ Sub-second Routing ➔ Ready
-                                    Cue ➔ TinaVerify ➔ Settled
+                                    {td("timelineFlow")}
                                 </span>
                             </div>
                             <div className="flex items-center gap-1.5">
@@ -802,7 +817,9 @@ export default function LandingLiveDemoSimulation() {
                                                 ? "w-5 bg-foreground"
                                                 : "bg-muted-foreground/30 hover:bg-muted-foreground/60",
                                         )}
-                                        aria-label={`Go to ${s.label}`}
+                                        aria-label={td("goToStationAria", {
+                                            label: s.label,
+                                        })}
                                     />
                                 ))}
                             </div>

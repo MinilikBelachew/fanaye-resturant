@@ -194,15 +194,9 @@ export function useInventoryBoardActions({
             if (branchStores.length > 0 && branchStores[0]?.id) {
                 selectStockLocation(branchStores[0].id);
             }
-            toast.success(
-                t("toastMainDisabled") ||
-                    "Main warehouse off — restaurant stores only",
-            );
+            toast.success(t("toastMainDisabledDefault"));
         } catch (err) {
-            toast.fromUnknown(
-                err,
-                t("errDisableMain") || "Could not turn off main warehouse.",
-            );
+            toast.fromUnknown(err, t("errDisableMainDefault"));
         }
     }
 

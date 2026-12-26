@@ -1,4 +1,3 @@
-import { DAY_ETHIOPIAN } from "@/domains/identity/domain/shift";
 import { tablesForRosterDay } from "@/domains/identity/domain/rosterCoverage";
 import { cn } from "@/lib/utils";
 import { WEEKDAYS as DAY_ORDER } from "@/domains/identity/ui/staff-sheet/helpers/staffFormatting";
@@ -10,6 +9,7 @@ export default function AssignmentDays({
     assignments: TableAssignments;
 }) {
     const {
+        t,
         isAmharic,
         rosterMode,
         primaryShiftId,
@@ -24,11 +24,10 @@ export default function AssignmentDays({
             <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
                     <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-gray">
-                        1. Select Day
+                        {t("step1SelectDay")}
                     </span>
                     <span className="text-[11px] text-slate-gray">
-                        {scheduledDaysCount} day
-                        {scheduledDaysCount === 1 ? "" : "s"} scheduled
+                        {t("daysScheduledCount", { count: scheduledDaysCount })}
                     </span>
                 </div>
 
@@ -63,9 +62,7 @@ export default function AssignmentDays({
                                 )}
                             >
                                 <span className="text-[12px] font-bold leading-tight">
-                                    {isAmharic
-                                        ? DAY_ETHIOPIAN[day]?.am || day
-                                        : day}
+                                    {t(`daysFull.${day}`)}
                                 </span>
                                 {isAmharic ? (
                                     <span
@@ -76,7 +73,7 @@ export default function AssignmentDays({
                                                 : "text-muted-foreground",
                                         )}
                                     >
-                                        {DAY_ETHIOPIAN[day]?.shortAm}
+                                        {t(`daysShort.${day}`)}
                                     </span>
                                 ) : null}
                                 <span
@@ -89,7 +86,9 @@ export default function AssignmentDays({
                                               : "bg-muted/60 text-slate-500",
                                     )}
                                 >
-                                    {!assignedShiftId ? "Off" : `${count} tbls`}
+                                    {!assignedShiftId
+                                        ? t("statusOff")
+                                        : t("tablesShortBadge", { count })}
                                 </span>
                             </button>
                         );

@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import LandingFooter from "@/components/landing/LandingFooter";
 import LandingNavbar from "@/components/landing/LandingNavbar";
 import { useGetPublicMarketItemDetailQuery } from "@/context/services/marketPricesApi";
@@ -8,6 +9,7 @@ import { useRouter } from "@/i18n/navigation";
 import { useParams } from "next/navigation";
 
 export default function PublicMarketItemDetailPage() {
+    const t = useTranslations("marketPricesPublic");
     const params = useParams<{ idOrSlug: string }>();
     const router = useRouter();
     const idOrSlug = params?.idOrSlug ?? "";
@@ -28,14 +30,14 @@ export default function PublicMarketItemDetailPage() {
                 ) : error || !item ? (
                     <div className="rounded-2xl border border-border bg-card p-12 text-center">
                         <p className="text-sm text-muted-foreground">
-                            Market item not found.
+                            {t("itemNotFound")}
                         </p>
                         <button
                             type="button"
                             onClick={() => router.push("/market-prices")}
                             className="mt-4 rounded-xl bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground"
                         >
-                            Back to Market Prices
+                            {t("backToMarketPrices")}
                         </button>
                     </div>
                 ) : (

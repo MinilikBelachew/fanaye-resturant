@@ -1,4 +1,5 @@
 import { Plus, Trash2, X } from "lucide-react";
+import { useTranslations } from "next-intl";
 import type { ModifierGroupKind } from "@/domains/catalog/domain/modifiers";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,6 +12,7 @@ export default function ItemModifiers({
 }: {
     editor: MenuItemEditorState;
 }) {
+    const tCommon = useTranslations("common");
     const {
         t,
         libraryGroups,
@@ -80,8 +82,12 @@ export default function ItemModifiers({
                                             <span className="text-[13px] font-semibold">
                                                 {group.name}
                                             </span>
-                                            <span className="rounded-full bg-secondary px-2 py-0.5 text-[10px] capitalize text-slate-gray">
-                                                {group.kind}
+                                            <span className="rounded-full bg-secondary px-2 py-0.5 text-[10px] text-slate-gray">
+                                                {group.kind === "extra"
+                                                    ? t("typeExtra")
+                                                    : group.kind === "choice"
+                                                      ? t("typeChoice")
+                                                      : t("typeHold")}
                                             </span>
                                         </span>
                                         <span className="mt-0.5 block text-[11px] text-slate-gray">
@@ -140,7 +146,8 @@ export default function ItemModifiers({
                                         <span>{opt.name}</span>
                                         {opt.priceDelta > 0 ? (
                                             <span className="font-semibold text-brand">
-                                                +ETB {opt.priceDelta}
+                                                +{tCommon("currency")}{" "}
+                                                {opt.priceDelta}
                                             </span>
                                         ) : null}
                                         <button
@@ -177,7 +184,7 @@ export default function ItemModifiers({
                                 {group.kind === "extra" ? (
                                     <div className="relative w-24 shrink-0">
                                         <span className="absolute inset-y-0 left-2 flex items-center text-[10px] text-slate-gray">
-                                            +ETB
+                                            +{tCommon("currency")}
                                         </span>
                                         <Input
                                             type="number"

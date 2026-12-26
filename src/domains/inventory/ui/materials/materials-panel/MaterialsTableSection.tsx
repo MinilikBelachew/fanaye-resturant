@@ -71,46 +71,46 @@ export function MaterialsTableSection({
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                 <div className="rounded-xl border border-border/60 bg-card/30 p-3.5">
                     <p className="text-[11px] font-medium text-muted-foreground">
-                        Catalog items
+                        {t("kpiCatalogItems")}
                     </p>
                     <p className="mt-1 text-xl font-medium tracking-tight tabular-nums text-foreground">
                         {stats.totalItems}
                     </p>
                     <p className="mt-1 text-[11px] text-muted-foreground">
-                        Registered materials
+                        {t("kpiRegisteredMaterials")}
                     </p>
                 </div>
                 <div className="rounded-xl border border-border/60 bg-card/30 p-3.5">
                     <p className="text-[11px] font-medium text-muted-foreground">
-                        Available on hand
+                        {t("kpiAvailableOnHand")}
                     </p>
                     <p className="mt-1 text-xl font-medium tracking-tight tabular-nums text-emerald-600 dark:text-emerald-400">
                         {stats.totalOnHand}
                     </p>
                     <p className="mt-1 text-[11px] text-muted-foreground">
-                        Ready for outside issue
+                        {t("kpiReadyOutside")}
                     </p>
                 </div>
                 <div className="rounded-xl border border-border/60 bg-card/30 p-3.5">
                     <p className="text-[11px] font-medium text-muted-foreground">
-                        Currently out
+                        {t("kpiCurrentlyOut")}
                     </p>
                     <p className="mt-1 text-xl font-medium tracking-tight tabular-nums text-sky-600 dark:text-sky-400">
                         {stats.totalIssued}
                     </p>
                     <p className="mt-1 text-[11px] text-muted-foreground">
-                        Issued to waiters/outside
+                        {t("kpiIssuedWaiters")}
                     </p>
                 </div>
                 <div className="rounded-xl border border-border/60 bg-card/30 p-3.5">
                     <p className="text-[11px] font-medium text-muted-foreground">
-                        Recorded loss
+                        {t("kpiRecordedLoss")}
                     </p>
                     <p className="mt-1 text-xl font-medium tracking-tight tabular-nums text-rose-600 dark:text-rose-400">
                         {stats.totalLost}
                     </p>
                     <p className="mt-1 text-[11px] text-muted-foreground">
-                        Shortfalls &amp; damaged
+                        {t("kpiShortfallsDamaged")}
                     </p>
                 </div>
             </div>
@@ -119,7 +119,7 @@ export function MaterialsTableSection({
             <div className="flex flex-wrap items-center gap-2">
                 <label className="flex min-w-[10rem] flex-col gap-1">
                     <span className="text-[10px] font-medium uppercase tracking-wide text-slate-gray">
-                        Category
+                        {t("categoryLabel")}
                     </span>
                     <select
                         value={selectedCategory}
@@ -142,7 +142,7 @@ export function MaterialsTableSection({
 
                 <div className="relative min-w-[12rem] flex-1 sm:max-w-xs">
                     <span className="mb-1 block text-[10px] font-medium uppercase tracking-wide text-slate-gray">
-                        Search
+                        {t("searchLabel")}
                     </span>
                     <div className="relative">
                         <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-slate-gray" />
@@ -228,26 +228,26 @@ export function MaterialsTableSection({
                         <thead className="border-b border-border/50 bg-muted/20 text-[10px] text-muted-foreground">
                             <tr>
                                 <th className="px-3.5 py-2.5 text-left font-medium">
-                                    Material
+                                    {t("colMaterial")}
                                 </th>
                                 <th className="px-3 py-2.5 text-left font-medium">
-                                    Category
+                                    {t("colCategory")}
                                 </th>
                                 <th className="px-3 py-2.5 text-center font-medium">
-                                    Type
+                                    {t("colType")}
                                 </th>
                                 <th className="px-3 py-2.5 text-right font-medium">
-                                    Available
+                                    {t("colAvailable")}
                                 </th>
                                 <th className="px-3 py-2.5 text-right font-medium">
-                                    Issued (Out)
+                                    {t("colIssuedOut")}
                                 </th>
                                 <th className="px-3 py-2.5 text-right font-medium">
-                                    Lost
+                                    {t("colLost")}
                                 </th>
                                 {canManageMaterials ? (
                                     <th className="px-3.5 py-2.5 text-right font-medium">
-                                        Actions
+                                        {t("colActions")}
                                     </th>
                                 ) : null}
                             </tr>
@@ -306,8 +306,8 @@ export function MaterialsTableSection({
                                             )}
                                         >
                                             {item.isReusable
-                                                ? "Returnable"
-                                                : "Disposable"}
+                                                ? t("typeReturnable")
+                                                : t("typeDisposable")}
                                         </span>
                                     </td>
                                     <td className="px-3 py-2.5 text-right tabular-nums">
@@ -352,10 +352,12 @@ export function MaterialsTableSection({
                                                         onAdjustStock(item)
                                                     }
                                                     className="h-7 border-border/60 px-2 text-[11px] font-medium"
-                                                    title="Adjust stock balance"
+                                                    title={t(
+                                                        "adjustStockTooltip",
+                                                    )}
                                                 >
                                                     <SlidersHorizontal className="size-3 mr-1" />
-                                                    Stock
+                                                    {t("stockBtn")}
                                                 </Button>
                                                 <Button
                                                     size="sm"
@@ -365,7 +367,7 @@ export function MaterialsTableSection({
                                                     }
                                                     className="h-7 border-border/60 px-2 text-[11px] font-medium"
                                                 >
-                                                    Edit
+                                                    {t("editBtn")}
                                                 </Button>
                                                 <button
                                                     type="button"
@@ -373,7 +375,7 @@ export function MaterialsTableSection({
                                                         onArchiveMaterial(item)
                                                     }
                                                     className="rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-rose-500/10 hover:text-rose-600"
-                                                    title="Archive material"
+                                                    title={t("archiveTooltip")}
                                                 >
                                                     <Trash2 className="size-3.5" />
                                                 </button>

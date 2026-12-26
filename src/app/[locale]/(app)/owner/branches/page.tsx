@@ -15,6 +15,7 @@ import { cn } from "@/lib/utils";
 export default function BranchesPage() {
     const t = useTranslations("owner");
     const tCommon = useTranslations("common");
+    const tHdr = useTranslations("pageHeaders");
     const router = useRouter();
     const session = useAppSelector(state => state.identity.session);
     const [addOpen, setAddOpen] = useState(false);
@@ -31,8 +32,8 @@ export default function BranchesPage() {
             <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                 <PageHeader
                     compact
-                    eyebrow="Business"
-                    title="Branches"
+                    eyebrow={tHdr("businessEyebrow")}
+                    title={tHdr("ownerBranchesTitle")}
                     description={t("addBranchDesc")}
                 />
                 <button
@@ -114,7 +115,9 @@ export default function BranchesPage() {
                                                 ? branch.displayCode
                                                 : "—"}
                                             {" · "}
-                                            {isBakery ? "Bakery" : "Restaurant"}
+                                            {isBakery
+                                                ? t("branchTypeBakery")
+                                                : t("branchTypeRestaurant")}
                                         </p>
                                     </div>
                                 </div>
@@ -133,8 +136,8 @@ export default function BranchesPage() {
                                     {isActive
                                         ? tCommon("live")
                                         : branch.status === "ACTIVE"
-                                          ? "Active"
-                                          : "Archived"}
+                                          ? t("statusActive")
+                                          : t("statusArchived")}
                                 </span>
                             </div>
 
@@ -174,7 +177,7 @@ export default function BranchesPage() {
                                     </div>
                                     <p className="text-[12px] text-foreground">
                                         <span className="text-slate-gray">
-                                            Manager:{" "}
+                                            {t("managerPrefix")}{" "}
                                         </span>
                                         {branch.manager.name}
                                     </p>

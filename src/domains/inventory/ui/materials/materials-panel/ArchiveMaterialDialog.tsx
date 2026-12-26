@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { RestorchSpinner } from "@/components/common/RestorchSpinner";
 import { Button } from "@/components/ui/button";
 import type { InventoryMaterial } from "@/context/services/inventoryApi";
@@ -15,6 +16,8 @@ export function ArchiveMaterialDialog({
     onCancel: () => void;
     onConfirm: () => void;
 }) {
+    const t = useTranslations("inventory.materials");
+
     return (
         <div
             role="alertdialog"
@@ -31,15 +34,17 @@ export function ArchiveMaterialDialog({
                     id="archive-material-title"
                     className="text-sm font-semibold text-foreground"
                 >
-                    Archive material?
+                    {t("archiveDialogTitle")}
                 </h3>
                 <p className="mt-2 text-[12px] leading-relaxed text-slate-gray">
-                    Remove{" "}
-                    <span className="font-medium text-foreground">
-                        {material.name}
-                    </span>{" "}
-                    from the active catalog. You can register it again later if
-                    needed.
+                    {t.rich("archiveDialogBodyRich", {
+                        name: material.name,
+                        strongName: chunks => (
+                            <span className="font-medium text-foreground">
+                                {chunks}
+                            </span>
+                        ),
+                    })}
                 </p>
                 <div className="mt-4 flex justify-end gap-2">
                     <Button
@@ -50,7 +55,7 @@ export function ArchiveMaterialDialog({
                         onClick={onCancel}
                         className="h-8 border-hairline px-3 text-xs"
                     >
-                        Cancel
+                        {t("cancelBtn")}
                     </Button>
                     <Button
                         type="button"
@@ -62,7 +67,7 @@ export function ArchiveMaterialDialog({
                         {isArchiving ? (
                             <RestorchSpinner className="size-3" />
                         ) : null}
-                        Archive
+                        {t("archiveBtn")}
                     </Button>
                 </div>
             </div>

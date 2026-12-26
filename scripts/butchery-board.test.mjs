@@ -74,7 +74,25 @@ function loadModule(entryRelOrUrl, mocks, cache = new Map()) {
     return exports;
 }
 
+const enButchery = JSON.parse(
+    readFileSync(
+        new URL("../src/locales/en/butchery.json", import.meta.url),
+        "utf8",
+    ),
+);
+
+function formatMsg(template, vars = {}) {
+    return String(template).replace(/\{(\w+)\}/g, (_, k) =>
+        vars[k] !== undefined ? String(vars[k]) : `{${k}}`,
+    );
+}
+
 function makeTranslations(ns = "") {
+    if (ns === "butcheryExtra" && enButchery.butcheryExtra) {
+        const table = enButchery.butcheryExtra;
+        return (key, vars) =>
+            key in table ? formatMsg(table[key], vars) : `${ns}.${key}`;
+    }
     return (key, vars) => {
         const suffix = vars ? `:${JSON.stringify(vars)}` : "";
         return `${ns ? `${ns}.` : ""}${key}${suffix}`;
@@ -120,6 +138,7 @@ test("ButcheryPage & ButcheryBoard handle table jobs, ticket printing, takeaway 
 
     const mocks = {
         "next-intl": {
+            useLocale: () => "en",
             useTranslations: ns => makeTranslations(ns),
         },
         "@/lib/utils": {

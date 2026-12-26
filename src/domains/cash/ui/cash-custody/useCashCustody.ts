@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useLocale } from "next-intl";
+import { useTranslations } from "next-intl";
 import { useGetCashCustodyOverviewQuery } from "@/context/services/cashApi";
 import type { CashDropOverviewItem } from "@/domains/cash/domain/cashApi";
 
@@ -7,8 +7,7 @@ export interface CashCustodyBoardProps {
     isOwner?: boolean;
 }
 export function useCashCustody({ isOwner = false }: CashCustodyBoardProps) {
-    const locale = useLocale();
-    const isAmharic = locale === "am";
+    const t = useTranslations("cashCustody");
 
     const [selectedBranch, setSelectedBranch] = useState<string>("ALL");
     const [selectedDate, setSelectedDate] = useState<string>("TODAY");
@@ -98,7 +97,7 @@ export function useCashCustody({ isOwner = false }: CashCustodyBoardProps) {
 
     return {
         isOwner,
-        isAmharic,
+        t,
         selectedBranch,
         setSelectedBranch,
         selectedDate,

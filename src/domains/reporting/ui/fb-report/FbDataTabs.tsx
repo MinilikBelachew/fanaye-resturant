@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { Download } from "lucide-react";
 import DataTable, {
     type DataTableColumn,
@@ -38,6 +39,7 @@ export function SoldItemsTabPanel({
     page: number;
     onPageChange: (page: number) => void;
 }) {
+    const t = useTranslations("fbReport");
     return (
         <div className="space-y-4">
             {/* Category Filter Pills */}
@@ -52,7 +54,7 @@ export function SoldItemsTabPanel({
                             : "bg-secondary/60 text-muted-foreground hover:text-foreground border border-hairline/60",
                     )}
                 >
-                    All Categories ({soldItems.length})
+                    {t("tabs.allCategories", { count: soldItems.length })}
                 </button>
                 {allCategoriesList.map(cat => {
                     const count = soldItems.filter(
@@ -82,14 +84,13 @@ export function SoldItemsTabPanel({
                 <div className="flex flex-wrap items-center justify-between gap-2 pb-3">
                     <div>
                         <h3 className="font-semibold text-sm text-foreground">
-                            Sold Dishes & Drinks{" "}
+                            {t("tabs.soldDishesTitle")}{" "}
                             {selectedCategory !== "all"
                                 ? `· ${selectedCategory}`
                                 : ""}
                         </h3>
                         <p className="text-[11.5px] text-muted-foreground">
-                            Click any dish name or &quot;Inspect&quot; to open
-                            its recipe ingredients and order receipts
+                            {t("tabs.soldDishesDesc")}
                         </p>
                     </div>
                     <Button
@@ -101,15 +102,15 @@ export function SoldItemsTabPanel({
                             downloadCsv(
                                 `fb-sold-items-${from}-to-${to}.csv`,
                                 [
-                                    "Item",
-                                    "Category",
-                                    "Station",
-                                    "Qty",
-                                    "Unit Price",
-                                    "Revenue",
-                                    "Recipe Cost",
-                                    "Profit",
-                                    "Margin %",
+                                    t("csv.item"),
+                                    t("csv.category"),
+                                    t("csv.station"),
+                                    t("csv.qty"),
+                                    t("csv.unitPrice"),
+                                    t("csv.revenue"),
+                                    t("csv.recipeCost"),
+                                    t("csv.profit"),
+                                    t("csv.marginPct"),
                                 ],
                                 filteredSoldItems.map(i => [
                                     i.name,
@@ -127,7 +128,7 @@ export function SoldItemsTabPanel({
                         className="h-8 gap-1.5 text-xs"
                     >
                         <Download className="size-3.5" />
-                        Export CSV
+                        {t("tabs.exportCsv")}
                     </Button>
                 </div>
 
@@ -135,7 +136,7 @@ export function SoldItemsTabPanel({
                     columns={columns}
                     data={filteredSoldItems}
                     rowKey={row => row.id || row.name}
-                    searchPlaceholder="Search dishes by name or category..."
+                    searchPlaceholder={t("tabs.searchDishesPlaceholder")}
                     searchText={row =>
                         `${row.name} ${row.categoryName} ${row.station}`
                     }
@@ -153,8 +154,7 @@ export function SoldItemsTabPanel({
                     }}
                     empty={
                         <div className="py-10 text-center text-xs text-muted-foreground">
-                            No sold items recorded in this category for the
-                            selected period.
+                            {t("tabs.noSoldItems")}
                         </div>
                     }
                 />
@@ -174,16 +174,16 @@ export function DailyVolumeTabPanel({
     page: number;
     onPageChange: (page: number) => void;
 }) {
+    const t = useTranslations("fbReport");
     return (
         <div className="rounded-xl border border-hairline bg-card p-5 shadow-2xs space-y-3">
             <div className="flex items-center justify-between pb-2 border-b border-hairline/80">
                 <div>
                     <h3 className="font-semibold text-sm text-foreground">
-                        Daily Volume & Velocity
+                        {t("tabs.dailyVolumeTitle")}
                     </h3>
                     <p className="text-[11.5px] text-muted-foreground">
-                        Day-by-day count of total items sold, food vs. drink
-                        breakdown, and daily revenue
+                        {t("tabs.dailyVolumeDesc")}
                     </p>
                 </div>
             </div>
@@ -192,7 +192,7 @@ export function DailyVolumeTabPanel({
                 columns={columns}
                 data={dailyVolumes}
                 rowKey={row => row.date}
-                searchPlaceholder="Filter by date..."
+                searchPlaceholder={t("tabs.filterByDatePlaceholder")}
                 searchText={row => `${row.date} ${row.displayDate}`}
                 pagination={{
                     page,
@@ -206,7 +206,7 @@ export function DailyVolumeTabPanel({
                 }}
                 empty={
                     <div className="py-10 text-center text-xs text-muted-foreground">
-                        No daily volume recorded for this period.
+                        {t("tabs.noDailyVolume")}
                     </div>
                 }
             />
@@ -233,12 +233,13 @@ export function OrderAuditTabPanel({
     page: number;
     onPageChange: (page: number) => void;
 }) {
+    const t = useTranslations("fbReport");
     return (
         <div className="space-y-4">
             {selectedDateFilter && (
                 <div className="flex items-center gap-2 rounded-lg border border-brand-border bg-brand-soft px-3 py-2 text-xs">
                     <span className="font-medium text-foreground">
-                        Filtered by Date:
+                        {t("tabs.filteredByDate")}
                     </span>
                     <span className="font-mono text-xs text-brand font-semibold">
                         {selectedDateFilter}
@@ -248,7 +249,7 @@ export function OrderAuditTabPanel({
                         onClick={onClearDateFilter}
                         className="ml-auto text-xs font-medium text-brand hover:underline cursor-pointer"
                     >
-                        Clear Filter ✕
+                        {t("tabs.clearFilter")}
                     </button>
                 </div>
             )}
@@ -257,12 +258,10 @@ export function OrderAuditTabPanel({
                 <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-hairline/80">
                     <div>
                         <h3 className="font-semibold text-sm text-foreground">
-                            All Order Instances & Receipt Audit
+                            {t("tabs.orderAuditTitle")}
                         </h3>
                         <p className="text-[11.5px] text-muted-foreground">
-                            Chronological log of items ordered with table
-                            location, waiter, order time, receipt number, and
-                            payment status
+                            {t("tabs.orderAuditDesc")}
                         </p>
                     </div>
                     <Button
@@ -274,15 +273,15 @@ export function OrderAuditTabPanel({
                             downloadCsv(
                                 `fb-order-audit-${from}-to-${to}.csv`,
                                 [
-                                    "Time",
-                                    "Item",
-                                    "Category",
-                                    "Qty",
-                                    "Total",
-                                    "Location",
-                                    "Server",
-                                    "Bill #",
-                                    "Payment",
+                                    t("csv.time"),
+                                    t("csv.item"),
+                                    t("csv.category"),
+                                    t("csv.qty"),
+                                    t("csv.total"),
+                                    t("csv.location"),
+                                    t("csv.server"),
+                                    t("csv.billNo"),
+                                    t("csv.payment"),
                                 ],
                                 filteredOrderInstances.map(o => [
                                     o.confirmedAt,
@@ -300,7 +299,7 @@ export function OrderAuditTabPanel({
                         className="h-8 gap-1.5 text-xs"
                     >
                         <Download className="size-3.5" />
-                        Export CSV
+                        {t("tabs.exportCsv")}
                     </Button>
                 </div>
 
@@ -308,7 +307,7 @@ export function OrderAuditTabPanel({
                     columns={columns}
                     data={filteredOrderInstances}
                     rowKey={row => row.id}
-                    searchPlaceholder="Search by dish, waiter, table, or receipt #..."
+                    searchPlaceholder={t("tabs.searchOrderAuditPlaceholder")}
                     searchText={row =>
                         `${row.itemName} ${row.tableLabel} ${row.waiterName} ${row.categoryName} ${row.billNumber ?? ""} ${row.paymentStatus ?? ""}`
                     }
@@ -327,7 +326,7 @@ export function OrderAuditTabPanel({
                     }}
                     empty={
                         <div className="py-10 text-center text-xs text-muted-foreground">
-                            No order items found matching the current criteria.
+                            {t("tabs.noOrderAudit")}
                         </div>
                     }
                 />
@@ -351,16 +350,16 @@ export function HourlyTabPanel({
     page: number;
     onPageChange: (page: number) => void;
 }) {
+    const t = useTranslations("fbReport");
     return (
         <div className="rounded-xl border border-hairline bg-card p-5 shadow-2xs space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-hairline/80">
                 <div>
                     <h3 className="font-semibold text-sm text-foreground">
-                        Peak Hours & Station Prep SLA
+                        {t("tabs.peakHoursTitle")}
                     </h3>
                     <p className="text-[11.5px] text-muted-foreground">
-                        Hour-by-hour demand volume, revenue, average prep speed,
-                        and delayed items
+                        {t("tabs.peakHoursDesc")}
                     </p>
                 </div>
                 <Button
@@ -372,11 +371,11 @@ export function HourlyTabPanel({
                         downloadCsv(
                             `fb-peak-hours-${from}-to-${to}.csv`,
                             [
-                                "Hour",
-                                "Items",
-                                "Revenue",
-                                "Avg Prep (min)",
-                                "Delayed",
+                                t("csv.hour"),
+                                t("csv.items"),
+                                t("csv.revenue"),
+                                t("csv.avgPrepMin"),
+                                t("csv.delayed"),
                             ],
                             hourlyBreakdown.map(h => [
                                 h.hourLabel,
@@ -390,7 +389,7 @@ export function HourlyTabPanel({
                     className="h-8 gap-1.5 text-xs"
                 >
                     <Download className="size-3.5" />
-                    Export CSV
+                    {t("tabs.exportCsv")}
                 </Button>
             </div>
 
@@ -398,7 +397,7 @@ export function HourlyTabPanel({
                 columns={columns}
                 data={hourlyBreakdown}
                 rowKey={row => row.hourLabel}
-                searchPlaceholder="Filter hour (e.g. 12:00)..."
+                searchPlaceholder={t("tabs.filterHourPlaceholder")}
                 searchText={row => row.hourLabel}
                 pagination={{
                     page,
@@ -412,7 +411,7 @@ export function HourlyTabPanel({
                 }}
                 empty={
                     <div className="py-10 text-center text-xs text-muted-foreground">
-                        No hourly order data recorded for this period.
+                        {t("tabs.noHourlyData")}
                     </div>
                 }
             />
@@ -435,16 +434,16 @@ export function VarianceTabPanel({
     page: number;
     onPageChange: (page: number) => void;
 }) {
+    const t = useTranslations("fbReport");
     return (
         <div className="rounded-xl border border-hairline bg-card p-5 shadow-2xs space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-hairline/80">
                 <div>
                     <h3 className="font-semibold text-sm text-foreground">
-                        Theoretical vs. Actual Ingredient Usage (Variance)
+                        {t("tabs.varianceTitle")}
                     </h3>
                     <p className="text-[11.5px] text-muted-foreground">
-                        Compares expected recipe consumption against physical
-                        count adjustments and logged wastage
+                        {t("tabs.varianceDesc")}
                     </p>
                 </div>
                 <Button
@@ -456,14 +455,14 @@ export function VarianceTabPanel({
                         downloadCsv(
                             `fb-stock-variance-${from}-to-${to}.csv`,
                             [
-                                "Ingredient",
-                                "Unit",
-                                "Expected Usage",
-                                "Logged Waste",
-                                "Count Adjust",
-                                "Actual Usage",
-                                "Variance Qty",
-                                "Variance Cost",
+                                t("csv.ingredient"),
+                                t("csv.unit"),
+                                t("csv.expectedUsage"),
+                                t("csv.loggedWaste"),
+                                t("csv.countAdjust"),
+                                t("csv.actualUsage"),
+                                t("csv.varianceQty"),
+                                t("csv.varianceCost"),
                             ],
                             stockVariance.map(v => [
                                 v.name,
@@ -480,7 +479,7 @@ export function VarianceTabPanel({
                     className="h-8 gap-1.5 text-xs"
                 >
                     <Download className="size-3.5" />
-                    Export CSV
+                    {t("tabs.exportCsv")}
                 </Button>
             </div>
 
@@ -488,7 +487,7 @@ export function VarianceTabPanel({
                 columns={columns}
                 data={stockVariance}
                 rowKey={row => row.ingredientId}
-                searchPlaceholder="Search ingredient..."
+                searchPlaceholder={t("tabs.searchIngredientPlaceholder")}
                 searchText={row => `${row.name} ${row.unit}`}
                 pagination={{
                     page,
@@ -502,8 +501,7 @@ export function VarianceTabPanel({
                 }}
                 empty={
                     <div className="py-10 text-center text-xs text-muted-foreground">
-                        No ingredient consumption, waste, or count adjustments
-                        logged in this period.
+                        {t("tabs.noVarianceData")}
                     </div>
                 }
             />

@@ -45,6 +45,24 @@ function isShiftRequiredError(err: unknown): boolean {
     );
 }
 
+function formatDropStatus(
+    status: string,
+    tExtra: ReturnType<typeof useTranslations<"cashierExtra">>,
+) {
+    switch (status.toUpperCase()) {
+        case "RECEIVED":
+            return tExtra("dropStatusReceived");
+        case "DISPUTED":
+            return tExtra("dropStatusDisputed");
+        case "RESOLVED":
+            return tExtra("dropStatusResolved");
+        case "INITIATED":
+            return tExtra("dropStatusInitiated");
+        default:
+            return status;
+    }
+}
+
 function DropCard({
     drop,
     onViewReceipt,
@@ -54,6 +72,7 @@ function DropCard({
 }) {
     const t = useTranslations("cashier");
     const tCommon = useTranslations("common");
+    const tExtra = useTranslations("cashierExtra");
     const [counted, setCounted] = useState(drop.declaredAmount);
     const [error, setError] = useState("");
     const [receive, { isLoading: receiving }] = useReceiveCashDropMutation();
@@ -113,7 +132,7 @@ function DropCard({
                                 : "border-primary-border bg-primary-soft text-primary"
                         }
                     >
-                        {drop.status}
+                        {formatDropStatus(drop.status, tExtra)}
                     </Badge>
                 </div>
             </div>
@@ -195,6 +214,7 @@ function DropCard({
 export default function CashierCashDropsQueue() {
     const t = useTranslations("cashier");
     const tCommon = useTranslations("common");
+    const tExtra = useTranslations("cashierExtra");
     const [dateFilter, setDateFilter] = useState<
         "TODAY" | "YESTERDAY" | "LAST_7_DAYS" | "ALL"
     >("TODAY");
@@ -510,7 +530,10 @@ export default function CashierCashDropsQueue() {
                                                         "DISPUTED" && (
                                                         <AlertTriangle className="size-3 mr-1 inline" />
                                                     )}
-                                                    {drop.status}
+                                                    {formatDropStatus(
+                                                        drop.status,
+                                                        tExtra,
+                                                    )}
                                                 </Badge>
                                             </td>
                                             <td className="py-3 text-right">
@@ -538,9 +561,11 @@ export default function CashierCashDropsQueue() {
                 {historyData?.meta && historyData.meta.totalPages > 1 && (
                     <div className="flex items-center justify-between border-t border-border/50 pt-3 text-xs text-muted-foreground">
                         <span>
-                            Page {historyData.meta.page} of{" "}
-                            {historyData.meta.totalPages} (
-                            {historyData.meta.total})
+                            {tExtra("pageSummary", {
+                                page: historyData.meta.page,
+                                totalPages: historyData.meta.totalPages,
+                                total: historyData.meta.total,
+                            })}
                         </span>
                         <div className="flex items-center gap-2">
                             <Button
@@ -551,7 +576,7 @@ export default function CashierCashDropsQueue() {
                                 onClick={() => setPage(p => Math.max(1, p - 1))}
                                 className="h-7 px-2.5 text-xs"
                             >
-                                Prev
+                                {tExtra("prevBtnShort")}
                             </Button>
                             <Button
                                 type="button"
@@ -561,7 +586,7 @@ export default function CashierCashDropsQueue() {
                                 onClick={() => setPage(p => p + 1)}
                                 className="h-7 px-2.5 text-xs"
                             >
-                                Next
+                                {tExtra("nextBtnShort")}
                             </Button>
                         </div>
                     </div>

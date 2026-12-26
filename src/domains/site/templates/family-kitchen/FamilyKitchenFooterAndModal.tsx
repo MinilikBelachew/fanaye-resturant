@@ -1,6 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
+import { useTranslations } from "next-intl";
 import { Utensils } from "lucide-react";
 import { formatEtb } from "@/lib/money";
 import type { SiteTemplateRenderProps } from "../restaurantTemplates";
@@ -26,6 +27,8 @@ export function FamilyKitchenFooterAndModal({
     selectedDish: MenuDishItem | null;
     onCloseDish: () => void;
 }) {
+    const t = useTranslations("siteTemplates.familyKitchen");
+    const tc = useTranslations("siteTemplates.common");
     return (
         <>
             {config.sections.contact ? (
@@ -44,36 +47,36 @@ export function FamilyKitchenFooterAndModal({
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-8 text-sm">
                             <div className="space-y-2">
                                 <p className="text-xs font-bold uppercase tracking-wider text-white/60">
-                                    EXPLORE
+                                    {t("exploreHeading")}
                                 </p>
                                 <div className="grid grid-cols-2 gap-2 text-xs uppercase font-medium">
                                     <a href="#top" className="hover:opacity-75">
-                                        Home
+                                        {tc("home")}
                                     </a>
                                     <a
                                         href="#about"
                                         className="hover:opacity-75"
                                     >
-                                        About
+                                        {tc("about")}
                                     </a>
                                     <a
                                         href="#menu"
                                         className="hover:opacity-75"
                                     >
-                                        Menu
+                                        {tc("menu")}
                                     </a>
                                     <a
                                         href="#gallery"
                                         className="hover:opacity-75"
                                     >
-                                        Gallery
+                                        {tc("gallery")}
                                     </a>
                                 </div>
                             </div>
 
                             <div className="space-y-2">
                                 <p className="text-xs font-bold uppercase tracking-wider text-white/60">
-                                    SIGNATURE DISHES
+                                    {t("signatureDishesHeading")}
                                 </p>
                                 <div className="space-y-2">
                                     {menuItems.slice(0, 2).map(item => (
@@ -100,7 +103,7 @@ export function FamilyKitchenFooterAndModal({
 
                             <div className="space-y-1.5 text-xs text-white/80">
                                 <p className="font-bold uppercase tracking-wider text-white/60">
-                                    CONTACT
+                                    {t("contactHeading")}
                                 </p>
                                 {profile?.phone ? <p>{profile.phone}</p> : null}
                                 {profile?.email ? <p>{profile.email}</p> : null}
@@ -112,8 +115,8 @@ export function FamilyKitchenFooterAndModal({
                         </div>
 
                         <div className="border-t border-white/12 pt-6 text-center text-xs text-white/60">
-                            © {new Date().getFullYear()} {tenantName}. ALL
-                            RIGHTS RESERVED.
+                            © {new Date().getFullYear()} {tenantName}.{" "}
+                            {tc("allRightsReserved")}
                         </div>
                     </div>
                 </footer>
@@ -148,7 +151,7 @@ export function FamilyKitchenFooterAndModal({
                             </h3>
                             <p className="text-sm text-[#3B3B3B] leading-relaxed">
                                 {selectedDish.description ||
-                                    "Prepared fresh in our family kitchen with traditional spices and seasonal ingredients."}
+                                    t("dishDescFallback")}
                             </p>
                             <p
                                 className="text-2xl font-bold"
@@ -159,19 +162,19 @@ export function FamilyKitchenFooterAndModal({
                             <div className="divide-y divide-[#EBD8C8] border-y border-[#EBD8C8] text-xs">
                                 <div className="py-2 flex justify-between">
                                     <span className="font-semibold uppercase text-[#7A7A7A]">
-                                        CATEGORY
+                                        {t("categoryLabel")}
                                     </span>
                                     <span className="font-bold uppercase">
                                         {selectedDish.categoryName ||
-                                            "House Special"}
+                                            t("houseSpecial")}
                                     </span>
                                 </div>
                                 <div className="py-2 flex justify-between">
                                     <span className="font-semibold uppercase text-[#7A7A7A]">
-                                        PREPARATION
+                                        {t("preparationLabel")}
                                     </span>
                                     <span className="font-bold uppercase">
-                                        Fresh to Order
+                                        {t("freshToOrder")}
                                     </span>
                                 </div>
                             </div>
@@ -181,7 +184,7 @@ export function FamilyKitchenFooterAndModal({
                                 className="rounded-[10px] px-6 py-2.5 text-xs font-semibold uppercase tracking-wider text-white cursor-pointer"
                                 style={{ backgroundColor: FAMILY_BERRY }}
                             >
-                                CLOSE DETAILS
+                                {t("closeDetails")}
                             </button>
                         </div>
                     </motion.div>

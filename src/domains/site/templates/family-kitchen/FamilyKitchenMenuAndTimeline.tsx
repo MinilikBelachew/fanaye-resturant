@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import { motion, useScroll } from "framer-motion";
 import { Star } from "lucide-react";
 import { formatEtb } from "@/lib/money";
@@ -26,6 +27,7 @@ export function FamilyKitchenMenuAndTimeline({
     menuItems: SiteTemplateRenderProps["menuItems"];
     onSelectDish: (item: MenuDishItem) => void;
 }) {
+    const t = useTranslations("siteTemplates.familyKitchen");
     const cc = config.customCopy ?? {};
     const [showFullMenu, setShowFullMenu] = useState(false);
 
@@ -37,8 +39,8 @@ export function FamilyKitchenMenuAndTimeline({
     const [activeServiceIdx, setActiveServiceIdx] = useState(0);
 
     const servicesList = useMemo(
-        () => buildFamilyServicesList(config),
-        [config],
+        () => buildFamilyServicesList(config, t),
+        [config, t],
     );
 
     useEffect(() => {
@@ -54,7 +56,7 @@ export function FamilyKitchenMenuAndTimeline({
 
     const featuredDish = menuItems[0];
     const gridDishes = menuItems.slice(0, 8);
-    const processSteps = buildFamilyProcessSteps(config);
+    const processSteps = buildFamilyProcessSteps(config, t);
 
     return (
         <>
@@ -69,8 +71,7 @@ export function FamilyKitchenMenuAndTimeline({
                                 className="lunarossa-display text-4xl sm:text-5xl lg:text-[60px] uppercase leading-[0.92] tracking-[-1px]"
                                 style={{ color: FAMILY_CARAMEL }}
                             >
-                                {cc.menuTitle ||
-                                    "OUR SIGNATURE DISHES CRAFTED WITH PASSION"}
+                                {cc.menuTitle || t("menuTitle")}
                             </h2>
                         </div>
 
@@ -130,7 +131,7 @@ export function FamilyKitchenMenuAndTimeline({
                                                 backgroundColor: FAMILY_BERRY,
                                             }}
                                         >
-                                            VIEW DETAILS →
+                                            {t("viewDetails")}
                                         </button>
                                     </motion.div>
                                 </div>
@@ -187,7 +188,7 @@ export function FamilyKitchenMenuAndTimeline({
                                             backgroundColor: FAMILY_BERRY,
                                         }}
                                     >
-                                        VIEW DETAILS →
+                                        {t("viewDetails")}
                                     </button>
                                 </motion.div>
                             ))}
@@ -200,8 +201,10 @@ export function FamilyKitchenMenuAndTimeline({
                                 className="rounded-[10px] border border-[#B27647] px-7 py-2.5 text-xs font-semibold uppercase tracking-wider text-[#B27647] hover:bg-[#B27647] hover:text-white transition-colors cursor-pointer"
                             >
                                 {showFullMenu
-                                    ? "HIDE FULL MENU"
-                                    : `BROWSE ALL ${menuItems.length} DISHES →`}
+                                    ? t("hideFullMenu")
+                                    : t("browseAllDishes", {
+                                          count: menuItems.length,
+                                      })}
                             </button>
                         </div>
 
@@ -212,8 +215,8 @@ export function FamilyKitchenMenuAndTimeline({
                                     accentColor={FAMILY_BERRY}
                                     variant="cards"
                                     layout={config.menuLayout ?? "cards"}
-                                    title="Full Kitchen Menu"
-                                    subtitle="Traditional dishes & generous platters."
+                                    title={t("fullMenuTitle")}
+                                    subtitle={t("fullMenuSubtitle")}
                                 />
                             </div>
                         ) : null}
@@ -229,8 +232,7 @@ export function FamilyKitchenMenuAndTimeline({
                                 className="lunarossa-display text-4xl sm:text-5xl lg:text-[60px] uppercase leading-[0.92] tracking-[-1px]"
                                 style={{ color: FAMILY_CARAMEL }}
                             >
-                                {cc.timelineTitle ||
-                                    "OUR PROCESS BEHIND EVERY PERFECT DISH"}
+                                {cc.timelineTitle || t("timelineTitle")}
                             </h2>
                         </div>
 
@@ -320,7 +322,7 @@ export function FamilyKitchenMenuAndTimeline({
                             className="lunarossa-display text-4xl sm:text-5xl lg:text-[60px] uppercase leading-[0.92] tracking-[-1px]"
                             style={{ color: FAMILY_CARAMEL }}
                         >
-                            {cc.whyChooseTitle || "OUR KITCHEN SERVICES"}
+                            {cc.whyChooseTitle || t("whyChooseTitle")}
                         </h2>
 
                         <div className="grid grid-cols-1 lg:grid-cols-12 border-t border-[#EBD8C8] pt-8 gap-8">
@@ -348,11 +350,11 @@ export function FamilyKitchenMenuAndTimeline({
 
                             <div className="lg:col-span-3 lg:border-x border-[#EBD8C8] lg:px-6 lg:sticky lg:top-28 self-start">
                                 <p className="text-xs font-bold uppercase tracking-widest text-[#8F213E]">
-                                    {cc.whyChooseEyebrow || "DAILY CRAFT"}
+                                    {cc.whyChooseEyebrow ||
+                                        t("whyChooseEyebrow")}
                                 </p>
                                 <p className="mt-2 text-sm text-[#7A7A7A] leading-relaxed">
-                                    Hover, click, or scroll to explore our
-                                    kitchen craft.
+                                    {t("servicesHint")}
                                 </p>
                             </div>
 

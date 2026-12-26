@@ -2,15 +2,7 @@
 
 import { BadgeCheck, MapPin, Pencil, Search } from "lucide-react";
 import { filePublicUrl } from "@/domains/catalog/application/mapAdminMenu";
-import {
-    TALENT_AVAILABILITY_LABELS,
-    TALENT_AVAILABILITY_LABELS_AM,
-    TALENT_PROFILE_STATUS_LABELS_AM,
-    TALENT_ROLE_LABELS,
-    TALENT_ROLE_LABELS_AM,
-    TalentPagination,
-    TalentProfileStatusBadge,
-} from "../TalentShared";
+import { TalentPagination, TalentProfileStatusBadge } from "../TalentShared";
 import type { SuperAdminTalentState } from "./useSuperAdminTalent";
 
 export function SuperAdminTalentPoolTab({
@@ -18,7 +10,7 @@ export function SuperAdminTalentPoolTab({
 }: {
     tState: SuperAdminTalentState;
 }) {
-    const { isAm, poolData, isLoadingPool } = tState;
+    const { t, poolData, isLoadingPool } = tState;
     const profiles = poolData?.items ?? [];
 
     return (
@@ -33,11 +25,7 @@ export function SuperAdminTalentPoolTab({
                             tState.setPoolSearch(e.target.value);
                             tState.setPoolPage(1);
                         }}
-                        placeholder={
-                            isAm
-                                ? "በስም፣ ሙያ፣ አድራሻ ፈልግ..."
-                                : "Search name, role, location..."
-                        }
+                        placeholder={t("poolTab.searchPlaceholder")}
                         className="w-full rounded-lg border border-border bg-background py-2 pr-3 pl-9 text-sm text-foreground outline-none focus:border-primary"
                     />
                 </div>
@@ -65,12 +53,8 @@ export function SuperAdminTalentPoolTab({
                             }`}
                         >
                             {st === "ALL"
-                                ? isAm
-                                    ? "ሁሉም"
-                                    : "All"
-                                : isAm
-                                  ? TALENT_PROFILE_STATUS_LABELS_AM[st]
-                                  : st}{" "}
+                                ? t("poolTab.all")
+                                : t(`profileStatus.${st}`)}{" "}
                             ({poolData?.counts ? poolData.counts[st] : 0})
                         </button>
                     ))}
@@ -83,19 +67,19 @@ export function SuperAdminTalentPoolTab({
                         <thead className="border-b border-border bg-muted/40 text-xs uppercase text-muted-foreground">
                             <tr>
                                 <th className="px-4 py-3 font-medium">
-                                    {isAm ? "ባለሙያ" : "Candidate"}
+                                    {t("poolTab.colCandidate")}
                                 </th>
                                 <th className="px-4 py-3 font-medium">
-                                    {isAm ? "አድራሻ እና ልምድ" : "Location & Exp"}
+                                    {t("poolTab.colLocationExp")}
                                 </th>
                                 <th className="px-4 py-3 font-medium">
-                                    {isAm ? "መገናኛ" : "Contact"}
+                                    {t("poolTab.colContact")}
                                 </th>
                                 <th className="px-4 py-3 font-medium">
-                                    {isAm ? "ሁኔታ" : "Status"}
+                                    {t("poolTab.colStatus")}
                                 </th>
                                 <th className="px-4 py-3 text-right font-medium">
-                                    {isAm ? "አስተካክል" : "Edit"}
+                                    {t("poolTab.colEdit")}
                                 </th>
                             </tr>
                         </thead>
@@ -106,9 +90,7 @@ export function SuperAdminTalentPoolTab({
                                         colSpan={5}
                                         className="px-4 py-10 text-center text-muted-foreground"
                                     >
-                                        {isAm
-                                            ? "ባለሙያዎችን በመጫን ላይ..."
-                                            : "Loading talent pool..."}
+                                        {t("poolTab.loading")}
                                     </td>
                                 </tr>
                             ) : profiles.length === 0 ? (
@@ -117,9 +99,7 @@ export function SuperAdminTalentPoolTab({
                                         colSpan={5}
                                         className="px-4 py-10 text-center text-muted-foreground"
                                     >
-                                        {isAm
-                                            ? "እስካሁን ምንም የተመዘገበ ባለሙያ የለም።"
-                                            : "No candidates yet. Click Add Talent to post one."}
+                                        {t("poolTab.empty")}
                                     </td>
                                 </tr>
                             ) : (
@@ -158,13 +138,9 @@ export function SuperAdminTalentPoolTab({
                                                     </div>
                                                     <div className="text-xs text-muted-foreground">
                                                         {p.roleTitle} (
-                                                        {isAm
-                                                            ? TALENT_ROLE_LABELS_AM[
-                                                                  p.roleCategory
-                                                              ]
-                                                            : TALENT_ROLE_LABELS[
-                                                                  p.roleCategory
-                                                              ]}
+                                                        {t(
+                                                            `roles.${p.roleCategory}`,
+                                                        )}
                                                         )
                                                     </div>
                                                 </div>
@@ -177,14 +153,10 @@ export function SuperAdminTalentPoolTab({
                                             </div>
                                             <div className="mt-0.5 text-muted-foreground">
                                                 {p.yearsExperience}{" "}
-                                                {isAm ? "ዓመት" : "yrs"} •{" "}
-                                                {isAm
-                                                    ? TALENT_AVAILABILITY_LABELS_AM[
-                                                          p.availability
-                                                      ]
-                                                    : TALENT_AVAILABILITY_LABELS[
-                                                          p.availability
-                                                      ]}
+                                                {t("poolTab.yrs")} •{" "}
+                                                {t(
+                                                    `availability.${p.availability}`,
+                                                )}
                                             </div>
                                         </td>
                                         <td className="px-4 py-3 text-xs">
@@ -203,8 +175,9 @@ export function SuperAdminTalentPoolTab({
                                             />
                                             {p.hiredByTenantName ? (
                                                 <div className="mt-1 text-[11px] text-muted-foreground">
-                                                    {isAm ? "በ" : "by"}{" "}
-                                                    {p.hiredByTenantName}
+                                                    {t("poolTab.byTenant", {
+                                                        tenant: p.hiredByTenantName,
+                                                    })}
                                                 </div>
                                             ) : null}
                                         </td>
@@ -217,7 +190,7 @@ export function SuperAdminTalentPoolTab({
                                                 className="inline-flex items-center gap-1 rounded-md border border-border px-2.5 py-1.5 text-xs font-medium text-foreground hover:bg-muted"
                                             >
                                                 <Pencil className="h-3 w-3" />
-                                                {isAm ? "አስተካክል" : "Edit"}
+                                                {t("poolTab.edit")}
                                             </button>
                                         </td>
                                     </tr>

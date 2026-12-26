@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { useTranslations } from "next-intl";
 
 /** Curated fonts for restaurant sites (loaded via Google Fonts). */
 export const SITE_FONT_OPTIONS = [
@@ -120,6 +121,7 @@ function ColorField({
     onChange: (v: string) => void;
     placeholder?: string;
 }) {
+    const t = useTranslations("siteTemplates.puck");
     const swatch = value || "#0f172a";
     return (
         <div className="space-y-1.5">
@@ -146,7 +148,7 @@ function ColorField({
                         onClick={() => onChange("")}
                         className="rounded-md border border-black/10 px-2 py-1.5 text-[11px]"
                     >
-                        Reset
+                        {t("resetBtn")}
                     </button>
                 ) : null}
             </div>

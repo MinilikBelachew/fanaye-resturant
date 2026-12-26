@@ -1,4 +1,5 @@
 import { useState, useMemo } from "react";
+import { useTranslations } from "next-intl";
 import {
     useCancelRoomStayMutation,
     useHotelRoomsQuery,
@@ -14,6 +15,7 @@ import { toast } from "@/lib/toast";
 import { todayYmd } from "../bookingDates";
 
 export function useFrontDesk() {
+    const t = useTranslations("rooms");
     const [historyPage, setHistoryPage] = useState(1);
     const [historySearch, setHistorySearch] = useState("");
     const { data: settingsRes } = useRoomSettingsQuery();
@@ -60,10 +62,12 @@ export function useFrontDesk() {
                 quantity: 1,
             }).unwrap();
             toast.success(
-                `Breakfast redeemed · ${res.data.qtyRemaining} remaining today`,
+                t("frontDesk.breakfastRedeemedToast", {
+                    remaining: res.data.qtyRemaining,
+                }),
             );
         } catch (err) {
-            toast.fromUnknown(err, "Redeem failed");
+            toast.fromUnknown(err, t("frontDesk.redeemFailed"));
         }
     }
 
@@ -71,9 +75,16 @@ export function useFrontDesk() {
         stay: RoomStay,
         status: "CANCELLED" | "NO_SHOW",
     ) {
-        const label = status === "NO_SHOW" ? "Mark No-Show" : "Cancel booking";
+        const label =
+            status === "NO_SHOW"
+                ? t("frontDesk.markNoShowLabel")
+                : t("frontDesk.cancelBookingLabel");
         const reason = window.prompt(
-            `${label} for ${stay.guestName} (Room ${stay.roomNumber})? Optional reason:`,
+            t("frontDesk.cancelConfirmPrompt", {
+                action: label,
+                guest: stay.guestName,
+                room: stay.roomNumber,
+            }),
             "",
         );
         if (reason === null) return;
@@ -85,20 +96,22 @@ export function useFrontDesk() {
             }).unwrap();
             toast.success(
                 status === "NO_SHOW"
-                    ? "Reservation marked no-show"
-                    : "Reservation cancelled",
+                    ? t("frontDesk.reservationNoShowToast")
+                    : t("frontDesk.reservationCancelledToast"),
             );
         } catch (err) {
-            toast.fromUnknown(err, "Action failed");
+            toast.fromUnknown(err, t("frontDesk.actionFailed"));
         }
     }
 
     async function handleMarkClean(room: HotelRoom) {
         try {
             await markClean(room.id).unwrap();
-            toast.success(`Room ${room.roomNumber} is now available`);
+            toast.success(
+                t("frontDesk.roomNowAvailableToast", { room: room.roomNumber }),
+            );
         } catch (err) {
-            toast.fromUnknown(err, "Could not mark room clean");
+            toast.fromUnknown(err, t("frontDesk.markCleanFailed"));
         }
     }
 

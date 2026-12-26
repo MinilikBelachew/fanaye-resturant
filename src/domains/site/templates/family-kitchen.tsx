@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { useGetPublicApprovedFeedbackQuery } from "@/context/services/feedbackApi";
 import type { SiteTemplateRenderProps } from "./restaurantTemplates";
 import {
@@ -19,6 +20,8 @@ export default function FamilyKitchenSite({
     profile,
     menuItems,
 }: SiteTemplateRenderProps) {
+    const t = useTranslations("siteTemplates.familyKitchen");
+    const tc = useTranslations("siteTemplates.common");
     const [selectedDish, setSelectedDish] = useState<MenuDishItem | null>(null);
 
     const { data: approvedFeedback } = useGetPublicApprovedFeedbackQuery(
@@ -26,7 +29,7 @@ export default function FamilyKitchenSite({
         { skip: !slug || config.sections.reviews === false },
     );
     const liveReviews = approvedFeedback?.reviews ?? [];
-    const testimonials = buildFamilyTestimonials(liveReviews, config);
+    const testimonials = buildFamilyTestimonials(liveReviews, config, t, tc);
 
     return (
         <div

@@ -19,15 +19,7 @@ import type { MenuPriceAdjustmentKind } from "@/domains/catalog/domain/timedPric
 import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import { toast } from "@/lib/toast";
 
-const DAY_LABEL: Record<number, string> = {
-    1: "Mon",
-    2: "Tue",
-    3: "Wed",
-    4: "Thu",
-    5: "Fri",
-    6: "Sat",
-    7: "Sun",
-};
+const WEEKDAY_SET = new Set([1, 2, 3, 4, 5, 6, 7]);
 
 const ADJUSTMENT_LABEL_KEY: Record<
     MenuPriceAdjustmentKind,
@@ -56,6 +48,7 @@ function listPath(pathname: string) {
 
 export default function TimedPricingDetail({ ruleId }: { ruleId: string }) {
     const t = useTranslations("managerTimedPricing");
+    const tDays = useTranslations("weekdays");
     const pathname = usePathname();
     const router = useRouter();
     const backHref = listPath(pathname);
@@ -138,7 +131,7 @@ export default function TimedPricingDetail({ ruleId }: { ruleId: string }) {
         rule.scheduleKind === "ONE_OFF"
             ? `${rule.startsAt ? new Date(rule.startsAt).toLocaleString() : "—"} → ${rule.endsAt ? new Date(rule.endsAt).toLocaleString() : "—"}`
             : `${(rule.daysOfWeek ?? [])
-                  .map(d => DAY_LABEL[d] ?? d)
+                  .map(d => (WEEKDAY_SET.has(d) ? tDays(String(d)) : String(d)))
                   .join(
                       " ",
                   )} ${rule.startLocalTime ?? ""}–${rule.endLocalTime ?? ""}`;

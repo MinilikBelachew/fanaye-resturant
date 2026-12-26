@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useLocale } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import {
     AlertTriangle,
@@ -59,7 +59,7 @@ function formatBytes(bytes: number | null | undefined): string {
 
 export default function PlatformDriveBackupCard() {
     const locale = useLocale();
-    const isAm = locale === "am";
+    const t = useTranslations("platformDriveBackup");
     const searchParams = useSearchParams();
 
     const { data, isLoading, isFetching, refetch } =
@@ -94,16 +94,14 @@ export default function PlatformDriveBackupCard() {
         if (state === "connected") {
             setBanner({
                 type: "success",
-                text: isAm
-                    ? "Google Drive በተሳካ ሁኔታ ተገናኝቷል!"
-                    : "Google Drive connected successfully! You can now run a full database backup.",
+                text: t("connectedToast"),
             });
             void refetch();
         } else if (state === "error") {
-            const msg = searchParams.get("msg") || "Google Drive OAuth failed.";
+            const msg = searchParams.get("msg") || t("oauthFailed");
             setBanner({ type: "error", text: msg });
         }
-    }, [searchParams, isAm, refetch]);
+    }, [searchParams, t, refetch]);
 
     const curEnabled = enabled ?? data?.enabled ?? false;
     const curInterval = interval ?? data?.interval ?? "DAILY";
@@ -120,9 +118,7 @@ export default function PlatformDriveBackupCard() {
         } catch (err) {
             setBanner({
                 type: "error",
-                text:
-                    asApiError(err).data?.message ||
-                    "Could not start Google Drive sign-in.",
+                text: asApiError(err).data?.message || t("startAuthFailed"),
             });
         }
     }
@@ -133,14 +129,12 @@ export default function PlatformDriveBackupCard() {
             await disconnectDrive().unwrap();
             setBanner({
                 type: "success",
-                text: "Google Drive disconnected.",
+                text: t("disconnectedToast"),
             });
         } catch (err) {
             setBanner({
                 type: "error",
-                text:
-                    asApiError(err).data?.message ||
-                    "Could not disconnect Google Drive.",
+                text: asApiError(err).data?.message || t("disconnectFailed"),
             });
         }
     }
@@ -158,16 +152,12 @@ export default function PlatformDriveBackupCard() {
             }).unwrap();
             setBanner({
                 type: "success",
-                text: isAm
-                    ? "የሙሉ ዳታቤዝ ባክአፕ ቅንብሮች ተቀምጠዋል።"
-                    : "Platform Google Drive backup settings saved.",
+                text: t("settingsSavedToast"),
             });
         } catch (err) {
             setBanner({
                 type: "error",
-                text:
-                    asApiError(err).data?.message ||
-                    "Failed to save Google Drive backup settings.",
+                text: asApiError(err).data?.message || t("saveFailed"),
             });
         }
     }
@@ -180,14 +170,12 @@ export default function PlatformDriveBackupCard() {
             }).unwrap();
             setBanner({
                 type: "success",
-                text: `Test Telegram alert sent to Chat ID ${res.chatId}!`,
+                text: t("testTelegramSent", { chatId: res.chatId }),
             });
         } catch (err) {
             setBanner({
                 type: "error",
-                text:
-                    asApiError(err).data?.message ||
-                    "Could not send test Telegram alert.",
+                text: asApiError(err).data?.message || t("testTelegramFailed"),
             });
         }
     }
@@ -198,14 +186,15 @@ export default function PlatformDriveBackupCard() {
             const res = await runBackupNow().unwrap();
             setBanner({
                 type: "success",
-                text: `Full DB backup uploaded to Google Drive: ${res.backup.fileName} (${formatBytes(res.backup.sizeBytes)})`,
+                text: t("backupUploadedToast", {
+                    fileName: res.backup.fileName,
+                    size: formatBytes(res.backup.sizeBytes),
+                }),
             });
         } catch (err) {
             setBanner({
                 type: "error",
-                text:
-                    asApiError(err).data?.message ||
-                    "Full database backup failed.",
+                text: asApiError(err).data?.message || t("backupFailed"),
             });
         }
     }
@@ -217,18 +206,16 @@ export default function PlatformDriveBackupCard() {
                     <div className="flex flex-wrap items-center gap-2">
                         <HardDrive className="size-5 text-primary" />
                         <CardTitle className="text-base sm:text-lg">
-                            {isAm
-                                ? "ሙሉ የፕላትፎርም ዳታቤዝ ባክአፕ (Google Drive)"
-                                : "Full Platform Database Backup (Google Drive)"}
+                            {t("title")}
                         </CardTitle>
                         {data?.connected ? (
                             <Badge className="bg-emerald-500/15 text-emerald-700 hover:bg-emerald-500/15 dark:text-emerald-300">
                                 <CheckCircle2 className="mr-1 size-3" />
-                                {isAm ? "ተገናኝቷል" : "Connected"}
+                                {t("connectedBadge")}
                             </Badge>
                         ) : (
                             <Badge variant="secondary">
-                                {isAm ? "አልተገናኘም" : "Not connected"}
+                                {t("notConnectedBadge")}
                             </Badge>
                         )}
                         {data?.encryptionConfigured && curEncrypt ? (
@@ -241,11 +228,7 @@ export default function PlatformDriveBackupCard() {
                             </Badge>
                         ) : null}
                     </div>
-                    <CardDescription>
-                        {isAm
-                            ? "ሙሉውን የRestorch ዳታቤዝ (ሁሉም ሬስቶራንቶች፣ ተጠቃሚዎች እና ቅንብሮች) እንደ አንድ ፋይል ወደ Google Drive ያስቀምጣል — አዲስ ሰርቨር ላይ በቀላሉ ለመመለስ።"
-                            : "Dumps the entire Restorch PostgreSQL database (all tenants, users, migrations & settings) as a single encrypted file to your Google Drive for fast full-server disaster recovery."}
-                    </CardDescription>
+                    <CardDescription>{t("description")}</CardDescription>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
@@ -276,12 +259,8 @@ export default function PlatformDriveBackupCard() {
                                     <CloudUpload className="size-4" />
                                 )}
                                 {runningBackup || data.isRunning
-                                    ? isAm
-                                        ? "በመቅዳት ላይ..."
-                                        : "Backing up..."
-                                    : isAm
-                                      ? "አሁን ሙሉ ባክአፕ ውሰድ"
-                                      : "Backup Full DB Now"}
+                                    ? t("backingUpBtn")
+                                    : t("backupNowBtn")}
                             </Button>
                             <Button
                                 variant="outline"
@@ -291,7 +270,7 @@ export default function PlatformDriveBackupCard() {
                                 className="gap-1.5 text-destructive hover:text-destructive"
                             >
                                 <Unlink className="size-3.5" />
-                                {isAm ? "አቋርጥ" : "Disconnect"}
+                                {t("disconnectBtn")}
                             </Button>
                         </>
                     ) : (
@@ -310,9 +289,7 @@ export default function PlatformDriveBackupCard() {
                             ) : (
                                 <Link2 className="size-4" />
                             )}
-                            {isAm
-                                ? "Google Drive አገናኝ"
-                                : "Connect Google Drive"}
+                            {t("connectBtn")}
                         </Button>
                     )}
                 </div>
@@ -341,18 +318,17 @@ export default function PlatformDriveBackupCard() {
 
                 {data && !data.oauthConfigured ? (
                     <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-800 dark:text-amber-200">
-                        Missing <code>GDRIVE_BACKUP_CLIENT_ID</code> /{" "}
-                        <code>GDRIVE_BACKUP_CLIENT_SECRET</code> in backend{" "}
-                        <code>.env</code>. Add them and restart the backend to
-                        enable Google Drive connection.
+                        {t.rich("missingOauthEnvRich", {
+                            code: chunks => <code>{chunks}</code>,
+                        })}
                     </div>
                 ) : null}
 
                 {data && !data.pgDumpAvailable ? (
                     <div className="rounded-xl border border-destructive/30 bg-destructive/10 p-3 text-xs text-destructive">
-                        <code>pg_dump</code> was not detected on this server.
-                        Install <code>postgresql-client</code> (or set{" "}
-                        <code>PG_DUMP_BIN</code>).
+                        {t.rich("missingPgDumpRich", {
+                            code: chunks => <code>{chunks}</code>,
+                        })}
                     </div>
                 ) : null}
 
@@ -361,20 +337,22 @@ export default function PlatformDriveBackupCard() {
                         <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
                             <span>
                                 <span className="text-muted-foreground">
-                                    Account:{" "}
+                                    {t("accountLabel")}{" "}
                                 </span>
-                                <strong>{data.email || "Connected"}</strong>
+                                <strong>
+                                    {data.email || t("connectedBadge")}
+                                </strong>
                             </span>
                             <span>
                                 <span className="text-muted-foreground">
-                                    Folder:{" "}
+                                    {t("folderLabel")}{" "}
                                 </span>
                                 <strong>{data.folderName}</strong>
                             </span>
                             {data.lastBackupAt ? (
                                 <span>
                                     <span className="text-muted-foreground">
-                                        Last backup:{" "}
+                                        {t("lastBackupLabel")}{" "}
                                     </span>
                                     <strong>
                                         {new Date(
@@ -393,7 +371,7 @@ export default function PlatformDriveBackupCard() {
                                 className="inline-flex items-center gap-1 font-semibold text-primary hover:underline"
                             >
                                 <FolderOpen className="size-3.5" />
-                                Open Drive Folder
+                                {t("openDriveFolder")}
                                 <ExternalLink className="size-3" />
                             </a>
                         ) : null}
@@ -403,7 +381,9 @@ export default function PlatformDriveBackupCard() {
                 {/* Schedule & Alert Settings */}
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
                     <div className="space-y-1.5">
-                        <Label className="text-xs">Auto Schedule</Label>
+                        <Label className="text-xs">
+                            {t("autoScheduleLabel")}
+                        </Label>
                         <Select
                             value={curEnabled ? curInterval : "MANUAL"}
                             onValueChange={val => {
@@ -417,24 +397,26 @@ export default function PlatformDriveBackupCard() {
                             </SelectTrigger>
                             <SelectContent>
                                 <SelectItem value="EVERY_6_HOURS">
-                                    Every 6 hours
+                                    {t("intervals.EVERY_6_HOURS")}
                                 </SelectItem>
                                 <SelectItem value="TWICE_DAILY">
-                                    Twice daily (12h)
+                                    {t("intervals.TWICE_DAILY")}
                                 </SelectItem>
-                                <SelectItem value="DAILY">Daily</SelectItem>
+                                <SelectItem value="DAILY">
+                                    {t("intervals.DAILY")}
+                                </SelectItem>
                                 <SelectItem value="WEEKLY">
-                                    Weekly (Sunday)
+                                    {t("intervals.WEEKLY")}
                                 </SelectItem>
                                 <SelectItem value="MANUAL">
-                                    Manual only
+                                    {t("intervals.MANUAL")}
                                 </SelectItem>
                             </SelectContent>
                         </Select>
                     </div>
 
                     <div className="space-y-1.5">
-                        <Label className="text-xs">Run Hour (EAT 0–23)</Label>
+                        <Label className="text-xs">{t("runHourLabel")}</Label>
                         <Input
                             type="number"
                             min={0}
@@ -456,7 +438,7 @@ export default function PlatformDriveBackupCard() {
                     </div>
 
                     <div className="space-y-1.5">
-                        <Label className="text-xs">Keep Last N Backups</Label>
+                        <Label className="text-xs">{t("retentionLabel")}</Label>
                         <Input
                             type="number"
                             min={3}
@@ -479,11 +461,11 @@ export default function PlatformDriveBackupCard() {
 
                     <div className="space-y-1.5">
                         <Label className="text-xs">
-                            Admin Telegram Chat ID (optional)
+                            {t("telegramChatIdLabel")}
                         </Label>
                         <div className="flex items-center gap-1.5">
                             <Input
-                                placeholder="e.g. 123456789"
+                                placeholder={t("telegramChatIdPlaceholder")}
                                 value={curChatId}
                                 onChange={e =>
                                     setTelegramChatId(e.target.value)
@@ -497,7 +479,7 @@ export default function PlatformDriveBackupCard() {
                                 onClick={() => void handleTestTelegram()}
                                 disabled={testingTelegram || !curChatId.trim()}
                                 className="h-9 shrink-0 px-2.5 text-xs"
-                                title="Send a test Telegram alert to this Chat ID"
+                                title={t("testTelegramTooltip")}
                             >
                                 <Send className="size-3.5" />
                             </Button>
@@ -512,12 +494,12 @@ export default function PlatformDriveBackupCard() {
                             onClick={() => setEncryptBackups(!curEncrypt)}
                             disabled={!data?.encryptionConfigured}
                             className="h-9 gap-1 text-xs"
-                            title="Encrypt backups with PLATFORM_BACKUP_ENCRYPTION_KEY"
+                            title={t("encryptTooltip")}
                         >
                             <ShieldCheck className="size-3.5" />
                             {curEncrypt && data?.encryptionConfigured
-                                ? "Encrypted"
-                                : "Plain"}
+                                ? t("encryptedLabel")
+                                : t("plainLabel")}
                         </Button>
                         <Button
                             type="button"
@@ -526,7 +508,7 @@ export default function PlatformDriveBackupCard() {
                             disabled={savingSettings}
                             className="h-9 flex-1 text-xs"
                         >
-                            {savingSettings ? "Saving..." : "Save"}
+                            {savingSettings ? t("savingBtn") : t("saveBtn")}
                         </Button>
                     </div>
                 </div>
@@ -535,7 +517,7 @@ export default function PlatformDriveBackupCard() {
                 {data && data.history.length > 0 ? (
                     <div className="space-y-2">
                         <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                            Recent Full Server Backups
+                            {t("recentHistoryHeading")}
                         </p>
                         <div className="divide-y divide-hairline rounded-xl border border-hairline">
                             {data.history.slice(0, 6).map(item => (
@@ -593,7 +575,7 @@ export default function PlatformDriveBackupCard() {
                                                 rel="noreferrer"
                                                 className="inline-flex items-center gap-1 font-semibold text-primary hover:underline"
                                             >
-                                                Drive
+                                                {t("openInDriveLink")}
                                                 <ExternalLink className="size-3" />
                                             </a>
                                         ) : null}
@@ -613,8 +595,8 @@ export default function PlatformDriveBackupCard() {
                     >
                         <Terminal className="size-3.5" />
                         {showRestoreGuide
-                            ? "Hide new-server restore commands"
-                            : "How to restore this backup on a new server"}
+                            ? t("hideRestoreGuide")
+                            : t("showRestoreGuide")}
                     </button>
                     {showRestoreGuide ? (
                         <pre className="mt-2 overflow-x-auto rounded-xl bg-muted p-3 text-[11px] leading-relaxed text-foreground">

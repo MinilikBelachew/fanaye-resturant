@@ -10,14 +10,14 @@ export function daysAgoYmd(days: number): string {
     return toYmd(d);
 }
 
-export const MOVEMENT_CATEGORIES = [
-    { id: "ALL", label: "All Movements" },
-    { id: "SALES", label: "Sales & Payments" },
-    { id: "TABLES", label: "Tables & Orders" },
-    { id: "CASH", label: "Cash & Expenses" },
-    { id: "INVENTORY", label: "Inventory & Stock" },
-    { id: "SHIFTS", label: "Staff Shifts" },
-    { id: "AUDIT", label: "Audit Events" },
+export const MOVEMENT_CATEGORY_IDS = [
+    "ALL",
+    "SALES",
+    "TABLES",
+    "CASH",
+    "INVENTORY",
+    "SHIFTS",
+    "AUDIT",
 ] as const;
 
 export function categoryBadgeClass(

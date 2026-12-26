@@ -1,6 +1,7 @@
 "use client";
 
 import { MessageSquarePlus, Plus, ShoppingBag, Star } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import type {
     PublicMenuCategory,
@@ -11,15 +12,14 @@ import type { GuestGroupedSection } from "./guestMenuTypes";
 
 function GuestMenuItemCard({
     item,
-    isAm,
     allowGuestOrders,
     onItemClick,
 }: {
     item: PublicMenuItem;
-    isAm: boolean;
     allowGuestOrders?: boolean;
     onItemClick: (item: PublicMenuItem) => void;
 }) {
+    const t = useTranslations("guestMenu");
     return (
         <div
             onClick={() => onItemClick(item)}
@@ -53,10 +53,7 @@ function GuestMenuItemCard({
                     </h3>
                 </div>
                 <p className="mt-0.5 text-xs text-slate-500 line-clamp-2 leading-relaxed dark:text-slate-400">
-                    {item.description ||
-                        (isAm
-                            ? "በጥራት እና ትኩስ ግብአቶች የተዘጋጀ"
-                            : "Crafted fresh with premium ingredients")}
+                    {item.description || t("defaultDescFallback")}
                 </p>
                 <div className="mt-2.5 flex items-center justify-between">
                     <span className="text-sm sm:text-base font-extrabold text-slate-900 dark:text-slate-100">
@@ -65,7 +62,7 @@ function GuestMenuItemCard({
                     {allowGuestOrders ? (
                         <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-3 py-1 text-xs font-bold text-amber-700 border border-amber-500/20 group-hover:bg-amber-100 transition-colors dark:bg-amber-500/15 dark:text-amber-300 dark:border-amber-500/30 dark:group-hover:bg-amber-500/25">
                             <Plus className="size-3.5" />
-                            {isAm ? "ጨምር" : "Add"}
+                            {t("addBtn")}
                         </span>
                     ) : null}
                 </div>
@@ -74,15 +71,8 @@ function GuestMenuItemCard({
     );
 }
 
-function SectionHeading({
-    title,
-    count,
-    isAm,
-}: {
-    title: string;
-    count: number;
-    isAm: boolean;
-}) {
+function SectionHeading({ title, count }: { title: string; count: number }) {
+    const t = useTranslations("guestMenu");
     return (
         <div className="mb-3.5 flex items-center justify-between border-b border-slate-200/70 pb-2 dark:border-slate-800">
             <div className="flex items-center gap-2">
@@ -92,21 +82,13 @@ function SectionHeading({
                 </h2>
             </div>
             <span className="rounded-full bg-slate-200/70 px-2.5 py-0.5 text-[11px] font-bold text-slate-700 dark:bg-slate-800 dark:text-slate-300">
-                {count}{" "}
-                {count === 1
-                    ? isAm
-                        ? "ምግብ"
-                        : "item"
-                    : isAm
-                      ? "ምግቦች"
-                      : "items"}
+                {count} {count === 1 ? t("itemUnit") : t("itemsUnit")}
             </span>
         </div>
     );
 }
 
 export function GuestMenuCatalog({
-    isAm,
     itemsCount,
     categories,
     activeCategory,
@@ -120,7 +102,6 @@ export function GuestMenuCatalog({
     cartTotal,
     onOpenCart,
 }: {
-    isAm: boolean;
     itemsCount: number;
     categories: PublicMenuCategory[];
     activeCategory: string;
@@ -134,6 +115,7 @@ export function GuestMenuCatalog({
     cartTotal: number;
     onOpenCart: () => void;
 }) {
+    const t = useTranslations("guestMenu");
     return (
         <>
             {/* Sticky Category Tabs */}
@@ -146,7 +128,7 @@ export function GuestMenuCatalog({
                             : "bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
                     }`}
                 >
-                    {isAm ? "ሁሉም" : "All"} ({itemsCount})
+                    {t("allCategories")} ({itemsCount})
                 </button>
                 {categories.map(cat => (
                     <button
@@ -169,12 +151,10 @@ export function GuestMenuCatalog({
                     <div className="rounded-3xl border border-slate-200 bg-white py-12 px-6 text-center shadow-xs dark:border-slate-700 dark:bg-slate-900">
                         <div className="text-3xl">🍲</div>
                         <h3 className="mt-2 text-sm font-bold text-slate-800 dark:text-slate-100">
-                            {isAm ? "ምንም ምግብ አልተገኘም" : "No dishes found"}
+                            {t("noDishesTitle")}
                         </h3>
                         <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                            {isAm
-                                ? "የፍለጋ ቃልዎን ወይም ማጣሪያዎችን ይቀይሩ።"
-                                : "Try adjusting your search terms or dietary filters."}
+                            {t("noDishesDesc")}
                         </p>
                     </div>
                 ) : groupedSections && groupedSections.length > 0 ? (
@@ -188,14 +168,12 @@ export function GuestMenuCatalog({
                                 <SectionHeading
                                     title={section.category.name}
                                     count={section.items.length}
-                                    isAm={isAm}
                                 />
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-4">
                                     {section.items.map(item => (
                                         <GuestMenuItemCard
                                             key={item.id}
                                             item={item}
-                                            isAm={isAm}
                                             allowGuestOrders={allowGuestOrders}
                                             onItemClick={onItemClick}
                                         />
@@ -211,10 +189,9 @@ export function GuestMenuCatalog({
                                 title={
                                     categories.find(
                                         c => c.id === activeCategory,
-                                    )?.name || (isAm ? "ምግቦች" : "Dishes")
+                                    )?.name || t("dishesFallback")
                                 }
                                 count={filteredItems.length}
-                                isAm={isAm}
                             />
                         ) : null}
 
@@ -223,7 +200,6 @@ export function GuestMenuCatalog({
                                 <GuestMenuItemCard
                                     key={item.id}
                                     item={item}
-                                    isAm={isAm}
                                     allowGuestOrders={allowGuestOrders}
                                     onItemClick={onItemClick}
                                 />
@@ -241,14 +217,10 @@ export function GuestMenuCatalog({
                     </div>
                     <div>
                         <h2 className="text-sm font-black text-slate-900 dark:text-slate-50">
-                            {isAm
-                                ? "መስተንግዶአችን እንዴት ነበር?"
-                                : "How was your experience?"}
+                            {t("feedbackCardTitle")}
                         </h2>
                         <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                            {isAm
-                                ? "ደረጃ እና አስተያየት ይስጡ — በቀጥታ ለአስተዳደሩ ይደርሳል። ትዕዛዝ አያስፈልግም።"
-                                : "Share a rating and a comment — it goes straight to management. No order needed."}
+                            {t("feedbackCardDesc")}
                         </p>
                     </div>
                     <Button
@@ -256,7 +228,7 @@ export function GuestMenuCatalog({
                         className="rounded-full bg-amber-600 px-5 py-2.5 text-xs font-bold text-white hover:bg-amber-700"
                     >
                         <Star className="size-3.5" />
-                        <span>{isAm ? "አስተያየት ስጥ" : "Leave Feedback"}</span>
+                        <span>{t("leaveFeedbackBtn")}</span>
                     </Button>
                 </div>
             </section>
@@ -273,7 +245,7 @@ export function GuestMenuCatalog({
                                 {cartCount}
                             </span>
                             <span className="text-sm font-bold">
-                                {isAm ? "ትዕዛዙን ይመርምሩ" : "Review Order"}
+                                {t("reviewOrder")}
                             </span>
                         </div>
                         <div className="flex items-center gap-2.5">

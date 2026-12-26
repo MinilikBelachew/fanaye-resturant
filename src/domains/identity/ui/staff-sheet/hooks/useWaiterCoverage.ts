@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useState } from "react";
 import {
     mirrorDayTablesToAllShifts,
@@ -26,6 +27,8 @@ export function useWaiterCoverage({
     editingMembershipId,
     syncAssignedTablesForm,
 }: ReturnType<typeof useStaffForm>) {
+    const t = useTranslations("managerStaff");
+    const tCommon = useTranslations("common");
     const [rangeLocationId, setRangeLocationId] = useState("");
     const [rangeFrom, setRangeFrom] = useState("1");
     const [rangeTo, setRangeTo] = useState("9");
@@ -136,10 +139,14 @@ export function useWaiterCoverage({
             !current.includes(tableId);
         if (ownedByOther) {
             const ok = await askConfirm({
-                title: "Reassign table?",
-                body: `Table is currently assigned to ${ownerName || "another waiter"} on ${coverageDayCode}. Reassign to ${nameValue?.trim() || "this waiter"}?`,
-                confirmLabel: "Take table",
-                cancelLabel: "Cancel",
+                title: t("reassignTableTitle"),
+                body: t("reassignTableBody", {
+                    owner: ownerName || t("anotherWaiter"),
+                    day: coverageDayCode,
+                    waiter: nameValue?.trim() || t("thisWaiter"),
+                }),
+                confirmLabel: t("takeTableBtn"),
+                cancelLabel: tCommon("cancel"),
             });
             if (!ok) return;
         }
@@ -218,8 +225,11 @@ export function useWaiterCoverage({
             setTablesByShiftDay(nextState);
             syncAssignedTablesForm(nextState);
             toast.success(
-                "Copied to all days",
-                `${current.length} table(s) from ${coverageDayCode} copied to every day. Click Save to confirm.`,
+                t("copiedToAllTitle"),
+                t("copiedToAllBody", {
+                    count: current.length,
+                    day: coverageDayCode,
+                }),
             );
             return;
         }
@@ -236,8 +246,11 @@ export function useWaiterCoverage({
         syncAssignedTablesForm(nextState);
 
         toast.success(
-            "Copied to all days",
-            `${current.length} table(s) from ${coverageDayCode} copied to all days for this shift. Click Save to confirm.`,
+            t("copiedToAllTitle"),
+            t("copiedToAllShiftBody", {
+                count: current.length,
+                day: coverageDayCode,
+            }),
         );
     }
 
@@ -335,10 +348,13 @@ export function useWaiterCoverage({
         });
         if (taken.length > 0 && !takeOthers) {
             const ok = await askConfirm({
-                title: "Take assigned tables?",
-                body: `${taken.length} table(s) in this place are assigned to someone else. Take them for ${nameValue?.trim() || "this waiter"}?`,
-                confirmLabel: "Take them",
-                cancelLabel: "Skip taken",
+                title: t("takeAssignedTitle"),
+                body: t("takeAssignedRangeBody", {
+                    count: taken.length,
+                    waiter: nameValue?.trim() || t("thisWaiter"),
+                }),
+                confirmLabel: t("takeThemBtn"),
+                cancelLabel: t("skipTakenBtn"),
             });
             if (!ok) {
                 const freeIds = candidates
@@ -380,9 +396,7 @@ export function useWaiterCoverage({
         const toRaw = opts?.to ?? rangeTo;
         const parsed = parsePositionRange(fromRaw, toRaw);
         if (!parsed) {
-            toast.error(
-                "Enter positions like 1 and 9 (first to ninth in the place).",
-            );
+            toast.error(t("invalidPositionRange"));
             return;
         }
         const locId = opts?.locationId ?? rangeLocationId;
@@ -390,14 +404,12 @@ export function useWaiterCoverage({
             shiftFloor.locations.find(l => l.id === locId) ??
             shiftFloor.locations[0];
         if (!loc || loc.tables.length === 0) {
-            toast.error("No tables in that place.");
+            toast.error(t("noTablesInPlace"));
             return;
         }
         const slice = sliceTablesByPosition(loc.tables, parsed.from, parsed.to);
         if (slice.length === 0) {
-            toast.error(
-                `This place only has ${loc.tables.length} table(s). Try a smaller range.`,
-            );
+            toast.error(t("smallerRangeError", { count: loc.tables.length }));
             return;
         }
         const scopedIds = new Set(loc.tables.map(t => t.tableId));
@@ -409,10 +421,13 @@ export function useWaiterCoverage({
         let addIds = slice.map(t => t.tableId);
         if (taken.length > 0) {
             const ok = await askConfirm({
-                title: "Take assigned tables?",
-                body: `${taken.length} table(s) in this range are assigned to someone else. Take them for ${nameValue?.trim() || "this waiter"}?`,
-                confirmLabel: "Take them",
-                cancelLabel: "Skip taken",
+                title: t("takeAssignedTitle"),
+                body: t("takeAssignedRangeBody", {
+                    count: taken.length,
+                    waiter: nameValue?.trim() || t("thisWaiter"),
+                }),
+                confirmLabel: t("takeThemBtn"),
+                cancelLabel: t("skipTakenBtn"),
             });
             if (!ok) {
                 addIds = slice
@@ -434,8 +449,16 @@ export function useWaiterCoverage({
         );
         setDayTableIds([...new Set([...keptOtherPlaces, ...addIds])]);
         toast.success(
-            "Range selected",
-            `${addIds.length} table(s) in ${loc.name} (positions ${Math.min(parsed.from, parsed.to)}–${Math.min(Math.max(parsed.from, parsed.to), loc.tables.length)}).`,
+            t("rangeSelectedTitle"),
+            t("rangeSelectedBody", {
+                count: addIds.length,
+                place: loc.name,
+                from: Math.min(parsed.from, parsed.to),
+                to: Math.min(
+                    Math.max(parsed.from, parsed.to),
+                    loc.tables.length,
+                ),
+            }),
         );
     }
 

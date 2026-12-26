@@ -52,6 +52,7 @@ export default function StaffDetailBoard({
     const t = useTranslations("managerStaffDetail");
     const tStaff = useTranslations("managerStaff");
     const tCommon = useTranslations("common");
+    const tValidation = useTranslations("validation");
     const dispatch = useAppDispatch();
 
     const { data, isLoading, isError, refetch, isFetching } =
@@ -93,7 +94,7 @@ export default function StaffDetailBoard({
     async function onResetPassword() {
         if (!member) return;
         const trimmed = passwordValue.trim();
-        const strongErr = validateStrongPassword(trimmed);
+        const strongErr = validateStrongPassword(trimmed, tValidation);
         if (strongErr) {
             toast.error(strongErr);
             return;
@@ -395,13 +396,13 @@ export default function StaffDetailBoard({
                         <h3 className="text-[14px] font-medium text-foreground">
                             {isWaiter
                                 ? t("sectionCoverage")
-                                : "Shift & Schedule"}
+                                : t("shiftAndSchedule")}
                         </h3>
                         <p className="text-[12px] text-slate-gray">
                             {isWaiter
                                 ? t("coverageWaiterDesc")
                                 : member.roleCode === "CASHIER"
-                                  ? "Assigned shift rotation and register schedule."
+                                  ? t("cashierRotationDesc")
                                   : t("coverageOtherDesc")}
                         </p>
                     </div>
@@ -486,8 +487,8 @@ export default function StaffDetailBoard({
                                     ) : (
                                         <p className="mt-2 text-[11px] text-slate-gray">
                                             {member.roleCode === "CASHIER"
-                                                ? "Front Cash Register"
-                                                : "Scheduled shift rotation"}
+                                                ? t("frontCashRegister")
+                                                : t("scheduledRotation")}
                                         </p>
                                     )}
                                 </div>

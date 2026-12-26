@@ -2,6 +2,7 @@
 import { asApiError } from "@/lib/apiError";
 
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import { RestorchSpinner } from "@/components/common/RestorchSpinner";
 import {
     Cloud,
@@ -68,6 +69,7 @@ function ToggleSwitch({
 }
 
 export default function CloudSyncSection() {
+    const t = useTranslations("settings.cloudSync");
     const {
         data: status,
         isLoading: isStatusLoading,
@@ -108,14 +110,12 @@ export default function CloudSyncSection() {
 
     const handleInitialPull = async () => {
         if (!cloudUrl.trim() || !tenantId.trim()) {
-            toast.error("Please provide both Cloud Server URL and Tenant ID.");
+            toast.error(t("urlAndTenantRequired"));
             return;
         }
 
         try {
-            toast.info(
-                "Connecting to Cloud server and fetching restaurant data...",
-            );
+            toast.info(t("toastPullConnecting"));
             const res = await pullAllFromCloud({
                 cloudUrl: cloudUrl.trim(),
                 tenantId: tenantId.trim(),
@@ -130,14 +130,17 @@ export default function CloudSyncSection() {
             });
 
             toast.success(
-                `Initial sync successful! Restored "${res.tenantName}" and cached ${res.imagesCachedCount} images locally.`,
+                t("toastPullSuccess", {
+                    tenantName: res.tenantName ?? "",
+                    imagesCount: res.imagesCachedCount ?? 0,
+                }),
             );
             refetch();
         } catch (err: unknown) {
             toast.error(
                 asApiError(err).data?.message ||
                     asApiError(err).message ||
-                    "Failed to fetch data from Cloud.",
+                    t("toastPullFailed"),
             );
         }
     };
@@ -146,15 +149,13 @@ export default function CloudSyncSection() {
         try {
             const res = await triggerSyncNow().unwrap();
             if (res.status === "offline") {
-                toast.info(
-                    "Cloud server currently unreachable. System is operating safely offline.",
-                );
+                toast.info(t("toastSyncOffline"));
             } else {
-                toast.success(res.message || "Sync cycle completed.");
+                toast.success(res.message || t("toastSyncDone"));
             }
             refetch();
         } catch (err: unknown) {
-            toast.error(asApiError(err).data?.message || "Sync error.");
+            toast.error(asApiError(err).data?.message || t("toastSyncError"));
         }
     };
 
@@ -169,12 +170,12 @@ export default function CloudSyncSection() {
             }).unwrap();
             toast.success(
                 enabled
-                    ? "Automatic background sync enabled."
-                    : "Automatic sync disabled.",
+                    ? t("toastAutoSyncEnabled")
+                    : t("toastAutoSyncDisabled"),
             );
             refetch();
         } catch {
-            toast.error("Failed to update auto-sync setting.");
+            toast.error(t("autoSyncFailed"));
         }
     };
 
@@ -196,12 +197,10 @@ export default function CloudSyncSection() {
                             </div>
                             <div>
                                 <CardTitle className="text-base font-semibold">
-                                    Cloud Synchronization Status
+                                    {t("cardTitle")}
                                 </CardTitle>
                                 <CardDescription className="text-xs">
-                                    Two-way sync for offline orders, bills,
-                                    menus, dish photos (Cloudinary), inventory,
-                                    and Cloud updates.
+                                    {t("cardDesc")}
                                 </CardDescription>
                             </div>
                         </div>
@@ -213,7 +212,7 @@ export default function CloudSyncSection() {
                                     className="px-3 py-1 text-xs font-medium bg-emerald-500/10 text-emerald-600 border-emerald-500/20 flex items-center gap-1.5"
                                 >
                                     <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-                                    Cloud Connected
+                                    {t("badgeConnected")}
                                 </Badge>
                             ) : (
                                 <Badge
@@ -221,7 +220,7 @@ export default function CloudSyncSection() {
                                     className="px-3 py-1 text-xs font-medium bg-amber-500/10 text-amber-600 border-amber-500/20 flex items-center gap-1.5"
                                 >
                                     <span className="h-2 w-2 rounded-full bg-amber-500" />
-                                    100% Offline Mode
+                                    {t("badgeOffline")}
                                 </Badge>
                             )}
 
@@ -235,7 +234,7 @@ export default function CloudSyncSection() {
                                 <RefreshCw
                                     className={`h-3.5 w-3.5 ${isSyncingNow ? "animate-spin" : ""}`}
                                 />
-                                Sync Now
+                                {t("syncNowBtn")}
                             </Button>
                         </div>
                     </div>
@@ -245,24 +244,26 @@ export default function CloudSyncSection() {
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                         <div className="p-3 rounded-lg bg-muted/40 border border-border/60">
                             <div className="text-xs text-muted-foreground">
-                                Active Server URL
+                                {t("activeUrlLabel")}
                             </div>
                             <div className="text-xs font-mono font-medium truncate mt-1">
-                                {status?.cloudSyncUrl || "Not connected"}
+                                {status?.cloudSyncUrl || t("notConnected")}
                             </div>
                         </div>
 
                         <div className="p-3 rounded-lg bg-muted/40 border border-border/60">
                             <div className="text-xs text-muted-foreground">
-                                Local Pending Sync Queue
+                                {t("pendingQueueLabel")}
                             </div>
                             <div className="text-xs font-semibold mt-1 flex items-center gap-1.5">
                                 <Database className="h-3.5 w-3.5 text-primary" />
                                 <span>
-                                    {status?.pendingOutboxCount ??
-                                        status?.pendingOrdersCount ??
-                                        0}{" "}
-                                    changes waiting
+                                    {t("changesWaiting", {
+                                        count:
+                                            status?.pendingOutboxCount ??
+                                            status?.pendingOrdersCount ??
+                                            0,
+                                    })}
                                 </span>
                             </div>
                             {status?.pendingByCategory &&
@@ -271,37 +272,40 @@ export default function CloudSyncSection() {
                                         {status.pendingByCategory
                                             .menusAndCatalog > 0 && (
                                             <span>
-                                                Menus:{" "}
-                                                {
-                                                    status.pendingByCategory
-                                                        .menusAndCatalog
-                                                }
+                                                {t("menusCount", {
+                                                    count: status
+                                                        .pendingByCategory
+                                                        .menusAndCatalog,
+                                                })}
                                             </span>
                                         )}
                                         {status.pendingByCategory
                                             .filesAndMedia > 0 && (
                                             <span>
-                                                Photos:{" "}
-                                                {
-                                                    status.pendingByCategory
-                                                        .filesAndMedia
-                                                }
+                                                {t("photosCount", {
+                                                    count: status
+                                                        .pendingByCategory
+                                                        .filesAndMedia,
+                                                })}
                                             </span>
                                         )}
                                         {status.pendingByCategory
                                             .ordersAndBills > 0 && (
                                             <span>
-                                                Sales:{" "}
-                                                {
-                                                    status.pendingByCategory
-                                                        .ordersAndBills
-                                                }
+                                                {t("salesCount", {
+                                                    count: status
+                                                        .pendingByCategory
+                                                        .ordersAndBills,
+                                                })}
                                             </span>
                                         )}
                                         {status.pendingByCategory.other > 0 && (
                                             <span>
-                                                Other:{" "}
-                                                {status.pendingByCategory.other}
+                                                {t("otherCount", {
+                                                    count: status
+                                                        .pendingByCategory
+                                                        .other,
+                                                })}
                                             </span>
                                         )}
                                     </div>
@@ -310,14 +314,14 @@ export default function CloudSyncSection() {
 
                         <div className="p-3 rounded-lg bg-muted/40 border border-border/60">
                             <div className="text-xs text-muted-foreground">
-                                Last Successful Sync
+                                {t("lastSyncLabel")}
                             </div>
                             <div className="text-xs font-medium mt-1">
                                 {status?.lastSyncedAt
                                     ? new Date(
                                           status.lastSyncedAt,
                                       ).toLocaleTimeString()
-                                    : "Never synced"}
+                                    : t("neverSynced")}
                             </div>
                         </div>
                     </div>
@@ -325,9 +329,9 @@ export default function CloudSyncSection() {
                     {status?.lastSyncError && (
                         <div className="mt-3 p-3 rounded-lg bg-destructive/10 border border-destructive/30 text-xs text-destructive">
                             <span className="font-semibold">
-                                Sync Retry Notice
+                                {t("retryNoticeLabel")}
                                 {status.failedOutboxCount
-                                    ? ` (${status.failedOutboxCount} item${status.failedOutboxCount === 1 ? "" : "s"})`
+                                    ? ` (${t("retryNoticeItems", { count: status.failedOutboxCount })})`
                                     : ""}
                                 :{" "}
                             </span>
@@ -344,11 +348,10 @@ export default function CloudSyncSection() {
                 <CardHeader className="pb-3">
                     <div className="flex items-center gap-2 text-primary font-semibold text-base">
                         <DownloadCloud className="h-5 w-5" />
-                        1-Click Initial Setup: Fetch All Restaurant Data
+                        {t("pullTitle")}
                     </div>
                     <CardDescription className="text-xs">
-                        Shifts an existing restaurant from Contabo cloud down to
-                        this offline PC without export/import files.
+                        {t("pullDesc")}
                     </CardDescription>
                 </CardHeader>
 
@@ -359,11 +362,11 @@ export default function CloudSyncSection() {
                                 htmlFor="cloudUrl"
                                 className="text-xs font-medium"
                             >
-                                Contabo Cloud Server URL
+                                {t("cloudUrlLabel")}
                             </Label>
                             <Input
                                 id="cloudUrl"
-                                placeholder="https://api.yourcloudrestaurant.com"
+                                placeholder={t("cloudUrlPlaceholder")}
                                 value={cloudUrl}
                                 onChange={e => setCloudUrl(e.target.value)}
                                 className="h-9 text-xs font-mono"
@@ -375,11 +378,11 @@ export default function CloudSyncSection() {
                                 htmlFor="tenantId"
                                 className="text-xs font-medium"
                             >
-                                Restaurant Tenant ID (UUID)
+                                {t("tenantIdLabel")}
                             </Label>
                             <Input
                                 id="tenantId"
-                                placeholder="e.g. 550e8400-e29b-41d4-a716-446655440000"
+                                placeholder={t("tenantIdPlaceholder")}
                                 value={tenantId}
                                 onChange={e => setTenantId(e.target.value)}
                                 className="h-9 text-xs font-mono"
@@ -393,12 +396,12 @@ export default function CloudSyncSection() {
                                 htmlFor="token"
                                 className="text-xs font-medium"
                             >
-                                Sync API Secret Token (Optional)
+                                {t("tokenLabel")}
                             </Label>
                             <Input
                                 id="token"
                                 type="password"
-                                placeholder="Enter sync token if configured"
+                                placeholder={t("tokenPlaceholder")}
                                 value={token}
                                 onChange={e => setToken(e.target.value)}
                                 className="h-9 text-xs font-mono"
@@ -409,11 +412,10 @@ export default function CloudSyncSection() {
                             <div className="space-y-0.5">
                                 <Label className="text-xs font-medium flex items-center gap-1.5">
                                     <ImageIcon className="h-3.5 w-3.5 text-primary" />
-                                    Pre-cache Cloudinary Images
+                                    {t("precacheLabel")}
                                 </Label>
                                 <p className="text-[11px] text-muted-foreground">
-                                    Downloads dish photos directly to PC drive
-                                    for offline viewing.
+                                    {t("precacheHint")}
                                 </p>
                             </div>
                             <ToggleSwitch
@@ -428,14 +430,20 @@ export default function CloudSyncSection() {
                             <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0 mt-0.5" />
                             <div>
                                 <p className="font-semibold">
-                                    Initial Sync Successful for{" "}
-                                    {lastSyncResult.tenantName}!
+                                    {t("pullSuccessTitle", {
+                                        tenantName:
+                                            lastSyncResult.tenantName ?? "",
+                                    })}
                                 </p>
                                 <p className="text-muted-foreground mt-0.5">
-                                    Restored {lastSyncResult.statementsExecuted}{" "}
-                                    records and cached{" "}
-                                    {lastSyncResult.imagesCachedCount} dish
-                                    photos locally.
+                                    {t("pullSuccessDesc", {
+                                        statementsCount:
+                                            lastSyncResult.statementsExecuted ??
+                                            0,
+                                        imagesCount:
+                                            lastSyncResult.imagesCachedCount ??
+                                            0,
+                                    })}
                                 </p>
                             </div>
                         </div>
@@ -444,10 +452,7 @@ export default function CloudSyncSection() {
                     <div className="pt-2 flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-border/60">
                         <div className="flex items-center gap-2 text-xs text-muted-foreground">
                             <ShieldCheck className="h-4 w-4 text-emerald-600" />
-                            <span>
-                                Zero raw source code transferred. Local database
-                                updated safely.
-                            </span>
+                            <span>{t("safetyNote")}</span>
                         </div>
 
                         <Button
@@ -458,12 +463,12 @@ export default function CloudSyncSection() {
                             {isPulling ? (
                                 <>
                                     <RestorchSpinner className="h-4 w-4 " />
-                                    Fetching & Caching Images...
+                                    {t("fetchingBtn")}
                                 </>
                             ) : (
                                 <>
                                     <Zap className="h-4 w-4" />
-                                    Fetch All Data & Cache Images
+                                    {t("fetchAllBtn")}
                                 </>
                             )}
                         </Button>
@@ -475,23 +480,20 @@ export default function CloudSyncSection() {
             <Card className="border-border bg-card shadow-sm">
                 <CardHeader className="pb-3">
                     <CardTitle className="text-base font-semibold">
-                        Automatic Background Sync
+                        {t("autoSyncTitle")}
                     </CardTitle>
                     <CardDescription className="text-xs">
-                        Automatically pushes offline orders, bills, menus, dish
-                        photos (to Cloudinary), inventory &amp; daily close to
-                        Cloud, and pulls Cloud changes back down.
+                        {t("autoSyncDesc")}
                     </CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-4">
                     <div className="flex items-center justify-between p-3 rounded-lg bg-muted/40 border border-border/60">
                         <div className="space-y-0.5">
                             <div className="text-xs font-semibold text-foreground">
-                                Enable Automatic Background Sync
+                                {t("enableAutoSyncTitle")}
                             </div>
                             <div className="text-xs text-muted-foreground">
-                                Runs quietly every 45 seconds. Automatically
-                                pauses when offline without error popups.
+                                {t("enableAutoSyncHint")}
                             </div>
                         </div>
                         <ToggleSwitch
@@ -505,14 +507,10 @@ export default function CloudSyncSection() {
                         <Info className="h-4 w-4 text-blue-600 shrink-0 mt-0.5" />
                         <div>
                             <p className="font-medium">
-                                How Offline Resilience Works
+                                {t("resilienceTitle")}
                             </p>
                             <p className="text-muted-foreground mt-0.5">
-                                Even during an internet blackout, the POS
-                                continues working at full speed. All customer
-                                bills, waiter orders, and kitchen beeps operate
-                                locally. Once internet returns, data
-                                automatically syncs back to the cloud.
+                                {t("resilienceBody")}
                             </p>
                         </div>
                     </div>

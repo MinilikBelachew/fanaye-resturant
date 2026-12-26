@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import { RestorchSpinner } from "@/components/common/RestorchSpinner";
 import { Upload, X } from "lucide-react";
 import { useUploadMenuImageMutation } from "@/context/services/menuApi";
@@ -15,8 +16,10 @@ interface ImageUploadFieldProps {
 export function ImageUploadField({
     value,
     onChange,
-    label = "Image",
+    label,
 }: ImageUploadFieldProps) {
+    const t = useTranslations("websiteStudio");
+    const displayLabel = label ?? t("defaultImageLabel");
     const inputRef = useRef<HTMLInputElement>(null);
     const [upload, { isLoading }] = useUploadMenuImageMutation();
     const [error, setError] = useState<string | null>(null);
@@ -29,14 +32,14 @@ export function ImageUploadField({
             const result = await upload(file).unwrap();
             onChange(result.file.path);
         } catch {
-            setError("Upload failed. Try a JPG or PNG under 5MB.");
+            setError(t("uploadFailed"));
         }
     }
 
     return (
         <div className="space-y-2">
             <p className="text-[11px] font-normal text-muted-foreground">
-                {label}
+                {displayLabel}
             </p>
             {preview ? (
                 <div className="relative overflow-hidden rounded-xl border border-hairline">
@@ -49,7 +52,7 @@ export function ImageUploadField({
                         type="button"
                         onClick={() => onChange("")}
                         className="absolute right-2 top-2 rounded-full bg-black/60 p-1 text-white"
-                        aria-label="Remove image"
+                        aria-label={t("removeImageAria")}
                     >
                         <X className="size-3.5" />
                     </button>
@@ -66,7 +69,7 @@ export function ImageUploadField({
                 ) : (
                     <Upload className="size-3.5" />
                 )}
-                {isLoading ? "Uploading…" : "Upload local image"}
+                {isLoading ? t("uploadingText") : t("uploadLocalImage")}
             </button>
             <input
                 ref={inputRef}
@@ -91,6 +94,7 @@ export function GalleryUploadField({
     value,
     onChange,
 }: GalleryUploadFieldProps) {
+    const t = useTranslations("websiteStudio");
     const inputRef = useRef<HTMLInputElement>(null);
     const [upload, { isLoading }] = useUploadMenuImageMutation();
     const urls = String(value || "")
@@ -119,7 +123,7 @@ export function GalleryUploadField({
     return (
         <div className="space-y-2">
             <p className="text-[12px] font-medium text-slate-600">
-                Gallery images
+                {t("galleryImagesLabel")}
             </p>
             <div className="grid grid-cols-2 gap-2">
                 {urls.map((url, index) => {
@@ -156,7 +160,7 @@ export function GalleryUploadField({
                 ) : (
                     <Upload className="size-3.5" />
                 )}
-                {isLoading ? "Uploading…" : "Add local images"}
+                {isLoading ? t("uploadingText") : t("addLocalImages")}
             </button>
             <input
                 ref={inputRef}

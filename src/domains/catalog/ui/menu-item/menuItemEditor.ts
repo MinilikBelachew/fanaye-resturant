@@ -25,32 +25,27 @@ export function isPersistedId(id: string) {
 export const DEFAULT_STATION_META: Record<
     string,
     {
-        label: string;
         icon: typeof CookingPot;
         defaultPrepMin: number;
         color: string;
     }
 > = {
     [STATION_IDS.kitchen]: {
-        label: "Kitchen",
         icon: CookingPot,
         defaultPrepMin: 12,
         color: "text-amber-600 bg-amber-500/10 border-amber-500/20",
     },
     [STATION_IDS.barista]: {
-        label: "Barista",
         icon: Coffee,
         defaultPrepMin: 5,
         color: "text-orange-600 bg-orange-500/10 border-orange-500/20",
     },
     [STATION_IDS.cakes]: {
-        label: "Cakes",
         icon: UtensilsCrossed,
         defaultPrepMin: 4,
         color: "text-pink-600 bg-pink-500/10 border-pink-500/20",
     },
     [STATION_IDS.soft_drinks]: {
-        label: "Soft Drinks",
         icon: CupSoda,
         defaultPrepMin: 2,
         color: "text-blue-600 bg-blue-500/10 border-blue-500/20",

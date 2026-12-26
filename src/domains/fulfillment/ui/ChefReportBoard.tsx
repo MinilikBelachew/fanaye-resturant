@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import {
     ChefHat,
     Clock,
@@ -20,6 +21,7 @@ function todayYmd() {
 }
 
 export default function ChefReportBoard() {
+    const t = useTranslations("chefReport");
     const [fromDate, setFromDate] = useState(todayYmd);
     const [toDate, setToDate] = useState(todayYmd);
     const [chefId, setChefId] = useState("");
@@ -59,11 +61,10 @@ export default function ChefReportBoard() {
             <div className="rounded-2xl border border-dashed border-hairline bg-card p-8 text-center">
                 <ChefHat className="mx-auto size-8 text-muted-foreground" />
                 <h3 className="mt-3 text-sm font-bold text-foreground">
-                    Chef Assignment is currently OFF
+                    {t("offTitle")}
                 </h3>
                 <p className="mt-1 text-xs text-muted-foreground">
-                    Turn on Kitchen Chef Assignment in Station or Owner Settings
-                    to track dishes prepared per chef.
+                    {t("offDesc")}
                 </p>
             </div>
         );
@@ -75,7 +76,7 @@ export default function ChefReportBoard() {
             <div className="rounded-2xl border border-hairline bg-card p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
                 <div>
                     <label className="block text-[11px] font-semibold text-muted-foreground mb-1">
-                        From Date
+                        {t("fromDateLabel")}
                     </label>
                     <input
                         type="date"
@@ -86,7 +87,7 @@ export default function ChefReportBoard() {
                 </div>
                 <div>
                     <label className="block text-[11px] font-semibold text-muted-foreground mb-1">
-                        To Date
+                        {t("toDateLabel")}
                     </label>
                     <input
                         type="date"
@@ -97,14 +98,14 @@ export default function ChefReportBoard() {
                 </div>
                 <div>
                     <label className="block text-[11px] font-semibold text-muted-foreground mb-1">
-                        Chef
+                        {t("chefLabel")}
                     </label>
                     <select
                         value={chefId}
                         onChange={e => setChefId(e.target.value)}
                         className="w-full rounded-xl border border-border bg-background px-3 py-2 text-xs outline-none focus:border-primary"
                     >
-                        <option value="">All Chefs</option>
+                        <option value="">{t("allChefs")}</option>
                         {chefs.map(c => (
                             <option key={c.membershipId} value={c.membershipId}>
                                 {c.displayName}
@@ -114,14 +115,14 @@ export default function ChefReportBoard() {
                 </div>
                 <div>
                     <label className="block text-[11px] font-semibold text-muted-foreground mb-1">
-                        Station
+                        {t("stationLabel")}
                     </label>
                     <select
                         value={stationId}
                         onChange={e => setStationId(e.target.value)}
                         className="w-full rounded-xl border border-border bg-background px-3 py-2 text-xs outline-none focus:border-primary"
                     >
-                        <option value="">All Stations</option>
+                        <option value="">{t("allStations")}</option>
                         {stations.map(s => (
                             <option key={s.id} value={s.id}>
                                 {s.name}
@@ -137,7 +138,7 @@ export default function ChefReportBoard() {
                     <RefreshCw
                         className={`size-3.5 ${isFetching ? "animate-spin" : ""}`}
                     />
-                    <span>Refresh</span>
+                    <span>{t("refresh")}</span>
                 </button>
             </div>
 
@@ -147,11 +148,10 @@ export default function ChefReportBoard() {
             ) : !report || report.chefs.length === 0 ? (
                 <div className="rounded-2xl border border-dashed border-hairline bg-card p-10 text-center">
                     <p className="text-sm font-semibold text-foreground">
-                        No chef assignments found for this date range
+                        {t("emptyTitle")}
                     </p>
                     <p className="mt-1 text-xs text-muted-foreground">
-                        Assign dishes to chefs from the Station Operator queue
-                        to see their daily breakdown here.
+                        {t("emptyDesc")}
                     </p>
                 </div>
             ) : (
@@ -182,23 +182,26 @@ export default function ChefReportBoard() {
 
                                 <div className="flex flex-wrap items-center gap-4 text-xs">
                                     <span className="font-mono font-bold text-foreground">
-                                        {chef.totalQuantity} dishes
+                                        {chef.totalQuantity} {t("dishesUnit")}
                                     </span>
                                     <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-semibold">
                                         <CheckCircle2 className="size-3.5" />
                                         {chef.completedCount}/{chef.ticketCount}{" "}
-                                        done
+                                        {t("doneLabel")}
                                     </span>
                                     {chef.avgPrepMinutes !== null ? (
                                         <span className="inline-flex items-center gap-1 text-muted-foreground font-mono">
                                             <Clock className="size-3.5" />
-                                            avg {chef.avgPrepMinutes}m
+                                            {t("avgMins", {
+                                                mins: chef.avgPrepMinutes,
+                                            })}
                                         </span>
                                     ) : null}
                                     {chef.delayedCount > 0 ? (
                                         <span className="inline-flex items-center gap-1 text-rose-600 dark:text-rose-400 font-semibold">
                                             <AlertTriangle className="size-3.5" />
-                                            {chef.delayedCount} delayed
+                                            {chef.delayedCount}{" "}
+                                            {t("delayedLabel")}
                                         </span>
                                     ) : null}
                                 </div>
@@ -223,11 +226,13 @@ export default function ChefReportBoard() {
                                                 {dish.totalQuantity}×
                                             </span>
                                             <span className="text-muted-foreground">
-                                                {dish.completedCount} done
+                                                {dish.completedCount}{" "}
+                                                {t("doneLabel")}
                                             </span>
                                             {dish.avgPrepMinutes !== null ? (
                                                 <span className="text-muted-foreground">
-                                                    {dish.avgPrepMinutes}m avg
+                                                    {dish.avgPrepMinutes}
+                                                    {t("mAvgSuffix")}
                                                 </span>
                                             ) : null}
                                         </div>

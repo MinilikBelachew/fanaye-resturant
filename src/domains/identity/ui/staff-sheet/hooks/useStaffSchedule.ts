@@ -1,11 +1,12 @@
 import { useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { mirrorDayTablesToAllShifts } from "@/domains/identity/domain/rosterCoverage";
 import { useCreateShiftDefinitionMutation } from "@/context/services/staffApi";
 import { toast } from "@/lib/toast";
 import {
-    shiftDefinitionSchema,
+    buildShiftDefinitionSchema,
     type ShiftDefinitionFormValues,
 } from "@/lib/validators/floor";
 import { WEEKDAYS } from "../helpers";
@@ -26,11 +27,16 @@ export function useStaffSchedule({
     setTablesByShiftDay,
     syncAssignedTablesForm,
 }: ReturnType<typeof useStaffForm>) {
+    const tValidation = useTranslations("validation");
     const [createShift, { isLoading: creatingShift }] =
         useCreateShiftDefinitionMutation();
     const [showNewShift, setShowNewShift] = useState(false);
+    const shiftResolver = useMemo(
+        () => zodResolver(buildShiftDefinitionSchema(tValidation)),
+        [tValidation],
+    );
     const shiftForm = useForm<ShiftDefinitionFormValues>({
-        resolver: zodResolver(shiftDefinitionSchema),
+        resolver: shiftResolver,
         defaultValues: {
             name: "",
             startLocalTime: "07:00",

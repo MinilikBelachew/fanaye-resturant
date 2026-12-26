@@ -1,4 +1,5 @@
 import { RefreshCw, Wallet, CalendarDays } from "lucide-react";
+import { useLocale } from "next-intl";
 import DualCalendarDatePicker from "@/components/custom/molecules/DualCalendarDatePicker";
 import { formatDateRangeLabel } from "@/lib/ethiopian-calendar";
 import { Button } from "@/components/ui/button";
@@ -10,9 +11,10 @@ export default function CustodyFilters({
 }: {
     custody: CashCustodyState;
 }) {
+    const isAm = useLocale().startsWith("am");
     const {
         isOwner,
-        isAmharic,
+        t,
         selectedBranch,
         setSelectedBranch,
         selectedDate,
@@ -39,14 +41,10 @@ export default function CustodyFilters({
                         </div>
                         <div>
                             <h1 className="text-xl font-bold tracking-tight text-foreground">
-                                {isAmharic
-                                    ? "የጥሬ ገንዘብ ቁጥጥር እና ክትትል"
-                                    : "Cash Custody & Oversight"}
+                                {t("oversightTitle")}
                             </h1>
                             <p className="text-xs text-muted-foreground mt-0.5">
-                                {isAmharic
-                                    ? "የአስተናጋጆች የኪስ ገንዘብ፣ የገንዘብ ተቀባይ መሳቢያዎች እና የጥሬ ገንዘብ ዝውውሮች ክትትል"
-                                    : "Real-time visibility over waiter cash-in-hand, cashier drawers, and custody transfers."}
+                                {t("oversightSubtitle")}
                             </p>
                         </div>
                     </div>
@@ -57,7 +55,7 @@ export default function CustodyFilters({
                     {(isOwner || data?.isOwner) && branches.length > 0 ? (
                         <div className="flex items-center gap-1.5 rounded-xl border border-hairline bg-card px-3 py-1.5 shadow-2xs">
                             <span className="text-[11px] font-medium text-muted-foreground">
-                                {isAmharic ? "ቅርንጫፍ:" : "Branch:"}
+                                {t("branchLabel")}
                             </span>
                             <select
                                 value={selectedBranch}
@@ -70,7 +68,7 @@ export default function CustodyFilters({
                                     value="ALL"
                                     className="bg-card text-foreground"
                                 >
-                                    {isAmharic ? "ሁሉም ቅርንጫፎች" : "All Branches"}
+                                    {t("allBranches")}
                                 </option>
                                 {branches.map(b => (
                                     <option
@@ -88,18 +86,10 @@ export default function CustodyFilters({
                     {/* Date Window & Custom Range Picker */}
                     <div className="relative flex items-center gap-1 rounded-xl border border-hairline bg-card p-1 shadow-2xs">
                         {[
-                            { id: "TODAY", labelEn: "Today", labelAm: "ዛሬ" },
-                            {
-                                id: "YESTERDAY",
-                                labelEn: "Yesterday",
-                                labelAm: "ትናንት",
-                            },
-                            {
-                                id: "LAST_7_DAYS",
-                                labelEn: "7 Days",
-                                labelAm: "7 ቀናት",
-                            },
-                            { id: "ALL", labelEn: "All", labelAm: "ሁሉም" },
+                            { id: "TODAY", label: t("dateToday") },
+                            { id: "YESTERDAY", label: t("dateYesterday") },
+                            { id: "LAST_7_DAYS", label: t("date7Days") },
+                            { id: "ALL", label: t("dateAll") },
                         ].map(opt => (
                             <button
                                 key={opt.id}
@@ -115,7 +105,7 @@ export default function CustodyFilters({
                                         : "text-muted-foreground hover:text-foreground",
                                 )}
                             >
-                                {isAmharic ? opt.labelAm : opt.labelEn}
+                                {opt.label}
                             </button>
                         ))}
 
@@ -137,11 +127,9 @@ export default function CustodyFilters({
                                           customFromDate,
                                           customToDate || customFromDate,
                                           "ETHIOPIAN",
-                                          isAmharic,
+                                          isAm,
                                       )
-                                    : isAmharic
-                                      ? "ብጁ ቀን"
-                                      : "Custom"}
+                                    : t("dateCustom")}
                             </span>
                         </button>
 
@@ -154,10 +142,8 @@ export default function CustodyFilters({
                                     defaultSelectionMode="range"
                                     from={customFromDate || undefined}
                                     to={customToDate || undefined}
-                                    applyLabel={
-                                        isAmharic ? "ተግብር" : "Apply Range"
-                                    }
-                                    clearLabel={isAmharic ? "አጽዳ" : "Clear"}
+                                    applyLabel={t("applyRange")}
+                                    clearLabel={t("clearRange")}
                                     onApply={({ from, to }) => {
                                         setCustomFromDate(from);
                                         setCustomToDate(to);
@@ -190,7 +176,7 @@ export default function CustodyFilters({
                                 isFetching && "animate-spin text-primary",
                             )}
                         />
-                        <span>{isAmharic ? "አድስ" : "Refresh"}</span>
+                        <span>{t("refresh")}</span>
                     </Button>
                 </div>
             </div>

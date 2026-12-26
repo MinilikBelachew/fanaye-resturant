@@ -1,6 +1,7 @@
 "use client";
 
 import { Plus, Trash2, Users } from "lucide-react";
+import { useTranslations } from "next-intl";
 import {
     type BranchWaiterOption,
     type RoomFloorCoverage,
@@ -44,21 +45,25 @@ export default function RoomsSettingsPanel({
     handleAddCoverage: (e: React.FormEvent) => Promise<void>;
     deleteCoverage: (id: string) => unknown;
 }) {
+    const t = useTranslations("rooms");
     return (
         <section className="space-y-3">
             <ToggleRow
-                label="Hotel & Room Service"
-                description="Enable hotel rooms, reservations, folios, and room service ordering"
+                label={t("managerRooms.hotelServiceLabel")}
+                description={t("managerRooms.hotelServiceDesc")}
                 checked={settings?.roomServiceEnabled ?? false}
                 disabled={savingSettings}
                 onChange={v => void toggleFeature("roomServiceEnabled", v)}
             />
             <ToggleRow
-                label="Breakfast entitlement"
+                label={t("managerRooms.breakfastEntitlementLabel")}
                 description={
                     settings?.breakfastEntitlementEnabled
-                        ? `Window ${settings.breakfastValidFromLocal}–${settings.breakfastValidToLocal}`
-                        : "Track daily included breakfast redemption per stay"
+                        ? t("managerRooms.breakfastWindowDesc", {
+                              from: settings.breakfastValidFromLocal,
+                              to: settings.breakfastValidToLocal,
+                          })
+                        : t("managerRooms.breakfastTrackDesc")
                 }
                 checked={settings?.breakfastEntitlementEnabled ?? false}
                 disabled={savingSettings || !enabled}
@@ -73,11 +78,10 @@ export default function RoomsSettingsPanel({
                         <Users className="size-4 text-brand" />
                         <div>
                             <p className="text-[13px] font-semibold">
-                                Floor Waiter Coverage (Room Service)
+                                {t("managerRooms.floorCoverageTitle")}
                             </p>
                             <p className="text-[11px] text-slate-gray">
-                                Assign waiters to entire floors so they see
-                                in-house rooms under Waiter → Rooms.
+                                {t("managerRooms.floorCoverageDesc")}
                             </p>
                         </div>
                     </div>
@@ -89,7 +93,7 @@ export default function RoomsSettingsPanel({
                             list="hotel-floors-list"
                             value={covFloor}
                             onChange={e => setCovFloor(e.target.value)}
-                            placeholder="Floor (e.g. 1, 2, 3)"
+                            placeholder={t("managerRooms.floorPlaceholder")}
                             className="h-9 rounded-xl sm:w-40"
                         />
                         <datalist id="hotel-floors-list">
@@ -102,7 +106,9 @@ export default function RoomsSettingsPanel({
                             onChange={e => setCovWaiterId(e.target.value)}
                             className="h-9 flex-1 rounded-xl border border-input bg-background px-3 text-[12px]"
                         >
-                            <option value="">Select waiter…</option>
+                            <option value="">
+                                {t("managerRooms.selectWaiter")}
+                            </option>
                             {waiters.map(w => (
                                 <option key={w.id} value={w.id}>
                                     {w.displayName}
@@ -115,7 +121,7 @@ export default function RoomsSettingsPanel({
                             className="inline-flex h-9 items-center justify-center gap-1 rounded-xl bg-foreground px-3.5 text-[12px] font-semibold text-background hover:bg-foreground/90 disabled:opacity-50"
                         >
                             <Plus className="size-3.5" />
-                            Assign
+                            {t("managerRooms.assignBtn")}
                         </button>
                     </form>
                     {coverages.length > 0 && (
@@ -126,7 +132,9 @@ export default function RoomsSettingsPanel({
                                     className="inline-flex items-center gap-1.5 rounded-full border border-hairline bg-secondary/50 px-3 py-1 text-[12px]"
                                 >
                                     <span className="font-semibold">
-                                        Floor {c.floor}
+                                        {t("managerRooms.floorBadge", {
+                                            floor: c.floor,
+                                        })}
                                     </span>
                                     <span className="text-slate-gray">
                                         → {c.waiterName}

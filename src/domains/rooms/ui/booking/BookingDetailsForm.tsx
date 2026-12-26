@@ -1,6 +1,7 @@
 "use client";
 
 import { RestorchSpinner } from "@/components/common/RestorchSpinner";
+import { useTranslations } from "next-intl";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -29,6 +30,7 @@ export default function BookingDetailsForm({
     breakfastEnabled: boolean;
     onClose: () => void;
 }) {
+    const t = useTranslations("rooms");
     const {
         isReserve,
         busy,
@@ -88,12 +90,15 @@ export default function BookingDetailsForm({
                 <div className="flex items-center justify-between gap-2 rounded-xl border border-hairline bg-muted/30 px-3 py-2.5">
                     <div>
                         <p className="text-[11px] text-muted-foreground">
-                            Selected room
+                            {t("booking.selectedRoom")}
                         </p>
                         <p className="text-sm font-bold text-foreground">
-                            Room {selectedRoom?.roomNumber ?? "—"} ·{" "}
+                            {t("roomNumber", {
+                                number: selectedRoom?.roomNumber ?? "—",
+                            })}{" "}
+                            ·{" "}
                             {selectedRoom
-                                ? formatRoomType(selectedRoom.roomType)
+                                ? formatRoomType(selectedRoom.roomType, t)
                                 : ""}
                         </p>
                     </div>
@@ -102,7 +107,7 @@ export default function BookingDetailsForm({
                         onClick={() => setStep("rooms")}
                         className="h-8 shrink-0 rounded-lg border border-border px-2.5 text-[11px] font-semibold hover:bg-secondary"
                     >
-                        Change room
+                        {t("booking.changeRoom")}
                     </button>
                 </div>
 
@@ -122,7 +127,9 @@ export default function BookingDetailsForm({
                     <div className="space-y-2.5 rounded-2xl border border-hairline bg-secondary/20 p-3">
                         <div className="grid grid-cols-3 gap-2.5">
                             <div className="space-y-1">
-                                <Label className="text-[11px]">Date</Label>
+                                <Label className="text-[11px]">
+                                    {t("booking.date")}
+                                </Label>
                                 <DualCalendarDateField
                                     value={dayUseDate}
                                     disabled={!isReserve}
@@ -133,7 +140,9 @@ export default function BookingDetailsForm({
                                 />
                             </div>
                             <div className="space-y-1">
-                                <Label className="text-[11px]">From</Label>
+                                <Label className="text-[11px]">
+                                    {t("booking.from")}
+                                </Label>
                                 <Input
                                     type="time"
                                     value={startTime}
@@ -150,7 +159,9 @@ export default function BookingDetailsForm({
                                 />
                             </div>
                             <div className="space-y-1">
-                                <Label className="text-[11px]">Until</Label>
+                                <Label className="text-[11px]">
+                                    {t("booking.until")}
+                                </Label>
                                 <Input
                                     type="time"
                                     value={endTime}
@@ -177,14 +188,14 @@ export default function BookingDetailsForm({
                                                 : "border-hairline bg-background text-slate-gray hover:text-foreground",
                                         )}
                                     >
-                                        {h} hrs
+                                        {t("booking.hrsBtn", { h })}
                                     </button>
                                 ))}
                             </div>
                             <span className="text-[11px] font-semibold text-brand tabular-nums">
                                 {datesValid
-                                    ? `${hours} hr${hours === 1 ? "" : "s"}`
-                                    : "End must be after start"}
+                                    ? t("duration.hoursCount", { count: hours })
+                                    : t("booking.endAfterStartError")}
                             </span>
                         </div>
                     </div>
@@ -192,7 +203,9 @@ export default function BookingDetailsForm({
                     <div className="grid grid-cols-2 gap-3">
                         <div className="space-y-1">
                             <Label className="text-[12px]">
-                                {isReserve ? "Arrival date" : "Check-in"}
+                                {isReserve
+                                    ? t("booking.arrivalDate")
+                                    : t("booking.checkInDate")}
                             </Label>
                             <DualCalendarDateField
                                 value={checkInDate}
@@ -209,7 +222,7 @@ export default function BookingDetailsForm({
                         </div>
                         <div className="space-y-1">
                             <Label className="text-[12px]">
-                                Check-out date
+                                {t("booking.checkOutDate")}
                             </Label>
                             <DualCalendarDateField
                                 value={checkOutDate}
@@ -225,16 +238,20 @@ export default function BookingDetailsForm({
                 {/* Guest info */}
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <div className="space-y-1">
-                        <Label className="text-[12px]">Guest name</Label>
+                        <Label className="text-[12px]">
+                            {t("booking.guestName")}
+                        </Label>
                         <Input
                             value={guestName}
                             onChange={e => setGuestName(e.target.value)}
-                            placeholder="Optional — defaults to Guest"
+                            placeholder={t("booking.guestNamePlaceholder")}
                             className="h-9 rounded-xl"
                         />
                     </div>
                     <div className="space-y-1">
-                        <Label className="text-[12px]">Phone</Label>
+                        <Label className="text-[12px]">
+                            {t("booking.phone")}
+                        </Label>
                         <Input
                             value={guestPhone}
                             onChange={e => setGuestPhone(e.target.value)}
@@ -246,7 +263,9 @@ export default function BookingDetailsForm({
 
                 <div className="grid grid-cols-3 gap-2.5">
                     <div className="space-y-1">
-                        <Label className="text-[12px]">Adults</Label>
+                        <Label className="text-[12px]">
+                            {t("adultsLabel")}
+                        </Label>
                         <Input
                             type="number"
                             min={1}
@@ -256,7 +275,7 @@ export default function BookingDetailsForm({
                         />
                     </div>
                     <div className="space-y-1">
-                        <Label className="text-[12px]">Kids</Label>
+                        <Label className="text-[12px]">{t("kidsLabel")}</Label>
                         <Input
                             type="number"
                             min={0}
@@ -266,7 +285,9 @@ export default function BookingDetailsForm({
                         />
                     </div>
                     <div className="space-y-1">
-                        <Label className="text-[12px]">Meal plan</Label>
+                        <Label className="text-[12px]">
+                            {t("mealPlanLabel")}
+                        </Label>
                         <Select
                             value={isDayUse ? "NONE" : mealPlan}
                             disabled={!breakfastEnabled || isDayUse}
@@ -278,10 +299,12 @@ export default function BookingDetailsForm({
                                 <SelectValue />
                             </SelectTrigger>
                             <SelectContent className="rounded-xl z-[200]">
-                                <SelectItem value="NONE">Room only</SelectItem>
+                                <SelectItem value="NONE">
+                                    {t("roomOnly")}
+                                </SelectItem>
                                 {breakfastEnabled ? (
                                     <SelectItem value="BREAKFAST">
-                                        Breakfast
+                                        {t("breakfast")}
                                     </SelectItem>
                                 ) : null}
                             </SelectContent>
@@ -296,9 +319,9 @@ export default function BookingDetailsForm({
                             <Label className="text-[11px]">
                                 {isDayUse
                                     ? hourlyBilling
-                                        ? "Hourly rate (ETB / hr)"
-                                        : "Day-Use flat rate (ETB)"
-                                    : "Rate / night (ETB)"}
+                                        ? t("booking.hourlyRateLabel")
+                                        : t("booking.dayUseFlatRateLabel")
+                                    : t("booking.ratePerNightLabel")}
                             </Label>
                             <Input
                                 type="number"
@@ -312,7 +335,7 @@ export default function BookingDetailsForm({
                         </div>
                         <div className="space-y-1">
                             <Label className="text-[11px]">
-                                Discount (ETB)
+                                {t("booking.discountEtb")}
                             </Label>
                             <Input
                                 type="number"
@@ -329,11 +352,34 @@ export default function BookingDetailsForm({
                         <span className="text-slate-gray">
                             {isDayUse
                                 ? hourlyBilling
-                                    ? `${hours} hr${hours === 1 ? "" : "s"} × ${formatEtb(effectiveRate)}/hr`
+                                    ? t("booking.rateHourlyLine", {
+                                          hoursText: t("duration.hoursCount", {
+                                              count: hours,
+                                          }),
+                                          rate: formatEtb(effectiveRate),
+                                      })
                                     : discountNum > 0
-                                      ? `Flat Day-Use (${hours} hr${hours === 1 ? "" : "s"}) · ${formatEtb(effectiveRate)}`
-                                      : `Flat Day-Use (${hours} hr${hours === 1 ? "" : "s"})`
-                                : `${nights} night${nights === 1 ? "" : "s"} × ${formatEtb(effectiveRate + breakfastExtra)}`}
+                                      ? t("booking.rateDayUseLineWithRate", {
+                                            hoursText: t(
+                                                "duration.hoursCount",
+                                                { count: hours },
+                                            ),
+                                            rate: formatEtb(effectiveRate),
+                                        })
+                                      : t("booking.rateDayUseLine", {
+                                            hoursText: t(
+                                                "duration.hoursCount",
+                                                { count: hours },
+                                            ),
+                                        })
+                                : t("booking.rateOvernightLine", {
+                                      nightsText: t("duration.nightsCount", {
+                                          count: nights,
+                                      }),
+                                      rate: formatEtb(
+                                          effectiveRate + breakfastExtra,
+                                      ),
+                                  })}
                             {discountNum > 0
                                 ? ` − ${formatEtb(discountNum)}`
                                 : ""}
@@ -350,11 +396,11 @@ export default function BookingDetailsForm({
                         <div>
                             <p className="text-[13px] font-semibold">
                                 {isReserve
-                                    ? "Collect advance deposit now"
-                                    : "Collect payment now (full or deposit)"}
+                                    ? t("booking.collectDepositNow")
+                                    : t("booking.collectPaymentNow")}
                             </p>
                             <p className="text-[11px] text-slate-gray">
-                                Leave off if guest will pay at check-out
+                                {t("booking.payAtCheckoutHint")}
                             </p>
                         </div>
                         <input
@@ -393,8 +439,8 @@ export default function BookingDetailsForm({
                             suggestedOneNight={effectiveRate + breakfastExtra}
                             amountLabel={
                                 isReserve
-                                    ? "Deposit amount (ETB)"
-                                    : "Amount paid now (ETB)"
+                                    ? t("booking.depositAmountLabel")
+                                    : t("booking.amountPaidNowLabel")
                             }
                         />
                     )}
@@ -402,15 +448,15 @@ export default function BookingDetailsForm({
 
                 <div className="space-y-1">
                     <Label className="text-[12px]">
-                        Notes{" "}
+                        {t("notesLabel")}{" "}
                         <span className="text-[11px] text-slate-gray">
-                            (optional)
+                            ({t("optional")})
                         </span>
                     </Label>
                     <Input
                         value={notes}
                         onChange={e => setNotes(e.target.value)}
-                        placeholder="ETA, special request, company name…"
+                        placeholder={t("booking.notesPlaceholder")}
                         className="h-9 rounded-xl"
                     />
                 </div>
@@ -424,7 +470,7 @@ export default function BookingDetailsForm({
                     onClick={onClose}
                     className="h-9 rounded-xl px-4 text-[13px] font-medium text-slate-gray hover:bg-secondary"
                 >
-                    Cancel
+                    {t("cancel")}
                 </button>
                 <button
                     type="submit"
@@ -432,7 +478,9 @@ export default function BookingDetailsForm({
                     className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-foreground px-5 text-[13px] font-semibold text-background hover:bg-foreground/90 disabled:opacity-50"
                 >
                     {busy && <RestorchSpinner className="size-3.5" />}
-                    {isReserve ? "Confirm reservation" : "Check in guest"}
+                    {isReserve
+                        ? t("booking.confirmReservationBtn")
+                        : t("booking.checkInGuestBtn")}
                 </button>
             </div>
         </form>

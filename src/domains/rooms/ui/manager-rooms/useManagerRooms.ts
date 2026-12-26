@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
 import {
     useArchiveHotelRoomMutation,
     useDeleteRoomCoverageMutation,
@@ -17,6 +18,7 @@ import { toast } from "@/lib/toast";
 
 /** Queries, mutations, and action handlers for ManagerRoomsBoard. */
 export function useManagerRooms() {
+    const t = useTranslations("rooms");
     const { data: settingsRes, isLoading: settingsLoading } =
         useRoomSettingsQuery();
     const enabled = Boolean(settingsRes?.data.roomServiceEnabled);
@@ -72,9 +74,9 @@ export function useManagerRooms() {
     ) {
         try {
             await updateSettings({ [key]: value }).unwrap();
-            toast.success("Settings saved");
+            toast.success(t("managerRooms.settingsSavedToast"));
         } catch (err) {
-            toast.fromUnknown(err, "Could not save settings");
+            toast.fromUnknown(err, t("managerRooms.settingsSaveFailed"));
         }
     }
 
@@ -82,32 +84,39 @@ export function useManagerRooms() {
         async (room: HotelRoom) => {
             try {
                 await markClean(room.id).unwrap();
-                toast.success(`Room ${room.roomNumber} is now available`);
+                toast.success(
+                    t("managerRooms.roomNowAvailableToast", {
+                        room: room.roomNumber,
+                    }),
+                );
             } catch (err) {
-                toast.fromUnknown(err, "Could not update room status");
+                toast.fromUnknown(
+                    err,
+                    t("managerRooms.roomStatusUpdateFailed"),
+                );
             }
         },
-        [markClean],
+        [markClean, t],
     );
 
     const onArchive = useCallback(
         async (id: string, label: string) => {
-            if (!confirm(`Archive Room ${label}? This cannot be undone.`))
+            if (!confirm(t("managerRooms.archiveConfirmPrompt", { label })))
                 return;
             try {
                 await archiveRoom(id).unwrap();
-                toast.success(`Room ${label} archived`);
+                toast.success(t("managerRooms.archivedToast", { label }));
             } catch (err) {
-                toast.fromUnknown(err, "Could not archive room");
+                toast.fromUnknown(err, t("managerRooms.archiveFailed"));
             }
         },
-        [archiveRoom],
+        [archiveRoom, t],
     );
 
     async function handleAddCoverage(e: React.FormEvent) {
         e.preventDefault();
         if (!covFloor.trim() || !covWaiterId) {
-            toast.error("Select a floor and waiter");
+            toast.error(t("managerRooms.selectFloorWaiterError"));
             return;
         }
         try {
@@ -115,11 +124,11 @@ export function useManagerRooms() {
                 floor: covFloor.trim(),
                 waiterMembershipId: covWaiterId,
             }).unwrap();
-            toast.success("Floor waiter coverage saved");
+            toast.success(t("managerRooms.coverageSavedToast"));
             setCovFloor("");
             setCovWaiterId("");
         } catch (err) {
-            toast.fromUnknown(err, "Could not save floor coverage");
+            toast.fromUnknown(err, t("managerRooms.coverageSaveFailed"));
         }
     }
 

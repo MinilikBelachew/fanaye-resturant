@@ -9,6 +9,7 @@ import {
     TrendingDown,
     TrendingUp,
 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import type {
     MenuEngineeringCostSpike,
     MenuEngineeringSummary,
@@ -36,6 +37,7 @@ function AttentionCard({
     badgeCls: string;
     isCostSpike?: boolean;
 }) {
+    const t = useTranslations("menuEngineering");
     return (
         <div className="rounded-xl border border-border/60 bg-card/30 p-3.5 transition-colors hover:border-border">
             <div className="flex items-start justify-between gap-2">
@@ -60,7 +62,7 @@ function AttentionCard({
             <div className="mt-3 space-y-1">
                 {items.length === 0 ? (
                     <p className="text-[11px] italic text-muted-foreground">
-                        No items
+                        {t("insights.noItems")}
                     </p>
                 ) : (
                     items.map(item => (
@@ -100,6 +102,7 @@ function CostIntelligencePanel({
     currency: string;
     onSelect: (id: string) => void;
 }) {
+    const t = useTranslations("menuEngineering");
     if (spikes.length === 0 && varianceItems.length === 0) {
         return null;
     }
@@ -108,12 +111,12 @@ function CostIntelligencePanel({
             <div className="rounded-xl border border-border/60 bg-card/30 p-3.5">
                 <div className="flex items-center gap-1.5 text-xs font-medium text-foreground">
                     <Flame className="size-3.5 text-rose-500" />
-                    <span>Ingredient cost spikes</span>
+                    <span>{t("insights.costSpikes")}</span>
                 </div>
                 <div className="mt-3 space-y-2">
                     {spikes.length === 0 ? (
                         <p className="text-xs text-muted-foreground">
-                            No recent cost spikes.
+                            {t("insights.noCostSpikes")}
                         </p>
                     ) : (
                         spikes.map(spike => (
@@ -146,12 +149,12 @@ function CostIntelligencePanel({
             <div className="rounded-xl border border-border/60 bg-card/30 p-3.5">
                 <div className="flex items-center gap-1.5 text-xs font-medium text-foreground">
                     <AlertTriangle className="size-3.5 text-amber-500" />
-                    <span>True cost vs standard</span>
+                    <span>{t("insights.trueCostVsStd")}</span>
                 </div>
                 <div className="mt-3 space-y-2">
                     {varianceItems.length === 0 ? (
                         <p className="text-xs text-muted-foreground">
-                            Waste and shrinkage are within normal range.
+                            {t("insights.wasteWithinNormal")}
                         </p>
                     ) : (
                         varianceItems.map(row => (
@@ -197,6 +200,7 @@ function RankedList({
     rows: { id: string; name: string; value: string }[];
     onSelect: (id: string) => void;
 }) {
+    const t = useTranslations("menuEngineering");
     return (
         <div className="rounded-xl border border-border/60 bg-card/30 p-3.5">
             <div className="flex items-center gap-1.5 text-xs font-medium text-foreground">
@@ -205,7 +209,9 @@ function RankedList({
             </div>
             <div className="mt-3 space-y-1.5">
                 {rows.length === 0 ? (
-                    <p className="text-xs text-muted-foreground">No data</p>
+                    <p className="text-xs text-muted-foreground">
+                        {t("insights.noData")}
+                    </p>
                 ) : (
                     rows.map(row => (
                         <button
@@ -237,41 +243,44 @@ export function MenuBoardPriorityInsights({
     foodCostAlertCount?: number;
     onSelect: (id: string) => void;
 }) {
+    const t = useTranslations("menuEngineering");
     return (
         <div className="space-y-2.5">
             <h2 className="text-xs font-medium text-muted-foreground">
-                Priority Insights
+                {t("insights.priorityTitle")}
             </h2>
             <div className="grid gap-3 md:grid-cols-3">
                 <AttentionCard
-                    title="Top performers"
-                    description="Dishes generating strong sales & margins."
+                    title={t("insights.topPerformers")}
+                    description={t("insights.topPerformersDesc")}
                     icon={<Star className="size-3.5 text-amber-500" />}
                     items={summary.fastestSellers.slice(0, 3)}
                     onSelect={onSelect}
-                    badge="High profit"
+                    badge={t("insights.highProfit")}
                     badgeCls="bg-emerald-500/5 text-emerald-700 border-emerald-500/20"
                 />
                 <AttentionCard
-                    title="High-cost dishes"
-                    description="Dishes with high ingredient cost ratios."
+                    title={t("insights.highCostDishes")}
+                    description={t("insights.highCostDishesDesc")}
                     icon={<Flame className="size-3.5 text-rose-500" />}
                     items={summary.highestFoodCostItems.slice(0, 3)}
                     onSelect={onSelect}
                     badge={
                         foodCostAlertCount
-                            ? `${foodCostAlertCount} alerts`
-                            : "Review"
+                            ? t("insights.alertsCount", {
+                                  count: foodCostAlertCount,
+                              })
+                            : t("insights.review")
                     }
                     badgeCls="bg-rose-500/5 text-rose-700 border-rose-500/20"
                 />
                 <AttentionCard
-                    title="Slow movers"
-                    description="Low volume items with limited contribution."
+                    title={t("insights.slowMovers")}
+                    description={t("insights.slowMoversDesc")}
                     icon={<TrendingDown className="size-3.5 text-sky-500" />}
                     items={summary.slowestSellers.slice(0, 3)}
                     onSelect={onSelect}
-                    badge="Low volume"
+                    badge={t("insights.lowVolume")}
                     badgeCls="bg-sky-500/5 text-sky-700 border-sky-500/20"
                 />
             </div>
@@ -288,6 +297,7 @@ export function MenuBoardBottomInsights({
     currency: string;
     onSelect: (id: string) => void;
 }) {
+    const t = useTranslations("menuEngineering");
     return (
         <>
             <CostIntelligencePanel
@@ -299,27 +309,31 @@ export function MenuBoardBottomInsights({
 
             <div className="grid gap-3 md:grid-cols-3">
                 <RankedList
-                    title="Fastest sellers"
+                    title={t("insights.fastestSellers")}
                     icon={<TrendingUp className="size-3.5" />}
                     rows={summary.fastestSellers.map(row => ({
                         id: row.menuItemId,
                         name: row.name,
-                        value: `${row.quantitySold} sold`,
+                        value: t("insights.soldValue", {
+                            count: row.quantitySold,
+                        }),
                     }))}
                     onSelect={onSelect}
                 />
                 <RankedList
-                    title="Slowest sellers"
+                    title={t("insights.slowestSellers")}
                     icon={<TrendingDown className="size-3.5" />}
                     rows={summary.slowestSellers.map(row => ({
                         id: row.menuItemId,
                         name: row.name,
-                        value: `${row.quantitySold} sold`,
+                        value: t("insights.soldValue", {
+                            count: row.quantitySold,
+                        }),
                     }))}
                     onSelect={onSelect}
                 />
                 <RankedList
-                    title="Top contribution"
+                    title={t("insights.topContribution")}
                     icon={<Star className="size-3.5" />}
                     rows={summary.topContributionItems.map(row => ({
                         id: row.menuItemId,

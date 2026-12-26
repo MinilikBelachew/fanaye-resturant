@@ -21,7 +21,9 @@ export default function CoverageSummary({
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-hairline bg-card/70 px-3 py-2.5">
                 <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
                     <span className="rounded-full border border-hairline bg-background px-2.5 py-0.5 font-semibold text-foreground">
-                        {shiftFloor?.locations?.length ?? 0} places
+                        {t("placesCount", {
+                            count: shiftFloor?.locations?.length ?? 0,
+                        })}
                     </span>
                     <span className="rounded-full border border-hairline bg-card px-2.5 py-0.5 text-slate-gray">
                         {t("statsTables", {
@@ -39,8 +41,10 @@ export default function CoverageSummary({
                         })}
                     </span>
                     <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 font-semibold text-emerald-600 dark:text-emerald-400">
-                        {assignedTableIds.length} for{" "}
-                        {nameValue?.trim().split(" ")[0] || "this waiter"}
+                        {t("selectedForWaiterBadge", {
+                            count: assignedTableIds.length,
+                            name: nameValue?.trim().split(" ")[0] || t("thisWaiter"),
+                        })}
                     </span>
                 </div>
                 {shiftFloor?.locations?.length ? (
@@ -54,7 +58,7 @@ export default function CoverageSummary({
                                 )
                             }
                         >
-                            Expand all
+                            {t("expandAll")}
                         </button>
                         <span className="text-slate-300">·</span>
                         <button
@@ -62,7 +66,7 @@ export default function CoverageSummary({
                             className="font-medium text-slate-gray hover:underline cursor-pointer"
                             onClick={() => setExpandedPlaceIds([])}
                         >
-                            Collapse all
+                            {t("collapseAll")}
                         </button>
                     </div>
                 ) : null}

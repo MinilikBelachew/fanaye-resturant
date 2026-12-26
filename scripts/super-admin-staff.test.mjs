@@ -238,7 +238,7 @@ test("SuperAdminStaffPage preserves directory table, filters, impersonation, cre
         root.render(h(StaffDirectoryPage));
     });
 
-    assert.ok(container.textContent.includes("Staff Directory"));
+    assert.ok(container.textContent.includes("staff.directoryTitle"));
     assert.ok(container.textContent.includes("Abel Tesfaye"));
     assert.ok(container.textContent.includes("Fanaye Bole"));
 

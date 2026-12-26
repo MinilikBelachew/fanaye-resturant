@@ -1,4 +1,5 @@
 import { ChefHat, Clock, Plus, Tag, UtensilsCrossed } from "lucide-react";
+import { useTranslations } from "next-intl";
 import WaiterMarkServedButton from "@/domains/floor/ui/WaiterMarkServedButton";
 import WaiterOrderItemActions from "@/domains/floor/ui/WaiterOrderItemActions";
 import { parseServingGroup } from "@/domains/fulfillment/application/servingGroup";
@@ -18,6 +19,7 @@ export default function TableTickets({
     table: NonNullable<TableSessionState["table"]>;
     canOrder: boolean;
 }) {
+    const tFloor = useTranslations("floorUi");
     const {
         isSendingToKitchen,
         tWaiter,
@@ -115,6 +117,12 @@ export default function TableTickets({
                                                 delayed?: boolean;
                                             }
                                         ).delayed,
+                                        {
+                                            cannotPrepare:
+                                                tFloor("cannotPrepare"),
+                                            overdueLabel:
+                                                tFloor("overdueLabel"),
+                                        },
                                     );
                                     const {
                                         trayLabel,
@@ -122,6 +130,13 @@ export default function TableTickets({
                                         cleanInstruction,
                                     } = parseServingGroup(
                                         item.specialInstruction,
+                                        {
+                                            trayNumber: number =>
+                                                tFloor("trayNumber", {
+                                                    number,
+                                                }),
+                                            sharedTray: tFloor("sharedTray"),
+                                        },
                                     );
                                     const extras = [
                                         item.modifiers
@@ -152,7 +167,9 @@ export default function TableTickets({
                                                             </span>
                                                         ) : (
                                                             <span className="inline-flex items-center gap-1 rounded border border-hairline bg-secondary px-1.5 py-0.2 text-[9px] font-medium tracking-wider text-slate-gray uppercase">
-                                                                🍽️ Separate
+                                                                {tFloor(
+                                                                    "separatePlateBadge",
+                                                                )}
                                                             </span>
                                                         )}
                                                     </div>

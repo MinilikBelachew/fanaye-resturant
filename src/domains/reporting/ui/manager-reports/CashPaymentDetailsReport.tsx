@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { Search } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -23,6 +24,7 @@ export function CashReport({
     from?: string;
     to?: string;
 }) {
+    const t = useTranslations("managerReports");
     const [selectedChannel, setSelectedChannel] = useState<string>("all");
     const [selectedWaiterId, setSelectedWaiterId] = useState<string>("");
     const [onlyExtra, setOnlyExtra] = useState<boolean>(false);
@@ -50,8 +52,7 @@ export function CashReport({
                 <section className="space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                         <h3 className="text-[13px] font-medium text-slate-gray">
-                            Collections by Channel (click a card to view waiters
-                            &amp; details)
+                            {t("cashDetails.collectionsByChannel")}
                         </h3>
                         {selectedChannel !== "all" ? (
                             <button
@@ -62,7 +63,7 @@ export function CashReport({
                                 }}
                                 className="rounded-full border border-hairline bg-card px-3 py-1 text-[12px] font-medium text-foreground hover:bg-secondary/60"
                             >
-                                Show all channels
+                                {t("cashDetails.showAllChannels")}
                             </button>
                         ) : null}
                     </div>
@@ -102,8 +103,9 @@ export function CashReport({
                                         {formatEtb(Number(ch.amount))}
                                     </p>
                                     <p className="mt-0.5 text-[10px] font-normal text-slate-gray sm:mt-1 sm:text-[12px]">
-                                        {ch.count} payment
-                                        {ch.count === 1 ? "" : "s"}
+                                        {t("cashDetails.paymentsCount", {
+                                            count: ch.count,
+                                        })}
                                     </p>
                                 </button>
                             );
@@ -117,23 +119,28 @@ export function CashReport({
                     <div>
                         <h3 className="text-[12px] font-normal sm:text-[14px] sm:font-medium">
                             {selectedChannel === "all"
-                                ? "All Payment Details"
-                                : `${
-                                      data.collectionsByChannel?.find(
-                                          c => c.channel === selectedChannel,
-                                      )?.label ?? selectedChannel.toUpperCase()
-                                  } — Waiters & Transactions`}
+                                ? t("cashDetails.allPaymentDetails")
+                                : t("cashDetails.channelWaitersTx", {
+                                      channel:
+                                          data.collectionsByChannel?.find(
+                                              c =>
+                                                  c.channel === selectedChannel,
+                                          )?.label ??
+                                          selectedChannel.toUpperCase(),
+                                  })}
                         </h3>
                         {details ? (
                             <p className="text-[11px] font-normal text-slate-gray sm:text-[12px]">
-                                {details.totalCount} payment
-                                {details.totalCount === 1 ? "" : "s"} · Total{" "}
+                                {t("cashDetails.paymentsCount", {
+                                    count: details.totalCount,
+                                })}
+                                {t("cashDetails.totalPrefix")}
                                 <span className="font-normal text-foreground sm:font-medium">
                                     {formatEtb(Number(details.totalAmount))}
                                 </span>
                                 {Number(details.totalExtraGap ?? 0) > 0 ? (
                                     <>
-                                        {" · Extra / Gap "}
+                                        {t("cashDetails.extraGapPrefix")}
                                         <span className="font-semibold text-[#e85d04]">
                                             +
                                             {formatEtb(
@@ -153,9 +160,11 @@ export function CashReport({
                                 setPage(1);
                             }}
                             className="h-9 rounded-lg border border-hairline bg-background px-2.5 text-[12.5px] outline-none focus:border-primary"
-                            aria-label="Filter by waiter"
+                            aria-label={t("cashDetails.filterByWaiter")}
                         >
-                            <option value="">All Waiters</option>
+                            <option value="">
+                                {t("cashDetails.allWaiters")}
+                            </option>
                             {(details?.waiterSummary ?? []).map(w => (
                                 <option
                                     key={w.waiterMembershipId}
@@ -163,7 +172,11 @@ export function CashReport({
                                 >
                                     {w.waiterName}
                                     {Number(w.extraGap ?? 0) > 0
-                                        ? ` (+${formatEtb(Number(w.extraGap))} extra)`
+                                        ? ` ${t("cashDetails.extraParen", {
+                                              amount: formatEtb(
+                                                  Number(w.extraGap),
+                                              ),
+                                          })}`
                                         : ""}
                                 </option>
                             ))}
@@ -181,7 +194,7 @@ export function CashReport({
                                     : "border-hairline bg-background text-slate-gray hover:text-foreground",
                             )}
                         >
-                            With Extra Only
+                            {t("cashDetails.withExtraOnly")}
                         </button>
                         <div className="relative w-full sm:w-64">
                             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-gray" />
@@ -192,7 +205,7 @@ export function CashReport({
                                     setSearch(e.target.value);
                                     setPage(1);
                                 }}
-                                placeholder="Search waiter, bill #, table, ref..."
+                                placeholder={t("cashDetails.searchPlaceholder")}
                                 className="h-9 w-full rounded-lg border border-hairline bg-background pl-9 pr-3 text-[13px] outline-none focus:border-primary"
                             />
                         </div>
@@ -202,7 +215,10 @@ export function CashReport({
                 <div className="border-b border-hairline bg-secondary/20 px-4 py-2.5">
                     <div className="flex flex-wrap items-center gap-1.5">
                         {[
-                            { channel: "all", label: "All Channels" },
+                            {
+                                channel: "all",
+                                label: t("cashDetails.allChannels"),
+                            },
                             ...(data.collectionsByChannel ?? []).map(c => ({
                                 channel: c.channel,
                                 label: c.label,
@@ -234,10 +250,12 @@ export function CashReport({
                 {selectedChannel !== "all" && details?.waiterSummary?.length ? (
                     <div className="border-b border-hairline bg-secondary/10 px-4 py-2.5">
                         <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-gray">
-                            Waiters Using{" "}
-                            {data.collectionsByChannel?.find(
-                                c => c.channel === selectedChannel,
-                            )?.label ?? selectedChannel.toUpperCase()}
+                            {t("cashDetails.waitersUsing", {
+                                channel:
+                                    data.collectionsByChannel?.find(
+                                        c => c.channel === selectedChannel,
+                                    )?.label ?? selectedChannel.toUpperCase(),
+                            })}
                         </p>
                         <div className="flex flex-wrap gap-2">
                             {details.waiterSummary.map(w => (
@@ -276,11 +294,11 @@ export function CashReport({
 
                 {loadingDetails && !details ? (
                     <div className="flex items-center justify-center py-10 text-[13px] text-slate-gray">
-                        Loading payments...
+                        {t("cashDetails.loadingPayments")}
                     </div>
                 ) : !details?.items?.length ? (
                     <p className="px-4 py-8 text-center text-[11px] font-normal text-slate-gray sm:py-10 sm:text-[13px]">
-                        No payments match this filter.
+                        {t("cashDetails.noMatch")}
                     </p>
                 ) : (
                     <>
@@ -288,22 +306,32 @@ export function CashReport({
                             <table className="w-full text-left text-[13px]">
                                 <thead className="border-b border-hairline bg-secondary/30 text-[11px] uppercase tracking-wider text-slate-gray">
                                     <tr>
-                                        <th className="px-4 py-2.5">Time</th>
-                                        <th className="px-4 py-2.5">Waiter</th>
-                                        <th className="px-4 py-2.5">Table</th>
-                                        <th className="px-4 py-2.5">Bill #</th>
-                                        <th className="px-4 py-2.5">Channel</th>
                                         <th className="px-4 py-2.5">
-                                            Reference
+                                            {t("cashDetails.colTime")}
+                                        </th>
+                                        <th className="px-4 py-2.5">
+                                            {t("cashDetails.colWaiter")}
+                                        </th>
+                                        <th className="px-4 py-2.5">
+                                            {t("cashDetails.colTable")}
+                                        </th>
+                                        <th className="px-4 py-2.5">
+                                            {t("cashDetails.colBillNo")}
+                                        </th>
+                                        <th className="px-4 py-2.5">
+                                            {t("cashDetails.colChannel")}
+                                        </th>
+                                        <th className="px-4 py-2.5">
+                                            {t("cashDetails.colReference")}
                                         </th>
                                         <th className="px-4 py-2.5 text-right">
-                                            Bill Paid
+                                            {t("cashDetails.colBillPaid")}
                                         </th>
                                         <th className="px-4 py-2.5 text-right">
-                                            Bank Received
+                                            {t("cashDetails.colBankReceived")}
                                         </th>
                                         <th className="px-4 py-2.5 text-right">
-                                            Extra / Gap
+                                            {t("cashDetails.colExtraGap")}
                                         </th>
                                     </tr>
                                 </thead>
@@ -370,9 +398,11 @@ export function CashReport({
                         </div>
                         <div className="flex items-center justify-between border-t border-hairline px-4 py-2.5 text-[12px] text-slate-gray">
                             <span>
-                                Page {details.pagination.page} of{" "}
-                                {details.pagination.totalPages} (
-                                {details.pagination.total} total)
+                                {t("cashDetails.pageSummary", {
+                                    page: details.pagination.page,
+                                    totalPages: details.pagination.totalPages,
+                                    total: details.pagination.total,
+                                })}
                             </span>
                             <div className="flex items-center gap-2">
                                 <Button
@@ -386,7 +416,7 @@ export function CashReport({
                                         setPage(p => Math.max(1, p - 1))
                                     }
                                 >
-                                    Previous
+                                    {t("cashDetails.previous")}
                                 </Button>
                                 <Button
                                     variant="outline"
@@ -398,7 +428,7 @@ export function CashReport({
                                     }
                                     onClick={() => setPage(p => p + 1)}
                                 >
-                                    Next
+                                    {t("cashDetails.next")}
                                 </Button>
                             </div>
                         </div>

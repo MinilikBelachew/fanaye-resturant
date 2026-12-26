@@ -1,6 +1,7 @@
 "use client";
 
 import type { ComponentType } from "react";
+import { useTranslations } from "next-intl";
 import { Check, Plus, X } from "lucide-react";
 import { Controller, type UseFormReturn } from "react-hook-form";
 import {
@@ -63,12 +64,13 @@ export function CreateTenantOpsStep({
     ) => void;
     paymentBanks: BankItem[];
 }) {
+    const tBanks = useTranslations("paymentBanks");
     const bankCatalog =
         paymentBanks.length > 0
             ? paymentBanks
             : FALLBACK_PAYMENT_BANK_KEYS.map(key => ({
                   key,
-                  label: paymentBankLabel(key),
+                  label: paymentBankLabel(key, undefined, tBanks),
               }));
 
     return (
@@ -185,7 +187,9 @@ export function CreateTenantOpsStep({
                             <Input
                                 value={customName}
                                 onChange={e => setCustomName(e.target.value)}
-                                placeholder="Custom station name"
+                                placeholder={t(
+                                    "create.fields.customStationPlaceholder",
+                                )}
                                 className={CREATE_TENANT_FIELD_CLASS}
                                 onKeyDown={e => {
                                     if (e.key === "Enter") {
@@ -208,7 +212,7 @@ export function CreateTenantOpsStep({
                                 className="inline-flex h-9 shrink-0 items-center gap-1 rounded-[10px] border border-hairline px-3 text-[12px] font-medium hover:bg-secondary"
                             >
                                 <Plus className="size-3.5" />
-                                Add
+                                {t("create.fields.addStationBtn")}
                             </button>
                         </div>
 
@@ -258,7 +262,10 @@ export function CreateTenantOpsStep({
                                                     )
                                                 }
                                                 className="rounded-full p-1 text-slate-gray hover:bg-secondary hover:text-foreground"
-                                                aria-label={`Remove ${station.name}`}
+                                                aria-label={t(
+                                                    "create.fields.removeStationAria",
+                                                    { name: station.name },
+                                                )}
                                             >
                                                 <X className="size-3.5" />
                                             </button>
@@ -277,11 +284,10 @@ export function CreateTenantOpsStep({
                 render={({ field }) => (
                     <div className="pt-4 border-t border-hairline">
                         <p className="mb-1 text-[13px] font-medium">
-                            Payment banks
+                            {t("create.fields.paymentBanksTitle")}
                         </p>
                         <p className="mb-2.5 text-[11.5px] text-slate-gray">
-                            Banks waiters can select when receiving transfer
-                            payments. Branches can override later.
+                            {t("create.fields.paymentBanksHint")}
                         </p>
                         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                             {bankCatalog.map(bank => {

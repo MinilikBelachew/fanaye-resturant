@@ -5,8 +5,6 @@ import type { TalentRequestStatus } from "@/context/services/talentApi";
 import { Link } from "@/i18n/navigation";
 import {
     ALLOWED_TALENT_REQUEST_TRANSITIONS,
-    TALENT_REQUEST_STATUS_LABELS_AM,
-    TALENT_REQUEST_STATUS_META,
     TalentPagination,
     TalentRequestStatusBadge,
 } from "../TalentShared";
@@ -17,7 +15,7 @@ export function SuperAdminTalentRequestsTab({
 }: {
     tState: SuperAdminTalentState;
 }) {
-    const { isAm, reqData, isLoadingReq } = tState;
+    const { t, reqData, isLoadingReq } = tState;
     const requests = reqData?.items ?? [];
     const reqCounts = reqData?.counts;
 
@@ -33,11 +31,7 @@ export function SuperAdminTalentRequestsTab({
                             tState.setReqSearch(e.target.value);
                             tState.setReqPage(1);
                         }}
-                        placeholder={
-                            isAm
-                                ? "በሬስቶራንት ወይም ባለሙያ ስም ፈልግ..."
-                                : "Search restaurant or candidate..."
-                        }
+                        placeholder={t("requestsTab.searchPlaceholder")}
                         className="w-full rounded-lg border border-border bg-background py-2 pr-3 pl-9 text-sm text-foreground outline-none focus:border-primary"
                     />
                 </div>
@@ -65,12 +59,8 @@ export function SuperAdminTalentRequestsTab({
                             }`}
                         >
                             {st === "ALL"
-                                ? isAm
-                                    ? "ሁሉም"
-                                    : "All"
-                                : isAm
-                                  ? TALENT_REQUEST_STATUS_LABELS_AM[st]
-                                  : TALENT_REQUEST_STATUS_META[st].label}{" "}
+                                ? t("requestsTab.all")
+                                : t(`requestStatus.${st}`)}{" "}
                             ({reqCounts ? reqCounts[st] : 0})
                         </button>
                     ))}
@@ -83,18 +73,16 @@ export function SuperAdminTalentRequestsTab({
                         <thead className="border-b border-border bg-muted/40 text-xs uppercase text-muted-foreground">
                             <tr>
                                 <th className="px-4 py-3 font-medium">
-                                    {isAm
-                                        ? "ሬስቶራንት እና ባለሙያ"
-                                        : "Restaurant & Candidate"}
+                                    {t("requestsTab.colRestaurantCandidate")}
                                 </th>
                                 <th className="px-4 py-3 font-medium">
-                                    {isAm ? "ሙያ እና አድራሻ" : "Role & Location"}
+                                    {t("requestsTab.colRoleLocation")}
                                 </th>
                                 <th className="px-4 py-3 font-medium">
-                                    {isAm ? "ሁኔታ" : "Status"}
+                                    {t("requestsTab.colStatus")}
                                 </th>
                                 <th className="px-4 py-3 text-right font-medium">
-                                    {isAm ? "ዝርዝር" : "Details"}
+                                    {t("requestsTab.colDetails")}
                                 </th>
                             </tr>
                         </thead>
@@ -105,9 +93,7 @@ export function SuperAdminTalentRequestsTab({
                                         colSpan={4}
                                         className="px-4 py-10 text-center text-muted-foreground"
                                     >
-                                        {isAm
-                                            ? "ጥያቄዎችን በመጫን ላይ..."
-                                            : "Loading requests..."}
+                                        {t("requestsTab.loading")}
                                     </td>
                                 </tr>
                             ) : requests.length === 0 ? (
@@ -116,9 +102,7 @@ export function SuperAdminTalentRequestsTab({
                                         colSpan={4}
                                         className="px-4 py-10 text-center text-muted-foreground"
                                     >
-                                        {isAm
-                                            ? "እስካሁን ምንም የቅጥር ጥያቄ የለም።"
-                                            : "No hire or contact requests yet."}
+                                        {t("requestsTab.empty")}
                                     </td>
                                 </tr>
                             ) : (
@@ -137,9 +121,9 @@ export function SuperAdminTalentRequestsTab({
                                                     <Building2 className="h-3.5 w-3.5" />
                                                     <span>
                                                         {r.tenantName ??
-                                                            (isAm
-                                                                ? "ሬስቶራንት"
-                                                                : "Restaurant")}
+                                                            t(
+                                                                "requestsTab.restaurantFallback",
+                                                            )}
                                                     </span>
                                                 </div>
                                                 <div className="mt-0.5 font-medium text-foreground">
@@ -170,13 +154,9 @@ export function SuperAdminTalentRequestsTab({
                                                         <option
                                                             value={r.status}
                                                         >
-                                                            {isAm
-                                                                ? TALENT_REQUEST_STATUS_LABELS_AM[
-                                                                      r.status
-                                                                  ]
-                                                                : TALENT_REQUEST_STATUS_META[
-                                                                      r.status
-                                                                  ].label}
+                                                            {t(
+                                                                `requestStatus.${r.status}`,
+                                                            )}
                                                         </option>
                                                         {nextLegal.map(st => (
                                                             <option
@@ -184,13 +164,9 @@ export function SuperAdminTalentRequestsTab({
                                                                 value={st}
                                                             >
                                                                 →{" "}
-                                                                {isAm
-                                                                    ? TALENT_REQUEST_STATUS_LABELS_AM[
-                                                                          st
-                                                                      ]
-                                                                    : TALENT_REQUEST_STATUS_META[
-                                                                          st
-                                                                      ].label}
+                                                                {t(
+                                                                    `requestStatus.${st}`,
+                                                                )}
                                                             </option>
                                                         ))}
                                                     </select>
@@ -206,9 +182,7 @@ export function SuperAdminTalentRequestsTab({
                                                     className="inline-flex items-center gap-1 rounded-md border border-border bg-background px-3 py-1.5 text-xs font-medium text-foreground hover:bg-muted"
                                                 >
                                                     <span>
-                                                        {isAm
-                                                            ? "ይመልከቱ"
-                                                            : "View"}
+                                                        {t("requestsTab.view")}
                                                     </span>
                                                     <ArrowUpRight className="h-3.5 w-3.5" />
                                                 </Link>

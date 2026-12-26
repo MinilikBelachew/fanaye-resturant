@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { tablesForRosterDay } from "@/domains/identity/domain/rosterCoverage";
 import { useAdminShiftFloorQuery } from "@/context/services/staffApi";
 import { filePublicUrl } from "@/domains/catalog/application/menuImages";
 import {
+    buildStaffFormSchema,
     staffFormDefaults,
-    staffFormSchema,
     type StaffFormValues,
 } from "@/lib/validators/staff";
 import { isUuid, WEEKDAYS, localWeekdayCode } from "../helpers";
@@ -14,6 +15,7 @@ import { useStaffRoles } from "./useStaffRoles";
 import { useStaffPhoto } from "./useStaffPhoto";
 
 export function useStaffForm() {
+    const tValidation = useTranslations("validation");
     const context = useStaffRoles();
     const {
         isOpen,
@@ -25,8 +27,12 @@ export function useStaffForm() {
         rosterMode,
         activeStations,
     } = context;
+    const resolver = useMemo(
+        () => zodResolver(buildStaffFormSchema(tValidation)),
+        [tValidation],
+    );
     const form = useForm<StaffFormValues>({
-        resolver: zodResolver(staffFormSchema),
+        resolver,
         defaultValues: staffFormDefaults,
         mode: "onSubmit",
     });

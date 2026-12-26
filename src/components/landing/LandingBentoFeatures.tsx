@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
-import { useParams } from "next/navigation";
+import { useTranslations } from "next-intl";
 import {
     motion,
     AnimatePresence,
@@ -24,16 +24,6 @@ import {
 interface FeatureItem {
     id: string;
     num: string;
-    tag: string;
-    tagAm: string;
-    title: string;
-    titleAm: string;
-    subtitle: string;
-    subtitleAm: string;
-    desc: string;
-    descAm: string;
-    highlight: string;
-    highlightAm: string;
     image: string;
     icon: React.ComponentType<{ className?: string }>;
 }
@@ -42,110 +32,43 @@ const FEATURES: FeatureItem[] = [
     {
         id: "table-floor-management",
         num: "01",
-        tag: "FLOOR & SEATING INTELLIGENCE",
-        tagAm: "የአዳራሽ እና ጠረጴዛ አስተዳደር",
-        title: "Table & Floor Management",
-        titleAm: "የአዳራሽ እና የጠረጴዛ አስተዳደር",
-        subtitle:
-            "Multi-zone floor plans with live table status and VIP rules.",
-        subtitleAm: "የተከፋፈሉ ዞኖች፣ የቀጥታ ጠረጴዛ ሁኔታ እና የVIP ልዩ ዋጋዎች።",
-        desc: "Configure custom zones (Indoor, Patio, Terrace, VIP Lounge, Bar) with live seating states, shift-based waiter station assignments, and dedicated VIP lounge surcharge rules.",
-        descAm: "ዞኖችን (ዋና አዳራሽ፣ በረንዳ፣ ቴራስ፣ VIP ላውንጅ፣ ባር) ይቆጣጠሩ፤ የጠረጴዛዎችን ሁኔታ በቀጥታ ይመልከቱ እና የVIP ልዩ ተመኖችን ያስተዳድሩ።",
-        highlight: "5 Dynamic Zones · Real-Time Table Monitoring",
-        highlightAm: "5 ዞኖች · የቀጥታ የጠረጴዛ ሁኔታ ክትትል",
         image: "/images/landing/features/table-floor-management.jpg",
         icon: LayoutGrid,
     },
     {
         id: "waiter-pos",
         num: "02",
-        tag: "HANDHELD TABLE-SIDE POS",
-        tagAm: "የአስተናጋጅ ስልክ POS",
-        title: "Ordering & Waiter POS",
-        titleAm: "የትዕዛዝ እና የአስተናጋጅ POS",
-        subtitle:
-            "Fast table-side ordering with seat modifiers and approval workflows.",
-        subtitleAm: "በስልክ ፈጣን ትዕዛዝ ማዘዣ፣ ማስተካከያዎች እና የኃላፊ ማጽደቂያ።",
-        desc: "Quick category browsing, item search, and seat-specific ordering with cooking preferences. Manager approval workflows protect against unauthorized item cancellations.",
-        descAm: "በምድብ በቀላሉ ይፈልጉ፣ የመቀመጫ ትዕዛዞችን ያከናውኑ እና የደንበኛ ምርጫዎችን ይመዝግቡ። ያልተፈቀዱ የስረዛ ጥያቄዎች በኃላፊ ፈቃድ ብቻ ይከናወናሉ።",
-        highlight: "Instant Push Alerts · Zero Walk-Around Delay",
-        highlightAm: "ፈጣን የስልክ ጥሪ · ፈጣን የአዳራሽ አገልግሎት",
         image: "/images/landing/features/waiter-pos.jpg",
         icon: Smartphone,
     },
     {
         id: "qr-self-ordering",
         num: "03",
-        tag: "CONTACTLESS DINE-IN",
-        tagAm: "የጠረጴዛ QR ዲጂታል ማዘዣ",
-        title: "QR Menu & Self-Ordering",
-        titleAm: "የQR ሜኑ እና ቀጥታ ማዘዣ",
-        subtitle:
-            "Interactive table QR menu with built-in dashboard phone simulator.",
-        subtitleAm: "በስልክ የሚቃኝ ዲጂታል ሜኑ እና የቀጥታ ማዘዣ ስርዓት።",
-        desc: "Guests scan table QR codes to browse mobile-optimized menus and place dine-in orders directly to the POS/kitchen. Includes printable QR code builder.",
-        descAm: "እንግዶች የጠረጴዛውን QR በስልካቸው በመቃኘት ምግቦችን በቀጥታ ወደ ኩሽና ማዘዝ ይችላሉ። ለህትመት ዝግጁ የሆነ የQR ንድፍ ማውጫ ያካትታል።",
-        highlight: "Print-Ready QR Builder · Live Phone Preview",
-        highlightAm: "ለህትመት ዝግጁ QR · የቀጥታ የስልክ ቅድመ-ዕይታ",
         image: "/images/landing/features/qr-self-ordering.jpg",
         icon: QrCode,
     },
     {
         id: "kitchen-kds",
         num: "04",
-        tag: "STATION KDS ROUTING",
-        tagAm: "የኩሽና ስርጭት (KDS)",
-        title: "Kitchen KDS & Routing",
-        titleAm: "የኩሽና KDS እና የምድብ ስርጭት",
-        subtitle:
-            "Automatic station routing with 4-stage pipeline and burn logging.",
-        subtitleAm: "ትዕዛዝ በምድብ መከፋፈል፣ ባለ 4-ደረጃ ሂደት እና የብክነት መመዝገቢያ።",
-        desc: "Orders automatically split to Grill, Barista, Cakes, and Drinks screens. Features a 4-stage pipeline (Pending → Prep → Ready → Dispatched) and exception alerts.",
-        descAm: "ትዕዛዞች በቀጥታ ወደ ጥብስ፣ ባሪስታ፣ ኬክ እና መጠጥ ስክሪን ይከፋፈላሉ። የቀጥታ የማብሰያ ሰዓት ቆጣሪ እና የጉዳት/ብክነት ማስጠንቀቂያ አለው።",
-        highlight: "Pending → Prep → Ready → Dispatched in < 8 min",
-        highlightAm: "ዝግጅት → ዝግጁ → ማውጫ በ < 8 ደቂቃ",
         image: "/images/landing/features/kitchen-kds.jpg",
         icon: Tv,
     },
     {
         id: "inventory-costing",
         num: "05",
-        tag: "RECIPE BOM & STOCK AUDIT",
-        tagAm: "የስቶር ክምችት እና የረሲፒ ወጪ",
-        title: "Inventory & Recipe Costing",
-        titleAm: "የስቶር ክምችት እና የረሲፒ ወጪ",
-        subtitle:
-            "BOM recipe stock deduction, fresh prep batches, and yield testing.",
-        subtitleAm: "በምግብ ረሲፒ ትክክለኛ የግብዓት ቅነሳ፣ የብክነት እና ክምችት ቁጥጥር።",
-        desc: "Dedicated store manager portal with multi-unit conversions (kg to g, liters to ml), automatic FIFO stock deduction, intermediate prep batches, and physical stock count audits.",
-        descAm: "የተሟላ የስቶር አስተዳደር፣ በግራም ትክክለኛ የረሲፒ ቅነሳ (ስጋ፣ ሽንኩርት፣ ዘይት)፣ የፈረቃ ቅበላ እና የአነስተኛ ክምችት ፈጣን ማስጠንቀቂያ።",
-        highlight: "Gram-Accurate FIFO · Automated Store Low-Stock Alert",
-        highlightAm: "በግራም ትክክለኛ ቅነሳ · የአነስተኛ ክምችት ማስጠንቀቂያ",
         image: "/images/landing/features/inventory-store-stock.jpg",
         icon: Boxes,
     },
     {
         id: "menu-engineering",
         num: "06",
-        tag: "PROFIT & POPULARITY MATRIX",
-        tagAm: "የሜኑ ትርፋማነት ትንታኔ (BCG)",
-        title: "Menu Engineering (BCG Matrix)",
-        titleAm: "የሜኑ ትርፋማነት ትንታኔ",
-        subtitle:
-            "Classifies dishes into Stars, Plowhorses, Puzzles, and Dogs.",
-        subtitleAm: "ምግቦችን በትርፍ እና ተወዳጅነት በመመደብ የዋጋ ማስተካከያ ምክር።",
-        desc: "Analyze every dish's profitability and volume. Identifies top money-makers (Stars), high-volume margin killers (Plowhorses), and provides actionable pricing recommendations.",
-        descAm: "የእያንዳንዱን ምግብ ትርፍ እና ተወዳጅነት በራስ-ሰር ይተነትናል። አትራፊ ምግቦችን (Stars) እና ትርፍ የማይሰጡትን በመለየት ትክክለኛ የዋጋ ማስተካከያ ይሰጣል።",
-        highlight: "Stars · Plowhorses · Puzzles · Dogs Optimization",
-        highlightAm: "ኮከብ ምግቦች · የዋጋ ማስተካከያ ትንታኔ",
         image: "/images/landing/features/menu-engineering-matrix.jpg",
         icon: TrendingUp,
     },
 ];
 
 export default function LandingBentoFeatures() {
-    const params = useParams();
-    const isAm = params?.locale === "am";
+    const t = useTranslations("landingExtra.bento");
     const [activeIndex, setActiveIndex] = useState(0);
     const [indicatorY, setIndicatorY] = useState(24);
 
@@ -224,27 +147,19 @@ export default function LandingBentoFeatures() {
                     <div className="max-w-2xl text-left">
                         <div className="inline-flex items-center gap-2 rounded-full border border-orange-500/20 bg-orange-500/10 px-2.5 py-0.5 text-xs font-semibold text-orange-600 dark:text-orange-400">
                             <Sparkles className="size-3 text-orange-500" />
-                            <span>
-                                {isAm ? "የአገር ውስጥ ብልጫ" : "Local Advantage"}
-                            </span>
+                            <span>{t("badge")}</span>
                         </div>
 
                         <h2 className="mt-1.5 text-2xl sm:text-3xl lg:text-[34px] font-bold tracking-tight leading-[1.12]">
-                            {isAm
-                                ? "የሚያስፈልግዎ ሁሉ በአንድ ቦታ።"
-                                : "Everything you need."}
+                            {t("titleTop")}
                             <br />
                             <span className="font-serif italic font-normal text-orange-600 dark:text-orange-500">
-                                {isAm
-                                    ? "ለኢትዮጵያ መስተንግዶ የተዘጋጀ።"
-                                    : "Built for real-world hospitality."}
+                                {t("titleAccent")}
                             </span>
                         </h2>
 
                         <p className="mt-1 text-xs sm:text-sm text-muted-foreground leading-relaxed line-clamp-1 sm:line-clamp-2">
-                            {isAm
-                                ? "የውጭ ሀገር POS ሲስተሞች ኢንተርኔት ሲጠፋ ይቆማሉ፣ የቴሌብር/ባንክ ክፍያን አያመሳክሩም፣ እና ውድ ተርሚናሎችን ያስገድዳሉ። Restorch በትክክለኛው አሰራርዎ ላይ ተመስርቶ የተሰራ ነው።"
-                                : "Generic foreign POS tools break when Wi-Fi drops, miss local mobile transfers, and lock you into expensive terminals. Restorch is built for how you actually operate."}
+                            {t("description")}
                         </p>
                     </div>
 
@@ -337,9 +252,9 @@ export default function LandingBentoFeatures() {
                                                                 : "text-muted-foreground group-hover:text-foreground"
                                                         }`}
                                                     >
-                                                        {isAm
-                                                            ? item.titleAm
-                                                            : item.title}
+                                                        {t(
+                                                            `items.${item.id}.title`,
+                                                        )}
                                                     </h3>
                                                 </div>
 
@@ -376,16 +291,16 @@ export default function LandingBentoFeatures() {
                                                     className="mt-1.5 pt-1.5 border-t border-border/60 text-xs text-muted-foreground leading-relaxed"
                                                 >
                                                     <p className="line-clamp-2">
-                                                        {isAm
-                                                            ? item.descAm
-                                                            : item.desc}
+                                                        {t(
+                                                            `items.${item.id}.desc`,
+                                                        )}
                                                     </p>
                                                     <div className="mt-1.5 flex items-center gap-1.5 text-[11px] font-semibold text-orange-600 dark:text-orange-400">
                                                         <CheckCircle2 className="size-3 shrink-0" />
                                                         <span className="truncate">
-                                                            {isAm
-                                                                ? item.highlightAm
-                                                                : item.highlight}
+                                                            {t(
+                                                                `items.${item.id}.highlight`,
+                                                            )}
                                                         </span>
                                                     </div>
                                                 </motion.div>
@@ -411,7 +326,9 @@ export default function LandingBentoFeatures() {
                                     >
                                         <Image
                                             src={activeItem.image}
-                                            alt={activeItem.title}
+                                            alt={t(
+                                                `items.${activeItem.id}.title`,
+                                            )}
                                             fill
                                             sizes="(max-width: 1024px) 100vw, 60vw"
                                             className="object-cover object-center"
@@ -428,32 +345,26 @@ export default function LandingBentoFeatures() {
                                     {/* Category Pill Tag */}
                                     <div className="inline-flex items-center gap-1.5 rounded-full bg-orange-500 px-3 py-0.5 text-[10px] sm:text-[11px] font-mono font-bold uppercase tracking-wider text-white">
                                         <span>
-                                            {isAm
-                                                ? activeItem.tagAm
-                                                : activeItem.tag}
+                                            {t(`items.${activeItem.id}.tag`)}
                                         </span>
                                     </div>
 
                                     {/* Title & Subtitle */}
                                     <h3 className="mt-2 text-xl sm:text-2xl lg:text-[25px] font-bold tracking-tight text-white leading-tight">
-                                        {isAm
-                                            ? activeItem.titleAm
-                                            : activeItem.title}
+                                        {t(`items.${activeItem.id}.title`)}
                                     </h3>
 
                                     <p className="mt-1 text-xs sm:text-sm text-slate-200 leading-relaxed font-medium line-clamp-2">
-                                        {isAm
-                                            ? activeItem.subtitleAm
-                                            : activeItem.subtitle}
+                                        {t(`items.${activeItem.id}.subtitle`)}
                                     </p>
 
                                     {/* Live Operational Metric Highlight Chip */}
                                     <div className="mt-3 inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-3 py-1 backdrop-blur-md text-xs font-mono font-semibold text-white">
                                         <span className="size-2 rounded-full bg-emerald-400 animate-ping" />
                                         <span>
-                                            {isAm
-                                                ? activeItem.highlightAm
-                                                : activeItem.highlight}
+                                            {t(
+                                                `items.${activeItem.id}.highlight`,
+                                            )}
                                         </span>
                                     </div>
 
@@ -466,11 +377,7 @@ export default function LandingBentoFeatures() {
                                             href="#contact"
                                             className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-orange-400 hover:text-orange-300 transition-colors"
                                         >
-                                            <span>
-                                                {isAm
-                                                    ? "ስርዓቱን ይሞክሩ"
-                                                    : "Explore Feature"}
-                                            </span>
+                                            <span>{t("exploreFeature")}</span>
                                             <ArrowRight className="size-4" />
                                         </a>
                                     </div>

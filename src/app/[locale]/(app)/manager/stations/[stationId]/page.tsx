@@ -164,20 +164,20 @@ export default function ManagerStationDetailPage({
 
     const periodLabel = (id: StationHistoryPeriod) => {
         if (id === "today") return tManager("periodToday");
-        if (id === "yesterday") return "Yesterday";
+        if (id === "yesterday") return t("yesterday");
         if (id === "week") return tManager("periodWeek");
         if (id === "month") return tManager("periodMonth");
         if (id === "quarter") return tManager("periodQuarter");
         if (id === "year") return tManager("periodYear");
-        if (id === "all") return "All time";
+        if (id === "all") return t("allTime");
         return tManager("periodCustom");
     };
 
     const stateLabel = useCallback(
         (state: string) => {
             const map: Record<string, string> = {
-                MISSED: "Missed (Closed table)",
-                UNFINISHED: "Unfinished",
+                MISSED: t("state_MISSED"),
+                UNFINISHED: t("state_UNFINISHED"),
                 QUEUED: t("state_QUEUED"),
                 ACKNOWLEDGED: t("state_ACKNOWLEDGED"),
                 IN_PREPARATION: t("state_IN_PREPARATION"),
@@ -237,7 +237,7 @@ export default function ManagerStationDetailPage({
                         </span>
                         {row.seatingClosed ? (
                             <span className="rounded-full bg-secondary px-2 py-0.5 text-[10px] font-medium text-slate-gray">
-                                Closed
+                                {t("closedBadge")}
                             </span>
                         ) : null}
                     </div>
@@ -278,7 +278,7 @@ export default function ManagerStationDetailPage({
             },
             {
                 id: "actions",
-                header: "Action",
+                header: t("colAction"),
                 cell: row => {
                     if (!ACTIVE_STATES.has(row.state)) {
                         return (
@@ -311,21 +311,23 @@ export default function ManagerStationDetailPage({
                                                         row.version,
                                                 }).unwrap();
                                                 toast.success(
-                                                    "Marked in progress",
+                                                    t("toastMarkedInProgress"),
                                                     row.itemName,
                                                 );
                                                 void refetchHistory();
                                             } catch (err) {
                                                 toast.fromUnknown(
                                                     err,
-                                                    "Could not update status.",
+                                                    t(
+                                                        "toastUpdateStatusFailed",
+                                                    ),
                                                 );
                                             }
                                         }}
                                         className="h-7 px-2 text-[11px] border-hairline cursor-pointer"
                                     >
                                         <Flame className="size-3 mr-1 text-orange-500" />
-                                        Start
+                                        {t("actionStart")}
                                     </Button>
                                 )}
                             {canMarkReadyDirectly && (
@@ -340,21 +342,21 @@ export default function ManagerStationDetailPage({
                                                 expectedVersion: row.version,
                                             }).unwrap();
                                             toast.success(
-                                                "Marked ready",
+                                                t("toastMarkedReady"),
                                                 row.itemName,
                                             );
                                             void refetchHistory();
                                         } catch (err) {
                                             toast.fromUnknown(
                                                 err,
-                                                "Could not mark ready.",
+                                                t("toastMarkReadyFailed"),
                                             );
                                         }
                                     }}
                                     className="h-7 px-2.5 text-[11px] bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer"
                                 >
                                     <CheckCircle2 className="size-3 mr-1" />
-                                    Mark Ready
+                                    {t("actionMarkReady")}
                                 </Button>
                             )}
                         </div>
@@ -593,8 +595,9 @@ export default function ManagerStationDetailPage({
                     <div className="flex items-center gap-2 min-w-0">
                         <AlertCircle className="size-4 shrink-0 text-amber-600 dark:text-amber-400" />
                         <span>
-                            <strong>{missedClosedCount} order(s)</strong> had
-                            their table closed without a status update.
+                            {t("missedOrdersNotice", {
+                                count: missedClosedCount,
+                            })}
                         </span>
                     </div>
                     <Button
@@ -606,7 +609,7 @@ export default function ManagerStationDetailPage({
                         }}
                         className="h-8 rounded-full bg-amber-600 hover:bg-amber-700 px-3 text-[12px] font-medium text-white cursor-pointer"
                     >
-                        Show missed ({missedClosedCount})
+                        {t("showMissedBtn", { count: missedClosedCount })}
                     </Button>
                 </div>
             ) : null}

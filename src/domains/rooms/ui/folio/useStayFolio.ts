@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import {
     useAddFolioChargeMutation,
     useRecordStayPaymentMutation,
@@ -19,6 +20,7 @@ import { draftToPaymentInput, emptyPaymentDraft } from "../RoomPaymentFields";
 
 /** Query, inline form state, and action handlers for StayFolioSheet. */
 export function useStayFolio(stayId: string | null) {
+    const t = useTranslations("rooms");
     const { data, isLoading, isFetching, refetch } = useStayFolioQuery(
         stayId ?? "",
         { skip: !stayId },
@@ -81,20 +83,20 @@ export function useStayFolio(stayId: string | null) {
                   : "PARTIAL";
         const payload = draftToPaymentInput(payDraft, stage);
         if (!payload) {
-            toast.error("Enter a valid payment amount");
+            toast.error(t("folio.enterValidPaymentError"));
             return;
         }
         try {
             await recordPayment({ stayId: stay.id, ...payload }).unwrap();
             toast.success(
                 activeForm === "refund"
-                    ? "Refund recorded"
-                    : "Payment recorded",
+                    ? t("folio.refundRecorded")
+                    : t("folio.paymentRecorded"),
             );
             setActiveForm("none");
             setPayDraft(emptyPaymentDraft());
         } catch (err) {
-            toast.fromUnknown(err, "Could not record payment");
+            toast.fromUnknown(err, t("folio.couldNotRecordPayment"));
         }
     }
 
@@ -104,7 +106,7 @@ export function useStayFolio(stayId: string | null) {
         const unit = Number(chargeUnit);
         const qty = Number(chargeQty) || 1;
         if (!chargeDesc.trim() || !Number.isFinite(unit) || unit <= 0) {
-            toast.error("Enter description and positive amount");
+            toast.error(t("folio.enterDescPositiveAmountError"));
             return;
         }
         try {
@@ -117,21 +119,21 @@ export function useStayFolio(stayId: string | null) {
             }).unwrap();
             toast.success(
                 chargeType === "DISCOUNT"
-                    ? "Credit / discount applied"
-                    : "Charge added to folio",
+                    ? t("folio.creditApplied")
+                    : t("folio.chargeAdded"),
             );
             setChargeDesc("");
             setChargeQty("1");
             setChargeUnit("");
             setActiveForm("none");
         } catch (err) {
-            toast.fromUnknown(err, "Could not add charge");
+            toast.fromUnknown(err, t("folio.couldNotAddCharge"));
         }
     }
 
     async function handleVoidCharge(chargeId: string, desc: string) {
         if (!stay) return;
-        const reason = window.prompt(`Reason to void "${desc}":`);
+        const reason = window.prompt(t("folio.voidChargePrompt", { desc }));
         if (!reason || reason.trim().length < 2) return;
         try {
             await voidCharge({
@@ -139,16 +141,16 @@ export function useStayFolio(stayId: string | null) {
                 chargeId,
                 reason: reason.trim(),
             }).unwrap();
-            toast.success("Charge voided");
+            toast.success(t("folio.chargeVoided"));
         } catch (err) {
-            toast.fromUnknown(err, "Could not void charge");
+            toast.fromUnknown(err, t("folio.couldNotVoidCharge"));
         }
     }
 
     async function handleVoidPayment(paymentId: string, amount: number) {
         if (!stay) return;
         const reason = window.prompt(
-            `Reason to void payment of ${formatEtb(amount)}:`,
+            t("folio.voidPaymentPrompt", { amount: formatEtb(amount) }),
         );
         if (!reason || reason.trim().length < 2) return;
         try {
@@ -157,9 +159,9 @@ export function useStayFolio(stayId: string | null) {
                 paymentId,
                 reason: reason.trim(),
             }).unwrap();
-            toast.success("Payment voided");
+            toast.success(t("folio.paymentVoided"));
         } catch (err) {
-            toast.fromUnknown(err, "Could not void payment");
+            toast.fromUnknown(err, t("folio.couldNotVoidPayment"));
         }
     }
 
@@ -167,21 +169,24 @@ export function useStayFolio(stayId: string | null) {
         try {
             const res = await postSessionToFolio(sessionId).unwrap();
             toast.success(
-                `Posted ${formatEtb(Number(res.data.amountPosted))} to Room ${res.data.roomNumber} folio`,
+                t("folio.postedToFolio", {
+                    amount: formatEtb(Number(res.data.amountPosted)),
+                    room: res.data.roomNumber,
+                }),
             );
             void refetch();
         } catch (err) {
-            toast.fromUnknown(err, "Could not post room service to folio");
+            toast.fromUnknown(err, t("folio.couldNotPostFolio"));
         }
     }
 
     async function handleCloseSession(sessionId: string) {
         try {
             await closeRoomSession(sessionId).unwrap();
-            toast.success("Room service session closed");
+            toast.success(t("folio.roomSessionClosed"));
             void refetch();
         } catch (err) {
-            toast.fromUnknown(err, "Could not close room session");
+            toast.fromUnknown(err, t("folio.couldNotCloseSession"));
         }
     }
 

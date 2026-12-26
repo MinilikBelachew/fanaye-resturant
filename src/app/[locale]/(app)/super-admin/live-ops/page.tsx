@@ -4,7 +4,7 @@ import { usePollingOptions } from "@/domains/notifications/application/useRealti
 import { useState } from "react";
 import { Radio } from "lucide-react";
 import { RestorchSpinner } from "@/components/common/RestorchSpinner";
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { Badge } from "@/components/ui/badge";
 import DashboardFrame from "@/components/custom/organisms/DashboardFrame";
@@ -13,7 +13,7 @@ import PageHeader from "@/components/custom/organisms/PageHeader";
 import { useGetSuperAdminLiveOpsQuery } from "@/context/services/superAdminApi";
 
 export default function LiveOpsPage() {
-    const isAm = useLocale() === "am";
+    const tHdr = useTranslations("pageHeaders");
     const t = useTranslations("superAdmin");
     const polling = usePollingOptions("live");
     const [page, setPage] = useState(1);
@@ -28,13 +28,9 @@ export default function LiveOpsPage() {
             <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                 <PageHeader
                     compact
-                    eyebrow={isAm ? "ፕላትፎርም" : "Platform"}
-                    title={isAm ? "የቀጥታ ስራዎች" : "Live ops"}
-                    description={
-                        isAm
-                            ? "ክፍት ወለሎች፣ ያልተከፈሉ ሂሳቦች እና ንቁ ቅርንጫፎች በእያንዳንዱ ተከራይ።"
-                            : "Open floors, unpaid bills, and active branches across every tenant."
-                    }
+                    eyebrow={tHdr("platformEyebrow")}
+                    title={tHdr("saLiveOpsTitle")}
+                    description={tHdr("saLiveOpsDesc")}
                 />
                 <button
                     type="button"
@@ -177,8 +173,10 @@ export default function LiveOpsPage() {
                 {(pagination?.totalPages ?? 1) > 1 ? (
                     <div className="flex items-center justify-between border-t border-hairline px-5 py-3 text-[12px] text-slate-gray">
                         <span>
-                            Page {pagination?.page ?? page} of{" "}
-                            {pagination?.totalPages ?? 1}
+                            {t("liveOps.pageOf", {
+                                page: pagination?.page ?? page,
+                                total: pagination?.totalPages ?? 1,
+                            })}
                         </span>
                         <div className="flex gap-2">
                             <button
@@ -187,7 +185,7 @@ export default function LiveOpsPage() {
                                 onClick={() => setPage(p => Math.max(1, p - 1))}
                                 className="rounded-full border border-hairline px-3 py-1 disabled:opacity-50"
                             >
-                                Prev
+                                {t("liveOps.prev")}
                             </button>
                             <button
                                 type="button"
@@ -202,7 +200,7 @@ export default function LiveOpsPage() {
                                 }
                                 className="rounded-full border border-hairline px-3 py-1 disabled:opacity-50"
                             >
-                                Next
+                                {t("liveOps.next")}
                             </button>
                         </div>
                     </div>

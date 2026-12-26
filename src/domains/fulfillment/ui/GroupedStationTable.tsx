@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useMemo } from "react";
+import { useTranslations } from "next-intl";
 
 import {
     ChevronDown,
@@ -38,6 +39,7 @@ export function ShowMoreGroups({
     total: number;
     onShowMore: () => void;
 }) {
+    const t = useTranslations("stationQueue");
     if (shown >= total) return null;
     return (
         <div className="flex justify-center pt-1">
@@ -46,13 +48,14 @@ export function ShowMoreGroups({
                 onClick={onShowMore}
                 className="rounded-xl border border-hairline bg-card px-4 py-2 text-[12.5px] font-medium text-foreground hover:bg-muted"
             >
-                Show more ({total - shown} remaining)
+                {t("showMoreRemaining", { count: total - shown })}
             </button>
         </div>
     );
 }
 
 function MaterialsButton({ ticket }: { ticket: StationTicket }) {
+    const t = useTranslations("stationQueue");
     const [showModal, setShowModal] = useState(false);
 
     if (!ticket.outsideOrderId) return null;
@@ -65,7 +68,7 @@ function MaterialsButton({ ticket }: { ticket: StationTicket }) {
                 className="inline-flex h-7 items-center gap-1 rounded-md border border-amber-400/60 bg-amber-50 px-2 text-[11px] font-medium text-amber-900 transition-colors hover:bg-amber-100 dark:bg-amber-950/50 dark:text-amber-200"
             >
                 <Boxes className="size-3" />
-                Materials
+                {t("materialsBtn")}
             </button>
             {showModal && (
                 <IssueMaterialsModal
@@ -92,6 +95,7 @@ function TableGroupRow({
     isExpanded: boolean;
     onToggle: () => void;
 }) {
+    const t = useTranslations("stationQueue");
     const readyCount = group.allTickets.filter(t => t.state === "READY").length;
     const totalCount = group.allTickets.length;
     const allAreReady = group.allTickets.every(t => t.state === "READY");
@@ -144,23 +148,25 @@ function TableGroupRow({
                             {group.hasFresh && (
                                 <span className="inline-flex items-center gap-1 rounded-full bg-brand px-2 py-0.5 text-[10px] font-bold text-white uppercase tracking-wider animate-pulse">
                                     <Sparkles className="size-2.5" />
-                                    New
+                                    {t("newBadge")}
                                 </span>
                             )}
                             {group.isDelayed && (
                                 <span className="inline-flex items-center gap-1 rounded-full bg-destructive-soft text-destructive border border-destructive-border px-2 py-0.5 text-[10px] font-bold">
                                     <AlertCircle className="size-2.5" />
-                                    Delayed
+                                    {t("delayedBadge")}
                                 </span>
                             )}
                         </div>
                         <p className="mt-0.5 text-[12px] text-slate-gray">
-                            Server:{" "}
+                            {t("serverColon")}{" "}
                             <strong className="text-foreground font-semibold">
                                 {group.waiterName}
                             </strong>{" "}
                             · {totalCount}{" "}
-                            {totalCount === 1 ? "dish" : "dishes"}
+                            {totalCount === 1
+                                ? t("dishSingular")
+                                : t("dishesPlural")}
                         </p>
                     </div>
                 </div>
@@ -177,12 +183,15 @@ function TableGroupRow({
                                   : "bg-secondary text-slate-gray border border-hairline",
                         )}
                     >
-                        {readyCount} / {totalCount} Ready
+                        {readyCount} / {totalCount} {t("readyLabel")}
                     </span>
 
                     <div className="flex items-center gap-1 rounded-full bg-background border border-hairline px-2.5 py-0.5 font-mono text-[11px] font-bold text-foreground shrink-0 shadow-2xs">
                         <Clock className="size-3 text-slate-gray" />
-                        <span>{elapsedMinutes}m</span>
+                        <span>
+                            {elapsedMinutes}
+                            {t("minutesShort")}
+                        </span>
                     </div>
                 </div>
             </div>
@@ -193,12 +202,14 @@ function TableGroupRow({
                     <table className="w-full text-left text-[12.5px]">
                         <thead>
                             <tr className="border-b border-hairline/60 bg-secondary/15 text-[11px] font-medium uppercase tracking-wider text-slate-gray">
-                                <th className="px-4 py-2">Item</th>
-                                <th className="px-3 py-2">Plating / Serving</th>
-                                <th className="px-3 py-2 text-center">Qty</th>
-                                <th className="px-3 py-2">Status</th>
+                                <th className="px-4 py-2">{t("colItem")}</th>
+                                <th className="px-3 py-2">{t("colPlating")}</th>
+                                <th className="px-3 py-2 text-center">
+                                    {t("colQty")}
+                                </th>
+                                <th className="px-3 py-2">{t("colStatus")}</th>
                                 <th className="px-4 py-2 text-right">
-                                    Actions
+                                    {t("colActions")}
                                 </th>
                             </tr>
                         </thead>
@@ -279,7 +290,9 @@ function TableGroupRow({
                                                         {isReady && (
                                                             <span className="inline-flex items-center gap-0.5 rounded-full bg-secondary border border-hairline text-emerald-700 dark:text-emerald-400 px-1.5 py-0.2 text-[9.5px] font-semibold tracking-wide">
                                                                 <CheckCircle2 className="size-2 text-emerald-600" />
-                                                                Ready
+                                                                {t(
+                                                                    "readyBadge",
+                                                                )}
                                                             </span>
                                                         )}
                                                     </div>
@@ -290,7 +303,7 @@ function TableGroupRow({
                                                     ) : null}
                                                     {parsed.cleanInstruction ? (
                                                         <p className="mt-1 inline-flex items-center gap-1 rounded-md bg-amber-500/10 border border-amber-500/25 px-2 py-0.5 text-[11px] font-semibold text-amber-900 dark:text-amber-200">
-                                                            📝 Note:{" "}
+                                                            📝 {t("noteColon")}{" "}
                                                             {
                                                                 parsed.cleanInstruction
                                                             }
@@ -304,19 +317,19 @@ function TableGroupRow({
                                         <td className="px-3 py-2.5 whitespace-nowrap">
                                             {isTray1 ? (
                                                 <span className="inline-flex items-center gap-1 rounded-md bg-secondary border border-hairline text-foreground px-2 py-0.5 text-[10.5px] font-semibold uppercase tracking-wider">
-                                                    🍱 Tray 1 (Shared)
+                                                    🍱 {t("tray1Shared")}
                                                 </span>
                                             ) : isTray2 ? (
                                                 <span className="inline-flex items-center gap-1 rounded-md bg-secondary border border-hairline text-foreground px-2 py-0.5 text-[10.5px] font-semibold uppercase tracking-wider">
-                                                    🍱 Tray 2
+                                                    🍱 {t("tray2")}
                                                 </span>
                                             ) : isTray3 ? (
                                                 <span className="inline-flex items-center gap-1 rounded-md bg-secondary border border-hairline text-foreground px-2 py-0.5 text-[10.5px] font-semibold uppercase tracking-wider">
-                                                    🍱 Tray 3
+                                                    🍱 {t("tray3")}
                                                 </span>
                                             ) : (
                                                 <span className="inline-flex items-center gap-1 rounded-md bg-secondary/50 text-muted-foreground border border-hairline px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider">
-                                                    🍽️ Separate Plate
+                                                    🍽️ {t("separatePlate")}
                                                 </span>
                                             )}
                                         </td>
@@ -371,6 +384,7 @@ export default function GroupedStationTable({
     workflowMode?: string | null;
     emptyLabel: string;
 }) {
+    const t = useTranslations("stationQueue");
     const [search, setSearch] = useState("");
     const [visibleCount, setVisibleCount] = useState(GROUP_PAGE_SIZE);
     const [collapsedKeys, setCollapsedKeys] = useState<Record<string, boolean>>(
@@ -421,23 +435,26 @@ export default function GroupedStationTable({
                             setSearch(e.target.value);
                             setVisibleCount(GROUP_PAGE_SIZE);
                         }}
-                        placeholder="Search table, server, or dish..."
+                        placeholder={t("searchTablePlaceholder")}
                         className="pl-9 h-9 text-[12.5px] rounded-xl bg-card border-hairline"
                     />
                 </div>
                 <div className="text-[12px] text-slate-gray">
-                    Showing{" "}
-                    <strong className="text-foreground">
-                        {filteredGroups.length}
-                    </strong>{" "}
-                    active tables
+                    {t.rich("showingActiveTablesRich", {
+                        count: filteredGroups.length,
+                        bold: chunks => (
+                            <strong className="text-foreground">
+                                {chunks}
+                            </strong>
+                        ),
+                    })}
                 </div>
             </div>
 
             {/* List of Grouped Table Accordions */}
             {filteredGroups.length === 0 ? (
                 <div className="rounded-xl border border-hairline bg-card p-8 text-center text-slate-gray text-[13px]">
-                    No tables match "{search}"
+                    {t("noTablesMatch", { search })}
                 </div>
             ) : (
                 <div className="space-y-2.5">

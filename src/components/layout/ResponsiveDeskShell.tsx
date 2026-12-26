@@ -28,124 +28,12 @@ import {
     getPostSignOutPath,
     performSignOut,
 } from "@/domains/identity/application/signOut";
+import { NAV_LABEL_KEYS } from "@/domains/identity/application/navLabels";
 import { APP_CONTENT_MAX_CLASS } from "@/components/layout/contentWidth";
 import { cn } from "@/lib/utils";
 import { LocaleSwitcher } from "@/components/theme/LocaleSwitcher";
 import { RestorchLogo } from "@/components/common/RestorchLogo";
 import { useAppDispatch, useAppSelector } from "@/context/hooks";
-
-const NAV_LABEL_KEYS: Record<string, string> = {
-    Dashboard: "dashboard",
-    "Live Ops": "liveOps",
-    "Live Operations": "liveOps",
-    "Fresh Prep": "freshPrep",
-    Tenants: "tenants",
-    "Staff Directory": "staffDirectory",
-    "Roles & Permissions": "rolesPermissions",
-    "Platform Audit": "audit",
-    Audit: "audit",
-    Branches: "branches",
-    Reports: "reports",
-    "Reports & Audits": "reports",
-    "Daily Close": "dailyClose",
-    Settings: "settings",
-    Website: "website",
-    Menu: "menu",
-    "Menu catalog": "menu",
-    "Menu Items": "menuItems",
-    "QR Menu Builder": "qrMenu",
-    "Print Menu Builder": "printMenu",
-    "VIP Pricing": "vipPricing",
-    "Menu Engineering": "menuEngineering",
-    Feedback: "feedback",
-    Customers: "customers",
-    Stations: "stations",
-    Tables: "tables",
-    Butchery: "butchery",
-    "Butchery & Meat Counter": "butcheryMeatCounter",
-    Rooms: "rooms",
-    "Outside Orders": "outsideOrders",
-    "Front desk": "frontDesk",
-    "Front Desk": "frontDesk",
-    Staff: "staff",
-    HR: "staff",
-    Directory: "staffDirectory",
-    "Active Shifts": "activeShifts",
-    "Shift Handovers": "shiftHandovers",
-    Schedule: "schedule",
-    Shifts: "shift",
-    Attendance: "attendance",
-    Leave: "leave",
-    "My leave": "leave",
-    Finance: "finance",
-    Overview: "overview",
-    Cash: "cash",
-    "Cash custody": "cash",
-    Closes: "closes",
-    Payroll: "payroll",
-    Waiters: "waiters",
-    Approvals: "approvals",
-    Payments: "payments",
-    "Bill requests": "billRequests",
-    "Live Tables": "liveTables",
-    "System Health": "systemHealth",
-    "New sale": "newSale",
-    "Bakery POS": "bakeryPos",
-    "Counter POS": "counterPos",
-    "Spot Orders": "counterPos",
-    "Cash drops": "cashDrops",
-    "Closed Bills": "closedBills",
-    Reconciliation: "reconciliation",
-    Ready: "ready",
-    Shift: "shift",
-    Profile: "profile",
-    "All tickets": "allTickets",
-    New: "new",
-    "In progress": "preparing",
-    Exceptions: "exceptions",
-    Notifications: "notifications",
-    Alerts: "alerts",
-    Inventory: "inventory",
-    "Stock & Items": "stockItems",
-    "Returnable Materials": "materials",
-    Materials: "materials",
-    "Branch Supply": "branchSupply",
-    "Receiving & Audit": "receivingAudit",
-    "Central Prep": "centralPrep",
-    Prep: "centralPrep",
-    Analytics: "analytics",
-    Plans: "plans",
-    "Tenant Activity": "tenantActivity",
-    Marketing: "marketing",
-    Talent: "talent",
-    "Market Prices": "marketPrices",
-    Testimonials: "testimonials",
-    "Automated Backups": "automatedBackups",
-    "Backup & Restore": "backupRestore",
-    "AI Advisor": "aiAdvisor",
-    "Station Stock": "stationStock",
-    "Station menu": "stationMenu",
-    "Customers & Loyalty": "customersLoyalty",
-    Outside: "outside",
-    Board: "board",
-    "In house": "inHouse",
-    "Shipments & Transfers": "shipmentsTransfers",
-};
-
-/** Short labels for the phone bottom nav so long titles don’t clip. */
-const MOBILE_NAV_SHORT_LABEL: Record<string, string> = {
-    "Reports & Audits": "Reports",
-    "Live Operations": "Live Ops",
-    "Menu catalog": "Menu",
-    "QR Menu Builder": "QR menu",
-    "Print Menu Builder": "Print menu",
-    "Menu Engineering": "Engineering",
-    "Butchery & Meat Counter": "Butchery",
-    "Outside Orders": "Outside",
-    "Front Desk": "Front desk",
-    Notifications: "Alerts",
-    Settings: "Settings",
-};
 
 type NavSections = ReturnType<typeof navForRole>;
 type NavItem = NavSections[number]["items"][number];
@@ -187,8 +75,22 @@ function useNavLabel() {
     const tNav = useTranslations("appNav");
     return (label: string) => {
         const key = NAV_LABEL_KEYS[label];
-        if (key && tNav.has(key)) return tNav(key);
+        if (key && typeof tNav.has === "function" && tNav.has(key)) {
+            return tNav(key);
+        }
         return label;
+    };
+}
+
+function useMobileNavLabel() {
+    const tMobile = useTranslations("appNavMobile");
+    const translateLabel = useNavLabel();
+    return (label: string) => {
+        const key = NAV_LABEL_KEYS[label];
+        if (key && typeof tMobile.has === "function" && tMobile.has(key)) {
+            return tMobile(key);
+        }
+        return translateLabel(label);
     };
 }
 
@@ -222,7 +124,9 @@ function MobileMainBottomNav({
     home: string;
 }) {
     const pathname = usePathname();
+    const tNav = useTranslations("appNav");
     const translateLabel = useNavLabel();
+    const translateMobileLabel = useMobileNavLabel();
     const primaryScrollRef = useRef<HTMLDivElement | null>(null);
     const activePrimaryRef = useRef<HTMLAnchorElement | null>(null);
     const activeChildRef = useRef<HTMLAnchorElement | null>(null);
@@ -288,9 +192,7 @@ function MobileMainBottomNav({
                             );
                             const Icon = child.icon;
                             const fullLabel = translateLabel(child.label);
-                            const label =
-                                MOBILE_NAV_SHORT_LABEL[child.label] ??
-                                fullLabel;
+                            const label = translateMobileLabel(child.label);
                             return (
                                 <Link
                                     key={child.href}
@@ -328,7 +230,7 @@ function MobileMainBottomNav({
 
             {/* Main — circular icon tabs */}
             <nav
-                aria-label="Main"
+                aria-label={tNav("mainNavAria")}
                 className="border-t border-hairline bg-card/95 pb-[max(0.35rem,env(safe-area-inset-bottom))] shadow-[0_-4px_18px_rgba(0,0,0,0.06)] backdrop-blur-md dark:bg-card/95"
             >
                 <div
@@ -344,8 +246,7 @@ function MobileMainBottomNav({
                             (pathOnly !== home &&
                                 pathname.startsWith(`${pathOnly}/`));
                         const fullLabel = translateLabel(item.label);
-                        const label =
-                            MOBILE_NAV_SHORT_LABEL[item.label] ?? fullLabel;
+                        const label = translateMobileLabel(item.label);
                         const Icon = item.icon;
                         const hasKids = Boolean(
                             item.children && item.children.length > 0,
@@ -426,6 +327,7 @@ function ResponsiveNavRails({
     sections: NavSections;
 }) {
     const pathname = usePathname();
+    const tNav = useTranslations("appNav");
     const translateLabel = useNavLabel();
     const home = homePathForRole(role);
 
@@ -539,7 +441,7 @@ function ResponsiveNavRails({
                                                 ? "bg-accent-foreground opacity-60"
                                                 : "bg-muted-foreground/40 group-hover:bg-foreground/50",
                                         )}
-                                        title="Has sub-pages"
+                                        title={tNav("hasSubPages")}
                                     />
                                 )}
                             </Link>
@@ -624,6 +526,7 @@ export default function ResponsiveDeskShell({
     const dispatch = useAppDispatch();
     const tRoles = useTranslations("roleLabels");
     const tTopBar = useTranslations("topbar");
+    const tNav = useTranslations("appNav");
     const station = isStationRole(role);
     const home = homePathForRole(role);
     const stationQueueHome = station && pathname === home;
@@ -764,8 +667,8 @@ export default function ResponsiveDeskShell({
                                 <button
                                     type="button"
                                     onClick={() => setDrawerOpen(true)}
-                                    aria-label="Open navigation menu"
-                                    title="Open navigation menu"
+                                    aria-label={tNav("openMenu")}
+                                    title={tNav("openMenu")}
                                     className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-border bg-card text-muted-foreground transition-all hover:bg-muted hover:text-foreground active:scale-95"
                                 >
                                     <PanelLeft className="size-4" />
@@ -844,7 +747,7 @@ export default function ResponsiveDeskShell({
                                 <button
                                     type="button"
                                     onClick={() => setDrawerOpen(false)}
-                                    aria-label="Close menu"
+                                    aria-label={tNav("closeMenu")}
                                     className="flex size-8 items-center justify-center rounded-lg border border-border text-muted-foreground hover:bg-muted hover:text-foreground active:scale-95 transition-all"
                                 >
                                     <X className="size-4" />

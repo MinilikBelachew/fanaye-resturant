@@ -1,10 +1,11 @@
 "use client";
 
 import { AlertTriangle, ArrowDownRight, ArrowUpRight } from "lucide-react";
+import { useTranslations } from "next-intl";
 import type { MenuEngineeringItem } from "@/context/services/menuEngineeringApi";
 import { cn } from "@/lib/utils";
 import {
-    QUADRANT_META,
+    QUADRANT_STYLES,
     formatMoney,
     formatPercent,
     resolveDishImage,
@@ -36,6 +37,7 @@ function TrendBadge({ value }: { value: number | null }) {
 }
 
 function Sparkline({ series }: { series: number[] }) {
+    const t = useTranslations("menuEngineering");
     if (series.length < 2) {
         return <span className="text-[10px] text-muted-foreground">—</span>;
     }
@@ -53,7 +55,7 @@ function Sparkline({ series }: { series: number[] }) {
             className="h-4 w-[60px]"
             preserveAspectRatio="none"
             role="img"
-            aria-label="Sales trend"
+            aria-label={t("table.salesTrendAria")}
         >
             <polyline
                 points={points}
@@ -73,19 +75,20 @@ function MomentumBadge({
 }: {
     momentum: "RISING" | "FALLING" | "FLAT";
 }) {
+    const t = useTranslations("menuEngineering");
     const map = {
         RISING: {
-            label: "Rising",
+            label: t("table.momentum.RISING"),
             cls: "border-emerald-500/20 bg-emerald-500/5 text-emerald-700 dark:text-emerald-300",
             icon: <ArrowUpRight className="size-2.5" />,
         },
         FALLING: {
-            label: "Falling",
+            label: t("table.momentum.FALLING"),
             cls: "border-rose-500/20 bg-rose-500/5 text-rose-700 dark:text-rose-300",
             icon: <ArrowDownRight className="size-2.5" />,
         },
         FLAT: {
-            label: "Flat",
+            label: t("table.momentum.FLAT"),
             cls: "border-border/60 bg-muted/30 text-muted-foreground",
             icon: null,
         },
@@ -159,77 +162,78 @@ export function MenuEngineeringTable({
     onToggleSort: (key: SortKey) => void;
     onSelect: (id: string) => void;
 }) {
+    const t = useTranslations("menuEngineering");
     return (
         <div className="overflow-x-auto rounded-xl border border-border/60 bg-card/20">
             <table className="w-full min-w-[1020px] text-xs">
                 <thead className="border-b border-border/50 bg-muted/20 text-[10px] text-muted-foreground">
                     <tr>
                         <SortableTh
-                            label="Dish"
+                            label={t("table.cols.dish")}
                             active={sortKey === "name"}
                             dir={sortDir}
                             onClick={() => onToggleSort("name")}
                             align="left"
                         />
                         <th className="px-3 py-2.5 text-left font-medium">
-                            Quadrant
+                            {t("table.cols.quadrant")}
                         </th>
                         <SortableTh
-                            label="Sold"
+                            label={t("table.cols.sold")}
                             active={sortKey === "quantitySold"}
                             dir={sortDir}
                             onClick={() => onToggleSort("quantitySold")}
                         />
                         <SortableTh
-                            label="Mix %"
+                            label={t("table.cols.mix")}
                             active={sortKey === "menuMixPercent"}
                             dir={sortDir}
                             onClick={() => onToggleSort("menuMixPercent")}
                         />
                         <SortableTh
-                            label="Price"
+                            label={t("table.cols.price")}
                             active={sortKey === "price"}
                             dir={sortDir}
                             onClick={() => onToggleSort("price")}
                         />
                         <SortableTh
-                            label="Plate cost"
+                            label={t("table.cols.plateCost")}
                             active={sortKey === "plateCost"}
                             dir={sortDir}
                             onClick={() => onToggleSort("plateCost")}
                         />
                         <SortableTh
-                            label="Food cost %"
+                            label={t("table.cols.foodCost")}
                             active={sortKey === "foodCostPercent"}
                             dir={sortDir}
                             onClick={() => onToggleSort("foodCostPercent")}
                         />
                         <SortableTh
-                            label="Contribution"
+                            label={t("table.cols.contribution")}
                             active={sortKey === "contributionMargin"}
                             dir={sortDir}
                             onClick={() => onToggleSort("contributionMargin")}
                         />
                         <SortableTh
-                            label="Total contribution"
+                            label={t("table.cols.totalContribution")}
                             active={sortKey === "totalContribution"}
                             dir={sortDir}
                             onClick={() => onToggleSort("totalContribution")}
                         />
                         <th className="px-3 py-2.5 text-right font-medium">
-                            Suggested
+                            {t("table.cols.suggested")}
                         </th>
                         <th className="px-3 py-2.5 text-right font-medium">
-                            Trend
+                            {t("table.cols.trend")}
                         </th>
                         <th className="px-3 py-2.5 text-right font-medium">
-                            Momentum
+                            {t("table.cols.momentum")}
                         </th>
                     </tr>
                 </thead>
                 <tbody className="divide-y divide-border/40">
                     {items.map(item => {
-                        const qm = QUADRANT_META[item.quadrant];
+                        const qm = QUADRANT_STYLES[item.quadrant];
                         const dishImg = resolveDishImage(item);
                         return (
                             <tr
@@ -267,7 +271,7 @@ export function MenuEngineeringTable({
                                             </p>
                                             <p className="truncate text-[10px] text-muted-foreground">
                                                 {item.categoryName ??
-                                                    "Uncategorized"}
+                                                    t("uncategorized")}
                                             </p>
                                         </div>
                                     </div>
@@ -279,7 +283,8 @@ export function MenuEngineeringTable({
                                             qm.chip,
                                         )}
                                     >
-                                        {qm.emoji} {qm.label}
+                                        {qm.emoji}{" "}
+                                        {t(`quadrants.${item.quadrant}.label`)}
                                     </span>
                                 </td>
                                 <td className="px-3 py-2 text-right tabular-nums font-mono text-[11px]">

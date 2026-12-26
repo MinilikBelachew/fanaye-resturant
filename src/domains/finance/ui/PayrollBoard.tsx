@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { RestorchSpinner } from "@/components/common/RestorchSpinner";
-import { useLocale } from "next-intl";
+import { useTranslations } from "next-intl";
 import { MoreHorizontal, Plus } from "lucide-react";
 import DashboardFrame from "@/components/custom/organisms/DashboardFrame";
 import DataTable, {
@@ -65,7 +65,8 @@ function statusClass(status: string) {
 }
 
 export default function PayrollBoard() {
-    const isAm = useLocale() === "am";
+    const t = useTranslations("financeExtra.payroll");
+    const tCommon = useTranslations("common");
     const [page, setPage] = useState(1);
     const [monthKey, setMonthKey] = useState(monthKeyNow);
     const {
@@ -104,15 +105,9 @@ export default function PayrollBoard() {
                 label: bounds.label,
             }).unwrap();
             setSelectedRunId(res.data.id);
-            toast.success(
-                isAm ? "የደመወዝ ክፍያ ተፈጥሯል" : "Pay run created",
-                bounds.label,
-            );
+            toast.success(t("createSuccess"), bounds.label);
         } catch (err) {
-            toast.fromUnknown(
-                err,
-                isAm ? "የደመወዝ ክፍያ መፍጠር አልተቻለም" : "Could not create pay run",
-            );
+            toast.fromUnknown(err, t("createError"));
         }
     }
 
@@ -121,13 +116,9 @@ export default function PayrollBoard() {
             <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                 <PageHeader
                     compact
-                    eyebrow={isAm ? "ፋይናንስ" : "Finance"}
-                    title={isAm ? "የደመወዝ ክፍያ" : "Payroll"}
-                    description={
-                        isAm
-                            ? "ወርሃዊ የደመወዝ ክፍያ ዝግጅት እና ማጽደቂያ።"
-                            : "Monthly runs from HR rates. Pay each person or the whole run."
-                    }
+                    eyebrow={t("eyebrow")}
+                    title={t("title")}
+                    description={t("description")}
                 />
                 <div className="flex flex-wrap items-center gap-2">
                     <Input
@@ -139,7 +130,7 @@ export default function PayrollBoard() {
                             setSelectedRunId(null);
                         }}
                         className="h-9 w-[11.5rem]"
-                        aria-label="Payroll period"
+                        aria-label={t("payrollPeriodAria")}
                     />
                     <Button
                         type="button"
@@ -152,21 +143,17 @@ export default function PayrollBoard() {
                         ) : (
                             <Plus className="size-4" />
                         )}
-                        {isAm ? "አዲስ ክፍያ" : "New run"}
+                        {t("newRun")}
                     </Button>
                 </div>
             </div>
 
             {isLoading ? (
                 <p className="text-[13px] text-muted-foreground">
-                    {isAm ? "በመጫን ላይ..." : "Loading…"}
+                    {t("loading")}
                 </p>
             ) : isError ? (
-                <p className="text-[13px] text-destructive">
-                    {isAm
-                        ? "የደመወዝ ክፍያዎችን መጫን አልተቻለም።"
-                        : "Could not load pay runs."}
-                </p>
+                <p className="text-[13px] text-destructive">{t("loadError")}</p>
             ) : (
                 <div className="space-y-4">
                     <RunPicker
@@ -180,9 +167,7 @@ export default function PayrollBoard() {
                         <PayrollRunDetail runId={activeRunId} />
                     ) : (
                         <div className="rounded-2xl border border-dashed border-hairline bg-card px-6 py-16 text-center text-[13px] text-muted-foreground">
-                            {isAm
-                                ? "ለዚህ ወር የተዘጋጀ ክፍያ የለም።"
-                                : "No pay run for this month."}
+                            {t("emptyMonth")}
                         </div>
                     )}
                 </div>
@@ -190,8 +175,10 @@ export default function PayrollBoard() {
             {(payrollMeta?.totalPages ?? 1) > 1 ? (
                 <div className="mt-3 flex items-center justify-between text-[12px] text-muted-foreground">
                     <span>
-                        Page {payrollMeta?.page ?? page} of{" "}
-                        {payrollMeta?.totalPages ?? 1}
+                        {t("pageSummary", {
+                            page: payrollMeta?.page ?? page,
+                            totalPages: payrollMeta?.totalPages ?? 1,
+                        })}
                     </span>
                     <div className="flex gap-2">
                         <button
@@ -200,7 +187,7 @@ export default function PayrollBoard() {
                             onClick={() => setPage(p => Math.max(1, p - 1))}
                             className="rounded-full border border-hairline px-3 py-1 disabled:opacity-50"
                         >
-                            Prev
+                            {tCommon("prev")}
                         </button>
                         <button
                             type="button"
@@ -215,7 +202,7 @@ export default function PayrollBoard() {
                             }
                             className="rounded-full border border-hairline px-3 py-1 disabled:opacity-50"
                         >
-                            Next
+                            {tCommon("next")}
                         </button>
                     </div>
                 </div>
@@ -235,13 +222,11 @@ function RunPicker({
     onSelect: (id: string) => void;
     emptyMonth: string;
 }) {
-    const isAm = useLocale() === "am";
+    const t = useTranslations("financeExtra.payroll");
     if (runs.length === 0) {
         return (
             <div className="rounded-xl border border-dashed border-hairline px-4 py-5 text-center text-[12px] text-muted-foreground">
-                {isAm
-                    ? `በ${emptyMonth} ውስጥ ምንም ክፍያ የለም።`
-                    : `No runs in ${emptyMonth}.`}
+                {t("emptyInMonth", { month: emptyMonth })}
             </div>
         );
     }
@@ -286,7 +271,7 @@ function RunPicker({
 }
 
 function PayrollRunDetail({ runId }: { runId: string }) {
-    const isAm = useLocale() === "am";
+    const t = useTranslations("financeExtra.payroll");
     const { data, isLoading } = useGetPayrollRunQuery(runId);
     const [approve, approving] = useApprovePayrollRunMutation();
     const [markPaid, paying] = useMarkPayrollPaidMutation();
@@ -314,13 +299,10 @@ function PayrollRunDetail({ runId }: { runId: string }) {
                 lineIds: [line.id],
                 payMethod,
             }).unwrap();
-            toast.success(isAm ? "ክፍያው ተመዝግቧል" : "Marked paid", line.staffName);
+            toast.success(t("markedPaid"), line.staffName);
             setMenuLineId(null);
         } catch (err) {
-            toast.fromUnknown(
-                err,
-                isAm ? "ክፍያውን መመዝገብ አልተቻለም" : "Mark paid failed",
-            );
+            toast.fromUnknown(err, t("markPaidFailed"));
         }
     }
 
@@ -328,7 +310,7 @@ function PayrollRunDetail({ runId }: { runId: string }) {
         () => [
             {
                 id: "person",
-                header: isAm ? "ሰራተኛ" : "Person",
+                header: t("colPerson"),
                 hideable: false,
                 sortValue: row => row.staffName,
                 cell: row => (
@@ -344,7 +326,7 @@ function PayrollRunDetail({ runId }: { runId: string }) {
             },
             {
                 id: "type",
-                header: isAm ? "ዓይነት" : "Type",
+                header: t("colType"),
                 sortValue: row => row.payType || "",
                 cell: row => (
                     <span className="text-muted-foreground">
@@ -357,7 +339,7 @@ function PayrollRunDetail({ runId }: { runId: string }) {
             },
             {
                 id: "base",
-                header: isAm ? "መሰረታዊ" : "Base",
+                header: t("colBase"),
                 headerClassName: "text-right",
                 className: "text-right tabular-nums",
                 sortValue: row => row.baseGross,
@@ -365,7 +347,7 @@ function PayrollRunDetail({ runId }: { runId: string }) {
             },
             {
                 id: "ot",
-                header: isAm ? "የትርፍ ሰዓት" : "OT",
+                header: t("colOt"),
                 headerClassName: "text-right",
                 className: "text-right tabular-nums",
                 sortValue: row => row.otAmount,
@@ -385,7 +367,7 @@ function PayrollRunDetail({ runId }: { runId: string }) {
             },
             {
                 id: "tip",
-                header: isAm ? "ጉርሻ" : "Tip",
+                header: t("colTip"),
                 headerClassName: "text-right",
                 className: "text-right tabular-nums",
                 sortValue: row => row.tipAmount ?? 0,
@@ -394,7 +376,7 @@ function PayrollRunDetail({ runId }: { runId: string }) {
             },
             {
                 id: "deduct",
-                header: isAm ? "ተቀናሽ" : "Deduct",
+                header: t("colDeduct"),
                 headerClassName: "text-right",
                 className: "text-right tabular-nums text-muted-foreground",
                 sortValue: row => row.deductions,
@@ -403,7 +385,7 @@ function PayrollRunDetail({ runId }: { runId: string }) {
             },
             {
                 id: "net",
-                header: isAm ? "የተጣራ" : "Net",
+                header: t("colNet"),
                 headerClassName: "text-right",
                 className: "text-right font-medium tabular-nums",
                 sortValue: row => row.net,
@@ -411,16 +393,16 @@ function PayrollRunDetail({ runId }: { runId: string }) {
             },
             {
                 id: "paid",
-                header: isAm ? "ሁኔታ" : "Paid",
+                header: t("colPaid"),
                 sortValue: row => (row.paidAt ? 1 : 0),
                 cell: row =>
                     row.paidAt ? (
                         <span className="text-emerald-700 dark:text-emerald-300">
-                            {row.payMethod || (isAm ? "የተከፈለ" : "Paid")}
+                            {row.payMethod || t("paidFallback")}
                         </span>
                     ) : (
                         <span className="text-muted-foreground">
-                            {isAm ? "ያልተከፈለ" : "Unpaid"}
+                            {t("unpaid")}
                         </span>
                     ),
             },
@@ -471,7 +453,7 @@ function PayrollRunDetail({ runId }: { runId: string }) {
     if (isLoading || !run) {
         return (
             <div className="rounded-2xl border border-hairline bg-card p-8 text-[13px] text-muted-foreground">
-                {isAm ? "ክፍያውን በመጫን ላይ..." : "Loading run…"}
+                {t("loadingRun")}
             </div>
         );
     }
@@ -495,16 +477,16 @@ function PayrollRunDetail({ runId }: { runId: string }) {
                         </span>
                     </div>
                     <p className="mt-1 text-[12px] text-muted-foreground">
-                        {run.lineCount} {isAm ? "ሰራተኞች" : "people"} ·{" "}
-                        {isAm ? "የተጣራ" : "Net"} {formatEtb(run.totalNet)}
+                        {t("peopleCount", { count: run.lineCount })} ·{" "}
+                        {t("netLabel")} {formatEtb(run.totalNet)}
                         {(run.totalTips ?? 0) > 0
-                            ? ` · ${isAm ? "ጉርሻ" : "Tips"} ${formatEtb(run.totalTips)}`
+                            ? ` · ${t("tipsLabel")} ${formatEtb(run.totalTips)}`
                             : ""}
                         {run.totalOt > 0
-                            ? ` · ${isAm ? "የትርፍ ሰዓት" : "OT"} ${formatEtb(run.totalOt)}`
+                            ? ` · ${t("otLabel")} ${formatEtb(run.totalOt)}`
                             : ""}
                         {unpaidCount > 0
-                            ? ` · ${unpaidCount} ${isAm ? "ያልተከፈለ" : "unpaid"}`
+                            ? ` · ${t("unpaidCount", { count: unpaidCount })}`
                             : ""}
                     </p>
                 </div>
@@ -539,22 +521,13 @@ function PayrollRunDetail({ runId }: { runId: string }) {
                             onClick={async () => {
                                 try {
                                     await approve(runId).unwrap();
-                                    toast.success(
-                                        isAm ? "ክፍያው ጸድቋል" : "Run approved",
-                                    );
+                                    toast.success(t("runApproved"));
                                 } catch (err) {
-                                    toast.fromUnknown(
-                                        err,
-                                        isAm ? "ማጽደቅ አልተቻለም" : "Approve failed",
-                                    );
+                                    toast.fromUnknown(err, t("approveFailed"));
                                 }
                             }}
                         >
-                            {approving.isLoading
-                                ? "…"
-                                : isAm
-                                  ? "አጽድቅ"
-                                  : "Approve"}
+                            {approving.isLoading ? "…" : t("approve")}
                         </Button>
                     ) : null}
 
@@ -570,26 +543,17 @@ function PayrollRunDetail({ runId }: { runId: string }) {
                                         payMethod,
                                     }).unwrap();
                                     toast.success(
-                                        isAm ? "ሁሉም ተከፍለዋል" : "All marked paid",
+                                        t("allMarkedPaid"),
                                         payMethod,
                                     );
                                 } catch (err) {
-                                    toast.fromUnknown(
-                                        err,
-                                        isAm
-                                            ? "ክፍያ መመዝገብ አልተቻለም"
-                                            : "Mark paid failed",
-                                    );
+                                    toast.fromUnknown(err, t("markPaidFailed"));
                                 }
                             }}
                         >
                             {paying.isLoading
-                                ? isAm
-                                    ? "በመክፈል ላይ..."
-                                    : "Paying…"
-                                : isAm
-                                  ? `ሁሉንም ክፈል (${payMethod})`
-                                  : `Pay all (${payMethod})`}
+                                ? t("paying")
+                                : t("payAll", { method: payMethod })}
                         </Button>
                     ) : null}
                 </div>
@@ -599,11 +563,11 @@ function PayrollRunDetail({ runId }: { runId: string }) {
                 columns={columns}
                 data={run.lines}
                 rowKey={row => row.id}
-                searchPlaceholder={isAm ? "ሰራተኞችን ፈልግ..." : "Search people…"}
+                searchPlaceholder={t("searchPeople")}
                 searchText={row =>
                     `${row.staffName} ${row.roleCode || ""} ${row.payType || ""}`
                 }
-                empty="No people on this run."
+                empty={t("noPeopleRun")}
                 pagination={{
                     page: pageSafe,
                     totalPages,
@@ -651,6 +615,7 @@ function LineActionsMenu({
     onAddTip: () => void;
     onMarkPaid: () => void;
 }) {
+    const t = useTranslations("financeExtra.payroll");
     const ref = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
@@ -671,7 +636,7 @@ function LineActionsMenu({
                 size="sm"
                 variant="ghost"
                 className="size-8 p-0"
-                aria-label="More actions"
+                aria-label={t("moreActions")}
                 onClick={e => {
                     e.stopPropagation();
                     onOpenChange(!open);
@@ -691,11 +656,11 @@ function LineActionsMenu({
                                     onEdit();
                                 }}
                             >
-                                Edit OT / deduct
+                                {t("editOtDeduct")}
                             </button>
                             <div className="my-1 border-t border-hairline" />
                             <p className="px-3 py-1 text-[10px] font-medium tracking-wide text-muted-foreground uppercase">
-                                Tip
+                                {t("tipSection")}
                             </p>
                             <button
                                 type="button"
@@ -705,7 +670,7 @@ function LineActionsMenu({
                                     onAddTip();
                                 }}
                             >
-                                Add tip
+                                {t("addTipBtn")}
                             </button>
                         </>
                     ) : null}
@@ -723,7 +688,7 @@ function LineActionsMenu({
                                     onMarkPaid();
                                 }}
                             >
-                                Mark paid
+                                {t("markPaidBtn")}
                             </button>
                         </>
                     ) : null}
@@ -742,7 +707,7 @@ function AddTipSheet({
     line: PayrollLine;
     onClose: () => void;
 }) {
-    const isAm = useLocale() === "am";
+    const t = useTranslations("financeExtra.payroll");
     const [updateLine, updating] = useUpdatePayrollLineMutation();
     const [tipAmount, setTipAmount] = useState(
         line.tipAmount ? String(line.tipAmount) : "",
@@ -751,9 +716,7 @@ function AddTipSheet({
     async function save() {
         const value = tipAmount === "" ? 0 : Number(tipAmount);
         if (Number.isNaN(value) || value < 0) {
-            toast.error(
-                isAm ? "ትክክለኛ የጉርሻ መጠን ያስገቡ" : "Enter a valid tip amount",
-            );
+            toast.error(t("invalidTip"));
             return;
         }
         try {
@@ -763,21 +726,12 @@ function AddTipSheet({
                 body: { tipAmount: value },
             }).unwrap();
             toast.success(
-                value > 0
-                    ? isAm
-                        ? "ጉርሻ ተመዝግቧል"
-                        : "Tip saved"
-                    : isAm
-                      ? "ጉርሻ ተሰርዟል"
-                      : "Tip cleared",
+                value > 0 ? t("tipSaved") : t("tipCleared"),
                 line.staffName,
             );
             onClose();
         } catch (err) {
-            toast.fromUnknown(
-                err,
-                isAm ? "ጉርሻ ማስቀመጥ አልተቻለም" : "Could not save tip",
-            );
+            toast.fromUnknown(err, t("tipSaveFailed"));
         }
     }
 
@@ -785,15 +739,14 @@ function AddTipSheet({
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-4 sm:items-center">
             <div className="w-full max-w-sm rounded-2xl border border-hairline bg-card p-5 shadow-lg">
                 <h3 className="text-[15px] font-semibold text-foreground">
-                    {isAm ? "ጉርሻ ጨምር" : "Add tip"}
+                    {t("addTipTitle")}
                 </h3>
                 <p className="mt-0.5 text-[12px] text-muted-foreground">
-                    {line.staffName} ·{" "}
-                    {isAm ? "ከተጣራ ደመወዝ ጋር የሚደመር" : "added to net pay"}
+                    {line.staffName} · {t("addedToNetPay")}
                 </p>
                 <label className="mt-4 block space-y-1 text-[12px]">
                     <span className="text-muted-foreground">
-                        {isAm ? "ጉርሻ (ብር)" : "Tip (ETB)"}
+                        {t("tipEtbLabel")}
                     </span>
                     <Input
                         type="number"
@@ -808,20 +761,14 @@ function AddTipSheet({
                 </label>
                 <div className="mt-5 flex justify-end gap-2">
                     <Button type="button" variant="ghost" onClick={onClose}>
-                        {isAm ? "ይቅር" : "Cancel"}
+                        {t("cancel")}
                     </Button>
                     <Button
                         type="button"
                         disabled={updating.isLoading}
                         onClick={() => void save()}
                     >
-                        {updating.isLoading
-                            ? isAm
-                                ? "በማስቀመጥ ላይ..."
-                                : "Saving…"
-                            : isAm
-                              ? "ጉርሻ መዝግብ"
-                              : "Create tip"}
+                        {updating.isLoading ? t("saving") : t("saveTip")}
                     </Button>
                 </div>
             </div>
@@ -838,7 +785,7 @@ function LineEditSheet({
     line: PayrollLine;
     onClose: () => void;
 }) {
-    const isAm = useLocale() === "am";
+    const t = useTranslations("financeExtra.payroll");
     const [updateLine, updating] = useUpdatePayrollLineMutation();
     const [otHours, setOtHours] = useState(String(line.otHours || ""));
     const [otRate, setOtRate] = useState(
@@ -869,16 +816,10 @@ function LineEditSheet({
                     deductions: deductions === "" ? 0 : Number(deductions),
                 },
             }).unwrap();
-            toast.success(
-                isAm ? "የክፍያው ዝርዝር ተሻሽሏል" : "Line updated",
-                line.staffName,
-            );
+            toast.success(t("lineUpdated"), line.staffName);
             onClose();
         } catch (err) {
-            toast.fromUnknown(
-                err,
-                isAm ? "ዝርዝሩን ማሻሻል አልተቻለም" : "Could not update line",
-            );
+            toast.fromUnknown(err, t("lineUpdateFailed"));
         }
     }
 
@@ -889,14 +830,14 @@ function LineEditSheet({
                     {line.staffName}
                 </h3>
                 <p className="mt-0.5 text-[12px] text-muted-foreground">
-                    {isAm ? "መሰረታዊ" : "Base"} {formatEtb(line.baseGross)} ·{" "}
-                    {isAm ? "የትርፍ ሰዓት እና ተቀናሾች" : "OT and deductions"}
+                    {t("colBase")} {formatEtb(line.baseGross)} ·{" "}
+                    {t("otAndDeductions")}
                 </p>
                 <div className="mt-4 grid gap-3 sm:grid-cols-2">
                     {line.payType === "HOURLY" ? (
                         <label className="space-y-1 text-[12px]">
                             <span className="text-muted-foreground">
-                                {isAm ? "መደበኛ ሰዓታት" : "Regular hours"}
+                                {t("regularHours")}
                             </span>
                             <Input
                                 type="number"
@@ -910,7 +851,7 @@ function LineEditSheet({
                     ) : null}
                     <label className="space-y-1 text-[12px]">
                         <span className="text-muted-foreground">
-                            {isAm ? "የትርፍ ሰዓት (OT)" : "OT hours"}
+                            {t("otHours")}
                         </span>
                         <Input
                             type="number"
@@ -923,7 +864,7 @@ function LineEditSheet({
                     </label>
                     <label className="space-y-1 text-[12px]">
                         <span className="text-muted-foreground">
-                            {isAm ? "የትርፍ ሰዓት ተመን (ብር/ሰ)" : "OT rate (ETB/h)"}
+                            {t("otRate")}
                         </span>
                         <Input
                             type="number"
@@ -932,12 +873,12 @@ function LineEditSheet({
                             value={otRate}
                             onChange={e => setOtRate(e.target.value)}
                             className="h-9"
-                            placeholder="1.5× hourly"
+                            placeholder={t("otRatePlaceholder")}
                         />
                     </label>
                     <label className="space-y-1 text-[12px]">
                         <span className="text-muted-foreground">
-                            {isAm ? "የትርፍ ሰዓት ድምር" : "OT amount override"}
+                            {t("otAmountOverride")}
                         </span>
                         <Input
                             type="number"
@@ -946,14 +887,12 @@ function LineEditSheet({
                             value={otAmount}
                             onChange={e => setOtAmount(e.target.value)}
                             className="h-9"
-                            placeholder={
-                                isAm ? "የተወሰነ ብር (አማራጭ)" : "Optional fixed ETB"
-                            }
+                            placeholder={t("optionalFixedEtb")}
                         />
                     </label>
                     <label className="space-y-1 text-[12px] sm:col-span-2">
                         <span className="text-muted-foreground">
-                            {isAm ? "ተቀናሽ" : "Deductions"}
+                            {t("deductions")}
                         </span>
                         <Input
                             type="number"
@@ -967,20 +906,14 @@ function LineEditSheet({
                 </div>
                 <div className="mt-5 flex justify-end gap-2">
                     <Button type="button" variant="ghost" onClick={onClose}>
-                        {isAm ? "ይቅር" : "Cancel"}
+                        {t("cancel")}
                     </Button>
                     <Button
                         type="button"
                         disabled={updating.isLoading}
                         onClick={() => void save()}
                     >
-                        {updating.isLoading
-                            ? isAm
-                                ? "በማስቀመጥ ላይ..."
-                                : "Saving…"
-                            : isAm
-                              ? "መዝግብ"
-                              : "Save"}
+                        {updating.isLoading ? t("saving") : t("save")}
                     </Button>
                 </div>
             </div>

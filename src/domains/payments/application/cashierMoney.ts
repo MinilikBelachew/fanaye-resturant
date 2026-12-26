@@ -10,6 +10,7 @@ import {
     normalizePaymentBankKey,
     paymentBankColor,
     paymentBankLabel,
+    type PaymentBankTranslator,
 } from "@/lib/paymentBanks";
 import { formatEtb } from "@/lib/money";
 
@@ -86,6 +87,7 @@ export function sumPayments(payments: Collection[]) {
 export function buildPaymentChannels(
     payments: Collection[],
     labelByKey?: Map<string, string> | Record<string, string>,
+    tBanks?: PaymentBankTranslator,
 ): PaymentChannelBreakdownItem[] {
     const sums = sumPayments(payments);
     const preferred = [
@@ -110,7 +112,7 @@ export function buildPaymentChannels(
     const rows = keys
         .map((id, index) => ({
             id,
-            name: paymentBankLabel(id, labelByKey),
+            name: paymentBankLabel(id, labelByKey, tBanks),
             amountValue: sums.byChannel[id] ?? 0,
             color: paymentBankColor(id, index),
         }))

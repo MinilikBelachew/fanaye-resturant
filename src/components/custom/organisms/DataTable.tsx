@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useTranslations } from "next-intl";
 import {
     ChevronDown,
     ChevronsUpDown,
@@ -53,10 +54,10 @@ export default function DataTable<T>({
     columns,
     data,
     rowKey,
-    empty = "No rows to show.",
+    empty,
     loading = false,
     className,
-    searchPlaceholder = "Search...",
+    searchPlaceholder,
     searchText,
     searchQuery,
     onSearchChange,
@@ -91,6 +92,11 @@ export default function DataTable<T>({
     onRowClick?: (row: T) => void;
     mobileCards?: boolean;
 }) {
+    const tTable = useTranslations("dataTable");
+    const tCommon = useTranslations("common");
+    const resolvedEmpty = empty ?? tTable("noRows");
+    const resolvedSearchPlaceholder =
+        searchPlaceholder === undefined ? tCommon("search") : searchPlaceholder;
     const [internalQuery, setInternalQuery] = useState("");
     const isControlledSearch = searchQuery !== undefined;
     const query = isControlledSearch ? searchQuery : internalQuery;
@@ -222,30 +228,32 @@ export default function DataTable<T>({
         }
     };
 
-    const emptyIsLoading = typeof empty === "string" && /loading/i.test(empty);
+    const emptyIsLoading =
+        typeof resolvedEmpty === "string" &&
+        /loading|በመጫን/i.test(resolvedEmpty);
     const emptyContent = emptyIsLoading ? (
         <div className="flex justify-center py-2">
-            <RestorchLoader size="sm" label={String(empty)} />
+            <RestorchLoader size="sm" label={String(resolvedEmpty)} />
         </div>
-    ) : typeof empty === "string" ? (
-        <EmptyState compact icon={Inbox} title={empty} />
+    ) : typeof resolvedEmpty === "string" ? (
+        <EmptyState compact icon={Inbox} title={resolvedEmpty} />
     ) : (
-        empty
+        resolvedEmpty
     );
 
     return (
         <div className={cn("space-y-3", className)}>
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex flex-1 flex-wrap items-center gap-2.5">
-                    {searchPlaceholder ? (
+                    {resolvedSearchPlaceholder ? (
                         <Input
                             value={query}
                             onChange={event =>
                                 handleSearchChange(event.target.value)
                             }
-                            placeholder={searchPlaceholder}
+                            placeholder={resolvedSearchPlaceholder}
                             className="h-9 w-full max-w-xs rounded-md bg-card"
-                            aria-label={searchPlaceholder}
+                            aria-label={resolvedSearchPlaceholder}
                         />
                     ) : null}
                     {headerActions}
@@ -259,7 +267,7 @@ export default function DataTable<T>({
                             className="rounded-md"
                             onClick={() => setColumnsOpen(open => !open)}
                         >
-                            Columns
+                            {tTable("columns")}
                             <ChevronDown className="size-4 opacity-60" />
                         </Button>
                         {columnsOpen ? (
@@ -303,7 +311,7 @@ export default function DataTable<T>({
                         <div className="flex justify-center rounded-xl border border-hairline bg-card py-10">
                             <RestorchLoader
                                 size="sm"
-                                label="Loading table records..."
+                                label={tTable("loadingRecords")}
                             />
                         </div>
                     ) : rows.length === 0 ? (
@@ -429,7 +437,7 @@ export default function DataTable<T>({
                                     <div className="flex justify-center py-4">
                                         <RestorchLoader
                                             size="sm"
-                                            label="Loading table records..."
+                                            label={tTable("loadingRecords")}
                                         />
                                     </div>
                                 </TableCell>
@@ -479,9 +487,11 @@ export default function DataTable<T>({
             {resolvedPagination && resolvedPagination.totalPages > 1 ? (
                 <div className="flex items-center justify-between px-1 py-2 text-[11px] text-slate-gray">
                     <span>
-                        Page {resolvedPagination.page} of{" "}
-                        {resolvedPagination.totalPages} ·{" "}
-                        {resolvedPagination.total} total
+                        {tTable("pageSummary", {
+                            page: resolvedPagination.page,
+                            totalPages: resolvedPagination.totalPages,
+                            total: resolvedPagination.total,
+                        })}
                     </span>
                     <div className="flex items-center gap-1.5">
                         <Button
@@ -497,7 +507,7 @@ export default function DataTable<T>({
                             className="h-7 gap-1 rounded-full px-2.5 text-[11px] font-normal"
                         >
                             <ChevronLeft className="size-3.5" />
-                            <span>Prev</span>
+                            <span>{tCommon("prev")}</span>
                         </Button>
                         <Button
                             type="button"
@@ -514,7 +524,7 @@ export default function DataTable<T>({
                             }
                             className="h-7 gap-1 rounded-full px-2.5 text-[11px] font-normal"
                         >
-                            <span>Next</span>
+                            <span>{tCommon("next")}</span>
                             <ChevronRight className="size-3.5" />
                         </Button>
                     </div>

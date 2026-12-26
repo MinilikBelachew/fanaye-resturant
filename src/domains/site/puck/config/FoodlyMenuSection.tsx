@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
 import { Clock, Heart, Plus, Search, Star } from "lucide-react";
 import type { PublicMenuItem } from "@/context/services/siteApi";
 import { getSiteRender } from "./puckRenderContext";
@@ -148,6 +149,7 @@ export function FoodlyMenuSection({
     categoryFilter?: string;
     size?: string;
 }) {
+    const t = useTranslations("siteTemplates.puck");
     const ctx = getSiteRender();
     const isMobile = ctx.viewport === "mobile";
     const isTablet = ctx.viewport === "tablet";
@@ -213,22 +215,24 @@ export function FoodlyMenuSection({
                     <div>
                         <div className="mb-1.5 flex items-center gap-1.5 text-xs text-slate-400">
                             <span className="hover:text-slate-600 cursor-pointer">
-                                Home
+                                {t("home")}
                             </span>
                             <span>/</span>
                             <span className="font-semibold text-slate-800">
-                                {title || "Full Menu"}
+                                {title || t("fullMenu")}
                             </span>
                         </div>
                         <h1
                             className="text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl"
                             style={{ fontFamily: "var(--site-font-display)" }}
                         >
-                            {title || "Full Menu"}
+                            {title || t("fullMenu")}
                         </h1>
                         <p className="mt-1 text-xs sm:text-sm text-slate-500">
                             {subtitle ||
-                                `${filteredItems.length} dishes made fresh to order, delivered to your door`}
+                                t("freshCountSubtitle", {
+                                    count: filteredItems.length,
+                                })}
                         </p>
                     </div>
 
@@ -240,7 +244,7 @@ export function FoodlyMenuSection({
                                 type="text"
                                 value={searchQuery}
                                 onChange={e => setSearchQuery(e.target.value)}
-                                placeholder="Search burgers, pizza, drinks..."
+                                placeholder={t("searchPlaceholder")}
                                 className="w-full bg-transparent px-3 py-1 text-xs text-slate-800 outline-none placeholder:text-slate-400"
                             />
                             <button
@@ -251,7 +255,7 @@ export function FoodlyMenuSection({
                                         ctx.theme.primaryColor || "#FDB913",
                                 }}
                             >
-                                Search
+                                {t("searchBtn")}
                             </button>
                         </div>
                     </div>
@@ -264,7 +268,7 @@ export function FoodlyMenuSection({
                         <aside className="w-56 shrink-0 space-y-6 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs xl:w-60">
                             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
                                 <span className="text-sm font-bold text-slate-900">
-                                    Filters
+                                    {t("filters")}
                                 </span>
                                 <button
                                     type="button"
@@ -274,14 +278,14 @@ export function FoodlyMenuSection({
                                     }}
                                     className="text-xs font-medium text-slate-400 hover:text-slate-800"
                                 >
-                                    Clear all
+                                    {t("clearAll")}
                                 </button>
                             </div>
 
                             {/* Category Filter */}
                             <div>
                                 <p className="mb-2.5 text-xs font-bold text-slate-800">
-                                    Category
+                                    {t("category")}
                                 </p>
                                 <div className="space-y-1">
                                     {categories.map(cat => {
@@ -313,7 +317,11 @@ export function FoodlyMenuSection({
                                                     >
                                                         {isCatActive ? "✓" : ""}
                                                     </span>
-                                                    <span>{cat}</span>
+                                                    <span>
+                                                        {cat === "ALL"
+                                                            ? t("allCat")
+                                                            : cat}
+                                                    </span>
                                                 </div>
                                             </button>
                                         );
@@ -324,7 +332,7 @@ export function FoodlyMenuSection({
                             {/* Price Range */}
                             <div className="border-t border-slate-100 pt-4">
                                 <p className="mb-2 text-xs font-bold text-slate-800">
-                                    Price Range
+                                    {t("priceRange")}
                                 </p>
                                 <div className="mb-1.5 flex items-center justify-between text-xs font-semibold text-slate-500">
                                     <span>$3</span>
@@ -347,7 +355,7 @@ export function FoodlyMenuSection({
                             {/* Portion Size */}
                             <div className="border-t border-slate-100 pt-4">
                                 <p className="mb-2 text-xs font-bold text-slate-800">
-                                    Portion Size
+                                    {t("portionSize")}
                                 </p>
                                 <div className="grid grid-cols-3 gap-1">
                                     {(
@@ -363,7 +371,7 @@ export function FoodlyMenuSection({
                                                     : "bg-slate-50 text-slate-600 hover:bg-slate-100"
                                             }`}
                                         >
-                                            {p}
+                                            {t(`portion_${p}`)}
                                         </button>
                                     ))}
                                 </div>
@@ -395,7 +403,7 @@ export function FoodlyMenuSection({
                                                     : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
                                             }`}
                                         >
-                                            {cat}
+                                            {cat === "ALL" ? t("allCat") : cat}
                                         </button>
                                     );
                                 })}
@@ -405,10 +413,12 @@ export function FoodlyMenuSection({
                         {/* Top Meta Bar */}
                         <div className="mb-4 flex items-center justify-between">
                             <p className="text-xs font-bold text-slate-800">
-                                {filteredItems.length} Menu Items
+                                {t("itemsCount", {
+                                    count: filteredItems.length,
+                                })}
                             </p>
                             <div className="flex items-center gap-1.5 text-xs text-slate-600">
-                                <span>Sort by:</span>
+                                <span>{t("sortBy")}</span>
                                 <select
                                     value={sortBy}
                                     onChange={e => {
@@ -423,12 +433,14 @@ export function FoodlyMenuSection({
                                     }}
                                     className="cursor-pointer bg-transparent font-semibold text-slate-900 outline-none"
                                 >
-                                    <option value="popular">Popular</option>
+                                    <option value="popular">
+                                        {t("sortPopular")}
+                                    </option>
                                     <option value="price-asc">
-                                        Price: Low to High
+                                        {t("sortPriceAsc")}
                                     </option>
                                     <option value="price-desc">
-                                        Price: High to Low
+                                        {t("sortPriceDesc")}
                                     </option>
                                 </select>
                             </div>
@@ -516,7 +528,7 @@ export function FoodlyMenuSection({
                                             </h3>
                                             <p className="mt-0.5 line-clamp-1 text-xs text-slate-500">
                                                 {item.description ||
-                                                    "Made fresh to order with authentic ingredients"}
+                                                    t("defaultDesc")}
                                             </p>
 
                                             {/* Rating & Prep Time */}
@@ -560,7 +572,7 @@ export function FoodlyMenuSection({
                                                             .primaryColor ||
                                                         "#FDB913",
                                                 }}
-                                                title="Add to order"
+                                                title={t("addToOrderTitle")}
                                             >
                                                 <Plus className="size-4 stroke-[3]" />
                                             </button>

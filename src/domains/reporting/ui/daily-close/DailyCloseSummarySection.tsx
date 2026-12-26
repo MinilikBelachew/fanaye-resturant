@@ -202,21 +202,21 @@ export function DailyCloseSummarySection({
                 {(
                     [
                         {
-                            label: "Gross order value",
+                            label: t("grossOrderValue"),
                             value: formatEtb(Number(summary.grossOrderValue)),
                         },
                         {
-                            label: "Cancelled items",
+                            label: t("cancelledItemsValue"),
                             value: formatEtb(Number(summary.cancelledValue)),
                         },
                         {
-                            label: "Kitchen tickets",
+                            label: t("kitchenTicketsValue"),
                             value: formatEtb(
                                 Number(summary.kitchenTicketValue),
                             ),
                         },
                         {
-                            label: "Verified transfers",
+                            label: t("verifiedTransfersValue"),
                             value: formatEtb(
                                 Number(summary.verifiedTransferSales),
                             ),

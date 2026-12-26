@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import {
     AlertCircle,
     Plus,
@@ -29,6 +30,7 @@ interface CustomerBiometricsManagementProps {
 export default function CustomerBiometricsManagement({
     isOwnerView = false,
 }: CustomerBiometricsManagementProps) {
+    const t = useTranslations("biometrics");
     const bio = useCustomerBiometrics(isOwnerView);
 
     return (
@@ -44,17 +46,17 @@ export default function CustomerBiometricsManagement({
                         </div>
                         <div>
                             <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white flex items-center gap-2">
-                                Customer Intelligence &amp; Face Recognition
+                                {t("pageTitle")}
                                 {isOwnerView && (
                                     <Badge className="bg-purple-600 text-white text-[10px] font-mono">
-                                        Owner Central
+                                        {t("ownerCentral")}
                                     </Badge>
                                 )}
                             </h1>
                             <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">
                                 {isOwnerView
-                                    ? "Brand-wide customer recognition across all restaurant branches, VIP loyalty, and executive intelligence."
-                                    : "Real-time entrance camera recognition, automatic VIP discounts, visit debouncing, and hospitality preferences."}
+                                    ? t("descOwner")
+                                    : t("descManager")}
                             </p>
                         </div>
                     </div>
@@ -83,12 +85,12 @@ export default function CustomerBiometricsManagement({
                         {bio.isLiveCameraActive ? (
                             <>
                                 <VideoOff className="size-4" />
-                                Stop Live Camera
+                                {t("stopLiveCamera")}
                             </>
                         ) : (
                             <>
                                 <Video className="size-4" />
-                                Start Live Camera
+                                {t("startLiveCamera")}
                             </>
                         )}
                     </Button>
@@ -105,7 +107,7 @@ export default function CustomerBiometricsManagement({
                         className="gap-2 border-slate-300 dark:border-slate-700 text-xs"
                     >
                         <Upload className="size-3.5 text-blue-500" />
-                        Upload Test Photo
+                        {t("uploadTestPhoto")}
                     </Button>
 
                     <Button
@@ -117,7 +119,7 @@ export default function CustomerBiometricsManagement({
                         className="gap-2 bg-amber-600 hover:bg-amber-700 text-white text-xs"
                     >
                         <Plus className="size-3.5" />
-                        Enroll Customer
+                        {t("enrollCustomer")}
                     </Button>
 
                     <Button
@@ -125,7 +127,7 @@ export default function CustomerBiometricsManagement({
                         size="icon"
                         onClick={() => bio.refetch()}
                         disabled={bio.isFetching}
-                        title="Refresh"
+                        title={t("refresh")}
                         className="size-8"
                     >
                         <RefreshCw
@@ -137,7 +139,6 @@ export default function CustomerBiometricsManagement({
 
             {bio.isLiveCameraActive && (
                 <LiveCameraScannerCard
-                    isAm={bio.isAm}
                     isTheaterMode={bio.isTheaterMode}
                     setIsTheaterMode={bio.setIsTheaterMode}
                     videoDevices={bio.videoDevices}
@@ -167,7 +168,6 @@ export default function CustomerBiometricsManagement({
             )}
 
             <CustomerKpiAndToolbar
-                isAm={bio.isAm}
                 isOwnerView={isOwnerView}
                 stats={bio.stats}
                 search={bio.search}
@@ -202,7 +202,6 @@ export default function CustomerBiometricsManagement({
             <EditCustomerDialog
                 open={bio.isEditOpen}
                 onOpenChange={bio.setIsEditOpen}
-                isAm={bio.isAm}
                 selectedCustomer={bio.selectedCustomer}
                 editName={bio.editName}
                 onChangeName={bio.setEditName}
@@ -220,7 +219,6 @@ export default function CustomerBiometricsManagement({
                 open={bio.isCreateOpen}
                 onOpenChange={bio.setIsCreateOpen}
                 onResetForm={bio.resetCreateForm}
-                isAm={bio.isAm}
                 createPhoto={bio.createPhoto}
                 createPhotoPreview={bio.createPhotoPreview}
                 onClearPhoto={() => {

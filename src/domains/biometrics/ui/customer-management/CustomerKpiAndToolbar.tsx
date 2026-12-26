@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import {
     Calendar,
     Crown,
@@ -34,7 +35,6 @@ type BiometricStats = {
 };
 
 export function CustomerKpiAndToolbar({
-    isAm,
     isOwnerView,
     stats,
     search,
@@ -47,7 +47,6 @@ export function CustomerKpiAndToolbar({
     viewMode,
     setViewMode,
 }: {
-    isAm: boolean;
     isOwnerView: boolean;
     stats: BiometricStats;
     search: string;
@@ -60,6 +59,7 @@ export function CustomerKpiAndToolbar({
     viewMode: "cards" | "table";
     setViewMode: (mode: "cards" | "table") => void;
 }) {
+    const tBio = useTranslations("biometrics");
     return (
         <>
             {/* KPI Stats Cards */}
@@ -70,8 +70,8 @@ export function CustomerKpiAndToolbar({
                             <div>
                                 <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
                                     {isOwnerView
-                                        ? "Brand-Wide Enrolled Faces"
-                                        : "Total Enrolled Faces"}
+                                        ? tBio("brandWideEnrolled")
+                                        : tBio("totalEnrolled")}
                                 </p>
                                 <p className="text-2xl font-bold text-slate-900 dark:text-white mt-1">
                                     {stats.totalEnrolledCustomers}
@@ -82,7 +82,7 @@ export function CustomerKpiAndToolbar({
                             </div>
                         </div>
                         <p className="text-[11px] text-slate-400 mt-2">
-                            Unique biometric customers
+                            {tBio("uniqueCustomersHint")}
                         </p>
                     </CardContent>
                 </Card>
@@ -92,7 +92,7 @@ export function CustomerKpiAndToolbar({
                         <div className="flex items-center justify-between">
                             <div>
                                 <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                                    Total Dining Visits
+                                    {tBio("totalDiningVisits")}
                                 </p>
                                 <p className="text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1">
                                     {stats.totalVisitsAccumulated}
@@ -103,7 +103,7 @@ export function CustomerKpiAndToolbar({
                             </div>
                         </div>
                         <p className="text-[11px] text-slate-400 mt-2">
-                            Debounced dining sessions
+                            {tBio("debouncedSessionsHint")}
                         </p>
                     </CardContent>
                 </Card>
@@ -113,7 +113,7 @@ export function CustomerKpiAndToolbar({
                         <div className="flex items-center justify-between">
                             <div>
                                 <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                                    VIP &amp; VVIP Guests
+                                    {tBio("vipVvipGuests")}
                                 </p>
                                 <p className="text-2xl font-bold text-amber-500 mt-1">
                                     {stats.vipCount}
@@ -124,7 +124,7 @@ export function CustomerKpiAndToolbar({
                             </div>
                         </div>
                         <p className="text-[11px] text-slate-400 mt-2">
-                            10% &amp; 15% discount eligible
+                            {tBio("discountEligibleHint")}
                         </p>
                     </CardContent>
                 </Card>
@@ -134,7 +134,7 @@ export function CustomerKpiAndToolbar({
                         <div className="flex items-center justify-between">
                             <div>
                                 <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                                    Regular Guests
+                                    {tBio("regularGuests")}
                                 </p>
                                 <p className="text-2xl font-bold text-slate-700 dark:text-slate-300 mt-1">
                                     {stats.regularCount}
@@ -145,7 +145,7 @@ export function CustomerKpiAndToolbar({
                             </div>
                         </div>
                         <p className="text-[11px] text-slate-400 mt-2">
-                            Active customer pool
+                            {tBio("activePoolHint")}
                         </p>
                     </CardContent>
                 </Card>
@@ -159,11 +159,7 @@ export function CustomerKpiAndToolbar({
                         <Input
                             value={search}
                             onChange={e => onChangeSearch(e.target.value)}
-                            placeholder={
-                                isAm
-                                    ? "ኮድ (#CUST-XXXX)፣ ስም፣ ስልክ፣ ማስታወሻ ፈልግ..."
-                                    : "Search code (#CUST-XXXX), name, phone, notes..."
-                            }
+                            placeholder={tBio("searchPlaceholder")}
                             className="pl-9 bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-xs"
                         />
                     </div>
@@ -176,14 +172,12 @@ export function CustomerKpiAndToolbar({
                         >
                             <SelectTrigger className="w-40 bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-xs">
                                 <SelectValue
-                                    placeholder={
-                                        isAm ? "ሁሉም ቅርንጫፎች" : "All Branches"
-                                    }
+                                    placeholder={tBio("allBranches")}
                                 />
                             </SelectTrigger>
                             <SelectContent>
                                 <SelectItem value="ALL">
-                                    🏢 {isAm ? "ሁሉም ቅርንጫፎች" : "All Branches"}
+                                    🏢 {tBio("allBranches")}
                                 </SelectItem>
                                 {branches.map(b => (
                                     <SelectItem
@@ -203,24 +197,20 @@ export function CustomerKpiAndToolbar({
                         onValueChange={onChangeTierFilter}
                     >
                         <SelectTrigger className="w-36 bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-xs">
-                            <SelectValue
-                                placeholder={isAm ? "ሁሉም ደረጃዎች" : "All Tiers"}
-                            />
+                            <SelectValue placeholder={tBio("allTiers")} />
                         </SelectTrigger>
                         <SelectContent>
                             <SelectItem value="ALL">
-                                {isAm ? "ሁሉም ደረጃዎች" : "All Tiers"}
+                                {tBio("allTiers")}
                             </SelectItem>
                             <SelectItem value="REGULAR">
-                                {isAm
-                                    ? "መደበኛ (ደረጃውን የጠበቀ)"
-                                    : "Regular (Standard)"}
+                                {tBio("tierRegular")}
                             </SelectItem>
                             <SelectItem value="VIP">
-                                {isAm ? "ቪአይፒ (10% ቅናሽ)" : "VIP (10% Off)"}
+                                {tBio("tierVip")}
                             </SelectItem>
                             <SelectItem value="VVIP">
-                                {isAm ? "ቪቪአይፒ (15% ቅናሽ)" : "VVIP (15% Off)"}
+                                {tBio("tierVvip")}
                             </SelectItem>
                         </SelectContent>
                     </Select>
@@ -229,7 +219,7 @@ export function CustomerKpiAndToolbar({
                 {/* View Mode Toggle: Cards vs DataTable */}
                 <div className="flex items-center gap-2 self-end lg:self-auto">
                     <span className="text-xs text-slate-400 font-medium">
-                        View:
+                        {tBio("viewLabel")}
                     </span>
                     <div className="flex items-center rounded-lg border border-slate-200 dark:border-slate-800 p-0.5 bg-slate-100 dark:bg-slate-900">
                         <Button
@@ -243,7 +233,7 @@ export function CustomerKpiAndToolbar({
                             }`}
                         >
                             <LayoutGrid className="size-3.5" />
-                            Cards
+                            {tBio("viewCards")}
                         </Button>
                         <Button
                             variant={viewMode === "table" ? "default" : "ghost"}
@@ -256,7 +246,7 @@ export function CustomerKpiAndToolbar({
                             }`}
                         >
                             <List className="size-3.5" />
-                            DataTable
+                            {tBio("viewTable")}
                         </Button>
                     </div>
                 </div>

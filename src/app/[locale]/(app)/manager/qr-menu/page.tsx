@@ -154,14 +154,9 @@ export default function ManagerQrMenuPage() {
             const res = await uploadImage(file).unwrap();
             const publicUrl = filePublicUrl(res.file.path) || res.file.path;
             setForm(prev => ({ ...prev, coverImageUrl: publicUrl }));
-            toast.success(
-                "Cover image uploaded!",
-                "Banner has been updated with your uploaded image.",
-            );
+            toast.success(t("bannerUploadedTitle"), t("bannerUploadedDesc"));
         } catch {
-            toast.error(
-                "Failed to upload image. Please try a JPG or PNG under 5MB.",
-            );
+            toast.error(t("bannerUploadFailed"));
         } finally {
             if (e.target) e.target.value = "";
         }
@@ -197,12 +192,9 @@ export default function ManagerQrMenuPage() {
             };
             await updateConfig(payload).unwrap();
             setForm(payload);
-            toast.success(
-                "QR Menu saved!",
-                "Your dining table menu settings have been updated.",
-            );
+            toast.success(t("qrSavedTitle"), t("qrSavedDesc"));
         } catch {
-            toast.error("Failed to save QR menu configuration.");
+            toast.error(t("qrSaveFailed"));
         }
     }
 
@@ -508,7 +500,7 @@ export default function ManagerQrMenuPage() {
                                     <div className="relative mt-2 h-28 w-full overflow-hidden rounded-lg border border-border bg-muted">
                                         <img
                                             src={form.coverImageUrl}
-                                            alt="Banner Preview"
+                                            alt={t("bannerPreviewAlt")}
                                             className="h-full w-full object-cover"
                                         />
                                         <div className="absolute inset-0 flex items-center justify-center bg-black/30 opacity-0 transition-opacity hover:opacity-100">
@@ -664,7 +656,7 @@ export default function ManagerQrMenuPage() {
                                                 wifiSsid: e.target.value,
                                             }))
                                         }
-                                        placeholder="Guest_Wifi"
+                                        placeholder={t("wifiNamePlaceholder")}
                                         className="mt-1.5"
                                     />
                                 </div>
@@ -775,8 +767,7 @@ export default function ManagerQrMenuPage() {
                         }}
                         menuItems={menuItems}
                         tableName={
-                            tables[0]?.displayName ||
-                            "Table 4 · Rooftop Terrace"
+                            tables[0]?.displayName || t("defaultTableName")
                         }
                         restaurantName={
                             form.welcomeMessage || t("restaurantFallback")

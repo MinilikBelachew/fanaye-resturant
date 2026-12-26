@@ -43,6 +43,7 @@ export function VendorManagerSheet({
     onSelectVendor,
 }: VendorManagerSheetProps) {
     const t = useTranslations("inventory");
+    const tv = useTranslations("inventory.vendors");
 
     const staff = useAppSelector(selectCurrentStaff);
     const { data: networkRes } = useGetInventoryNetworkStatusQuery();
@@ -209,7 +210,7 @@ export function VendorManagerSheet({
                         type="button"
                         onClick={onClose}
                         className="flex size-8 items-center justify-center rounded-full text-slate-gray hover:bg-secondary hover:text-foreground transition-colors"
-                        aria-label="Close"
+                        aria-label={tv("closeAria")}
                     >
                         <X className="size-4" />
                     </button>
@@ -252,11 +253,11 @@ export function VendorManagerSheet({
                             {/* Scope / Branch Selection */}
                             <label className="block space-y-1 text-[12px]">
                                 <span className="font-medium text-slate-gray">
-                                    Supplier Scope & Branch
+                                    {tv("scopeBranchLabel")}
                                 </span>
                                 <InventoryNiceSelect
                                     value={formData.branchId || "CENTRAL"}
-                                    placeholder="Select scope"
+                                    placeholder={tv("selectScope")}
                                     onChange={v =>
                                         setFormData(f => ({
                                             ...f,
@@ -266,13 +267,15 @@ export function VendorManagerSheet({
                                     options={[
                                         {
                                             value: "CENTRAL",
-                                            label: "🌐 Company-Wide (All Branches & Central)",
-                                            hint: "Available to all branches",
+                                            label: tv(
+                                                "centralAllBranchesLabel",
+                                            ),
+                                            hint: tv("allBranchesHint"),
                                         },
                                         ...branches.map(b => ({
                                             value: b.id,
                                             label: `📍 ${b.name}${b.displayCode ? ` (${b.displayCode})` : ""}`,
-                                            hint: "Specific branch only",
+                                            hint: tv("specificBranchHint"),
                                         })),
                                     ]}
                                 />
@@ -451,7 +454,9 @@ export function VendorManagerSheet({
                                                     ) : (
                                                         <span className="inline-flex items-center gap-1 rounded-full bg-purple-500/10 border border-purple-500/25 px-2 py-0.5 text-[10px] font-semibold text-purple-700 dark:text-purple-300">
                                                             <Globe className="size-2.5" />
-                                                            Company-Wide
+                                                            {tv(
+                                                                "companyWideShort",
+                                                            )}
                                                         </span>
                                                     )}
                                                     <span
@@ -518,7 +523,7 @@ export function VendorManagerSheet({
                                                     }}
                                                     className="rounded-lg bg-emerald-500/10 px-2.5 py-1 text-[11px] font-medium text-emerald-600 hover:bg-emerald-500/20"
                                                 >
-                                                    Select
+                                                    {tv("selectBtn")}
                                                 </button>
                                             )}
                                             <button

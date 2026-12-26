@@ -3,6 +3,7 @@
 import { usePollingOptions } from "@/domains/notifications/application/useRealtimePollMs";
 import { Bell, Flame, LogIn, LogOut, Phone, Wallet } from "lucide-react";
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { useAppSelector } from "@/context/hooks";
 import { useWaiterCashSummaryQuery } from "@/context/services/cashApi";
 import { useDispatcherCallsQuery } from "@/context/services/floorApi";
@@ -27,6 +28,7 @@ function formatClock(value?: string | null) {
 }
 
 export default function DispatcherShiftPage() {
+    const tExt = useTranslations("dispatcherExtra");
     const staff = useAppSelector(selectCurrentStaff);
     const hasSession = useAppSelector(state => Boolean(state.identity.session));
     const { data: shift, isFetching } = useCurrentShiftQuery(undefined, {
@@ -57,7 +59,7 @@ export default function DispatcherShiftPage() {
         try {
             await clockIn({}).unwrap();
         } catch {
-            setActionError("Could not clock in");
+            setActionError(tExt("couldNotClockIn"));
         }
     }
 
@@ -75,13 +77,11 @@ export default function DispatcherShiftPage() {
                     error as { data?: { errors?: { shift?: string } } }
                 ).data;
                 if (data?.errors?.shift === "openTables") {
-                    setActionError(
-                        "Close open call orders before clocking out",
-                    );
+                    setActionError(tExt("closeOpenCallsBeforeOut"));
                     return;
                 }
             }
-            setActionError("Could not clock out");
+            setActionError(tExt("couldNotClockOut"));
         }
     }
 
@@ -90,12 +90,16 @@ export default function DispatcherShiftPage() {
             className={`mx-auto w-full ${APP_CONTENT_MAX_CLASS} space-y-6`}
         >
             <PageHeader
-                eyebrow="Call pickup"
-                title={clockedIn ? "On calls" : "Off the clock"}
+                eyebrow={tExt("shiftEyebrow")}
+                title={clockedIn ? tExt("onCallsTitle") : tExt("offClockTitle")}
                 description={
                     clockedIn
-                        ? `${staff?.name ?? "Dispatcher"} is taking call pickup orders.`
-                        : `${staff?.name ?? "Dispatcher"} is not clocked in.`
+                        ? tExt("onCallsDesc", {
+                              name: staff?.name ?? tExt("dispatcherFallback"),
+                          })
+                        : tExt("offCallsDesc", {
+                              name: staff?.name ?? tExt("dispatcherFallback"),
+                          })
                 }
             />
 
@@ -106,11 +110,13 @@ export default function DispatcherShiftPage() {
                             {staff?.name}
                         </p>
                         <p className="text-[13px] text-slate-gray">
-                            Dispatcher
+                            {tExt("roleLabel")}
                         </p>
                     </div>
                     <Badge variant={clockedIn ? "success" : "secondary"}>
-                        {clockedIn ? "Clocked in" : "Clocked out"}
+                        {clockedIn
+                            ? tExt("clockedInBadge")
+                            : tExt("clockedOutBadge")}
                     </Badge>
                 </div>
                 <div className="grid grid-cols-1 gap-3 border-t border-hairline pt-3.5 text-[13px] sm:grid-cols-3">
@@ -118,7 +124,7 @@ export default function DispatcherShiftPage() {
                         <p className="font-semibold">
                             {session?.definitionName ||
                                 upcoming?.definitionName ||
-                                "Shift"}
+                                tExt("shiftFallback")}
                         </p>
                         <p className="text-[12px] text-slate-gray">
                             {formatClock(
@@ -133,13 +139,13 @@ export default function DispatcherShiftPage() {
                         </p>
                     </div>
                     <div>
-                        <p className="font-semibold">Clock in</p>
+                        <p className="font-semibold">{tExt("clockInCol")}</p>
                         <p className="text-[12px] text-slate-gray">
                             {formatClock(session?.clockInAt)}
                         </p>
                     </div>
                     <div>
-                        <p className="font-semibold">Clock out</p>
+                        <p className="font-semibold">{tExt("clockOutCol")}</p>
                         <p className="text-[12px] text-slate-gray">
                             {formatClock(session?.clockOutAt)}
                         </p>
@@ -157,7 +163,9 @@ export default function DispatcherShiftPage() {
                             onClick={handleClockOut}
                         >
                             <LogOut className="size-4" />
-                            {clockingOut ? "Clocking out…" : "Clock out"}
+                            {clockingOut
+                                ? tExt("clockingOutBtn")
+                                : tExt("clockOutBtn")}
                         </Button>
                     ) : (
                         <Button
@@ -166,7 +174,9 @@ export default function DispatcherShiftPage() {
                             onClick={handleClockIn}
                         >
                             <LogIn className="size-4" />
-                            {clockingIn ? "Clocking in…" : "Clock in"}
+                            {clockingIn
+                                ? tExt("clockingInBtn")
+                                : tExt("clockInBtn")}
                         </Button>
                     )}
                 </div>
@@ -174,7 +184,9 @@ export default function DispatcherShiftPage() {
 
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
                 <div className="rounded-[20px] border border-hairline bg-card p-5">
-                    <p className="text-[13px] text-slate-gray">Open calls</p>
+                    <p className="text-[13px] text-slate-gray">
+                        {tExt("openCallsStat")}
+                    </p>
                     <p className="mt-2 text-[28px] font-semibold">
                         {openCalls}
                     </p>
@@ -182,7 +194,7 @@ export default function DispatcherShiftPage() {
                 </div>
                 <div className="rounded-[20px] border border-hairline bg-card p-5">
                     <p className="text-[13px] text-slate-gray">
-                        Cash collected
+                        {tExt("cashCollectedStat")}
                     </p>
                     <p className="mt-2 text-[22px] font-semibold text-brand">
                         {formatEtb(Number(cashSummary?.cashCollected ?? 0))}
@@ -190,14 +202,18 @@ export default function DispatcherShiftPage() {
                     <Wallet className="mt-2 size-4 text-slate-gray" />
                 </div>
                 <div className="rounded-[20px] border border-hairline bg-card p-5">
-                    <p className="text-[13px] text-slate-gray">Ready items</p>
+                    <p className="text-[13px] text-slate-gray">
+                        {tExt("readyItemsStat")}
+                    </p>
                     <p className="mt-2 text-[28px] font-semibold">
                         {calls.reduce((s, c) => s + c.readyItemCount, 0)}
                     </p>
                     <Bell className="mt-2 size-4 text-slate-gray" />
                 </div>
                 <div className="rounded-[20px] border border-hairline bg-card p-5">
-                    <p className="text-[13px] text-slate-gray">Cooking</p>
+                    <p className="text-[13px] text-slate-gray">
+                        {tExt("cookingStat")}
+                    </p>
                     <p className="mt-2 text-[28px] font-semibold">
                         {calls.reduce((s, c) => s + c.cookingItemCount, 0)}
                     </p>
@@ -207,19 +223,19 @@ export default function DispatcherShiftPage() {
 
             <div className="space-y-2 rounded-[20px] border border-hairline bg-card p-5">
                 <p className="text-[15px] font-semibold">
-                    Cash on you: {formatEtb(cashOnHand)}
+                    {tExt("cashOnYouPrefix")} {formatEtb(cashOnHand)}
                 </p>
                 <Link
                     href="/dispatcher/cash"
                     className="inline-flex items-center gap-1.5 text-[14px] font-medium text-brand"
                 >
-                    <Wallet className="size-4" /> Drop cash to cashier
+                    <Wallet className="size-4" /> {tExt("dropCashLink")}
                 </Link>
                 <Link
                     href="/dispatcher"
                     className="flex items-center gap-1.5 pt-2 text-[14px] font-medium text-foreground"
                 >
-                    <Phone className="size-4" /> Open call board
+                    <Phone className="size-4" /> {tExt("openCallBoardLink")}
                 </Link>
             </div>
         </section>

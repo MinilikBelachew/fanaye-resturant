@@ -41,9 +41,11 @@ export type StaffDirectoryProps = {
 export default function StaffDirectory({
     basePath = "/manager/staff",
     multiBranch = false,
-    eyebrow = "House",
+    eyebrow,
 }: StaffDirectoryProps) {
     const t = useTranslations("managerStaff");
+    const tNav = useTranslations("appNav");
+    const tCommon = useTranslations("common");
     const dispatch = useAppDispatch();
     const {
         branches,
@@ -107,6 +109,8 @@ export default function StaffDirectory({
                         {
                             cashRegister: t("cashRegister"),
                             noTablesAssigned: t("noTablesAssigned"),
+                            stationDuty: t("stationDutyFallback"),
+                            scheduledShift: t("scheduledShiftFallback"),
                         },
                     ).map(item => (
                         <div key={item.key} className="text-[12px]">
@@ -154,7 +158,7 @@ export default function StaffDirectory({
         if (member.stationName) {
             return (
                 <span className="text-[12px] font-medium text-foreground">
-                    {member.stationName} Station
+                    {t("stationSuffix", { name: member.stationName })}
                 </span>
             );
         }
@@ -166,8 +170,8 @@ export default function StaffDirectory({
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <PageHeader
                     compact
-                    eyebrow={eyebrow}
-                    title={multiBranch ? "HR · All locations" : "HR"}
+                    eyebrow={eyebrow ?? tNav("house")}
+                    title={multiBranch ? t("hrTitleOwner") : t("hrTitle")}
                     description={
                         multiBranch
                             ? t("pageDescriptionOwner")
@@ -724,10 +728,13 @@ export default function StaffDirectory({
                     {(pagination?.totalPages ?? 1) > 1 ? (
                         <div className="flex items-center justify-between text-[12px] text-slate-gray">
                             <span>
-                                Page {pagination?.page ?? page} of{" "}
-                                {pagination?.totalPages ?? 1} ·{" "}
-                                {pagination?.total ?? filteredStaff.length}{" "}
-                                staff
+                                {t("paginationStaffSummary", {
+                                    page: pagination?.page ?? page,
+                                    totalPages: pagination?.totalPages ?? 1,
+                                    total:
+                                        pagination?.total ??
+                                        filteredStaff.length,
+                                })}
                             </span>
                             <div className="flex gap-2">
                                 <button
@@ -738,7 +745,7 @@ export default function StaffDirectory({
                                     }
                                     className="rounded-full border border-hairline px-3 py-1 disabled:opacity-50"
                                 >
-                                    Prev
+                                    {tCommon("prev")}
                                 </button>
                                 <button
                                     type="button"
@@ -755,7 +762,7 @@ export default function StaffDirectory({
                                     }
                                     className="rounded-full border border-hairline px-3 py-1 disabled:opacity-50"
                                 >
-                                    Next
+                                    {tCommon("next")}
                                 </button>
                             </div>
                         </div>

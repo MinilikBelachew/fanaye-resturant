@@ -609,11 +609,12 @@ export default function InventoryCentralAnalyticsBoard() {
                                                             {received.extra >
                                                                 0 && (
                                                                 <div className="text-[10px] text-slate-gray">
-                                                                    +
-                                                                    {
-                                                                        received.extra
-                                                                    }{" "}
-                                                                    more
+                                                                    {t(
+                                                                        "analyticsMoreCount",
+                                                                        {
+                                                                            count: received.extra,
+                                                                        },
+                                                                    )}
                                                                 </div>
                                                             )}
                                                         </>
@@ -653,9 +654,12 @@ export default function InventoryCentralAnalyticsBoard() {
                                                             )}
                                                             {sent.extra > 0 && (
                                                                 <div className="text-[10px] text-slate-gray">
-                                                                    +
-                                                                    {sent.extra}{" "}
-                                                                    more
+                                                                    {t(
+                                                                        "analyticsMoreCount",
+                                                                        {
+                                                                            count: sent.extra,
+                                                                        },
+                                                                    )}
                                                                 </div>
                                                             )}
                                                         </>

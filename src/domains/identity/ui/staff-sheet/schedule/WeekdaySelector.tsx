@@ -1,9 +1,10 @@
-import { DAY_ETHIOPIAN } from "@/domains/identity/domain/shift";
 import { cn } from "@/lib/utils";
 import { WEEKDAYS } from "../helpers";
 import type { StaffScheduleSectionProps } from "../types/staffSheet.types";
 
 export default function WeekdaySelector({
+    t,
+    tCommon,
     role,
     rosterMode,
     isAmharic,
@@ -17,6 +18,8 @@ export default function WeekdaySelector({
     scheduledWorkingDaysCount,
 }: Pick<
     StaffScheduleSectionProps,
+    | "t"
+    | "tCommon"
     | "role"
     | "rosterMode"
     | "isAmharic"
@@ -34,11 +37,12 @@ export default function WeekdaySelector({
             <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
                     <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-gray">
-                        1. Select Day
+                        {t("step1SelectDay")}
                     </span>
                     <span className="text-[11px] text-slate-gray">
-                        {scheduledWorkingDaysCount} day
-                        {scheduledWorkingDaysCount === 1 ? "" : "s"} scheduled
+                        {t("daysScheduledCount", {
+                            count: scheduledWorkingDaysCount,
+                        })}
                     </span>
                 </div>
 
@@ -73,9 +77,7 @@ export default function WeekdaySelector({
                                 )}
                             >
                                 <span className="text-[12px] font-bold leading-tight">
-                                    {isAmharic
-                                        ? DAY_ETHIOPIAN[day]?.am || day
-                                        : day}
+                                    {t(`daysFull.${day}`)}
                                 </span>
                                 {isAmharic ? (
                                     <span
@@ -86,7 +88,7 @@ export default function WeekdaySelector({
                                                 : "text-muted-foreground",
                                         )}
                                     >
-                                        {DAY_ETHIOPIAN[day]?.shortAm}
+                                        {t(`daysShort.${day}`)}
                                     </span>
                                 ) : null}
                                 <span
@@ -100,15 +102,15 @@ export default function WeekdaySelector({
                                     )}
                                 >
                                     {!shiftId
-                                        ? "Off"
+                                        ? t("statusOff")
                                         : role === "waiter"
-                                          ? `${count} tbls`
+                                          ? t("tablesShortBadge", { count })
                                           : rosterMode
-                                            ? "On"
+                                            ? tCommon("on")
                                             : assignedShift?.name?.slice(
                                                   0,
                                                   4,
-                                              ) || "Set"}
+                                              ) || t("statusSet")}
                                 </span>
                             </button>
                         );

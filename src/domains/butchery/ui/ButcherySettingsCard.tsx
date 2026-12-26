@@ -1,7 +1,7 @@
 "use client";
-import { asApiError } from "@/lib/apiError";
 
 import { ExternalLink } from "lucide-react";
+import { useTranslations } from "next-intl";
 import SettingsToggle from "@/components/custom/molecules/SettingsToggle";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -16,6 +16,7 @@ export default function ButcherySettingsCard({
 }: {
     branchId?: string;
 }) {
+    const t = useTranslations("butcherySettings");
     const { data, isLoading } = useGetButcherySettingsQuery(
         branchId ? { branchId } : undefined,
     );
@@ -36,16 +37,9 @@ export default function ButcherySettingsCard({
                 branchId,
                 butcheryEnabled: next,
             }).unwrap();
-            toast.success(
-                next
-                    ? "Butchery & Meat Counter enabled for this branch."
-                    : "Butchery & Meat Counter disabled.",
-            );
+            toast.success(next ? t("enabledToast") : t("disabledToast"));
         } catch (err: unknown) {
-            toast.error(
-                asApiError(err).data?.message ||
-                    "Could not update butchery setting.",
-            );
+            toast.fromUnknown(err, t("updateError"));
         }
     };
 
@@ -55,12 +49,9 @@ export default function ButcherySettingsCard({
                 branchId,
                 butcheryCategoryId: nextCategoryId || null,
             }).unwrap();
-            toast.success("Butchery menu category updated.");
+            toast.success(t("categoryUpdated"));
         } catch (err: unknown) {
-            toast.error(
-                asApiError(err).data?.message ||
-                    "Could not update butchery menu category.",
-            );
+            toast.fromUnknown(err, t("categoryError"));
         }
     };
 
@@ -71,16 +62,9 @@ export default function ButcherySettingsCard({
                 branchId,
                 butcherTicketsEnabled: next,
             }).unwrap();
-            toast.success(
-                next
-                    ? "Waiter table meat orders will get ticket numbers."
-                    : "Waiter table meat orders will not create tickets.",
-            );
+            toast.success(next ? t("ticketsOnToast") : t("ticketsOffToast"));
         } catch (err: unknown) {
-            toast.error(
-                asApiError(err).data?.message ||
-                    "Could not update ticket setting.",
-            );
+            toast.fromUnknown(err, t("ticketsError"));
         }
     };
 
@@ -97,15 +81,10 @@ export default function ButcherySettingsCard({
                 approveOnlyMembershipIds: next,
             }).unwrap();
             toast.success(
-                checked
-                    ? "Butcher set to Approve only (cannot sell)."
-                    : "Butcher can sell again.",
+                checked ? t("approveOnlyOnToast") : t("approveOnlyOffToast"),
             );
         } catch (err: unknown) {
-            toast.error(
-                asApiError(err).data?.message ||
-                    "Could not update approve-only butchers.",
-            );
+            toast.fromUnknown(err, t("approveOnlyError"));
         }
     };
 
@@ -114,11 +93,10 @@ export default function ButcherySettingsCard({
             <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0 space-y-1">
                     <h3 className="text-[12px] font-normal text-foreground sm:text-[13px] sm:font-medium">
-                        Butchery &amp; Meat Counter
+                        {t("title")}
                     </h3>
                     <p className="max-w-2xl text-[12px] text-muted-foreground leading-relaxed">
-                        Sell menu portions with butcher staff, takeaway
-                        approval, and dine-in kitchen dispatch.
+                        {t("description")}
                     </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
@@ -127,7 +105,7 @@ export default function ButcherySettingsCard({
                             href="/butchery"
                             className="inline-flex h-8 items-center gap-1.5 rounded-md border border-hairline px-2.5 text-[11px] font-medium text-foreground hover:bg-muted/50"
                         >
-                            Open
+                            {t("openBtn")}
                             <ExternalLink className="size-3.5" />
                         </Link>
                     ) : null}
@@ -144,13 +122,10 @@ export default function ButcherySettingsCard({
                     <div className="flex flex-wrap items-start justify-between gap-3">
                         <div className="min-w-0 space-y-1">
                             <div className="text-xs font-semibold text-foreground">
-                                Tickets for waiter table meat
+                                {t("tableMeatTicketsTitle")}
                             </div>
                             <p className="max-w-xl text-[11px] text-muted-foreground leading-relaxed">
-                                When on, meat sent from a waiter table gets a
-                                short ticket number for butcher print and waiter
-                                lookup. Customer walk-up print at butcher still
-                                works either way.
+                                {t("tableMeatTicketsDesc")}
                             </p>
                         </div>
                         <SettingsToggle
@@ -162,12 +137,10 @@ export default function ButcherySettingsCard({
                     <div className="flex flex-wrap items-center justify-between gap-3">
                         <div>
                             <div className="text-xs font-semibold text-foreground">
-                                Butchery Menu Category
+                                {t("menuCategoryTitle")}
                             </div>
                             <p className="text-[11px] text-muted-foreground">
-                                Pick which menu category the Butcher sees (e.g.
-                                Meat / Butchery). Leave on &ldquo;All
-                                Categories&rdquo; to show the whole menu.
+                                {t("menuCategoryDesc")}
                             </p>
                         </div>
                         <select
@@ -178,7 +151,9 @@ export default function ButcherySettingsCard({
                             }
                             className="h-9 min-w-[220px] rounded-md border border-input bg-background px-3 text-xs"
                         >
-                            <option value="">All Categories (Default)</option>
+                            <option value="">
+                                {t("allCategoriesDefault")}
+                            </option>
                             {categories.map(cat => (
                                 <option key={cat.id} value={cat.id}>
                                     {cat.name}
@@ -190,19 +165,15 @@ export default function ButcherySettingsCard({
                     <div className="space-y-2">
                         <div>
                             <div className="text-xs font-semibold text-foreground">
-                                Approve-only butchers
+                                {t("approveOnlyTitle")}
                             </div>
                             <p className="text-[11px] text-muted-foreground">
-                                Checked staff can approve / reject takeaway
-                                sales only — they cannot record sales or send
-                                meat to kitchen. Leave unchecked so both can
-                                sell (still can&apos;t approve their own sale).
+                                {t("approveOnlyDesc")}
                             </p>
                         </div>
                         {butchers.length === 0 ? (
                             <p className="rounded-lg border border-dashed border-border px-3 py-2.5 text-[11px] text-muted-foreground">
-                                No butcher staff on this branch yet. Assign the
-                                Butcher role in HR → Directory first.
+                                {t("noButchers")}
                             </p>
                         ) : (
                             <div className="space-y-1.5 rounded-lg border border-hairline bg-secondary/20 p-2.5">
@@ -237,8 +208,8 @@ export default function ButcherySettingsCard({
                                             </span>
                                             <span className="shrink-0 text-[10px] font-semibold text-muted-foreground">
                                                 {checked
-                                                    ? "Approve only"
-                                                    : "Can sell"}
+                                                    ? t("approveOnlyBadge")
+                                                    : t("canSellBadge")}
                                             </span>
                                         </label>
                                     );

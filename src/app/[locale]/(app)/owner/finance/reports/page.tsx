@@ -1,11 +1,13 @@
+import { getTranslations } from "next-intl/server";
 import FinancePlaceholder from "@/domains/finance/ui/FinancePlaceholder";
 
-export default function OwnerFinanceReportsPage() {
+export default async function OwnerFinanceReportsPage() {
+    const tHdr = await getTranslations("pageHeaders");
     return (
         <FinancePlaceholder
-            title="Finance reports"
-            description="Period sales, tender mix, and labor cost summaries."
-            hint="Coming soon."
+            title={tHdr("financeReportsTitle")}
+            description={tHdr("financeReportsDesc")}
+            hint={tHdr("comingSoonDot")}
         />
     );
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import { useTranslations } from "next-intl";
 import { RestorchSpinner } from "@/components/common/RestorchSpinner";
 import { Printer, Check, Bluetooth } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -42,6 +43,7 @@ export const DirectBluetoothPrintButton: React.FC<
     restaurantName = "Restaurant",
     branchName = "Main Branch",
 }) => {
+    const t = useTranslations("printerControl");
     const [printing, setPrinting] = useState(false);
     const [success, setSuccess] = useState(false);
     const [printMode, setPrintMode] = useState<"bluetooth" | "station">(
@@ -111,17 +113,19 @@ export const DirectBluetoothPrintButton: React.FC<
         localStorage.setItem("pos_printer_mode", tempMode);
         setSettingsOpen(false);
         toast.success(
-            "Settings Saved",
-            `Mode: ${tempMode.toUpperCase()} (${tempMode === "bluetooth" ? "Wireless" : cleanPort})`,
+            t("settingsSavedToast"),
+            t("printerModeDesc", {
+                mode: tempMode.toUpperCase(),
+                target:
+                    tempMode === "bluetooth" ? t("btWirelessLabel") : cleanPort,
+            }),
         );
     }
 
     // Direct Web Bluetooth Printer Connection & Sender (PWA / Mobile / Wireless)
     async function printViaWebBluetooth(): Promise<boolean> {
         if (typeof navigator === "undefined" || !("bluetooth" in navigator)) {
-            throw new Error(
-                "Web Bluetooth is not supported on this browser. Use Chrome on Android, Windows, or Mac.",
-            );
+            throw new Error(t("btNotSupportedToast"));
         }
 
         // Standard 58mm/80mm Thermal Printer Bluetooth GATT Service & Characteristic UUIDs
@@ -137,10 +141,7 @@ export const DirectBluetoothPrintButton: React.FC<
 
         // If not already connected, request device
         if (!device || !device.gatt?.connected || !char) {
-            toast.info(
-                "Pairing Printer",
-                "Select your printer (e.g. MPT-II) from the list...",
-            );
+            toast.info(t("pairingPrinterTitle"), t("pairingPrinterDesc"));
             const nav = navSerialBle();
             device = await nav.bluetooth!.requestDevice({
                 filters: [
@@ -176,9 +177,7 @@ export const DirectBluetoothPrintButton: React.FC<
             }
 
             if (!targetService) {
-                throw new Error(
-                    "Could not find printer write service on this Bluetooth device.",
-                );
+                throw new Error(t("bleServiceMissing"));
             }
 
             // Find writeable characteristic
@@ -190,9 +189,7 @@ export const DirectBluetoothPrintButton: React.FC<
                 ) || chars[0];
 
             if (!char) {
-                throw new Error(
-                    "No write characteristic found on Bluetooth printer.",
-                );
+                throw new Error(t("bleCharMissing"));
             }
 
             cachedCharacteristic = char;
@@ -257,9 +254,7 @@ export const DirectBluetoothPrintButton: React.FC<
     // Direct Web Serial Printer Connection & Sender (for PC via USB/COM)
     async function printViaWebSerial(): Promise<boolean> {
         if (typeof navigator === "undefined" || !("serial" in navigator)) {
-            throw new Error(
-                "Web Serial is not supported on this browser. Please use Google Chrome or Microsoft Edge on PC.",
-            );
+            throw new Error(t("serialNotSupported"));
         }
 
         const nav = navSerialBle();
@@ -270,10 +265,7 @@ export const DirectBluetoothPrintButton: React.FC<
             if (grantedPorts && grantedPorts.length > 0) {
                 portObj = grantedPorts[0];
             } else {
-                toast.info(
-                    "Select Printer",
-                    "Choose your USB/Serial POS printer from the list...",
-                );
+                toast.info(t("selectPrinterTitle"), t("selectPrinterDesc"));
                 portObj = await nav.serial!.requestPort();
             }
             cachedSerialPort = portObj;
@@ -386,9 +378,7 @@ export const DirectBluetoothPrintButton: React.FC<
 
         const data = await res.json();
         if (!res.ok || data.error) {
-            throw new Error(
-                data.error || "Failed to print receipt via station port",
-            );
+            throw new Error(data.error || t("stationPrintError"));
         }
         return true;
     }
@@ -401,25 +391,22 @@ export const DirectBluetoothPrintButton: React.FC<
             if (printMode === "bluetooth") {
                 await printViaWebBluetooth();
                 setSuccess(true);
-                toast.success(
-                    "Receipt Printed!",
-                    "Direct wireless Bluetooth output successful",
-                );
+                toast.success(t("receiptPrintedTitle"), t("btPrintedDesc"));
             } else {
                 // Station PC Mode: prefer client-side Web Serial on PC
                 if (typeof navigator !== "undefined" && "serial" in navigator) {
                     await printViaWebSerial();
                     setSuccess(true);
                     toast.success(
-                        "Receipt Printed!",
-                        "Direct USB/Serial output successful",
+                        t("receiptPrintedTitle"),
+                        t("usbPrintedDesc"),
                     );
                 } else {
                     await printViaStationApi();
                     setSuccess(true);
                     toast.success(
-                        "Receipt Printed!",
-                        `Sent to station port ${port}`,
+                        t("receiptPrintedTitle"),
+                        t("portSentDesc", { port }),
                     );
                 }
             }
@@ -434,15 +421,9 @@ export const DirectBluetoothPrintButton: React.FC<
                 (msg.includes("User cancelled") ||
                     msg.includes("not supported"))
             ) {
-                toast.info(
-                    "Bluetooth Cancelled",
-                    "You can switch to Station Port mode in settings if using PC.",
-                );
+                toast.info(t("btCancelledTitle"), t("btCancelledDesc"));
             } else {
-                toast.error(
-                    "Print Error",
-                    msg || "Make sure the printer is turned on and paired.",
-                );
+                toast.error(t("printErrorTitle"), msg || t("printErrorDesc"));
             }
         } finally {
             setPrinting(false);
@@ -453,13 +434,13 @@ export const DirectBluetoothPrintButton: React.FC<
         try {
             await printViaWebBluetooth();
             toast.success(
-                "Printer Connected!",
-                `Linked to ${bleDeviceName || "MPT-II"}`,
+                t("printerConnectedTitle"),
+                t("btLinkedDesc", { name: bleDeviceName || "MPT-II" }),
             );
         } catch (err: unknown) {
             const msg = err instanceof Error ? err.message : String(err);
             if (!msg.includes("cancelled")) {
-                toast.error("Bluetooth Pair Failed", msg);
+                toast.error(t("btPairFailedTitle"), msg);
             }
         }
     }
@@ -467,27 +448,21 @@ export const DirectBluetoothPrintButton: React.FC<
     async function _handlePairSerialOnly() {
         try {
             if (typeof navigator === "undefined" || !("serial" in navigator)) {
-                toast.error(
-                    "Not Supported",
-                    "Web Serial requires Google Chrome or Microsoft Edge on PC.",
-                );
+                toast.error(t("notSupportedTitle"), t("serialChromeRequired"));
                 return;
             }
             const nav = navSerialBle();
             const selected = await nav.serial!.requestPort();
             cachedSerialPort = selected;
             setSerialConnected(true);
-            toast.success(
-                "Printer Connected!",
-                "USB/Serial printer paired successfully.",
-            );
+            toast.success(t("printerConnectedTitle"), t("usbPairedDesc"));
         } catch (err: unknown) {
             const msg = err instanceof Error ? err.message : String(err);
             if (
                 !msg.includes("cancelled") &&
                 !msg.includes("No port selected")
             ) {
-                toast.error("Pair Failed", msg);
+                toast.error(t("pairFailedTitle"), msg);
             }
         }
     }
@@ -505,8 +480,14 @@ export const DirectBluetoothPrintButton: React.FC<
                 }`}
                 title={
                     printMode === "bluetooth"
-                        ? `Wireless Direct Print (Bluetooth: ${bleDeviceName || "Ready"})`
-                        : `Station Port Print (${serialConnected ? "USB Ready" : port})`
+                        ? t("titleWireless", {
+                              name: bleDeviceName || t("btReadyStatus"),
+                          })
+                        : t("titleStation", {
+                              target: serialConnected
+                                  ? t("usbReadyStatus")
+                                  : port,
+                          })
                 }
             >
                 {printing ? (
@@ -519,12 +500,12 @@ export const DirectBluetoothPrintButton: React.FC<
                     <Printer className="size-3.5 text-emerald-200" />
                 )}
                 {printing
-                    ? "Printing..."
+                    ? t("printingBtn")
                     : success
-                      ? "Printed!"
+                      ? t("printedBtn")
                       : printMode === "bluetooth"
-                        ? "Direct Wireless POS"
-                        : "Direct POS Print"}
+                        ? t("directWirelessBtn")
+                        : t("directPosBtn")}
             </Button>
         </>
     );

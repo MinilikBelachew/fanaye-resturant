@@ -1,6 +1,7 @@
 "use client";
 
 import { RestorchSpinner } from "@/components/common/RestorchSpinner";
+import { useTranslations } from "next-intl";
 import { Input } from "@/components/ui/input";
 import DualCalendarDateField from "@/components/custom/molecules/DualCalendarDateField";
 import { bumpYmd } from "../bookingDates";
@@ -18,6 +19,7 @@ export default function BookingRoomPicker({
     state: BookingSheetState;
     onClose: () => void;
 }) {
+    const t = useTranslations("rooms");
     const {
         isReserve,
         isDayUse,
@@ -101,15 +103,14 @@ export default function BookingRoomPicker({
                 {checkingAvail ? (
                     <p className="text-[11px] text-slate-gray inline-flex items-center gap-1">
                         <RestorchSpinner className="size-3" />
-                        Updating free rooms…
+                        {t("booking.updatingFreeRooms")}
                     </p>
                 ) : null}
             </div>
             <div className="flex-1 overflow-y-auto px-5 py-4">
                 {availableCount === 0 ? (
                     <div className="rounded-2xl border border-dashed border-border p-8 text-center text-xs text-muted-foreground">
-                        No rooms free for these dates. Change dates or free a
-                        room first.
+                        {t("booking.noFreeRooms")}
                     </div>
                 ) : (
                     <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
@@ -117,12 +118,16 @@ export default function BookingRoomPicker({
                             const rateLabel = isDayUse
                                 ? hourlyBilling
                                     ? r.hourlyRate > 0
-                                        ? `${formatEtb(r.hourlyRate)}/hr`
+                                        ? t("managerRooms.hrSuffix", {
+                                              rate: formatEtb(r.hourlyRate),
+                                          })
                                         : `${formatEtb(r.dayUseRate || r.pricePerNight)}`
                                     : r.dayUseRate > 0
                                       ? `${formatEtb(r.dayUseRate)}`
                                       : `${formatEtb(r.pricePerNight)}`
-                                : `${formatEtb(r.pricePerNight)}/night`;
+                                : t("booking.rateNightSuffix", {
+                                      rate: formatEtb(r.pricePerNight),
+                                  });
                             return (
                                 <button
                                     key={r.id}
@@ -140,10 +145,12 @@ export default function BookingRoomPicker({
                                     )}
                                 >
                                     <div className="text-sm font-bold text-foreground">
-                                        Room {r.roomNumber}
+                                        {t("roomNumber", {
+                                            number: r.roomNumber,
+                                        })}
                                     </div>
                                     <div className="mt-0.5 text-[11px] text-muted-foreground">
-                                        {formatRoomType(r.roomType)}
+                                        {formatRoomType(r.roomType, t)}
                                     </div>
                                     <div className="mt-2 text-[12px] font-semibold text-foreground">
                                         {rateLabel}
@@ -151,10 +158,10 @@ export default function BookingRoomPicker({
                                     {!r.selectable ? (
                                         <div className="mt-1 text-[10px] text-rose-600">
                                             {r.status === "CLEANING"
-                                                ? "Needs cleaning"
+                                                ? t("booking.needsCleaning")
                                                 : r.status === "OOO"
-                                                  ? "Out of order"
-                                                  : "Not available"}
+                                                  ? t("booking.outOfOrder")
+                                                  : t("booking.notAvailable")}
                                         </div>
                                     ) : null}
                                 </button>
@@ -169,7 +176,7 @@ export default function BookingRoomPicker({
                     onClick={onClose}
                     className="h-9 rounded-xl px-4 text-[13px] font-medium text-slate-gray hover:bg-secondary"
                 >
-                    Cancel
+                    {t("cancel")}
                 </button>
             </div>
         </div>

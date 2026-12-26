@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef } from "react";
+import { useTranslations } from "next-intl";
 import { motion, useScroll, useTransform } from "framer-motion";
 import { Utensils } from "lucide-react";
 import type { SiteTemplateRenderProps } from "../restaurantTemplates";
@@ -19,6 +20,8 @@ export function FamilyKitchenHeaderAndHero({
     config: SiteTemplateRenderProps["config"];
     profile: SiteTemplateRenderProps["profile"];
 }) {
+    const t = useTranslations("siteTemplates.familyKitchen");
+    const tc = useTranslations("siteTemplates.common");
     const cc = config.customCopy ?? {};
     const lrHeroRef = useRef<HTMLElement | null>(null);
     const { scrollYProgress: lrHeroScroll } = useScroll({
@@ -26,7 +29,11 @@ export function FamilyKitchenHeaderAndHero({
         offset: ["start start", "end start"],
     });
     const lrHeroImgY = useTransform(lrHeroScroll, [0, 1], [0, 38]);
-    const aboutStats = buildFamilyAboutStats(config);
+    const aboutStats = buildFamilyAboutStats(config, t);
+    const badgeText = config.badgeText || t("badgeText");
+    const heroHeadline = config.heroHeadline || t("heroHeadline");
+    const heroSubheadline = config.heroSubheadline || t("heroSubheadline");
+    const ctaText = config.ctaLabel || t("ctaLabel");
 
     return (
         <>
@@ -34,7 +41,7 @@ export function FamilyKitchenHeaderAndHero({
                 <div className="mx-auto max-w-[1360px] space-y-2.5">
                     <div className="flex justify-center">
                         <span className="rounded-full bg-white border border-[#F2E4D8] px-4 py-1 text-xs font-medium text-[#3B3B3B] shadow-2xs">
-                            {config.badgeText}
+                            {badgeText}
                         </span>
                     </div>
 
@@ -51,26 +58,26 @@ export function FamilyKitchenHeaderAndHero({
 
                         <nav className="hidden md:flex items-center gap-7 text-xs font-semibold uppercase tracking-wider text-white/95">
                             <a href="#top" className="hover:opacity-75">
-                                HOME
+                                {t("navHome")}
                             </a>
                             {config.sections.story ? (
                                 <a href="#about" className="hover:opacity-75">
-                                    ABOUT
+                                    {t("navAbout")}
                                 </a>
                             ) : null}
                             {config.sections.menu ? (
                                 <a href="#menu" className="hover:opacity-75">
-                                    MENU
+                                    {t("navMenu")}
                                 </a>
                             ) : null}
                             {config.sections.gallery ? (
                                 <a href="#gallery" className="hover:opacity-75">
-                                    GALLERY
+                                    {t("navGallery")}
                                 </a>
                             ) : null}
                             {config.sections.reviews !== false ? (
                                 <a href="#reviews" className="hover:opacity-75">
-                                    REVIEWS
+                                    {t("navReviews")}
                                 </a>
                             ) : null}
                         </nav>
@@ -79,7 +86,7 @@ export function FamilyKitchenHeaderAndHero({
                             href="#menu"
                             className="inline-flex items-center gap-1.5 rounded-full border border-white/50 px-4 py-1.5 text-xs font-semibold uppercase tracking-wider text-white hover:bg-white hover:text-[#B27647] transition-colors"
                         >
-                            <span>Menu</span>
+                            <span>{tc("menu")}</span>
                             <span>→</span>
                         </a>
                     </header>
@@ -113,28 +120,28 @@ export function FamilyKitchenHeaderAndHero({
                                         className="lunarossa-display text-2xl sm:text-[28px] uppercase tracking-tight"
                                         style={{ color: FAMILY_CARAMEL }}
                                     >
-                                        ENDLESS
+                                        {t("endlessLabel")}
                                     </span>
                                     <span className="text-xs font-bold uppercase tracking-widest text-[#8F213E]">
-                                        • {config.badgeText}
+                                        • {badgeText}
                                     </span>
                                 </div>
                                 <h1
                                     className="lunarossa-display text-6xl sm:text-8xl lg:text-[108px] uppercase leading-[0.84] tracking-[-2px]"
                                     style={{ color: FAMILY_CARAMEL }}
                                 >
-                                    {config.heroHeadline}
+                                    {heroHeadline}
                                 </h1>
                                 <p
                                     className="lunarossa-display text-2xl sm:text-[28px] uppercase tracking-tight pt-1"
                                     style={{ color: FAMILY_CARAMEL }}
                                 >
-                                    TASTE THE JOY!
+                                    {t("tasteTheJoy")}
                                 </p>
                             </div>
 
                             <p className="text-base text-[#3B3B3B] max-w-lg leading-[1.7]">
-                                {profile?.tagline || config.heroSubheadline}
+                                {profile?.tagline || heroSubheadline}
                             </p>
 
                             <div className="pt-2 flex flex-wrap items-center gap-3">
@@ -143,9 +150,7 @@ export function FamilyKitchenHeaderAndHero({
                                     className="inline-flex items-center gap-2 rounded-[10px] px-8 py-3 text-sm font-semibold uppercase tracking-wide text-white transition-transform hover:scale-[1.03]"
                                     style={{ backgroundColor: FAMILY_BERRY }}
                                 >
-                                    <span>
-                                        {config.ctaLabel || "VIEW MENU"}
-                                    </span>
+                                    <span>{ctaText}</span>
                                     <span>→</span>
                                 </a>
                             </div>
@@ -179,7 +184,7 @@ export function FamilyKitchenHeaderAndHero({
                                     style={{ backgroundColor: FAMILY_BERRY }}
                                 />
                                 <span className="text-xs font-bold uppercase tracking-wider text-[#B27647]">
-                                    100% Fresh Daily
+                                    {t("freshDailyBadge")}
                                 </span>
                             </motion.div>
                         </motion.div>
@@ -205,12 +210,10 @@ export function FamilyKitchenHeaderAndHero({
                                     className="lunarossa-display text-4xl sm:text-5xl lg:text-[60px] uppercase leading-[0.92] tracking-[-1px]"
                                     style={{ color: FAMILY_CARAMEL }}
                                 >
-                                    {cc.aboutTitle ||
-                                        "THE HEART BEHIND OUR KITCHEN"}
+                                    {cc.aboutTitle || t("aboutTitle")}
                                 </h2>
                                 <p className="text-base text-[#3B3B3B] leading-[1.7]">
-                                    {profile?.story ||
-                                        "Our family kitchen was created to share fresh, slow-cooked goodness made from traditional recipes and warm hospitality."}
+                                    {profile?.story || t("storyFallback")}
                                 </p>
                             </motion.div>
 

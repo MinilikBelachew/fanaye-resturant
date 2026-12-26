@@ -42,6 +42,7 @@ export const ManagerForceClockOutModal: React.FC<
     ManagerForceClockOutModalProps
 > = ({ open, onOpenChange, session, candidates, onSuccess }) => {
     const t = useTranslations("managerForceClockOut");
+    const tCommon = useTranslations("common");
     const [managerForceClockOut, { isLoading: isWaiterLoading }] =
         useManagerForceClockOutMutation();
     const [managerForceCloseCashier, { isLoading: isCashierLoading }] =
@@ -254,7 +255,7 @@ export const ManagerForceClockOutModal: React.FC<
                         type="button"
                         onClick={() => onOpenChange(false)}
                         className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
-                        aria-label="Close"
+                        aria-label={tCommon("close")}
                     >
                         <X className="size-4" />
                     </button>

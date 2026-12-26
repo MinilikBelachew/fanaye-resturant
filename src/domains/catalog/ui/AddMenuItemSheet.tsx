@@ -208,7 +208,7 @@ export default function AddMenuItemSheet(props: AddMenuItemSheetProps) {
                                     onClick={() => setConfirmDialog(null)}
                                     className="h-9 rounded-lg text-[13px]"
                                 >
-                                    Cancel
+                                    {t("cancel")}
                                 </Button>
                                 <Button
                                     onClick={() =>

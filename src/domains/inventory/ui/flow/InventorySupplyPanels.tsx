@@ -257,6 +257,7 @@ export function RequestSupplyPanel() {
 
 export function PendingSupplyPanel() {
     const t = useTranslations("inventory");
+    const ts = useTranslations("inventory.supply");
     const { data: siteRes } = useGetTenantSiteQuery();
     const staff = useAppSelector(selectCurrentStaff);
     const isOwner = staff?.role === "OWNER_ADMIN";
@@ -292,22 +293,20 @@ export function PendingSupplyPanel() {
         try {
             await approve({
                 id: req.id,
-                decisionNote: "Approved by Owner",
+                decisionNote: ts("decisionNoteApprovedByOwner"),
             }).unwrap();
-            toast.success(
-                "Supply request approved. Central warehouse can now prepare.",
-            );
+            toast.success(ts("toastApproved"));
         } catch (err) {
-            toast.fromUnknown(err, "Failed to approve request.");
+            toast.fromUnknown(err, ts("errApprove"));
         }
     }
 
     async function onStartPrepare(req: InventorySupplyRequest) {
         try {
             await startPreparing({ id: req.id }).unwrap();
-            toast.success("Preparation started. Status updated to PREPARING.");
+            toast.success(ts("toastPrepStarted"));
         } catch (err) {
-            toast.fromUnknown(err, "Failed to start preparation.");
+            toast.fromUnknown(err, ts("errStartPrep"));
         }
     }
 
@@ -351,17 +350,17 @@ export function PendingSupplyPanel() {
                                     : "text-slate-gray hover:text-foreground",
                             )}
                         >
-                            {tab === "ALL" && "All Requests"}
-                            {tab === "SUBMITTED" && "Awaiting Approval"}
-                            {tab === "APPROVED" && "Ready to Prepare"}
-                            {tab === "PREPARING" && "In Preparation"}
+                            {tab === "ALL" && ts("filterAll")}
+                            {tab === "SUBMITTED" && ts("filterSubmitted")}
+                            {tab === "APPROVED" && ts("filterApproved")}
+                            {tab === "PREPARING" && ts("filterPreparing")}
                         </button>
                     ))}
                 </div>
                 <p className="text-[11px] text-slate-gray">
                     {requireOwnerApproval
-                        ? "Owner approval setting: ON (Owner review required)"
-                        : "Owner approval setting: OFF (Direct preparation)"}
+                        ? ts("ownerApprovalOn")
+                        : ts("ownerApprovalOff")}
                 </p>
             </div>
 
@@ -372,8 +371,15 @@ export function PendingSupplyPanel() {
                     </p>
                     <p className="mt-1 text-[11px] text-slate-gray/80">
                         {statusFilter === "ALL"
-                            ? "All branch supply requests have been fulfilled or dispatched."
-                            : `No supply requests in ${statusFilter} status.`}
+                            ? ts("allFulfilledHint")
+                            : ts("noneInStatus", {
+                                  status:
+                                      statusFilter === "SUBMITTED"
+                                          ? ts("filterSubmitted")
+                                          : statusFilter === "APPROVED"
+                                            ? ts("filterApproved")
+                                            : ts("filterPreparing"),
+                              })}
                     </p>
                 </div>
             ) : (
@@ -408,37 +414,39 @@ export function PendingSupplyPanel() {
                                             {req.status === "SUBMITTED" && (
                                                 <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-amber-600 dark:text-amber-400 border border-amber-500/20">
                                                     <Clock className="size-3" />
-                                                    Awaiting Owner Approval
+                                                    {ts("badgeAwaitingOwner")}
                                                 </span>
                                             )}
                                             {req.status === "APPROVED" && (
                                                 <span className="inline-flex items-center gap-1 rounded-full bg-blue-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-blue-600 dark:text-blue-400 border border-blue-500/20">
                                                     <FileCheck className="size-3" />
-                                                    Approved by Owner · Ready to
-                                                    Prepare
+                                                    {ts("badgeApprovedReady")}
                                                 </span>
                                             )}
                                             {req.status === "PREPARING" && (
                                                 <span className="inline-flex items-center gap-1 rounded-full bg-purple-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-purple-600 dark:text-purple-400 border border-purple-500/20 animate-pulse">
                                                     <Boxes className="size-3" />
-                                                    Warehouse Storekeeper
-                                                    Preparing
+                                                    {ts("badgePreparing")}
                                                 </span>
                                             )}
                                             {req.status === "REJECTED" && (
                                                 <span className="inline-flex items-center gap-1 rounded-full bg-red-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-red-600 border border-red-500/20">
                                                     <XCircle className="size-3" />
-                                                    Rejected
+                                                    {ts("badgeRejected")}
                                                 </span>
                                             )}
                                             {req.submittedAt && (
                                                 <span className="text-[11px] text-slate-gray">
-                                                    Submitted{" "}
-                                                    {new Date(
-                                                        req.submittedAt,
-                                                    ).toLocaleTimeString([], {
-                                                        hour: "2-digit",
-                                                        minute: "2-digit",
+                                                    {ts("submittedAt", {
+                                                        time: new Date(
+                                                            req.submittedAt,
+                                                        ).toLocaleTimeString(
+                                                            [],
+                                                            {
+                                                                hour: "2-digit",
+                                                                minute: "2-digit",
+                                                            },
+                                                        ),
                                                     })}
                                                 </span>
                                             )}
@@ -460,7 +468,7 @@ export function PendingSupplyPanel() {
                                                         className="inline-flex items-center gap-1.5 h-8.5 rounded-xl bg-emerald-600 px-3 text-[12px] font-semibold text-white shadow-sm hover:bg-emerald-500 disabled:opacity-60 transition-colors"
                                                     >
                                                         <CheckCircle2 className="size-3.5" />
-                                                        Approve Request
+                                                        {ts("approveBtn")}
                                                     </button>
                                                     <button
                                                         type="button"
@@ -471,7 +479,7 @@ export function PendingSupplyPanel() {
                                                         className="inline-flex items-center gap-1 h-8.5 rounded-xl border border-hairline px-3 text-[12px] font-medium text-slate-gray hover:bg-surface-ivory disabled:opacity-60 transition-colors"
                                                     >
                                                         <X className="size-3.5" />
-                                                        Reject
+                                                        {ts("rejectBtn")}
                                                     </button>
                                                 </>
                                             )}
@@ -482,7 +490,9 @@ export function PendingSupplyPanel() {
                                             requireOwnerApproval && (
                                                 <span className="text-[11px] font-medium text-amber-600 dark:text-amber-400 bg-amber-500/10 px-3 py-1.5 rounded-xl border border-amber-500/20 flex items-center gap-1.5">
                                                     <Clock className="size-3.5" />
-                                                    Pending Owner Approval
+                                                    {ts(
+                                                        "pendingOwnerApprovalBadge",
+                                                    )}
                                                 </span>
                                             )}
 
@@ -497,7 +507,7 @@ export function PendingSupplyPanel() {
                                                 className="inline-flex items-center gap-1.5 h-8.5 rounded-xl bg-indigo-600 px-3 text-[12px] font-semibold text-white shadow-sm hover:bg-indigo-500 disabled:opacity-60 transition-colors"
                                             >
                                                 <Boxes className="size-3.5" />
-                                                Start Preparing
+                                                {ts("startPreparingBtn")}
                                             </button>
                                         )}
 
@@ -512,7 +522,7 @@ export function PendingSupplyPanel() {
                                                 className="inline-flex items-center gap-1.5 h-8.5 rounded-xl bg-brand px-3.5 text-[12px] font-semibold text-white shadow-sm hover:opacity-95 disabled:opacity-60 transition-colors"
                                             >
                                                 <Truck className="size-3.5" />
-                                                Dispatch & Ship
+                                                {ts("dispatchShipBtn")}
                                             </button>
                                         )}
                                     </div>
@@ -521,7 +531,9 @@ export function PendingSupplyPanel() {
                                 {/* Items list */}
                                 <div className="mt-3 pt-3 border-t border-hairline">
                                     <p className="text-[11px] font-semibold text-slate-gray uppercase tracking-wider mb-1.5">
-                                        Requested Items ({req.lines.length})
+                                        {ts("requestedItemsHeading", {
+                                            count: req.lines.length,
+                                        })}
                                     </p>
                                     <div className="grid gap-1.5 sm:grid-cols-2">
                                         {req.lines.map(line => (
@@ -549,7 +561,7 @@ export function PendingSupplyPanel() {
 
                                 {req.note && (
                                     <p className="mt-2 text-[11px] text-slate-gray italic bg-surface-ivory/40 p-2 rounded-lg">
-                                        Note: {req.note}
+                                        {ts("noteLine", { note: req.note })}
                                     </p>
                                 )}
                             </div>
@@ -570,6 +582,7 @@ export function PendingSupplyPanel() {
 
 export function MySupplyRequestsPanel() {
     const t = useTranslations("inventory");
+    const ts = useTranslations("inventory.supply");
     const polling = usePollingOptions("live");
     const { data, isLoading } = useListSupplyRequestsQuery(
         {
@@ -611,8 +624,7 @@ export function MySupplyRequestsPanel() {
     return (
         <div className="space-y-3">
             <p className="text-[12px] text-slate-gray">
-                Real-time tracking of stock requisitions sent from your branch
-                to the central warehouse.
+                {ts("myTrackSubtitle")}
             </p>
 
             <div className="space-y-2.5">
@@ -627,7 +639,9 @@ export function MySupplyRequestsPanel() {
                                 <div>
                                     <div className="flex items-center gap-2">
                                         <p className="text-[14px] font-semibold text-foreground">
-                                            Request #{req.id.slice(0, 8)}
+                                            {ts("requestTitle", {
+                                                id: req.id.slice(0, 8),
+                                            })}
                                         </p>
                                         <span className="text-[11px] text-slate-gray">
                                             {new Date(
@@ -643,8 +657,10 @@ export function MySupplyRequestsPanel() {
                                         </span>
                                     </div>
                                     <p className="text-[12px] text-slate-gray mt-0.5">
-                                        {req.lines.length} items requested from{" "}
-                                        {req.toLocation.name}
+                                        {ts("itemsRequestedFrom", {
+                                            count: req.lines.length,
+                                            location: req.toLocation.name,
+                                        })}
                                     </p>
                                 </div>
 
@@ -653,32 +669,32 @@ export function MySupplyRequestsPanel() {
                                     {req.status === "SUBMITTED" && (
                                         <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/10 px-3 py-1 text-[12px] font-semibold text-amber-600 dark:text-amber-400 border border-amber-500/20">
                                             <Clock className="size-3.5" />
-                                            Awaiting Owner Approval
+                                            {ts("badgeAwaitingOwner")}
                                         </span>
                                     )}
                                     {req.status === "APPROVED" && (
                                         <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-500/10 px-3 py-1 text-[12px] font-semibold text-blue-600 dark:text-blue-400 border border-blue-500/20">
                                             <FileCheck className="size-3.5" />
-                                            Approved · Queued for Packing
+                                            {ts("badgeApprovedQueued")}
                                         </span>
                                     )}
                                     {req.status === "PREPARING" && (
                                         <span className="inline-flex items-center gap-1.5 rounded-full bg-purple-500/10 px-3 py-1 text-[12px] font-semibold text-purple-600 dark:text-purple-400 border border-purple-500/20 animate-pulse">
                                             <Boxes className="size-3.5" />
-                                            Warehouse Preparing & Packing
+                                            {ts("badgePreparingPacking")}
                                         </span>
                                     )}
                                     {(req.status === "FULFILLED" ||
                                         req.status === "DISPATCHED") && (
                                         <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-3 py-1 text-[12px] font-semibold text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
                                             <Truck className="size-3.5" />
-                                            Dispatched · In Transit
+                                            {ts("badgeDispatched")}
                                         </span>
                                     )}
                                     {req.status === "REJECTED" && (
                                         <span className="inline-flex items-center gap-1.5 rounded-full bg-red-500/10 px-3 py-1 text-[12px] font-semibold text-red-600 border border-red-500/20">
                                             <XCircle className="size-3.5" />
-                                            Rejected by Owner
+                                            {ts("badgeRejectedOwner")}
                                         </span>
                                     )}
 
@@ -709,7 +725,7 @@ export function MySupplyRequestsPanel() {
                             ) : (
                                 <div className="mt-3 pt-3 border-t border-hairline space-y-2">
                                     <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-gray">
-                                        Line Items
+                                        {ts("lineItemsHeading")}
                                     </p>
                                     <div className="grid gap-1.5 sm:grid-cols-2">
                                         {req.lines.map(line => (
@@ -735,7 +751,9 @@ export function MySupplyRequestsPanel() {
                                     </div>
                                     {req.decisionNote && (
                                         <p className="mt-2 text-[11px] text-slate-gray bg-surface-ivory/50 p-2 rounded-lg">
-                                            Decision Note: {req.decisionNote}
+                                            {ts("decisionNoteLine", {
+                                                note: req.decisionNote,
+                                            })}
                                         </p>
                                     )}
                                 </div>

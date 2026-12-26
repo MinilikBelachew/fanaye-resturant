@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
 import { RestorchSpinner } from "@/components/common/RestorchSpinner";
 import { UtensilsCrossed } from "lucide-react";
 import {
@@ -20,6 +21,7 @@ import { cn } from "@/lib/utils";
 import type { StationRole } from "@/domains/identity/domain/role";
 
 export default function StationMenuBoard({ role }: { role: StationRole }) {
+    const t = useTranslations("stationMenu");
     const stationId = useAppSelector(
         state => state.identity.session?.stationId,
     );
@@ -47,9 +49,9 @@ export default function StationMenuBoard({ role }: { role: StationRole }) {
         if (!stationId) return;
         try {
             await markSoldOut({ stationId, menuItemId }).unwrap();
-            toast.success("Marked sold out", name);
+            toast.success(t("markedSoldOutToast"), name);
         } catch (err) {
-            toast.fromUnknown(err, "Could not mark sold out.");
+            toast.fromUnknown(err, t("soldOutError"));
         }
     }
 
@@ -57,9 +59,9 @@ export default function StationMenuBoard({ role }: { role: StationRole }) {
         if (!stationId) return;
         try {
             await clearSoldOut({ stationId, menuItemId }).unwrap();
-            toast.success("Available again", name);
+            toast.success(t("availableAgainToast"), name);
         } catch (err) {
-            toast.fromUnknown(err, "Could not make available.");
+            toast.fromUnknown(err, t("availableError"));
         }
     }
 
@@ -68,37 +70,39 @@ export default function StationMenuBoard({ role }: { role: StationRole }) {
         const raw = limitDrafts[menuItemId] ?? "";
         const remainingQty = Number(raw);
         if (!Number.isFinite(remainingQty) || remainingQty < 0) {
-            toast.error("Enter a valid remaining quantity.");
+            toast.error(t("invalidQtyError"));
             return;
         }
         try {
             await setLimit({ stationId, menuItemId, remainingQty }).unwrap();
             toast.success(
                 remainingQty === 0
-                    ? "Marked sold out"
-                    : `Limit set · ${remainingQty} left`,
+                    ? t("markedSoldOutToast")
+                    : t("limitSetToast", { qty: remainingQty }),
                 name,
             );
             setLimitDrafts(s => ({ ...s, [menuItemId]: "" }));
         } catch (err) {
-            toast.fromUnknown(err, "Could not set limit.");
+            toast.fromUnknown(err, t("limitError"));
         }
     }
 
     return (
         <DashboardFrame>
             <PageHeader
-                title="Station menu"
+                title={t("title")}
                 description={
                     data?.stationName
-                        ? `${data.stationName} — mark sold out or set how many you can still prepare.`
-                        : "Control what waiters can order from your station."
+                        ? t("subtitleWithStation", {
+                              station: data.stationName,
+                          })
+                        : t("subtitleGeneric")
                 }
             />
 
             {!stationId ? (
                 <p className="rounded-2xl border border-hairline bg-card p-6 text-[13px] text-slate-gray">
-                    No station is linked to this login.
+                    {t("noStationLinked")}
                 </p>
             ) : isLoading ? (
                 <div className="flex items-center justify-center p-16 text-slate-gray">
@@ -107,27 +111,27 @@ export default function StationMenuBoard({ role }: { role: StationRole }) {
             ) : isError ? (
                 <div className="rounded-2xl border border-hairline bg-card p-6">
                     <p className="text-[13px] text-destructive">
-                        Could not load station menu.
+                        {t("loadError")}
                     </p>
                     <Button
                         className="mt-3"
                         variant="outline"
                         onClick={() => void refetch()}
                     >
-                        Retry
+                        {t("retryBtn")}
                     </Button>
                 </div>
             ) : (
                 <div className="space-y-4">
                     <div className="flex flex-wrap gap-2 text-[12px]">
                         <span className="rounded-full bg-emerald-500/10 px-3 py-1 font-medium text-emerald-700">
-                            Available {counts.available}
+                            {t("availableBadge")} {counts.available}
                         </span>
                         <span className="rounded-full bg-amber-500/10 px-3 py-1 font-medium text-amber-700">
-                            Limited {counts.limited}
+                            {t("limitedBadge")} {counts.limited}
                         </span>
                         <span className="rounded-full bg-destructive-soft px-3 py-1 font-medium text-destructive">
-                            Sold out {counts.soldOut}
+                            {t("soldOutBadge")} {counts.soldOut}
                         </span>
                     </div>
 
@@ -135,7 +139,7 @@ export default function StationMenuBoard({ role }: { role: StationRole }) {
                         <div className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-hairline bg-card p-12 text-center text-slate-gray">
                             <UtensilsCrossed className="size-8 opacity-50" />
                             <p className="text-[14px] font-medium text-foreground">
-                                No dishes on this station
+                                {t("noDishesEmpty")}
                             </p>
                         </div>
                     ) : (
@@ -179,10 +183,14 @@ export default function StationMenuBoard({ role }: { role: StationRole }) {
                                                 )}
                                             >
                                                 {item.soldOut
-                                                    ? "Sold out"
+                                                    ? t("soldOutBadge")
                                                     : limited
-                                                      ? `${item.remainingQty} left`
-                                                      : "Available"}
+                                                      ? t("leftCount", {
+                                                            qty:
+                                                                item.remainingQty ??
+                                                                0,
+                                                        })
+                                                      : t("availableStatus")}
                                             </span>
                                         </div>
 
@@ -205,7 +213,7 @@ export default function StationMenuBoard({ role }: { role: StationRole }) {
                                                         )
                                                     }
                                                 >
-                                                    Available again
+                                                    {t("makeAvailableBtn")}
                                                 </Button>
                                             ) : (
                                                 <Button
@@ -220,7 +228,7 @@ export default function StationMenuBoard({ role }: { role: StationRole }) {
                                                         )
                                                     }
                                                 >
-                                                    Sold out
+                                                    {t("soldOutBtn")}
                                                 </Button>
                                             )}
                                         </div>
@@ -229,7 +237,9 @@ export default function StationMenuBoard({ role }: { role: StationRole }) {
                                             <Input
                                                 type="number"
                                                 min={0}
-                                                placeholder="Limit (e.g. 5)"
+                                                placeholder={t(
+                                                    "limitPlaceholder",
+                                                )}
                                                 value={
                                                     limitDrafts[item.id] ?? ""
                                                 }
@@ -252,7 +262,7 @@ export default function StationMenuBoard({ role }: { role: StationRole }) {
                                                     )
                                                 }
                                             >
-                                                Set limit
+                                                {t("setLimitBtn")}
                                             </Button>
                                         </div>
                                     </article>
@@ -261,8 +271,7 @@ export default function StationMenuBoard({ role }: { role: StationRole }) {
                         </div>
                     )}
                     <p className="text-[11px] text-slate-gray">
-                        Role context: {role}. Waiters are notified when you sell
-                        out or set a limit.
+                        {t("roleFooter", { role })}
                     </p>
                 </div>
             )}

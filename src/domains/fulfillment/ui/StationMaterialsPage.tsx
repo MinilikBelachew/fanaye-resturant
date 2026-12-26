@@ -1,8 +1,8 @@
 "use client";
 import { parseQty } from "@/lib/parseQty";
-import { asApiError } from "@/lib/apiError";
 
 import { useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
 import {
     Boxes,
     AlertTriangle,
@@ -31,19 +31,38 @@ import { Link } from "@/i18n/navigation";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 
-function formatTimeAgo(isoString?: string | null): string {
+type TStationMaterials = ReturnType<typeof useTranslations<"stationMaterials">>;
+
+function formatTimeAgo(
+    isoString: string | null | undefined,
+    t: TStationMaterials,
+): string {
     if (!isoString) return "—";
     const diffMs = Date.now() - new Date(isoString).getTime();
     const diffSec = Math.floor(diffMs / 1000);
-    if (diffSec < 60) return "just now";
+    if (diffSec < 60) return t("justNow");
     const diffMin = Math.floor(diffSec / 60);
-    if (diffMin < 60) return `${diffMin}m ago`;
+    if (diffMin < 60) return t("minutesAgo", { count: diffMin });
     const diffHr = Math.floor(diffMin / 60);
-    if (diffHr < 24) return `${diffHr}h ago`;
+    if (diffHr < 24) return t("hoursAgo", { count: diffHr });
     return new Date(isoString).toLocaleDateString([], {
         month: "short",
         day: "numeric",
     });
+}
+
+function formatMaterialStatus(status: string, t: TStationMaterials): string {
+    if (status === "RETURNED") return t("statusAwaitingAudit");
+    switch (status) {
+        case "ISSUED":
+            return t("statusIssued");
+        case "APPROVED":
+            return t("statusApproved");
+        case "DISPUTED":
+            return t("statusDisputed");
+        default:
+            return status;
+    }
 }
 
 type FilterTab = "pending" | "issued" | "disputed" | "all";
@@ -54,6 +73,7 @@ export default function StationMaterialsPage({
 }: {
     role?: string;
 }) {
+    const t = useTranslations("stationMaterials");
     const {
         data: issuesRes,
         isLoading,
@@ -143,14 +163,10 @@ export default function StationMaterialsPage({
                 issueId,
                 payload: { action: "APPROVE" },
             }).unwrap();
-            toast.success(
-                "Tableware return approved! Inventory balances restored.",
-            );
+            toast.success(t("approvedToast"));
             void refetch();
         } catch (err: unknown) {
-            toast.error(
-                asApiError(err).data?.message || "Failed to approve audit.",
-            );
+            toast.fromUnknown(err, t("approveError"));
         }
     }
 
@@ -166,7 +182,7 @@ export default function StationMaterialsPage({
                         className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-gray hover:text-foreground transition-colors"
                     >
                         <ArrowLeft className="size-3.5" />
-                        Back to Queue
+                        {t("backToQueue")}
                     </Link>
                     <div className="flex items-center gap-2.5">
                         <div className="rounded-lg bg-amber-500/10 p-2 text-amber-600 dark:text-amber-400">
@@ -175,18 +191,17 @@ export default function StationMaterialsPage({
                         <div>
                             <div className="flex items-center gap-2">
                                 <h1 className="text-xl sm:text-2xl font-normal text-foreground">
-                                    Returnable Tableware & Materials
+                                    {t("title")}
                                 </h1>
                                 {counts.pending > 0 && (
                                     <span className="rounded-full bg-amber-500 px-2 py-0.5 text-[11px] font-bold text-white animate-pulse">
-                                        {counts.pending} Awaiting Check
+                                        {counts.pending}{" "}
+                                        {t("awaitingCheckBadge")}
                                     </span>
                                 )}
                             </div>
                             <p className="text-xs text-slate-gray">
-                                Monitor tableware checked out to delivery
-                                waiters and verify returns to reconcile
-                                inventory balances.
+                                {t("subtitle")}
                             </p>
                         </div>
                     </div>
@@ -201,7 +216,7 @@ export default function StationMaterialsPage({
                         onClick={() => void refetch()}
                         disabled={isFetching}
                         className="h-8 px-2 text-slate-gray hover:text-foreground"
-                        title="Refresh"
+                        title={t("refreshTitle")}
                     >
                         <RefreshCw
                             className={cn(
@@ -223,7 +238,7 @@ export default function StationMaterialsPage({
                             onClick={() => setView("cards")}
                         >
                             <LayoutGrid className="size-3.5 sm:size-4" />
-                            Cards
+                            {t("viewCards")}
                         </button>
                         <button
                             type="button"
@@ -236,7 +251,7 @@ export default function StationMaterialsPage({
                             onClick={() => setView("table")}
                         >
                             <Table2 className="size-3.5 sm:size-4" />
-                            Table
+                            {t("viewTable")}
                         </button>
                     </div>
                 </div>
@@ -256,7 +271,7 @@ export default function StationMaterialsPage({
                         )}
                     >
                         <AlertOctagon className="size-3.5 text-amber-600 dark:text-amber-400" />
-                        Awaiting Audit ({counts.pending})
+                        {t("tabAwaitingAudit")} ({counts.pending})
                     </button>
                     <button
                         type="button"
@@ -269,7 +284,7 @@ export default function StationMaterialsPage({
                         )}
                     >
                         <Boxes className="size-3.5 text-sky-600 dark:text-sky-400" />
-                        With Waiters ({counts.issued})
+                        {t("tabWithWaiters")} ({counts.issued})
                     </button>
                     <button
                         type="button"
@@ -282,7 +297,7 @@ export default function StationMaterialsPage({
                         )}
                     >
                         <AlertTriangle className="size-3.5 text-rose-600 dark:text-rose-400" />
-                        Disputed ({counts.disputed})
+                        {t("tabDisputed")} ({counts.disputed})
                     </button>
                     <button
                         type="button"
@@ -294,14 +309,14 @@ export default function StationMaterialsPage({
                                 : "border-hairline bg-card text-slate-gray hover:bg-secondary/50",
                         )}
                     >
-                        All Issues ({counts.all})
+                        {t("tabAllIssues")} ({counts.all})
                     </button>
                 </div>
 
                 <div className="relative min-w-[220px] flex-1 max-w-sm">
                     <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
                     <Input
-                        placeholder="Search destination, waiter, item..."
+                        placeholder={t("searchPlaceholder")}
                         value={searchQuery}
                         onChange={e => setSearchQuery(e.target.value)}
                         className="h-9 pl-9 text-xs bg-card border-hairline"
@@ -313,7 +328,7 @@ export default function StationMaterialsPage({
             {isLoading ? (
                 <div className="p-16 text-center text-xs text-muted-foreground">
                     <RefreshCw className="size-6 animate-spin mx-auto mb-2 text-primary" />
-                    Loading tableware issues...
+                    {t("loadingMaterials")}
                 </div>
             ) : sortedIssues.length === 0 ? (
                 <div className="rounded-2xl border border-dashed border-hairline bg-card p-12 text-center text-slate-gray">
@@ -321,22 +336,20 @@ export default function StationMaterialsPage({
                         <>
                             <ShieldCheck className="size-12 text-emerald-500 mx-auto mb-3" />
                             <h3 className="text-base font-semibold text-foreground">
-                                No tableware awaiting audit!
+                                {t("noPendingAuditTitle")}
                             </h3>
                             <p className="mt-1 text-xs text-muted-foreground max-w-md mx-auto">
-                                All items returned by waiters have been verified
-                                and reconciled. When delivery waiters mark items
-                                returned, they will appear here.
+                                {t("noPendingAuditDesc")}
                             </p>
                         </>
                     ) : (
                         <>
                             <Boxes className="size-12 text-muted-foreground/60 mx-auto mb-3" />
                             <h3 className="text-base font-semibold text-foreground">
-                                No material issues found
+                                {t("noRecordsTitle")}
                             </h3>
                             <p className="mt-1 text-xs text-muted-foreground">
-                                Try changing your filter or search query.
+                                {t("noRecordsDesc")}
                             </p>
                         </>
                     )}
@@ -349,12 +362,12 @@ export default function StationMaterialsPage({
                         const isDisputed = issue.status === "DISPUTED";
                         const destination =
                             issue.order?.outsideOrder?.destinationName ||
-                            "Outside Order";
+                            t("outsideOrderFallback");
                         const customer =
                             issue.order?.outsideOrder?.customerName;
                         const waiterName =
                             issue.waiter?.employeeDisplayName ||
-                            "Assigned Waiter";
+                            t("assignedWaiterFallback");
                         const totalIssued = issue.lines.reduce(
                             (sum, l) => sum + parseQty(l.qtyIssued),
                             0,
@@ -395,7 +408,7 @@ export default function StationMaterialsPage({
                                         </div>
                                         {customer && (
                                             <p className="text-[11px] text-slate-gray truncate">
-                                                Recipient: {customer}
+                                                {t("recipientColon")} {customer}
                                             </p>
                                         )}
                                     </div>
@@ -412,9 +425,7 @@ export default function StationMaterialsPage({
                                                     : "bg-sky-500/15 text-sky-700 dark:text-sky-400 border border-sky-500/30",
                                         )}
                                     >
-                                        {isReturned
-                                            ? "Awaiting Audit"
-                                            : issue.status}
+                                        {formatMaterialStatus(issue.status, t)}
                                     </span>
                                 </div>
 
@@ -428,8 +439,8 @@ export default function StationMaterialsPage({
                                         <Clock className="size-3" />
                                         <span>
                                             {isReturned
-                                                ? `Returned ${formatTimeAgo(issue.returnedAt)}`
-                                                : `Issued ${formatTimeAgo(issue.issuedAt)}`}
+                                                ? `${t("returnedPrefix")} ${formatTimeAgo(issue.returnedAt, t)}`
+                                                : `${t("issuedPrefix")} ${formatTimeAgo(issue.issuedAt, t)}`}
                                         </span>
                                     </div>
                                 </div>
@@ -437,8 +448,9 @@ export default function StationMaterialsPage({
                                 {/* Items Overview Pills */}
                                 <div className="space-y-1.5">
                                     <p className="text-[11px] font-semibold text-slate-gray uppercase tracking-wider">
-                                        Tableware ({issue.lines.length} types ·{" "}
-                                        {totalIssued} total pcs)
+                                        {t("tablewareTitle")} (
+                                        {issue.lines.length} {t("typesUnit")} ·{" "}
+                                        {totalIssued} {t("totalPcsUnit")})
                                     </p>
                                     <div className="flex flex-wrap gap-1.5">
                                         {issue.lines.map(line => {
@@ -485,13 +497,14 @@ export default function StationMaterialsPage({
                                 {/* Shortfall or Dispute notice */}
                                 {totalShortfall > 0 && (
                                     <div className="rounded-lg border border-rose-500/30 bg-rose-500/10 p-2 text-xs text-rose-700 dark:text-rose-400 font-medium">
-                                        Shortfall: {totalShortfall} item(s)
-                                        missing or damaged
+                                        {t("shortfallBanner", {
+                                            count: totalShortfall,
+                                        })}
                                     </div>
                                 )}
                                 {issue.disputeReason && (
                                     <div className="rounded-lg border border-rose-500/30 bg-rose-500/10 p-2 text-xs text-rose-700 dark:text-rose-400">
-                                        <strong>Dispute Note:</strong>{" "}
+                                        <strong>{t("disputeNoteColon")}</strong>{" "}
                                         {issue.disputeReason}
                                     </div>
                                 )}
@@ -499,7 +512,7 @@ export default function StationMaterialsPage({
                                 {/* Action Buttons */}
                                 <div className="flex items-center justify-between gap-2 pt-1 border-t border-hairline">
                                     <span className="text-xs text-primary font-medium group-hover:underline flex items-center gap-1">
-                                        View Details{" "}
+                                        {t("viewDetails")}{" "}
                                         <ExternalLink className="size-3" />
                                     </span>
 
@@ -513,7 +526,7 @@ export default function StationMaterialsPage({
                                             className="h-7 px-2.5 text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-semibold cursor-pointer shadow-xs"
                                         >
                                             <Check className="size-3 mr-1" />
-                                            Approve Audit
+                                            {t("approveAuditBtn")}
                                         </Button>
                                     )}
                                 </div>
@@ -528,25 +541,25 @@ export default function StationMaterialsPage({
                         <thead className="border-b border-hairline bg-muted/30 text-slate-gray">
                             <tr>
                                 <th className="px-4 py-3 font-semibold">
-                                    Destination
+                                    {t("colDestination")}
                                 </th>
                                 <th className="px-4 py-3 font-semibold">
-                                    Status
+                                    {t("colStatus")}
                                 </th>
                                 <th className="px-4 py-3 font-semibold">
-                                    Waiter
+                                    {t("colWaiter")}
                                 </th>
                                 <th className="px-4 py-3 font-semibold">
-                                    Returned Time
+                                    {t("colReturnedTime")}
                                 </th>
                                 <th className="px-4 py-3 font-semibold">
-                                    Tableware Items
+                                    {t("colTablewareItems")}
                                 </th>
                                 <th className="px-4 py-3 font-semibold">
-                                    Shortfall
+                                    {t("colShortfall")}
                                 </th>
                                 <th className="px-4 py-3 font-semibold text-right">
-                                    Actions
+                                    {t("colActions")}
                                 </th>
                             </tr>
                         </thead>
@@ -556,10 +569,11 @@ export default function StationMaterialsPage({
                                 const isDisputed = issue.status === "DISPUTED";
                                 const destination =
                                     issue.order?.outsideOrder
-                                        ?.destinationName || "Outside Order";
+                                        ?.destinationName ||
+                                    t("outsideOrderFallback");
                                 const waiterName =
                                     issue.waiter?.employeeDisplayName ||
-                                    "Assigned Waiter";
+                                    t("assignedWaiterFallback");
                                 const totalIssued = issue.lines.reduce(
                                     (sum, l) => sum + parseQty(l.qtyIssued),
                                     0,
@@ -605,9 +619,10 @@ export default function StationMaterialsPage({
                                                             : "bg-sky-500/15 text-sky-700 dark:text-sky-400 border border-sky-500/30",
                                                 )}
                                             >
-                                                {isReturned
-                                                    ? "Awaiting Audit"
-                                                    : issue.status}
+                                                {formatMaterialStatus(
+                                                    issue.status,
+                                                    t,
+                                                )}
                                             </span>
                                         </td>
                                         <td className="px-4 py-3 text-slate-gray font-medium">
@@ -625,28 +640,33 @@ export default function StationMaterialsPage({
                                                     {issue.returnedAt
                                                         ? formatTimeAgo(
                                                               issue.returnedAt,
+                                                              t,
                                                           )
                                                         : formatTimeAgo(
                                                               issue.issuedAt,
+                                                              t,
                                                           )}
                                                 </span>
                                             </div>
                                         </td>
                                         <td className="px-4 py-3">
                                             <span className="text-foreground font-medium">
-                                                {issue.lines.length} types (
-                                                {totalIssued} pcs)
+                                                {issue.lines.length}{" "}
+                                                {t("typesUnit")} ({totalIssued}{" "}
+                                                {t("pcsUnit")})
                                             </span>
                                             {isReturned && (
                                                 <span className="ml-1 text-emerald-600 dark:text-emerald-400 font-semibold">
-                                                    · {totalReturned} ret
+                                                    · {totalReturned}{" "}
+                                                    {t("retShort")}
                                                 </span>
                                             )}
                                         </td>
                                         <td className="px-4 py-3">
                                             {totalShortfall > 0 ? (
                                                 <span className="rounded bg-rose-500/15 text-rose-700 dark:text-rose-400 px-1.5 py-0.5 font-bold">
-                                                    {totalShortfall} short
+                                                    {totalShortfall}{" "}
+                                                    {t("shortShort")}
                                                 </span>
                                             ) : (
                                                 <span className="text-muted-foreground">
@@ -668,7 +688,7 @@ export default function StationMaterialsPage({
                                                         disabled={auditing}
                                                         className="h-7 px-2.5 text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-semibold cursor-pointer shadow-xs"
                                                     >
-                                                        Approve
+                                                        {t("approveShort")}
                                                     </Button>
                                                 )}
                                                 <Button
@@ -676,7 +696,7 @@ export default function StationMaterialsPage({
                                                     variant="outline"
                                                     className="h-7 px-2 text-xs"
                                                 >
-                                                    Audit
+                                                    {t("auditBtn")}
                                                 </Button>
                                             </div>
                                         </td>

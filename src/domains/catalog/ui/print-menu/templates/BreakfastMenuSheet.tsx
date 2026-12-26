@@ -1,6 +1,7 @@
 import { QrCodeSvg } from "@/components/common/QrCodeSvg";
 import { formatEtb } from "@/lib/money";
 import { Heart, Leaf, UtensilsCrossed } from "lucide-react";
+import { useTranslations } from "next-intl";
 import LogoMark from "./LogoMark";
 import {
     type PrintMenuCategory,
@@ -122,6 +123,7 @@ export function BreakfastMenuSheet({
     qrUrl,
     tableLabel,
 }: PrintMenuTemplateProps) {
+    const t = useTranslations("printMenuStudio");
     const cream = "#F2EFE9";
     const ink = "#2C241B";
     const muted = "#8A8178";
@@ -146,7 +148,7 @@ export function BreakfastMenuSheet({
     const topPhoto = showImages ? (photos[0] ?? null) : null;
     const bottomPhoto = showImages ? (photos[1] ?? photos[0] ?? null) : null;
 
-    const brand = title.trim() || "Restaurant";
+    const brand = title.trim() || t("restaurantFallback");
     const year = new Date().getFullYear();
 
     return (
@@ -215,7 +217,7 @@ export function BreakfastMenuSheet({
                             color: muted,
                         }}
                     >
-                        EST. {year}
+                        {t("establishedPrefix")} {year}
                     </span>
                     <span style={{ width: 28, height: 1, background: muted }} />
                 </div>
@@ -229,7 +231,7 @@ export function BreakfastMenuSheet({
                         lineHeight: 1,
                     }}
                 >
-                    MENU
+                    {t("menuHeading")}
                 </h1>
                 <Leaf
                     style={{
@@ -249,7 +251,7 @@ export function BreakfastMenuSheet({
                         color: muted,
                     }}
                 >
-                    {subtitle || "Good food. Good mood."}
+                    {subtitle || t("breakfastSubtitle")}
                 </p>
             </header>
 
@@ -328,7 +330,7 @@ export function BreakfastMenuSheet({
                                     textAlign: "center",
                                 }}
                             >
-                                Made with love
+                                {t("madeWithLove")}
                                 <Heart
                                     style={{
                                         width: 10,
@@ -395,8 +397,8 @@ export function BreakfastMenuSheet({
                         }}
                     />
                     {tableLabel
-                        ? `Thank you · ${tableLabel}`
-                        : "Thank you for choosing us!"}
+                        ? t("thankYouTable", { table: tableLabel })
+                        : t("thankYouDefault")}
                 </p>
                 {showQrCode ? (
                     <div

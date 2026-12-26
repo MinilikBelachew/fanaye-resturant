@@ -25,15 +25,7 @@ import { usePathname, useRouter } from "@/i18n/navigation";
 import { formatEtb } from "@/lib/money";
 import { toast } from "@/lib/toast";
 
-const DAY_OPTIONS: ReadonlyArray<{ value: number; label: string }> = [
-    { value: 1, label: "Mon" },
-    { value: 2, label: "Tue" },
-    { value: 3, label: "Wed" },
-    { value: 4, label: "Thu" },
-    { value: 5, label: "Fri" },
-    { value: 6, label: "Sat" },
-    { value: 7, label: "Sun" },
-];
+const WEEKDAY_VALUES = [1, 2, 3, 4, 5, 6, 7] as const;
 
 const ADJUSTMENT_LABEL_KEY: Record<
     MenuPriceAdjustmentKind,
@@ -62,6 +54,7 @@ function listBase(pathname: string) {
 
 export default function TimedPricingBoard() {
     const t = useTranslations("managerTimedPricing");
+    const tDays = useTranslations("weekdays");
     const pathname = usePathname();
     const router = useRouter();
     const { data, isLoading, isError } = useMenuPriceRulesQuery();
@@ -139,10 +132,12 @@ export default function TimedPricingBoard() {
                     ) : (
                         <span className="text-[13px]">
                             {(row.daysOfWeek ?? [])
-                                .map(
-                                    d =>
-                                        DAY_OPTIONS.find(o => o.value === d)
-                                            ?.label ?? d,
+                                .map(d =>
+                                    WEEKDAY_VALUES.includes(
+                                        d as (typeof WEEKDAY_VALUES)[number],
+                                    )
+                                        ? tDays(String(d))
+                                        : String(d),
                                 )
                                 .join(" ")}{" "}
                             {row.startLocalTime}–{row.endLocalTime}
@@ -270,7 +265,7 @@ export default function TimedPricingBoard() {
                 ),
             },
         ],
-        [ending, onDelete, t, updateRule, updating],
+        [ending, onDelete, t, tDays, updateRule, updating],
     );
 
     if (isError) {

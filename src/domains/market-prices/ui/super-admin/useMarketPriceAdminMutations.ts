@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type ChangeEvent, type FormEvent } from "react";
+import { useTranslations } from "next-intl";
 import {
     useCreateMarketCategoryMutation,
     useCreateMarketItemMutation,
@@ -35,6 +36,7 @@ export function useMarketPriceAdminMutations({
     categories: CategoryOrUnitRef[];
     units: CategoryOrUnitRef[];
 }) {
+    const t = useTranslations("marketPrices");
     const [itemSheetOpen, setItemSheetOpen] = useState(false);
     const [editingItem, setEditingItem] = useState<MarketItem | null>(null);
     const [itemName, setItemName] = useState("");
@@ -107,9 +109,9 @@ export function useMarketPriceAdminMutations({
         try {
             const res = await uploadPhoto(file).unwrap();
             setItemPhotoUrl(res.file.path);
-            toast.success("Photo uploaded.");
+            toast.success(t("toasts.photoUploaded"));
         } catch (err: unknown) {
-            showMarketApiError(err, "Failed to upload photo.");
+            showMarketApiError(err, t("toasts.photoUploadFailed"));
         } finally {
             e.target.value = "";
         }
@@ -129,7 +131,7 @@ export function useMarketPriceAdminMutations({
                     isFeaturedOnLanding: itemFeatured,
                     isActive: itemActive,
                 }).unwrap();
-                toast.success("Item updated.");
+                toast.success(t("toasts.itemUpdated"));
             } else {
                 await createItem({
                     name: itemName.trim(),
@@ -139,11 +141,11 @@ export function useMarketPriceAdminMutations({
                     description: itemDesc.trim() || undefined,
                     isFeaturedOnLanding: itemFeatured,
                 }).unwrap();
-                toast.success("Item added.");
+                toast.success(t("toasts.itemAdded"));
             }
             setItemSheetOpen(false);
         } catch (err: unknown) {
-            showMarketApiError(err, "Failed to save item.");
+            showMarketApiError(err, t("toasts.itemSaveFailed"));
         }
     };
 
@@ -157,9 +159,9 @@ export function useMarketPriceAdminMutations({
             }).unwrap();
             setNewMarketName("");
             setNewMarketArea("");
-            toast.success("Marketplace added.");
+            toast.success(t("toasts.marketplaceAdded"));
         } catch (err: unknown) {
-            showMarketApiError(err, "Failed to add marketplace.");
+            showMarketApiError(err, t("toasts.marketplaceAddFailed"));
         }
     };
 
@@ -169,9 +171,9 @@ export function useMarketPriceAdminMutations({
         try {
             await createCategory({ name: newCatName.trim() }).unwrap();
             setNewCatName("");
-            toast.success("Category added.");
+            toast.success(t("toasts.categoryAdded"));
         } catch (err: unknown) {
-            showMarketApiError(err, "Failed to add category.");
+            showMarketApiError(err, t("toasts.categoryAddFailed"));
         }
     };
 
@@ -185,9 +187,9 @@ export function useMarketPriceAdminMutations({
             }).unwrap();
             setNewUnitCode("");
             setNewUnitLabel("");
-            toast.success("Unit added.");
+            toast.success(t("toasts.unitAdded"));
         } catch (err: unknown) {
-            showMarketApiError(err, "Failed to add unit.");
+            showMarketApiError(err, t("toasts.unitAddFailed"));
         }
     };
 
@@ -200,14 +202,14 @@ export function useMarketPriceAdminMutations({
                 email: repEmail.trim() || undefined,
                 password: repPassword.trim(),
             }).unwrap();
-            toast.success("Market Reporter account created.");
+            toast.success(t("toasts.reporterCreated"));
             setReporterSheetOpen(false);
             setRepName("");
             setRepPhone("");
             setRepEmail("");
             setRepPassword("");
         } catch (err: unknown) {
-            showMarketApiError(err, "Failed to create reporter.");
+            showMarketApiError(err, t("toasts.reporterCreateFailed"));
         }
     };
 

@@ -11,14 +11,15 @@ import { cn } from "@/lib/utils";
 
 export default function ManagerTablesPage() {
     const t = useTranslations("managerTables");
+    const tHdr = useTranslations("pageHeaders");
     const [mode, setMode] = useState<"live" | "configure">("configure");
 
     return (
         <DashboardFrame>
             <PageHeader
-                eyebrow="House"
-                title="Tables"
-                description="Create places and tables, assign waiters, and monitor the live floor."
+                eyebrow={tHdr("houseEyebrow")}
+                title={tHdr("managerTablesTitle")}
+                description={tHdr("managerTablesDesc")}
             />
 
             <div className="mb-5">

@@ -1,6 +1,6 @@
 "use client";
 
-import { useLocale } from "next-intl";
+import { useTranslations } from "next-intl";
 import { useListPublicMarketItemsQuery } from "@/context/services/marketPricesApi";
 import { filePublicUrl } from "@/domains/catalog/application/mapAdminMenu";
 import { Link } from "@/i18n/navigation";
@@ -12,13 +12,13 @@ import {
     TrendingUp,
 } from "lucide-react";
 
-function formatBirr(value: number | null, isAm: boolean) {
+function formatMarketPrice(value: number | null, currencyUnit: string) {
     if (value == null || Number.isNaN(value)) return "—";
-    return `${Math.round(value).toLocaleString()} ${isAm ? "ብር" : "ETB"}`;
+    return `${Math.round(value).toLocaleString()} ${currencyUnit}`;
 }
 
 export default function LandingMarquee() {
-    const isAm = useLocale() === "am";
+    const t = useTranslations("landingExtra.marquee");
     const { data, isLoading } = useListPublicMarketItemsQuery({ limit: 12 });
     const items = (data?.items ?? []).filter(
         item => item.averagePrice !== null,
@@ -60,16 +60,12 @@ export default function LandingMarquee() {
                     <div className="flex items-center gap-3">
                         <span className="inline-flex items-center gap-2 rounded-full border border-orange-500/20 bg-orange-500/10 px-2.5 py-1 text-[10px] font-mono font-semibold uppercase tracking-[0.14em] text-orange-600 dark:text-orange-400">
                             <span className="size-1.5 rounded-full bg-orange-500 animate-pulse" />
-                            {isAm ? "ቀጥታ ገበያ" : "Live Gebeya"}
+                            {t("liveGebeya")}
                         </span>
                         <span className="text-xs text-muted-foreground">
-                            {isAm
-                                ? "ዕለታዊ የጅምላ ግብዓት ዋጋዎች"
-                                : "Daily wholesale ingredient benchmarks"}
+                            {t("subtitle")}
                             {items.length > 0
-                                ? isAm
-                                    ? ` · ${items.length} እቃዎች`
-                                    : ` · ${items.length} tracked`
+                                ? t("trackedSuffix", { count: items.length })
                                 : ""}
                         </span>
                     </div>
@@ -78,9 +74,7 @@ export default function LandingMarquee() {
                         href="/market-prices"
                         className="group inline-flex items-center gap-1.5 rounded-full border border-border/70 bg-card/60 px-3.5 py-1.5 text-xs font-medium text-foreground/85 transition-all hover:border-orange-500/40 hover:text-orange-600 dark:hover:text-orange-400"
                     >
-                        <span>
-                            {isAm ? "ሁሉንም የገበያ ዋጋ ይመልከቱ" : "All Market Prices"}
-                        </span>
+                        <span>{t("allMarketPrices")}</span>
                         <ArrowUpRight className="size-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                     </Link>
                 </div>
@@ -157,9 +151,9 @@ export default function LandingMarquee() {
 
                                             <div className="mt-1 flex items-baseline gap-1.5 text-xs">
                                                 <span className="font-mono font-bold text-foreground">
-                                                    {formatBirr(
+                                                    {formatMarketPrice(
                                                         item.averagePrice,
-                                                        isAm,
+                                                        t("currencyUnit"),
                                                     )}
                                                 </span>
                                                 <span className="text-[11px] text-muted-foreground">
@@ -169,12 +163,10 @@ export default function LandingMarquee() {
                                                     <span className="text-[11px] text-muted-foreground/75">
                                                         ·{" "}
                                                         {item.marketplaceCount}{" "}
-                                                        {isAm
-                                                            ? "ገበያ"
-                                                            : item.marketplaceCount ===
-                                                                1
-                                                              ? "mkt"
-                                                              : "mkts"}
+                                                        {item.marketplaceCount ===
+                                                        1
+                                                            ? t("mktSingular")
+                                                            : t("mktPlural")}
                                                     </span>
                                                 ) : null}
                                             </div>
@@ -189,13 +181,9 @@ export default function LandingMarquee() {
                         href="/market-prices"
                         className="flex items-center justify-between w-full rounded-2xl border border-border/60 bg-card/60 px-5 py-3.5 text-xs text-muted-foreground hover:border-orange-500/40 hover:text-foreground transition-colors"
                     >
-                        <span>
-                            {isAm
-                                ? "ዕለታዊ የጅምላ ግብዓት ዋጋዎችን በየገበያው በቀጥታ ይከታተሉ።"
-                                : "Track daily wholesale ingredient prices across local markets in real time."}
-                        </span>
+                        <span>{t("emptyFallbackBanner")}</span>
                         <span className="inline-flex items-center gap-1 font-semibold text-orange-600 dark:text-orange-400 shrink-0 ml-4">
-                            {isAm ? "የገበያ ዋጋ ይመልከቱ" : "Explore Market Prices"}
+                            {t("exploreMarketPrices")}
                             <ArrowUpRight className="size-3.5" />
                         </span>
                     </Link>

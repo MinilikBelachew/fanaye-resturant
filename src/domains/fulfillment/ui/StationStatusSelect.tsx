@@ -65,6 +65,8 @@ export default function StationStatusSelect({
     ticket: StationTicket;
     workflowMode?: string | null;
 }) {
+    const tQ = useTranslations("stationQueue");
+    const tState = useTranslations("stationStates");
     const t = useTranslations("stationTicket");
     const [acknowledge] = useAcknowledgeOrderItemMutation();
     const [start] = useStartPreparationMutation();
@@ -91,7 +93,7 @@ export default function StationStatusSelect({
                           : "secondary"
                 }
             >
-                {stationStateLabel(ticket.state)}
+                {stationStateLabel(ticket.state, tState)}
             </Badge>
         );
     }
@@ -137,7 +139,7 @@ export default function StationStatusSelect({
         try {
             await cannotPrepare({
                 ...body,
-                reasonDetail: "Cannot prepare",
+                reasonDetail: tQ("cannotPrepareReason"),
                 markSoldOut,
             }).unwrap();
             toast.success(
@@ -200,12 +202,14 @@ export default function StationStatusSelect({
                         tone(ticket),
                     )}
                 >
-                    <SelectValue>{stationStateLabel(ticket.state)}</SelectValue>
+                    <SelectValue>
+                        {stationStateLabel(ticket.state, tState)}
+                    </SelectValue>
                 </SelectTrigger>
                 <SelectContent align="start">
                     {SETTABLE.filter(state => canSelect(state)).map(state => (
                         <SelectItem key={state} value={state}>
-                            {stationStateLabel(state)}
+                            {stationStateLabel(state, tState)}
                         </SelectItem>
                     ))}
                 </SelectContent>

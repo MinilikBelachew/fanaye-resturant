@@ -1,47 +1,46 @@
 "use client";
 
 import { Clock3, HandCoins, Phone, UserRound, Wallet } from "lucide-react";
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { Link, usePathname } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 
 const ITEMS = [
     {
         href: "/dispatcher",
-        en: "Calls",
-        am: "ጥሪዎች",
+        navKey: "calls" as const,
+        fallback: "Calls",
         icon: Phone,
         exact: true as const,
     },
     {
         href: "/dispatcher/unpaid",
-        en: "Unpaid",
-        am: "ያልተከፈለ",
+        navKey: "unpaid" as const,
+        fallback: "Unpaid",
         icon: HandCoins,
     },
     {
         href: "/dispatcher/cash",
-        en: "Cash",
-        am: "ጥሬ ገንዘብ",
+        navKey: "cashShort" as const,
+        fallback: "Cash",
         icon: Wallet,
     },
     {
         href: "/dispatcher/shift",
-        en: "Shift",
-        am: "ፈረቃ",
+        navKey: "shift" as const,
+        fallback: "Shift",
         icon: Clock3,
     },
     {
         href: "/dispatcher/profile",
-        en: "Profile",
-        am: "መገለጫ",
+        navKey: "profileShort" as const,
+        fallback: "Profile",
         icon: UserRound,
     },
 ];
 
 export default function DispatcherBottomNav() {
     const pathname = usePathname();
-    const isAm = useLocale() === "am";
     const tNav = useTranslations("appNav");
 
     return (
@@ -54,22 +53,10 @@ export default function DispatcherBottomNav() {
                             ? pathname === item.href ||
                               pathname.startsWith("/dispatcher/calls")
                             : pathname.startsWith(item.href);
-                    const navKey =
-                        item.href === "/dispatcher"
-                            ? "calls"
-                            : item.href === "/dispatcher/unpaid"
-                              ? "unpaid"
-                              : item.href === "/dispatcher/shift"
-                                ? "shift"
-                                : item.href === "/dispatcher/profile"
-                                  ? "profile"
-                                  : null;
                     const label =
-                        navKey && tNav.has(navKey)
-                            ? tNav(navKey)
-                            : isAm
-                              ? item.am
-                              : item.en;
+                        typeof tNav.has === "function" && tNav.has(item.navKey)
+                            ? tNav(item.navKey)
+                            : item.fallback;
                     return (
                         <li key={item.href}>
                             <Link

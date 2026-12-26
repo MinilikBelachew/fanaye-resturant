@@ -151,7 +151,7 @@ export default function LandingRoiCalculator() {
                                     {t("annualValue")}
                                 </span>
                                 <span className="rounded-full bg-secondary px-2 py-0.2 text-[10px] font-bold text-foreground">
-                                    +ROI Positive
+                                    {t("roiPositiveBadge")}
                                 </span>
                             </div>
 

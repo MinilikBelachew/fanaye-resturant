@@ -13,18 +13,17 @@ import {
 import { RestorchSpinner } from "@/components/common/RestorchSpinner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useTranslations } from "next-intl";
 import type { QrMenuConfig } from "@/context/services/qrMenuApi";
 import type { GuestServiceCallType } from "./guestMenuTypes";
 
 export function GuestServiceBellModal({
     open,
-    isAm,
     isSubmittingService,
     onServiceCall,
     onClose,
 }: {
     open: boolean;
-    isAm: boolean;
     isSubmittingService: boolean;
     onServiceCall: (
         type: GuestServiceCallType,
@@ -32,6 +31,7 @@ export function GuestServiceBellModal({
     ) => Promise<void>;
     onClose: () => void;
 }) {
+    const t = useTranslations("guestMenu");
     if (!open) return null;
 
     return (
@@ -41,14 +41,10 @@ export function GuestServiceBellModal({
                     <div>
                         <h3 className="text-base font-black text-slate-900 flex items-center gap-2 dark:text-slate-50">
                             <BellRing className="size-4 text-amber-600 dark:text-amber-400" />
-                            {isAm
-                                ? "አስተናጋጅ እና አገልግሎት ጥራ"
-                                : "Call Waiter & Service"}
+                            {t("serviceBellTitle")}
                         </h3>
                         <p className="text-xs text-slate-500 dark:text-slate-400">
-                            {isAm
-                                ? "እርዳታ ይፈልጋሉ? ወዲያውኑ ለአስተናጋጅዎ ጥሪ ይደርሳል።"
-                                : "Need assistance? We will alert your table's waiter instantly."}
+                            {t("serviceBellDesc")}
                         </p>
                     </div>
                     <button
@@ -67,11 +63,7 @@ export function GuestServiceBellModal({
                     >
                         <span className="flex items-center gap-2.5">
                             <span className="text-base">🙋</span>
-                            <span>
-                                {isAm
-                                    ? "አስተናጋጅ ወደ ጠረጴዛው ጥራ"
-                                    : "Call Waiter to Table"}
-                            </span>
+                            <span>{t("callWaiterOption")}</span>
                         </span>
                         <Check className="size-4 text-slate-400" />
                     </button>
@@ -83,11 +75,7 @@ export function GuestServiceBellModal({
                     >
                         <span className="flex items-center gap-2.5">
                             <span className="text-base">💧</span>
-                            <span>
-                                {isAm
-                                    ? "ቀዝቃዛ ውኃ እና ሶፍት አምጡ"
-                                    : "Bring Cold Water & Napkins"}
-                            </span>
+                            <span>{t("bringWaterOption")}</span>
                         </span>
                         <Check className="size-4 text-slate-400" />
                     </button>
@@ -101,11 +89,7 @@ export function GuestServiceBellModal({
                     >
                         <span className="flex items-center gap-2.5">
                             <span className="text-base">📱</span>
-                            <span>
-                                {isAm
-                                    ? "ሒሳብ ጠይቅ · በቴሌብር ክፈል"
-                                    : "Request Bill · Pay Telebirr"}
-                            </span>
+                            <span>{t("requestBillTelebirr")}</span>
                         </span>
                         <Check className="size-4 text-amber-600 dark:text-amber-400" />
                     </button>
@@ -117,11 +101,7 @@ export function GuestServiceBellModal({
                     >
                         <span className="flex items-center gap-2.5">
                             <span className="text-base">💵</span>
-                            <span>
-                                {isAm
-                                    ? "ሒሳብ ጠይቅ · በጥሬ ገንዘብ ክፈል"
-                                    : "Request Bill · Pay Cash"}
-                            </span>
+                            <span>{t("requestBillCash")}</span>
                         </span>
                         <Check className="size-4 text-slate-400" />
                     </button>
@@ -133,15 +113,14 @@ export function GuestServiceBellModal({
 
 export function GuestWifiModal({
     open,
-    isAm,
     config,
     onClose,
 }: {
     open: boolean;
-    isAm: boolean;
     config?: QrMenuConfig;
     onClose: () => void;
 }) {
+    const t = useTranslations("guestMenu");
     if (!open) return null;
 
     return (
@@ -151,12 +130,12 @@ export function GuestWifiModal({
                     <Wifi className="size-6" />
                 </div>
                 <h3 className="mt-3 text-base font-black text-slate-900 dark:text-slate-50">
-                    {isAm ? "የእንግዳ ዋይፋይ" : "Guest Wi-Fi"}
+                    {t("guestWifiTitle")}
                 </h3>
                 <div className="mt-4 rounded-2xl bg-slate-100 p-3.5 text-xs text-slate-800 space-y-1.5 dark:bg-slate-800 dark:text-slate-200">
                     <div>
                         <span className="text-slate-400 block text-[10px]">
-                            {isAm ? "የኔትወርክ ስም" : "Network Name"}
+                            {t("networkNameLabel")}
                         </span>
                         <span className="font-bold text-sm text-slate-900 dark:text-slate-50">
                             {config?.wifiSsid}
@@ -165,17 +144,15 @@ export function GuestWifiModal({
                     {config?.wifiRequiresPassword || config?.wifiPassword ? (
                         <div className="pt-1 border-t border-slate-200 dark:border-slate-700">
                             <span className="text-slate-400 block text-[10px]">
-                                {isAm ? "የይለፍ ቃል" : "Password"}
+                                {t("passwordLabel")}
                             </span>
                             <span className="text-[11px] text-amber-700 font-semibold dark:text-amber-300">
-                                {isAm
-                                    ? "የዋይፋይ የይለፍ ቃል ሠራተኞችን ይጠይቁ"
-                                    : "Ask staff for the Wi‑Fi password"}
+                                {t("askStaffPassword")}
                             </span>
                         </div>
                     ) : (
                         <span className="text-[11px] text-emerald-600 font-semibold dark:text-emerald-400">
-                            {isAm ? "የይለፍ ቃል አያስፈልግም" : "No password required"}
+                            {t("noPasswordRequired")}
                         </span>
                     )}
                 </div>
@@ -183,7 +160,7 @@ export function GuestWifiModal({
                     onClick={onClose}
                     className="mt-4 w-full rounded-xl bg-slate-900 text-xs font-bold text-white dark:bg-amber-500 dark:text-slate-950"
                 >
-                    {isAm ? "ተከናውኗል" : "Done"}
+                    {t("done")}
                 </Button>
             </div>
         </div>
@@ -192,7 +169,6 @@ export function GuestWifiModal({
 
 export function GuestFeedbackModal({
     open,
-    isAm,
     tableDisplayName,
     tableLocationName,
     feedbackSubmitted,
@@ -207,7 +183,6 @@ export function GuestFeedbackModal({
     onClose,
 }: {
     open: boolean;
-    isAm: boolean;
     tableDisplayName?: string;
     tableLocationName?: string | null;
     feedbackSubmitted: boolean;
@@ -221,6 +196,7 @@ export function GuestFeedbackModal({
     onSubmitFeedback: () => Promise<void>;
     onClose: () => void;
 }) {
+    const t = useTranslations("guestMenu");
     if (!open) return null;
 
     return (
@@ -230,7 +206,7 @@ export function GuestFeedbackModal({
                     <div>
                         <h3 className="text-base font-black text-slate-900 flex items-center gap-2 dark:text-slate-50">
                             <MessageSquarePlus className="size-4 text-amber-600 dark:text-amber-400" />
-                            {isAm ? "አስተያየትዎን ያካፍሉ" : "Share Your Feedback"}
+                            {t("shareFeedbackTitle")}
                         </h3>
                         <p className="text-xs text-slate-500 dark:text-slate-400">
                             {tableDisplayName}
@@ -251,27 +227,23 @@ export function GuestFeedbackModal({
                             <CheckCircle2 className="size-7" />
                         </div>
                         <h4 className="mt-3 text-sm font-black text-slate-900 dark:text-slate-50">
-                            {isAm ? "እናመሰግናለን!" : "Thank you!"}
+                            {t("thankYou")}
                         </h4>
                         <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                            {isAm
-                                ? "አስተያየትዎ ለአስተዳደሩ ተላልፏል።"
-                                : "Your feedback has been shared with the management."}
+                            {t("feedbackSharedDesc")}
                         </p>
                         <Button
                             onClick={onClose}
                             className="mt-5 w-full rounded-xl bg-slate-900 text-xs font-bold text-white dark:bg-amber-500 dark:text-slate-950"
                         >
-                            {isAm ? "ተከናውኗል" : "Done"}
+                            {t("done")}
                         </Button>
                     </div>
                 ) : (
                     <div className="mt-4 space-y-4">
                         <div className="text-center">
                             <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">
-                                {isAm
-                                    ? "አገልግሎታችንን እንዴት ይገመግሙታል?"
-                                    : "How would you rate us?"}
+                                {t("howRateQuestion")}
                             </p>
                             <div className="mt-2 flex items-center justify-center gap-1.5">
                                 {[1, 2, 3, 4, 5].map(star => (
@@ -295,31 +267,25 @@ export function GuestFeedbackModal({
 
                         <div>
                             <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                                {isAm ? "ስምዎ (አማራጭ)" : "Your name (optional)"}
+                                {t("yourNameLabel")}
                             </label>
                             <Input
                                 value={feedbackName}
                                 onChange={e => onChangeName(e.target.value)}
-                                placeholder={isAm ? "ምሳሌ፡ ሰላም" : "e.g. Selam"}
+                                placeholder={t("yourNamePlaceholder")}
                                 className="mt-1 text-xs dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
                             />
                         </div>
 
                         <div>
                             <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                                {isAm
-                                    ? "አስተያየትዎ (አማራጭ)"
-                                    : "Your comment (optional)"}
+                                {t("yourCommentLabel")}
                             </label>
                             <textarea
                                 value={feedbackComment}
                                 onChange={e => onChangeComment(e.target.value)}
                                 rows={3}
-                                placeholder={
-                                    isAm
-                                        ? "የወደዱትን ወይም እንዲሻሻል የሚፈልጉትን ይንገሩን..."
-                                        : "Tell us what you loved or what we can improve…"
-                                }
+                                placeholder={t("yourCommentPlaceholder")}
                                 className="mt-1 w-full rounded-xl border border-slate-200 bg-white p-3 text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500/40 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
                             />
                         </div>
@@ -336,9 +302,7 @@ export function GuestFeedbackModal({
                             ) : (
                                 <Send className="size-4" />
                             )}
-                            <span>
-                                {isAm ? "አስተያየትን ላክ" : "Submit Feedback"}
-                            </span>
+                            <span>{t("submitFeedback")}</span>
                         </Button>
                     </div>
                 )}

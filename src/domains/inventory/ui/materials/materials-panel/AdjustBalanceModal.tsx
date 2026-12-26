@@ -46,12 +46,12 @@ export function AdjustBalanceModal({
                 issuedQty: Number(issued) || 0,
                 lostQty: Number(lost) || 0,
             }).unwrap();
-            toast.success("Stock balance updated.");
+            toast.success(t("balanceUpdatedToast"));
             onClose();
         } catch (err: unknown) {
             const message =
                 (err as { data?: { message?: string } })?.data?.message ||
-                "Failed to adjust balance.";
+                t("balanceFailedToast");
             toast.error(message);
         }
     }
@@ -75,7 +75,7 @@ export function AdjustBalanceModal({
                                 id="adjust-stock-sheet-title"
                                 className="text-[15px] font-semibold tracking-tight text-foreground"
                             >
-                                Adjust stock
+                                {t("adjustTitle")}
                             </h3>
                             <p className="mt-0.5 text-[12px] text-slate-gray">
                                 {material.name}
@@ -99,7 +99,9 @@ export function AdjustBalanceModal({
                     <div className="app-scroll flex-1 space-y-4 overflow-y-auto px-5 py-5">
                         <div>
                             <label className="mb-1 block text-[12px] font-medium text-slate-gray">
-                                Available on hand ({material.unit})
+                                {t("availableOnHandUnit", {
+                                    unit: material.unit,
+                                })}
                             </label>
                             <input
                                 type="number"
@@ -111,7 +113,7 @@ export function AdjustBalanceModal({
                         </div>
                         <div>
                             <label className="mb-1 block text-[12px] font-medium text-slate-gray">
-                                Currently issued out ({material.unit})
+                                {t("issuedOutUnit", { unit: material.unit })}
                             </label>
                             <input
                                 type="number"
@@ -123,7 +125,7 @@ export function AdjustBalanceModal({
                         </div>
                         <div>
                             <label className="mb-1 block text-[12px] font-medium text-slate-gray">
-                                Recorded lost / damaged ({material.unit})
+                                {t("lostDamagedUnit", { unit: material.unit })}
                             </label>
                             <input
                                 type="number"
@@ -143,7 +145,7 @@ export function AdjustBalanceModal({
                             onClick={onClose}
                             className="h-9 border-hairline px-3.5 text-[13px] shadow-none"
                         >
-                            Cancel
+                            {t("cancelBtn")}
                         </Button>
                         <Button
                             type="submit"

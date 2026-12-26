@@ -25,6 +25,7 @@ interface AccountFieldsConfig {
     phoneLabel: string;
     passwordField: "ownerPassword" | "managerPassword";
     passwordLabel: string;
+    passwordPlaceholder: string;
     passwordValue: string | undefined;
 }
 
@@ -111,7 +112,7 @@ function AccountCredentialsSection({
                             <Input
                                 type="password"
                                 autoComplete="new-password"
-                                placeholder="Min. 8 characters"
+                                placeholder={cfg.passwordPlaceholder}
                                 className={cn(
                                     CREATE_TENANT_FIELD_CLASS,
                                     "font-mono",
@@ -151,6 +152,9 @@ export function CreateTenantManagerStep({
                     phoneLabel: t("create.fields.ownerPhone"),
                     passwordField: "ownerPassword",
                     passwordLabel: t("create.fields.ownerPassword"),
+                    passwordPlaceholder: t(
+                        "create.fields.passwordMinPlaceholder",
+                    ),
                     passwordValue: values.ownerPassword,
                 }}
             />
@@ -166,6 +170,9 @@ export function CreateTenantManagerStep({
                     phoneLabel: t("create.fields.phone"),
                     passwordField: "managerPassword",
                     passwordLabel: t("create.fields.temporaryPassword"),
+                    passwordPlaceholder: t(
+                        "create.fields.passwordMinPlaceholder",
+                    ),
                     passwordValue: values.managerPassword,
                 }}
             />

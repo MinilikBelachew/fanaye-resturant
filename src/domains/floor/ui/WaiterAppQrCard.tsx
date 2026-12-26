@@ -3,13 +3,14 @@
 import { useEffect, useMemo, useState } from "react";
 import QRCode from "qrcode";
 import { Check, Copy, Smartphone } from "lucide-react";
-import { useLocale } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { useGetTenantSiteQuery } from "@/context/services/siteApi";
 import { toast } from "@/lib/toast";
 
 export default function WaiterAppQrCard() {
     const locale = useLocale() || "en";
+    const tExtra = useTranslations("waiterExtra");
     const { data: site } = useGetTenantSiteQuery();
     const [origin, setOrigin] = useState("");
     const [qrDataUrl, setQrDataUrl] = useState("");
@@ -50,10 +51,10 @@ export default function WaiterAppQrCard() {
         try {
             await navigator.clipboard.writeText(appUrl);
             setCopied(true);
-            toast.success("Waiter Pay App link copied.");
+            toast.success(tExtra("appLinkCopied"));
             setTimeout(() => setCopied(false), 2000);
         } catch {
-            toast.error("Could not copy link.");
+            toast.error(tExtra("couldNotCopyLink"));
         }
     }
 
@@ -65,12 +66,10 @@ export default function WaiterAppQrCard() {
                 </div>
                 <div className="min-w-0 flex-1">
                     <h3 className="text-[15px] font-semibold">
-                        Waiter Phone App (PWA)
+                        {tExtra("waiterPhoneAppTitle")}
                     </h3>
                     <p className="mt-0.5 text-[12.5px] text-slate-gray">
-                        Waiters scan this QR code on their phone to install the
-                        Waiter Pay app (pre-paired to this restaurant) and scan
-                        transfer receipts for their tables.
+                        {tExtra("waiterPhoneAppDesc")}
                     </p>
                 </div>
             </div>
@@ -80,7 +79,7 @@ export default function WaiterAppQrCard() {
                     <div className="rounded-xl border border-hairline bg-white p-2">
                         <img
                             src={qrDataUrl}
-                            alt="Waiter Phone App QR Code"
+                            alt={tExtra("waiterQrAlt")}
                             className="size-36"
                         />
                     </div>
@@ -89,7 +88,7 @@ export default function WaiterAppQrCard() {
                 <div className="min-w-0 flex-1 space-y-2.5">
                     {restaurantName ? (
                         <p className="text-[12px] text-slate-gray">
-                            Restaurant name:{" "}
+                            {tExtra("restaurantNamePrefix")}
                             <span className="font-semibold text-foreground">
                                 {restaurantName}
                             </span>
@@ -113,7 +112,9 @@ export default function WaiterAppQrCard() {
                         ) : (
                             <Copy className="size-3.5" />
                         )}
-                        {copied ? "Copied" : "Copy Waiter App Link"}
+                        {copied
+                            ? tExtra("copiedBtn")
+                            : tExtra("copyAppLinkBtn")}
                     </Button>
                 </div>
             </div>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { motion } from "framer-motion";
 import { formatEtb } from "@/lib/money";
 import type { SiteTemplateRenderProps } from "../restaurantTemplates";
@@ -12,6 +13,8 @@ export function FastCasualMenuSection({
     config,
     menuItems,
 }: Pick<SiteTemplateRenderProps, "config" | "menuItems">) {
+    const t = useTranslations("siteTemplates.fastCasual");
+    const tc = useTranslations("siteTemplates.common");
     const [showFullMenu, setShowFullMenu] = useState(false);
     const featuredDishes = menuItems.slice(0, 3);
     const cc = config.customCopy ?? {};
@@ -26,14 +29,13 @@ export function FastCasualMenuSection({
                     <div className="space-y-2 max-w-xl">
                         <p className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-white/85">
                             <span className="size-1.5 rounded-full bg-white" />
-                            {cc.menuEyebrow || "Our Menu"}
+                            {cc.menuEyebrow || t("menuEyebrow")}
                         </p>
                         <h2 className="freshbox-display text-4xl sm:text-5xl uppercase text-white">
-                            {cc.menuTitle || "DISCOVER FLAVORS YOU'LL LOVE"}
+                            {cc.menuTitle || t("menuTitle")}
                         </h2>
                         <p className="text-sm text-white/80">
-                            {cc.menuSubtitle ||
-                                "Freshly grilled, crispy, and served straight from our live kitchen."}
+                            {cc.menuSubtitle || t("menuSubtitle")}
                         </p>
                     </div>
                     <button
@@ -44,8 +46,10 @@ export function FastCasualMenuSection({
                     >
                         <span>
                             {showFullMenu
-                                ? "Hide Full Menu"
-                                : `See All ${menuItems.length} Dishes`}
+                                ? t("hideFullMenu")
+                                : t("seeAllDishes", {
+                                      count: menuItems.length,
+                                  })}
                         </span>
                         <span>↗</span>
                     </button>
@@ -79,7 +83,7 @@ export function FastCasualMenuSection({
                                 <p className="text-xs sm:text-sm text-white/75 line-clamp-2">
                                     {item.description ||
                                         item.categoryName ||
-                                        "Prepared fresh to order."}
+                                        tc("preparedFresh")}
                                 </p>
                             </div>
                         </motion.div>
@@ -93,8 +97,8 @@ export function FastCasualMenuSection({
                             accentColor={FAST_CASUAL_COLORS.crimson}
                             variant="grid-bold"
                             layout={config.menuLayout ?? "cards"}
-                            title="Full Grill Menu"
-                            subtitle="Freshly prepared to order."
+                            title={t("fullMenuTitle")}
+                            subtitle={t("fullMenuSubtitle")}
                         />
                     </div>
                 ) : null}
@@ -111,6 +115,8 @@ export function FastCasualAboutSection({
 }: Pick<SiteTemplateRenderProps, "tenantName" | "config" | "profile"> & {
     statsList: Array<{ num: string; label: string }>;
 }) {
+    const t = useTranslations("siteTemplates.fastCasual");
+    const tc = useTranslations("siteTemplates.common");
     const cc = config.customCopy ?? {};
 
     return (
@@ -136,20 +142,18 @@ export function FastCasualAboutSection({
                     <div className="lg:col-span-7 space-y-5">
                         <p className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#920711]">
                             <span className="size-1.5 rounded-full bg-[#920711]" />
-                            {cc.aboutEyebrow || "About Us"}
+                            {cc.aboutEyebrow || t("aboutEyebrow")}
                         </p>
                         <h2 className="freshbox-display text-4xl sm:text-5xl uppercase leading-[1.08] text-[#482820]">
-                            {cc.aboutTitle ||
-                                "EXCEPTIONAL EXPERIENCE WITH PREMIUM QUALITY, RICH FLAVORS"}
+                            {cc.aboutTitle || t("aboutTitle")}
                         </h2>
                         <p className="text-sm sm:text-base text-[#7F675C] leading-relaxed">
-                            {profile?.story ||
-                                "Fast service, bold flavors, and quality ingredients every single day."}
+                            {profile?.story || t("storyFallback")}
                         </p>
                         {profile?.hours ? (
                             <div className="rounded-[16px] bg-[#FFE9B8]/60 px-5 py-3.5 text-sm text-[#482820]">
                                 <span className="font-bold uppercase text-xs tracking-wider text-[#920711] block">
-                                    Opening Hours
+                                    {tc("hoursLabel")}
                                 </span>
                                 <span className="font-semibold">
                                     {profile.hours}
@@ -164,7 +168,7 @@ export function FastCasualAboutSection({
                                     backgroundColor: FAST_CASUAL_COLORS.maroon,
                                 }}
                             >
-                                <span>Explore Menu</span>
+                                <span>{tc("exploreMenu")}</span>
                                 <span>↗</span>
                             </a>
                         </div>

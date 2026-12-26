@@ -204,6 +204,41 @@ test("SuperAdminMonitoringPage preserves infra overview, sockets, filters, bulk 
     };
 
     const mocks = {
+        "next-intl": {
+            useLocale: () => "en",
+            useTranslations: ns => {
+                const enOps = JSON.parse(
+                    readFileSync(
+                        new URL("../src/locales/en/ops.json", import.meta.url),
+                        "utf8",
+                    ),
+                );
+                let base = enOps;
+                if (ns) {
+                    for (const p of String(ns).split(".")) {
+                        base =
+                            base && typeof base === "object"
+                                ? base[p]
+                                : undefined;
+                    }
+                }
+                return (key, values) => {
+                    let cur = base;
+                    for (const part of String(key).split(".")) {
+                        cur =
+                            cur && typeof cur === "object"
+                                ? cur[part]
+                                : undefined;
+                    }
+                    if (typeof cur !== "string") return key;
+                    return cur.replace(/\{(\w+)\}/g, (_, k) =>
+                        values && values[k] !== undefined
+                            ? String(values[k])
+                            : `{${k}}`,
+                    );
+                };
+            },
+        },
         "@/context/hooks": {
             useAppSelector: sel => sel({ notifications: { connected: true } }),
         },

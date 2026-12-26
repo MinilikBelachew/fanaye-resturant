@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+
 export type MarketAdminTab =
     | "prices"
     | "history"
@@ -58,6 +60,7 @@ export function MarketPageControls({
     setPage: (p: number) => void;
     label: string;
 }) {
+    const t = useTranslations("marketPrices");
     if (page === 1 && pages <= 1) return null;
     return (
         <div className="flex items-center justify-end gap-3 text-sm">
@@ -66,7 +69,7 @@ export function MarketPageControls({
                 disabled={page === 1}
                 onClick={() => setPage(page - 1)}
             >
-                Previous
+                {t("pagination.prev")}
             </button>
             {label} {page} / {pages}
             <button
@@ -74,7 +77,7 @@ export function MarketPageControls({
                 disabled={page >= pages}
                 onClick={() => setPage(page + 1)}
             >
-                Next
+                {t("pagination.next")}
             </button>
         </div>
     );

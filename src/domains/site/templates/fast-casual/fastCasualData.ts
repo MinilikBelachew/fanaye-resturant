@@ -35,8 +35,14 @@ interface ApprovedFeedbackReview {
     customerName?: string | null;
 }
 
+export type FastCasualTranslator = (
+    key: string,
+    values?: Record<string, string | number>,
+) => string;
+
 export function buildFastCasualPopularDishes(
     menuItems: SiteTemplateRenderProps["menuItems"],
+    t: FastCasualTranslator,
 ): FastCasualPopularDishCard[] {
     const list = menuItems.slice(0, 10).map(item => ({
         id: item.id,
@@ -45,10 +51,10 @@ export function buildFastCasualPopularDishes(
     }));
     if (list.length === 0) {
         return [
-            { id: "d1", name: "Signature Burger", imageUrl: null },
-            { id: "d2", name: "Grill Platter", imageUrl: null },
-            { id: "d3", name: "Crispy Fries", imageUrl: null },
-            { id: "d4", name: "Club Sandwich", imageUrl: null },
+            { id: "d1", name: t("sig1Name"), imageUrl: null },
+            { id: "d2", name: t("sig2Name"), imageUrl: null },
+            { id: "d3", name: t("sig3Name"), imageUrl: null },
+            { id: "d4", name: t("sig4Name"), imageUrl: null },
         ];
     }
     const padded = [...list];
@@ -61,15 +67,15 @@ export function buildFastCasualPopularDishes(
 export function buildFastCasualTestimonials(
     liveReviews: ApprovedFeedbackReview[],
     config: SiteTemplateRenderProps["config"],
+    t: FastCasualTranslator,
+    tc: FastCasualTranslator,
 ): FastCasualTestimonial[] {
     if (liveReviews.length > 0) {
         return liveReviews.map((r, i) => ({
             id: r.id,
-            quote:
-                r.comment ||
-                "Bold flavors, fast service, and always piping hot.",
-            name: r.customerName || "Verified Guest",
-            role: "Dining Guest",
+            quote: r.comment || t("reviewFallback"),
+            name: r.customerName || tc("verifiedGuest"),
+            role: t("diningGuestRole"),
             img:
                 config.galleryImages[
                     i % Math.max(1, config.galleryImages.length)
@@ -79,47 +85,48 @@ export function buildFastCasualTestimonials(
     return [
         {
             id: "fb-1",
-            quote: "The smash burgers and grilled platters arrive sizzling hot every single time. Easily our go-to spot.",
-            name: "James Carter",
-            role: "Food Blogger",
+            quote: t("rev1Quote"),
+            name: t("rev1Name"),
+            role: t("rev1Role"),
             img: config.galleryImages[0] || config.heroImageUrl,
         },
         {
             id: "fb-2",
-            quote: "Crispy sides, bold house sauces, and friendly counter service that never keeps you waiting.",
-            name: "Miriam K.",
-            role: "Regular Guest",
+            quote: t("rev2Quote"),
+            name: t("rev2Name"),
+            role: t("rev2Role"),
             img: config.galleryImages[1] || config.heroImageUrl,
         },
         {
             id: "fb-3",
-            quote: "Great portions, fresh ingredients, and unbeatable energy for lunch or late-night cravings.",
-            name: "Daniel T.",
-            role: "Local Foodie",
+            quote: t("rev3Quote"),
+            name: t("rev3Name"),
+            role: t("rev3Role"),
             img: config.galleryImages[2] || config.heroImageUrl,
         },
     ];
 }
 
 export function buildFastCasualFaqs(
+    t: FastCasualTranslator,
     hours?: string | null,
 ): FastCasualFaqItem[] {
     return [
         {
-            q: "Are your dishes prepared fresh to order?",
-            a: "Yes—every burger, grill plate, and side is cooked fresh on the flat-top or open grill the moment your order hits the kitchen.",
+            q: t("faq1Q"),
+            a: t("faq1A"),
         },
         {
-            q: "Do you offer dine-in, takeout, and group platters?",
-            a: "We welcome dine-in guests all day, pack takeout orders for quick pickup, and prepare catering platters for offices and events.",
+            q: t("faq2Q"),
+            a: t("faq2A"),
         },
         {
-            q: "What are your opening hours?",
-            a: hours || "Open daily from morning through late evening.",
+            q: t("faq3Q"),
+            a: hours || t("faq3AFallback"),
         },
         {
-            q: "Can we customize spice levels or sauces?",
-            a: "Of course. Let our counter or table team know your preferred spice level and house sauce pairing.",
+            q: t("faq4Q"),
+            a: t("faq4A"),
         },
     ];
 }
@@ -127,43 +134,45 @@ export function buildFastCasualFaqs(
 export function buildFastCasualStats(
     cc: NonNullable<SiteTemplateRenderProps["config"]["customCopy"]>,
     menuCount: number,
+    t: FastCasualTranslator,
 ) {
     if (cc.stats && cc.stats.length > 0) {
         return cc.stats.slice(0, 4);
     }
     return [
-        { num: "8K+", label: "Dishes Served Monthly" },
+        { num: "8K+", label: t("stat1Label") },
         {
             num: `${Math.max(menuCount, 24)}+`,
-            label: "Signature Recipes",
+            label: t("stat2Label"),
         },
-        { num: "80K+", label: "Happy Guests" },
-        { num: "100%", label: "Fresh Daily Prep" },
+        { num: "80K+", label: t("stat3Label") },
+        { num: "100%", label: t("stat4Label") },
     ];
 }
 
 export function buildFastCasualWhyCards(
     cc: NonNullable<SiteTemplateRenderProps["config"]["customCopy"]>,
+    t: FastCasualTranslator,
 ) {
     if (cc.highlights && cc.highlights.length > 0) {
         return cc.highlights.slice(0, 4);
     }
     return [
         {
-            title: "DELICIOUS FOOD",
-            desc: "Bold house seasonings and flame-kissed grill classics.",
+            title: t("why1Title"),
+            desc: t("why1Desc"),
         },
         {
-            title: "RELAXING AMBIENCE",
-            desc: "Warm, upbeat dining room built for friends and family.",
+            title: t("why2Title"),
+            desc: t("why2Desc"),
         },
         {
-            title: "FRIENDLY SERVICE",
-            desc: "Fast, attentive counter and table hospitality.",
+            title: t("why3Title"),
+            desc: t("why3Desc"),
         },
         {
-            title: "FRESH INGREDIENTS",
-            desc: "Crisp produce, fresh-ground beef, and daily buns.",
+            title: t("why4Title"),
+            desc: t("why4Desc"),
         },
     ];
 }

@@ -74,6 +74,7 @@ export default function OrderTicketContent({
     onSubmit: () => void;
 }) {
     const t = useTranslations("waiter");
+    const tExtra = useTranslations("waiterExtra");
     const tCommon = useTranslations("common");
     const isDispatcher = variant === "dispatcher";
     const [expandedNotes, setExpandedNotes] = useState<Record<string, boolean>>(
@@ -88,8 +89,12 @@ export default function OrderTicketContent({
                         <Receipt className="size-4 shrink-0 text-primary" />
                         <h3 className="truncate text-[14px] font-semibold text-foreground">
                             {isDispatcher
-                                ? `${tableLabel} order`
-                                : `${tableLabel} Ticket`}
+                                ? tExtra("ticketTitleCall", {
+                                      table: tableLabel,
+                                  })
+                                : tExtra("ticketTitleTable", {
+                                      table: tableLabel,
+                                  })}
                         </h3>
                         {isVip ? (
                             <span className="rounded-full border border-amber-500/35 bg-amber-500/10 px-2 py-0.5 text-[10px] font-semibold tracking-wide text-amber-700 dark:text-amber-400 shrink-0">
@@ -97,7 +102,7 @@ export default function OrderTicketContent({
                             </span>
                         ) : null}
                         <span className="shrink-0 rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary">
-                            {pieceCount} {pieceCount === 1 ? "item" : "items"}
+                            {tExtra("itemCountText", { count: pieceCount })}
                         </span>
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
@@ -107,7 +112,7 @@ export default function OrderTicketContent({
                                 onClick={onClearAll}
                                 className="text-[12px] font-medium text-slate-gray hover:text-destructive transition-colors cursor-pointer"
                             >
-                                Clear
+                                {tExtra("clearBtn")}
                             </button>
                         ) : null}
                         {onCloseMobile ? (
@@ -126,7 +131,7 @@ export default function OrderTicketContent({
                 {lines.length > 1 && !isDispatcher ? (
                     <div className="flex items-center justify-between border-t border-hairline/60 bg-secondary/40 px-5 py-2">
                         <span className="text-[11px] font-medium text-slate-gray">
-                            Table Serving:
+                            {tExtra("tableServingLabel")}
                         </span>
                         <div className="inline-flex rounded-lg border border-hairline bg-card p-0.5 shadow-2xs">
                             <button
@@ -143,7 +148,7 @@ export default function OrderTicketContent({
                                         : "text-slate-gray hover:text-foreground",
                                 )}
                             >
-                                🍽️ All Separate
+                                🍽️ {tExtra("allSeparate")}
                             </button>
                             <button
                                 type="button"
@@ -155,7 +160,7 @@ export default function OrderTicketContent({
                                         : "text-slate-gray hover:text-foreground",
                                 )}
                             >
-                                🍱 Shared Platter
+                                🍱 {tExtra("sharedPlatter")}
                             </button>
                         </div>
                     </div>
@@ -171,13 +176,13 @@ export default function OrderTicketContent({
                         </div>
                         <p className="text-[15px] font-semibold text-foreground">
                             {isDispatcher
-                                ? "Order is empty"
-                                : "Ticket is empty"}
+                                ? tExtra("orderEmptyTitle")
+                                : tExtra("ticketEmptyTitle")}
                         </p>
                         <p className="text-[13px] leading-relaxed text-slate-gray">
                             {isDispatcher
-                                ? "Tap dishes from the catalog to build this call pickup order."
-                                : "Tap dishes from the catalog to build this table's order."}
+                                ? tExtra("orderEmptyDesc")
+                                : tExtra("ticketEmptyDesc")}
                         </p>
                     </div>
                 ) : (
@@ -217,7 +222,7 @@ export default function OrderTicketContent({
                                         {!isDispatcher ? (
                                             <div className="flex items-center justify-between gap-2">
                                                 <span className="text-[11px] font-medium text-slate-gray">
-                                                    Plating
+                                                    {tExtra("platingLabel")}
                                                 </span>
                                                 <div className="inline-flex rounded-md border border-hairline bg-secondary/30 p-0.5">
                                                     <button
@@ -237,7 +242,10 @@ export default function OrderTicketContent({
                                                                 : "text-slate-gray hover:text-foreground",
                                                         )}
                                                     >
-                                                        🍽️ Separate
+                                                        🍽️{" "}
+                                                        {tExtra(
+                                                            "separateOption",
+                                                        )}
                                                     </button>
                                                     <button
                                                         type="button"
@@ -255,7 +263,8 @@ export default function OrderTicketContent({
                                                                 : "text-slate-gray hover:text-foreground",
                                                         )}
                                                     >
-                                                        🍱 Tray 1
+                                                        🍱{" "}
+                                                        {tExtra("tray1Option")}
                                                     </button>
                                                     <button
                                                         type="button"
@@ -273,7 +282,8 @@ export default function OrderTicketContent({
                                                                 : "text-slate-gray hover:text-foreground",
                                                         )}
                                                     >
-                                                        🍱 Tray 2
+                                                        🍱{" "}
+                                                        {tExtra("tray2Option")}
                                                     </button>
                                                 </div>
                                             </div>
@@ -329,7 +339,10 @@ export default function OrderTicketContent({
                                                                 : "text-slate-gray hover:text-foreground",
                                                         )}
                                                     >
-                                                        🍽️ Separate
+                                                        🍽️{" "}
+                                                        {tExtra(
+                                                            "separateOption",
+                                                        )}
                                                     </button>
                                                     <button
                                                         type="button"
@@ -359,7 +372,8 @@ export default function OrderTicketContent({
                                                                 : "text-slate-gray hover:text-foreground",
                                                         )}
                                                     >
-                                                        🍱 Tray 1
+                                                        🍱{" "}
+                                                        {tExtra("tray1Option")}
                                                     </button>
                                                     <button
                                                         type="button"
@@ -389,7 +403,8 @@ export default function OrderTicketContent({
                                                                 : "text-slate-gray hover:text-foreground",
                                                         )}
                                                     >
-                                                        🍱 Tray 2
+                                                        🍱{" "}
+                                                        {tExtra("tray2Option")}
                                                     </button>
                                                 </div>
                                             ) : null}
@@ -423,8 +438,10 @@ export default function OrderTicketContent({
                                                                             "separate"),
                                                             ),
                                                     )
-                                                        ? "Hide details"
-                                                        : `Notes (${line.quantity}×)`}
+                                                        ? tExtra("hideDetails")
+                                                        : tExtra("notesCount", {
+                                                              count: line.quantity,
+                                                          })}
                                                 </span>
                                                 {expandedNotes[line.id] ||
                                                 line.itemInstructions?.some(n =>
@@ -504,8 +521,10 @@ export default function OrderTicketContent({
                                                                                     : "text-slate-gray hover:text-foreground",
                                                                             )}
                                                                         >
-                                                                            🍽️
-                                                                            Plate
+                                                                            🍽️{" "}
+                                                                            {tExtra(
+                                                                                "plateOption",
+                                                                            )}
                                                                         </button>
                                                                         <button
                                                                             type="button"
@@ -524,9 +543,10 @@ export default function OrderTicketContent({
                                                                                     : "text-slate-gray hover:text-foreground",
                                                                             )}
                                                                         >
-                                                                            🍱
-                                                                            Tray
-                                                                            1
+                                                                            🍱{" "}
+                                                                            {tExtra(
+                                                                                "tray1Option",
+                                                                            )}
                                                                         </button>
                                                                         <button
                                                                             type="button"
@@ -545,9 +565,10 @@ export default function OrderTicketContent({
                                                                                     : "text-slate-gray hover:text-foreground",
                                                                             )}
                                                                         >
-                                                                            🍱
-                                                                            Tray
-                                                                            2
+                                                                            🍱{" "}
+                                                                            {tExtra(
+                                                                                "tray2Option",
+                                                                            )}
                                                                         </button>
                                                                     </div>
                                                                 ) : null}
@@ -564,7 +585,14 @@ export default function OrderTicketContent({
                                                                             .value,
                                                                     )
                                                                 }
-                                                                placeholder={`Note for #${idx + 1} (e.g. no onion, extra cheese)`}
+                                                                placeholder={tExtra(
+                                                                    "noteForPiecePlaceholder",
+                                                                    {
+                                                                        index:
+                                                                            idx +
+                                                                            1,
+                                                                    },
+                                                                )}
                                                                 maxLength={240}
                                                                 className="h-7 rounded-md border-hairline bg-secondary/20 px-2 text-[11.5px] placeholder:text-slate-gray/60"
                                                             />
@@ -585,7 +613,9 @@ export default function OrderTicketContent({
                                             onClick={() =>
                                                 onChangeQty(line.id, -1)
                                             }
-                                            aria-label="Decrease quantity"
+                                            aria-label={tExtra(
+                                                "decreaseItemQtyAria",
+                                            )}
                                         >
                                             <Minus className="size-3" />
                                         </button>
@@ -598,7 +628,9 @@ export default function OrderTicketContent({
                                             onClick={() =>
                                                 onChangeQty(line.id, 1)
                                             }
-                                            aria-label="Increase quantity"
+                                            aria-label={tExtra(
+                                                "increaseItemQtyAria",
+                                            )}
                                         >
                                             <Plus className="size-3" />
                                         </button>
@@ -613,7 +645,9 @@ export default function OrderTicketContent({
                                                 onClick={() => onEditLine(line)}
                                             >
                                                 <SlidersHorizontal className="size-3" />
-                                                <span>Options</span>
+                                                <span>
+                                                    {tExtra("optionsBtn")}
+                                                </span>
                                             </button>
                                         ) : null}
                                         <button
@@ -622,7 +656,9 @@ export default function OrderTicketContent({
                                                 onRemoveLine(line.id)
                                             }
                                             className="rounded-md p-1 text-slate-gray transition-colors hover:bg-destructive-soft-hover hover:text-destructive"
-                                            aria-label="Remove item"
+                                            aria-label={tExtra(
+                                                "removeItemAria",
+                                            )}
                                         >
                                             <Trash2 className="size-3.5" />
                                         </button>

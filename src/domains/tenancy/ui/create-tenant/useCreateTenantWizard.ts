@@ -18,11 +18,11 @@ import { useListPlatformPlansQuery } from "@/context/services/platformPlansApi";
 import { useCreateSuperAdminTenantMutation } from "@/context/services/superAdminApi";
 import { toast } from "@/lib/toast";
 import {
-    provisionCompanySchema,
-    provisionLocationSchema,
-    provisionManagerSchema,
+    buildProvisionCompanySchema,
+    buildProvisionLocationSchema,
+    buildProvisionManagerSchema,
+    buildProvisionTenantSchema,
     provisionTenantDefaults,
-    provisionTenantSchema,
     type ProvisionTenantValues,
 } from "@/lib/validators/provisionTenant";
 
@@ -85,6 +85,7 @@ export function useCreateTenantWizard({
     onSuccess?: () => void;
 }) {
     const t = useTranslations("tenancy");
+    const tValidation = useTranslations("validation");
     const [createTenant, { isLoading }] = useCreateSuperAdminTenantMutation();
     const { data: plansRes, isLoading: plansLoading } =
         useListPlatformPlansQuery(undefined, { skip: !open });
@@ -244,7 +245,7 @@ export function useCreateTenantWizard({
     ) {
         const name = customName.trim();
         if (name.length < 2) {
-            setErrorMsg("Enter a station name (at least 2 characters).");
+            setErrorMsg(t("create.fields.stationNameMinError"));
             return;
         }
         const code = stationCodeFromName(name);
@@ -302,7 +303,9 @@ export function useCreateTenantWizard({
         }
 
         if (activeTab === "company") {
-            const parsed = provisionCompanySchema.safeParse(form.getValues());
+            const parsed = buildProvisionCompanySchema(tValidation).safeParse(
+                form.getValues(),
+            );
             if (!parsed.success) {
                 setErrorMsg(
                     parsed.error.issues[0]?.message ||
@@ -315,7 +318,9 @@ export function useCreateTenantWizard({
         }
 
         if (activeTab === "location") {
-            const parsed = provisionLocationSchema.safeParse(form.getValues());
+            const parsed = buildProvisionLocationSchema(tValidation).safeParse(
+                form.getValues(),
+            );
             if (!parsed.success) {
                 setErrorMsg(
                     parsed.error.issues[0]?.message ||
@@ -328,7 +333,9 @@ export function useCreateTenantWizard({
         }
 
         if (activeTab === "manager") {
-            const parsed = provisionManagerSchema.safeParse(form.getValues());
+            const parsed = buildProvisionManagerSchema(tValidation).safeParse(
+                form.getValues(),
+            );
             if (!parsed.success) {
                 setErrorMsg(
                     parsed.error.issues[0]?.message ||
@@ -354,7 +361,7 @@ export function useCreateTenantWizard({
         }
 
         setErrorMsg(null);
-        const parsed = provisionTenantSchema.safeParse(data);
+        const parsed = buildProvisionTenantSchema(tValidation).safeParse(data);
         if (!parsed.success) {
             const message =
                 parsed.error.issues[0]?.message || t("checkFormFields");

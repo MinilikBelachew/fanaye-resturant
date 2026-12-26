@@ -2,6 +2,7 @@
 
 import { usePollingOptions } from "@/domains/notifications/application/useRealtimePollMs";
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import {
     ArrowLeft,
@@ -48,6 +49,7 @@ type BeforeInstallPromptEvent = Event & {
 };
 
 function WaiterAppContent() {
+    const t = useTranslations("waiterApp");
     const searchParams = useSearchParams();
     const dispatch = useAppDispatch();
     const session = useAppSelector(state => state.identity.session);
@@ -58,7 +60,9 @@ function WaiterAppContent() {
 
     const isLoggedIn = Boolean(session || meData?.context?.userId);
     const activeUserName =
-        session?.displayName ?? meData?.context?.displayName ?? "Waiter";
+        session?.displayName ??
+        meData?.context?.displayName ??
+        t("waiterFallback");
 
     const [tenantId, setTenantId] = useState<string | null>(null);
     const [tenantName, setTenantName] = useState<string>("");
@@ -134,7 +138,7 @@ function WaiterAppContent() {
                     }
                 })
                 .catch(() => {
-                    toast.error("Could not find that restaurant name.");
+                    toast.error(t("restaurantNameNotFound"));
                 });
             return;
         }
@@ -145,7 +149,7 @@ function WaiterAppContent() {
             setTenantId(savedId);
             setTenantName(savedName);
         }
-    }, [searchParams, verifyTenant]);
+    }, [searchParams, verifyTenant, t]);
 
     const handlePairSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -160,13 +164,10 @@ function WaiterAppContent() {
                 setTenantId(res.tenant.id);
                 setTenantName(res.tenant.name);
                 setTenantSlugInput("");
-                toast.success(`Paired to ${res.tenant.name}`);
+                toast.success(t("pairedToast", { name: res.tenant.name }));
             }
         } catch (err) {
-            toast.fromUnknown(
-                err,
-                "Restaurant not found. Check the name or ask your manager for the QR.",
-            );
+            toast.fromUnknown(err, t("pairNotFoundError"));
         }
     };
 
@@ -190,13 +191,12 @@ function WaiterAppContent() {
                         .toLowerCase()
                         .includes("too many pin");
                 const msg = lockedOut
-                    ? pinErr.message ||
-                      "Too many PIN attempts. Wait 2 minutes and try again."
-                    : pinErr.message || "Incorrect PIN for this restaurant.";
+                    ? t("tooManyPinAttempts")
+                    : t("incorrectPin");
                 setPinError(msg);
             }
         },
-        [loginWithPin, tenantId],
+        [t, loginWithPin, tenantId],
     );
 
     const handleDigit = (digit: string) => {
@@ -244,11 +244,11 @@ function WaiterAppContent() {
                 tableSessionId: selectedSessionId,
                 expectedVersion: sessionVersion,
             }).unwrap();
-            toast.success("Table closed.");
+            toast.success(t("tableClosedToast"));
             setSelectedTable(null);
             void refetchTables();
         } catch (err) {
-            toast.fromUnknown(err, "Could not close table.");
+            toast.fromUnknown(err, t("tableCloseError"));
         }
     }
 
@@ -271,10 +271,10 @@ function WaiterAppContent() {
                         </div>
                         <div className="min-w-0">
                             <p className="truncate text-[14px] font-semibold leading-tight">
-                                Waiter Pay
+                                {t("title")}
                             </p>
                             <p className="truncate text-[11px] text-slate-gray">
-                                {tenantName || "Restorch Mobile"}
+                                {tenantName || t("subtitleMobile")}
                             </p>
                         </div>
                     </div>
@@ -287,7 +287,7 @@ function WaiterAppContent() {
                                 onClick={() => void handleInstallClick()}
                             >
                                 <Download className="size-3.5" />
-                                Install
+                                {t("install")}
                             </Button>
                         ) : null}
                         <Button
@@ -295,7 +295,7 @@ function WaiterAppContent() {
                             variant="ghost"
                             className="size-8 rounded-xl p-0 text-slate-gray hover:text-foreground"
                             onClick={toggleTheme}
-                            aria-label="Toggle theme"
+                            aria-label={t("toggleTheme")}
                         >
                             {isDark ? (
                                 <Sun className="size-4" />
@@ -309,7 +309,7 @@ function WaiterAppContent() {
                                 variant="ghost"
                                 className="size-8 rounded-xl p-0 text-slate-gray hover:text-foreground"
                                 onClick={() => void performSignOut(dispatch)}
-                                aria-label="Sign out"
+                                aria-label={t("signOut")}
                             >
                                 <LogOut className="size-4" />
                             </Button>
@@ -319,14 +319,15 @@ function WaiterAppContent() {
 
                 {!isStandalone && isIos && !installPrompt ? (
                     <div className="mb-4 rounded-xl border border-hairline bg-card px-3.5 py-2.5 text-[12px] text-slate-gray">
-                        To install on iPhone: tap <strong>Share</strong> then{" "}
-                        <strong>Add to Home Screen</strong>.
+                        {t.rich("iosInstallHint", {
+                            strong: chunks => <strong>{chunks}</strong>,
+                        })}
                     </div>
                 ) : null}
 
                 {checkingMe && !isLoggedIn ? (
                     <div className="flex flex-1 items-center justify-center text-[13px] text-slate-gray">
-                        Loading...
+                        {t("loading")}
                     </div>
                 ) : !tenantId && !isLoggedIn ? (
                     <form
@@ -339,18 +340,17 @@ function WaiterAppContent() {
                             </div>
                             <div>
                                 <h1 className="text-[16px] font-semibold">
-                                    Pair Restaurant
+                                    {t("pairTitle")}
                                 </h1>
                                 <p className="text-[12px] text-slate-gray">
-                                    Scan your manager&apos;s QR code or enter
-                                    the restaurant name once.
+                                    {t("pairDesc")}
                                 </p>
                             </div>
                         </div>
                         <Input
                             value={tenantSlugInput}
                             onChange={e => setTenantSlugInput(e.target.value)}
-                            placeholder="e.g. Mama's Kitchen"
+                            placeholder={t("pairPlaceholder")}
                             autoCapitalize="none"
                             disabled={verifyingTenant}
                             className="h-11"
@@ -363,8 +363,8 @@ function WaiterAppContent() {
                             }
                         >
                             {verifyingTenant
-                                ? "Checking..."
-                                : "Continue to PIN"}
+                                ? t("checking")
+                                : t("continueToPin")}
                         </Button>
                     </form>
                 ) : !isLoggedIn ? (
@@ -374,7 +374,7 @@ function WaiterAppContent() {
                                 {tenantName}
                             </p>
                             <h1 className="mt-1 text-[19px] font-semibold">
-                                Enter Your PIN
+                                {t("enterPinTitle")}
                             </h1>
                         </div>
 
@@ -423,7 +423,7 @@ function WaiterAppContent() {
                                 }}
                                 className="h-13 rounded-xl text-[11px] font-medium text-slate-gray hover:text-foreground"
                             >
-                                Switch
+                                {t("switchRestaurant")}
                             </button>
                             <button
                                 type="button"
@@ -440,7 +440,7 @@ function WaiterAppContent() {
                                     setPin(prev => prev.slice(0, -1))
                                 }
                                 className="flex h-13 items-center justify-center rounded-xl border border-hairline bg-secondary/20 text-slate-gray transition-transform active:scale-95"
-                                aria-label="Backspace"
+                                aria-label={t("backspace")}
                             >
                                 <Delete className="size-5" />
                             </button>
@@ -455,7 +455,7 @@ function WaiterAppContent() {
                                 className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-[13px] font-medium text-slate-gray hover:bg-secondary/50 hover:text-foreground"
                             >
                                 <ArrowLeft className="size-4" />
-                                Back to tables
+                                {t("backToTables")}
                             </button>
                             <Badge variant="outline">{sessionStatus}</Badge>
                         </div>
@@ -474,17 +474,16 @@ function WaiterAppContent() {
 
                         {loadingBill && !billData ? (
                             <div className="rounded-2xl border border-hairline bg-card p-6 text-center text-[13px] text-slate-gray">
-                                Checking bill...
+                                {t("checkingBill")}
                             </div>
                         ) : sessionStatus === "PAID" ? (
                             <div className="space-y-3 rounded-2xl border border-emerald-500/35 bg-emerald-500/10 p-5 text-center">
                                 <CheckCircle2 className="mx-auto size-8 text-emerald-600" />
                                 <p className="text-[15px] font-semibold">
-                                    Table Paid
+                                    {t("tablePaidTitle")}
                                 </p>
                                 <p className="text-[12px] text-slate-gray">
-                                    You can close this table on the wall tablet
-                                    or right here.
+                                    {t("tablePaidDesc")}
                                 </p>
                                 <Button
                                     className="h-11 w-full rounded-xl"
@@ -492,19 +491,18 @@ function WaiterAppContent() {
                                     onClick={() => void handleCloseTable()}
                                 >
                                     {closingTable
-                                        ? "Closing..."
-                                        : "Close Table"}
+                                        ? t("closingTable")
+                                        : t("closeTable")}
                                 </Button>
                             </div>
                         ) : !bill ? (
                             <div className="space-y-3 rounded-2xl border border-hairline bg-card p-6 text-center shadow-2xs">
                                 <Clock3 className="mx-auto size-8 text-[#e85d04]" />
                                 <p className="text-[15px] font-semibold">
-                                    Waiting for Bill
+                                    {t("waitingForBillTitle")}
                                 </p>
                                 <p className="text-[12.5px] text-slate-gray">
-                                    Generate the bill from the wall tablet or
-                                    cashier first, then scan the receipt here.
+                                    {t("waitingForBillDesc")}
                                 </p>
                                 <Button
                                     variant="outline"
@@ -519,7 +517,7 @@ function WaiterAppContent() {
                                             loadingBill && "animate-spin",
                                         )}
                                     />
-                                    Check Again
+                                    {t("checkAgain")}
                                 </Button>
                             </div>
                         ) : (
@@ -538,13 +536,13 @@ function WaiterAppContent() {
                         <div className="flex items-center justify-between">
                             <div>
                                 <p className="text-[12px] text-slate-gray">
-                                    Signed in as{" "}
+                                    {t("signedInAs")}
                                     <span className="font-medium text-foreground">
                                         {activeUserName}
                                     </span>
                                 </p>
                                 <h1 className="text-[19px] font-semibold">
-                                    My Open Tables
+                                    {t("myOpenTables")}
                                 </h1>
                             </div>
                             <Button
@@ -560,19 +558,17 @@ function WaiterAppContent() {
                                         loadingTables && "animate-spin",
                                     )}
                                 />
-                                Refresh
+                                {t("refresh")}
                             </Button>
                         </div>
 
                         {activeTables.length === 0 ? (
                             <div className="rounded-2xl border border-dashed border-hairline bg-card p-8 text-center">
                                 <p className="text-[14px] font-medium">
-                                    No active open tables
+                                    {t("noOpenTablesTitle")}
                                 </p>
                                 <p className="mt-1 text-[12px] text-slate-gray">
-                                    Tables you open on the wall tablet will
-                                    appear here for receipt scanning and
-                                    payment.
+                                    {t("noOpenTablesDesc")}
                                 </p>
                             </div>
                         ) : (

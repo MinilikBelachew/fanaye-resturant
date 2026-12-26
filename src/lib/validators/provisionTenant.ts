@@ -1,144 +1,179 @@
 import { z } from "zod";
 import { FALLBACK_PAYMENT_BANK_KEYS } from "@/lib/paymentBanks";
+import { fallbackValidationT, type ValidationT } from "./validationT";
 
-const etPhone = z
-    .string()
-    .trim()
-    .refine(value => {
-        const digits = value.replace(/\D/g, "");
-        return digits.length === 12 && /^251[79]\d{8}$/.test(digits);
-    }, "Enter a full Ethiopian mobile (+251 9X XXX XXXX).");
+const etPhone = (t: ValidationT) =>
+    z
+        .string()
+        .trim()
+        .refine(value => {
+            const digits = value.replace(/\D/g, "");
+            return digits.length === 12 && /^251[79]\d{8}$/.test(digits);
+        }, t("fullEtPhone"));
 
-const optionalEtPhone = z
-    .string()
-    .trim()
-    .optional()
-    .or(z.literal(""))
-    .refine(value => {
-        if (!value || value === "+251 ") return true;
-        const digits = value.replace(/\D/g, "");
-        return digits.length === 12 && /^251[79]\d{8}$/.test(digits);
-    }, "Enter a full Ethiopian mobile (+251 9X XXX XXXX).");
+const optionalEtPhone = (t: ValidationT) =>
+    z
+        .string()
+        .trim()
+        .optional()
+        .or(z.literal(""))
+        .refine(value => {
+            if (!value || value === "+251 ") return true;
+            const digits = value.replace(/\D/g, "");
+            return digits.length === 12 && /^251[79]\d{8}$/.test(digits);
+        }, t("fullEtPhone"));
 
-const tempPassword = z
-    .string()
-    .min(8, "Password must be at least 8 characters.")
-    .regex(/[A-Za-z]/, "Include at least one letter.")
-    .regex(/\d/, "Include at least one number.");
+const optionalEmail = (t: ValidationT) =>
+    z
+        .union([z.literal(""), z.string().trim().email(t("emailInvalid"))])
+        .optional();
 
-export const provisionCompanySchema = z.object({
-    name: z.string().trim().min(2, "Brand name is required."),
-    legalName: z.string().trim().optional().or(z.literal("")),
-    concept: z.string().trim().min(1, "Select a concept."),
-    planCode: z.string().trim().min(1, "Select a plan."),
-});
+const tempPassword = (t: ValidationT) =>
+    z
+        .string()
+        .min(8, t("passwordMin8"))
+        .regex(/[A-Za-z]/, t("includeLetter"))
+        .regex(/\d/, t("includeNumber"));
 
-export const provisionLocationSchema = z.object({
-    branchName: z.string().trim().min(2, "Branch name is required."),
-    branchCode: z.string().trim().optional().or(z.literal("")),
-    city: z.string().trim().min(2, "City is required."),
-    area: z.string().trim().min(1, "Area is required."),
-    address: z.string().trim().min(2, "Address is required."),
-    hours: z.string().trim().min(1, "Hours are required."),
-    serviceMode: z.enum(["RESTAURANT", "BAKERY"]).default("RESTAURANT"),
-});
+export function buildProvisionCompanySchema(
+    t: ValidationT = fallbackValidationT,
+) {
+    return z.object({
+        name: z.string().trim().min(2, t("brandNameRequired")),
+        legalName: z.string().trim().optional().or(z.literal("")),
+        concept: z.string().trim().min(1, t("conceptRequired")),
+        planCode: z.string().trim().min(1, t("planRequired")),
+    });
+}
 
-export const provisionManagerSchema = z.object({
-    ownerName: z.string().trim().min(2, "Owner name is required."),
-    ownerEmail: z
-        .union([z.literal(""), z.string().trim().email("Enter a valid email.")])
-        .optional(),
-    ownerPhone: etPhone,
-    ownerPassword: tempPassword,
-    managerName: z.string().trim().min(2, "Manager name is required."),
-    managerEmail: z
-        .union([z.literal(""), z.string().trim().email("Enter a valid email.")])
-        .optional(),
-    managerPhone: etPhone,
-    managerPassword: tempPassword,
-});
+export const provisionCompanySchema = buildProvisionCompanySchema();
 
-export const provisionOpsSchema = z.object({
-    tableCount: z.coerce
-        .number()
-        .int()
-        .min(1, "At least 1 table.")
-        .max(60, "Max 60 tables."),
-    activeStations: z
-        .array(z.string())
-        .min(1, "Select at least one KDS station."),
-    enabledPaymentBankKeys: z
-        .array(z.string())
-        .min(1, "Select at least one payment bank."),
-});
+export function buildProvisionLocationSchema(
+    t: ValidationT = fallbackValidationT,
+) {
+    return z.object({
+        branchName: z.string().trim().min(2, t("branchNameRequired")),
+        branchCode: z.string().trim().optional().or(z.literal("")),
+        city: z.string().trim().min(2, t("cityRequired")),
+        area: z.string().trim().min(1, t("areaRequired")),
+        address: z.string().trim().min(2, t("addressRequired")),
+        hours: z.string().trim().min(1, t("hoursRequired")),
+        serviceMode: z.enum(["RESTAURANT", "BAKERY"]).default("RESTAURANT"),
+    });
+}
 
-export const provisionTenantSchema = provisionCompanySchema
-    .and(provisionLocationSchema)
-    .and(provisionManagerSchema)
-    .and(provisionOpsSchema);
+export const provisionLocationSchema = buildProvisionLocationSchema();
+
+export function buildProvisionManagerSchema(
+    t: ValidationT = fallbackValidationT,
+) {
+    return z.object({
+        ownerName: z.string().trim().min(2, t("ownerNameRequired")),
+        ownerEmail: optionalEmail(t),
+        ownerPhone: etPhone(t),
+        ownerPassword: tempPassword(t),
+        managerName: z.string().trim().min(2, t("managerNameRequired")),
+        managerEmail: optionalEmail(t),
+        managerPhone: etPhone(t),
+        managerPassword: tempPassword(t),
+    });
+}
+
+export const provisionManagerSchema = buildProvisionManagerSchema();
+
+export function buildProvisionOpsSchema(t: ValidationT = fallbackValidationT) {
+    return z.object({
+        tableCount: z.coerce
+            .number()
+            .int()
+            .min(1, t("tablesMin1"))
+            .max(60, t("tablesMax60")),
+        activeStations: z.array(z.string()).min(1, t("selectKdsStation")),
+        enabledPaymentBankKeys: z
+            .array(z.string())
+            .min(1, t("selectPaymentBank")),
+    });
+}
+
+export const provisionOpsSchema = buildProvisionOpsSchema();
+
+export function buildProvisionTenantSchema(
+    t: ValidationT = fallbackValidationT,
+) {
+    return buildProvisionCompanySchema(t)
+        .and(buildProvisionLocationSchema(t))
+        .and(buildProvisionManagerSchema(t))
+        .and(buildProvisionOpsSchema(t));
+}
+
+export const provisionTenantSchema = buildProvisionTenantSchema();
 
 export type ProvisionTenantValues = z.infer<typeof provisionTenantSchema>;
 
-export const editTenantSchema = z.object({
-    name: z.string().trim().min(2, "Brand name is required."),
-    legalName: z.string().trim().optional().or(z.literal("")),
-    concept: z.string().trim().min(1, "Select a concept."),
-    planCode: z.string().trim().min(1, "Select a plan."),
-    branchName: z.string().trim().min(2, "Branch name is required."),
-    branchCode: z.string().trim().optional().or(z.literal("")),
-    city: z.string().trim().min(2, "City is required."),
-    area: z.string().trim().min(1, "Area is required."),
-    address: z.string().trim().min(2, "Address is required."),
-    hours: z.string().trim().min(1, "Hours are required."),
+export function buildEditTenantSchema(t: ValidationT = fallbackValidationT) {
+    return z.object({
+        name: z.string().trim().min(2, t("brandNameRequired")),
+        legalName: z.string().trim().optional().or(z.literal("")),
+        concept: z.string().trim().min(1, t("conceptRequired")),
+        planCode: z.string().trim().min(1, t("planRequired")),
+        branchName: z.string().trim().min(2, t("branchNameRequired")),
+        branchCode: z.string().trim().optional().or(z.literal("")),
+        city: z.string().trim().min(2, t("cityRequired")),
+        area: z.string().trim().min(1, t("areaRequired")),
+        address: z.string().trim().min(2, t("addressRequired")),
+        hours: z.string().trim().min(1, t("hoursRequired")),
 
-    // Owner management
-    removeOwner: z.boolean().default(false),
-    ownerName: z.string().trim().optional().or(z.literal("")),
-    ownerEmail: z
-        .union([z.literal(""), z.string().trim().email("Enter a valid email.")])
-        .optional(),
-    ownerPhone: optionalEtPhone,
-    ownerPassword: z.union([z.literal(""), tempPassword]).optional(),
+        // Owner management
+        removeOwner: z.boolean().default(false),
+        ownerName: z.string().trim().optional().or(z.literal("")),
+        ownerEmail: optionalEmail(t),
+        ownerPhone: optionalEtPhone(t),
+        ownerPassword: z.union([z.literal(""), tempPassword(t)]).optional(),
 
-    // Manager management
-    removeManager: z.boolean().default(false),
-    managerName: z.string().trim().optional().or(z.literal("")),
-    managerEmail: z
-        .union([z.literal(""), z.string().trim().email("Enter a valid email.")])
-        .optional(),
-    managerPhone: optionalEtPhone,
-    managerPassword: z.union([z.literal(""), tempPassword]).optional(),
-});
+        // Manager management
+        removeManager: z.boolean().default(false),
+        managerName: z.string().trim().optional().or(z.literal("")),
+        managerEmail: optionalEmail(t),
+        managerPhone: optionalEtPhone(t),
+        managerPassword: z.union([z.literal(""), tempPassword(t)]).optional(),
+    });
+}
+
+export const editTenantSchema = buildEditTenantSchema();
 
 export type EditTenantValues = z.infer<typeof editTenantSchema>;
 
-export const createBranchFormSchema = z.object({
-    name: z
-        .string()
-        .trim()
-        .min(2, "Branch name is required.")
-        .max(80, "Name too long."),
-    displayCode: z
-        .string()
-        .trim()
-        .max(8, "Branch code max 8 characters.")
-        .regex(/^[A-Za-z0-9]*$/, "Only letters and numbers allowed.")
-        .optional()
-        .or(z.literal("")),
-    tableCount: z.coerce
-        .number()
-        .int()
-        .min(0, "Tables cannot be negative.")
-        .max(60, "Max 60 tables."),
-    copyFromBranchId: z.string().optional().or(z.literal("")),
-    serviceMode: z.enum(["RESTAURANT", "BAKERY"]).default("RESTAURANT"),
-    managerName: z.string().trim().min(2, "Manager name is required."),
-    managerEmail: z
-        .union([z.literal(""), z.string().trim().email("Enter a valid email.")])
-        .optional(),
-    managerPhone: etPhone,
-    managerPassword: tempPassword,
-});
+export function buildCreateBranchFormSchema(
+    t: ValidationT = fallbackValidationT,
+) {
+    return z.object({
+        name: z
+            .string()
+            .trim()
+            .min(2, t("branchNameRequired"))
+            .max(80, t("branchNameTooLong")),
+        displayCode: z
+            .string()
+            .trim()
+            .max(8, t("branchCodeMax8"))
+            .regex(/^[A-Za-z0-9]*$/, t("lettersAndNumbersOnly"))
+            .optional()
+            .or(z.literal("")),
+        tableCount: z.coerce
+            .number()
+            .int()
+            .min(0, t("tablesCannotBeNegative"))
+            .max(60, t("tablesMax60")),
+        copyFromBranchId: z.string().optional().or(z.literal("")),
+        serviceMode: z.enum(["RESTAURANT", "BAKERY"]).default("RESTAURANT"),
+        managerName: z.string().trim().min(2, t("managerNameRequired")),
+        managerEmail: optionalEmail(t),
+        managerPhone: etPhone(t),
+        managerPassword: tempPassword(t),
+    });
+}
+
+export const createBranchFormSchema = buildCreateBranchFormSchema();
 
 export type CreateBranchFormValues = z.infer<typeof createBranchFormSchema>;
 

@@ -43,6 +43,7 @@ function DateFilterBar({
     onFrom: (v: string) => void;
     onTo: (v: string) => void;
 }) {
+    const tRecon = useTranslations("cashierRecon");
     return (
         <div className="flex flex-wrap items-center gap-2">
             {(["today", "yesterday", "custom"] as DatePreset[]).map(p => (
@@ -58,10 +59,10 @@ function DateFilterBar({
                     )}
                 >
                     {p === "today"
-                        ? "Today"
+                        ? tRecon("presetToday")
                         : p === "yesterday"
-                          ? "Yesterday"
-                          : "Custom"}
+                          ? tRecon("presetYesterday")
+                          : tRecon("presetCustom")}
                 </button>
             ))}
             {preset === "custom" && (
@@ -181,6 +182,7 @@ function Row({
 
 export default function CashierReconciliationPanel() {
     const t = useTranslations("cashier");
+    const tRecon = useTranslations("cashierRecon");
     const today = new Date();
     const fmt = (d: Date) => d.toISOString().slice(0, 10);
 
@@ -248,7 +250,7 @@ export default function CashierReconciliationPanel() {
     async function handleSaveFloat() {
         const parsed = Number(floatInput || 0);
         if (!Number.isFinite(parsed) || parsed < 0) {
-            setFloatError("Enter a valid amount (0 or greater).");
+            setFloatError(tRecon("floatAmountInvalid"));
             return;
         }
         setFloatError("");
@@ -257,8 +259,7 @@ export default function CashierReconciliationPanel() {
             setFloatModalOpen(false);
         } catch (err: unknown) {
             setFloatError(
-                asApiError(err).data?.message ||
-                    "Could not update opening float.",
+                asApiError(err).data?.message || tRecon("floatSaveError"),
             );
         }
     }
@@ -299,7 +300,8 @@ export default function CashierReconciliationPanel() {
     if (isLoading)
         return (
             <div className="flex min-h-[200px] items-center justify-center gap-2 text-[13px] text-slate-gray">
-                <RefreshCw className="size-4 animate-spin" /> Loading…
+                <RefreshCw className="size-4 animate-spin" />{" "}
+                {tRecon("loading")}
             </div>
         );
 
@@ -331,8 +333,8 @@ export default function CashierReconciliationPanel() {
                         >
                             <Coins className="size-3.5" />
                             {openingFloat > 0
-                                ? "Edit Opening Float"
-                                : "Set Opening Float"}
+                                ? tRecon("editOpeningFloat")
+                                : tRecon("setOpeningFloat")}
                         </button>
                     )}
                     <button
@@ -347,7 +349,7 @@ export default function CashierReconciliationPanel() {
                                 isFetching && "animate-spin",
                             )}
                         />
-                        Refresh
+                        {tRecon("refresh")}
                     </button>
                 </div>
             </div>
@@ -356,49 +358,51 @@ export default function CashierReconciliationPanel() {
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 <div className="rounded-2xl border border-hairline bg-card p-4 shadow-subtle">
                     <div className="flex items-center justify-between text-[11px] font-medium text-slate-gray">
-                        <span>Expected in Drawer</span>
+                        <span>{tRecon("expectedInDrawerKpi")}</span>
                         <Banknote className="size-4 text-emerald-600" />
                     </div>
                     <p className="mt-2 text-xl font-bold tabular-nums text-foreground">
                         {formatEtb(expected)}
                     </p>
                     <p className="mt-0.5 text-[11px] text-slate-gray">
-                        Float {formatEtb(openingFloat)} + Drops{" "}
+                        {tRecon("floatShort")} {formatEtb(openingFloat)} +{" "}
+                        {tRecon("dropsShort")}{" "}
                         {formatEtb(Number(preview.cashDropsReceived))}
                     </p>
                 </div>
 
                 <div className="rounded-2xl border border-hairline bg-card p-4 shadow-subtle">
                     <div className="flex items-center justify-between text-[11px] font-medium text-slate-gray">
-                        <span>Bills Grand Total</span>
+                        <span>{tRecon("billsGrandTotalKpi")}</span>
                         <CreditCard className="size-4 text-brand" />
                     </div>
                     <p className="mt-2 text-xl font-bold tabular-nums text-foreground">
                         {formatEtb(billsGrand)}
                     </p>
                     <p className="mt-0.5 text-[11px] text-slate-gray">
-                        {billsCount} receipt{billsCount === 1 ? "" : "s"} · Cash{" "}
+                        {tRecon("receiptsCashSubtitle", { count: billsCount })}{" "}
                         {formatEtb(billsCash)}
                     </p>
                 </div>
 
                 <div className="rounded-2xl border border-hairline bg-card p-4 shadow-subtle">
                     <div className="flex items-center justify-between text-[11px] font-medium text-slate-gray">
-                        <span>Digital &amp; Tip Gap</span>
+                        <span>{tRecon("digitalAndTipKpi")}</span>
                         <Wallet className="size-4 text-sky-600" />
                     </div>
                     <p className="mt-2 text-xl font-bold tabular-nums text-foreground">
                         {formatEtb(billsDigital)}
                     </p>
                     <p className="mt-0.5 text-[11px] text-slate-gray">
-                        Verified {formatEtb(digitalVerified)} · Gap +
+                        {tRecon("verifiedShort")} {formatEtb(digitalVerified)} ·{" "}
+                        {tRecon("gapPlusShort")}
                         {formatEtb(extraGapTotal)}
                     </p>
                 </div>
 
                 <div className="rounded-2xl border border-hairline bg-card p-4 shadow-subtle">
                     <div className="flex items-center justify-between text-[11px] font-medium text-slate-gray">
-                        <span>Shift Recon Status</span>
+                        <span>{tRecon("shiftReconStatusKpi")}</span>
                         <CheckCircle2
                             className={cn(
                                 "size-4",
@@ -417,16 +421,17 @@ export default function CashierReconciliationPanel() {
                             }
                         >
                             {alreadySubmitted && !needsResubmit
-                                ? (preview.existingStatus ?? "SUBMITTED")
+                                ? (preview.existingStatus ??
+                                  tRecon("submittedBadge"))
                                 : needsResubmit
-                                  ? "RECOUNT NEEDED"
-                                  : "OPEN"}
+                                  ? tRecon("recountNeededBadge")
+                                  : tRecon("openBadge")}
                         </Badge>
                     </div>
                     <p className="mt-1.5 text-[11px] text-slate-gray">
                         {alreadySubmitted && !needsResubmit
-                            ? "Ready to clock out"
-                            : "Count physical drawer to submit"}
+                            ? tRecon("readyToClockOut")
+                            : tRecon("countToSubmit")}
                     </p>
                 </div>
             </div>
@@ -439,8 +444,8 @@ export default function CashierReconciliationPanel() {
                     <Section
                         icon={Banknote}
                         iconBg="bg-emerald-500/10 text-emerald-600"
-                        title="Cash drawer"
-                        description="Physical cash — opening float + drops from waiters"
+                        title={tRecon("cashDrawerSection")}
+                        description={tRecon("cashDrawerDesc")}
                         action={
                             canEditFloat ? (
                                 <button
@@ -449,27 +454,27 @@ export default function CashierReconciliationPanel() {
                                     className="inline-flex items-center gap-1 rounded-lg border border-hairline px-2.5 py-1 text-[11px] font-medium text-foreground hover:bg-muted"
                                 >
                                     <Pencil className="size-3" />
-                                    Set Float
+                                    {tRecon("setFloatBtn")}
                                 </button>
                             ) : null
                         }
                     >
                         <div className="divide-y divide-hairline">
                             <Row
-                                label="Opening float"
+                                label={tRecon("openingFloatRow")}
                                 value={formatEtb(openingFloat)}
-                                sub="Starting change money added at shift start"
+                                sub={tRecon("openingFloatSub")}
                             />
                             <Row
-                                label="Cash drops received"
+                                label={tRecon("cashDropsReceivedRow")}
                                 value={formatEtb(
                                     Number(preview.cashDropsReceived),
                                 )}
-                                sub="Waiter drops counted and received"
+                                sub={tRecon("cashDropsReceivedSub")}
                             />
                             {Number(preview.otherInflows) > 0 && (
                                 <Row
-                                    label="Other inflows"
+                                    label={tRecon("otherInflowsRow")}
                                     value={formatEtb(
                                         Number(preview.otherInflows),
                                     )}
@@ -477,14 +482,14 @@ export default function CashierReconciliationPanel() {
                             )}
                             {Number(preview.otherOutflows) > 0 && (
                                 <Row
-                                    label="Other outflows"
+                                    label={tRecon("otherOutflowsRow")}
                                     value={`–${formatEtb(Number(preview.otherOutflows))}`}
                                 />
                             )}
                             <Row
-                                label="Expected in drawer"
+                                label={tRecon("expectedInDrawerRow")}
                                 value={formatEtb(expected)}
-                                sub="Float + all drops"
+                                sub={tRecon("expectedInDrawerSub")}
                                 bold
                                 accent
                             />
@@ -507,15 +512,22 @@ export default function CashierReconciliationPanel() {
                             <div>
                                 <p className="font-semibold">
                                     {cashMatches
-                                        ? "Drawer matches cash bills ✓"
-                                        : `Drawer differs from cash bills by ${formatEtb(Math.abs(cashVariance))}`}
+                                        ? tRecon("drawerMatchesBills")
+                                        : tRecon("drawerDiffersBills", {
+                                              amount: formatEtb(
+                                                  Math.abs(cashVariance),
+                                              ),
+                                          })}
                                 </p>
                                 <p className="mt-0.5 opacity-75">
                                     {cashMatches
-                                        ? `Cash bills ${formatEtb(billsCash)} = expected drawer ${formatEtb(expected)}`
+                                        ? tRecon("drawerMatchesExplain", {
+                                              bills: formatEtb(billsCash),
+                                              expected: formatEtb(expected),
+                                          })
                                         : cashVariance > 0
-                                          ? "More in drawer than billed — includes opening float or unbilled drops"
-                                          : "Less in drawer than billed — check for missing waiter drops"}
+                                          ? tRecon("drawerMoreExplain")
+                                          : tRecon("drawerLessExplain")}
                                 </p>
                             </div>
                         </div>
@@ -525,51 +537,53 @@ export default function CashierReconciliationPanel() {
                     <Section
                         icon={CreditCard}
                         iconBg="bg-brand-soft text-brand"
-                        title="Bills generated this shift"
-                        description={`${billsCount} receipt${billsCount === 1 ? "" : "s"} — cash + digital breakdown`}
+                        title={tRecon("billsGeneratedTitle")}
+                        description={tRecon("billsGeneratedDesc", {
+                            count: billsCount,
+                        })}
                     >
                         <div className="divide-y divide-hairline">
                             <Row
-                                label="Cash payments"
+                                label={tRecon("cashPaymentsRow")}
                                 value={formatEtb(billsCash)}
-                                sub="Physical cash collected from guests"
+                                sub={tRecon("cashPaymentsSub")}
                             />
                             <Row
-                                label="Digital payments"
+                                label={tRecon("digitalPaymentsRow")}
                                 value={formatEtb(billsDigital)}
-                                sub="Telebirr, bank transfer, card"
+                                sub={tRecon("digitalPaymentsSub")}
                             />
                             {billsDigital > 0 && (
                                 <div className="divide-y divide-hairline/60 pl-4">
                                     <Row
-                                        label="→ Verified"
+                                        label={tRecon("digitalVerifiedRow")}
                                         value={formatEtb(digitalVerified)}
-                                        sub="Transfer receipts confirmed"
+                                        sub={tRecon("digitalVerifiedSub")}
                                     />
                                     {digitalPending > 0 && (
                                         <Row
-                                            label="→ Pending"
+                                            label={tRecon("digitalPendingRow")}
                                             value={formatEtb(digitalPending)}
-                                            sub="Awaiting manager verification"
+                                            sub={tRecon("digitalPendingSub")}
                                         />
                                     )}
                                 </div>
                             )}
                             <Row
-                                label="Grand total"
+                                label={tRecon("grandTotalRow")}
                                 value={formatEtb(billsGrand)}
-                                sub="All receipts combined"
+                                sub={tRecon("grandTotalSub")}
                                 bold
                                 accent
                             />
                             <Row
-                                label="Extra / Tip Gap (Over-Transfer)"
+                                label={tRecon("extraTipGapRow")}
                                 value={
                                     extraGapTotal > 0
                                         ? `+${formatEtb(extraGapTotal)}`
                                         : formatEtb(0)
                                 }
-                                sub="Bank received above bill total"
+                                sub={tRecon("extraTipGapSub")}
                                 bold={extraGapTotal > 0}
                             />
                         </div>
@@ -577,8 +591,8 @@ export default function CashierReconciliationPanel() {
 
                     {extraGapByWaiter.length > 0 && (
                         <Section
-                            title="Extra / Tip Gap by Waiter"
-                            description="Verified transfers where customer sent more than the bill total"
+                            title={tRecon("extraByWaiterTitle")}
+                            description={tRecon("extraByWaiterDesc")}
                             icon={CreditCard}
                             iconBg="bg-[#e85d04]/10 text-[#e85d04]"
                         >
@@ -588,7 +602,9 @@ export default function CashierReconciliationPanel() {
                                         key={w.waiterMembershipId}
                                         label={w.waiterName}
                                         value={`+${formatEtb(Number(w.extraGap))}`}
-                                        sub={`${w.count} over-transfer${w.count === 1 ? "" : "s"}`}
+                                        sub={tRecon("overTransferCount", {
+                                            count: w.count,
+                                        })}
                                         bold
                                     />
                                 ))}
@@ -604,13 +620,13 @@ export default function CashierReconciliationPanel() {
                             <Section
                                 icon={CheckCircle2}
                                 iconBg="bg-emerald-500/10 text-emerald-600"
-                                title="Reconciliation submitted"
-                                description="Awaiting manager review"
+                                title={tRecon("reconSubmittedTitle")}
+                                description={tRecon("reconSubmittedDesc")}
                             >
                                 <div className="space-y-3">
                                     <div className="flex items-center justify-between">
                                         <p className="text-[13px] text-slate-gray">
-                                            Status
+                                            {tRecon("statusRow")}
                                         </p>
                                         <Badge variant="success">
                                             {preview.existingStatus}
@@ -619,7 +635,7 @@ export default function CashierReconciliationPanel() {
                                     <div className="divide-y divide-hairline rounded-xl border border-hairline">
                                         <div className="flex items-center justify-between px-4 py-2.5 text-[13px]">
                                             <span className="text-slate-gray">
-                                                Counted
+                                                {tRecon("countedRow")}
                                             </span>
                                             <span className="font-semibold tabular-nums">
                                                 {formatEtb(
@@ -632,7 +648,7 @@ export default function CashierReconciliationPanel() {
                                         </div>
                                         <div className="flex items-center justify-between px-4 py-2.5 text-[13px]">
                                             <span className="text-slate-gray">
-                                                Expected
+                                                {tRecon("expectedRow")}
                                             </span>
                                             <span className="font-semibold tabular-nums">
                                                 {formatEtb(
@@ -645,7 +661,7 @@ export default function CashierReconciliationPanel() {
                                         </div>
                                         <div className="flex items-center justify-between px-4 py-2.5 text-[13px]">
                                             <span className="text-slate-gray">
-                                                Variance
+                                                {tRecon("varianceRow")}
                                             </span>
                                             <span
                                                 className={cn(
@@ -668,7 +684,7 @@ export default function CashierReconciliationPanel() {
                                         </div>
                                     </div>
                                     <p className="text-[12px] text-emerald-600 dark:text-emerald-400">
-                                        ✓ You can now clock out from Shift
+                                        {tRecon("canClockOutHint")}
                                     </p>
                                 </div>
                             </Section>
@@ -678,25 +694,31 @@ export default function CashierReconciliationPanel() {
                                 iconBg="bg-secondary text-foreground"
                                 title={
                                     needsResubmit
-                                        ? "Recount required"
-                                        : "Count & submit"
+                                        ? tRecon("recountRequiredTitle")
+                                        : tRecon("countAndSubmitTitle")
                                 }
                                 description={
                                     needsResubmit
-                                        ? "More cash arrived — recount your drawer and resubmit"
-                                        : "Count the physical cash in your drawer and submit"
+                                        ? tRecon("recountRequiredDesc")
+                                        : tRecon("countAndSubmitDesc")
                                 }
                             >
                                 {needsResubmit && (
                                     <div className="mb-4 flex items-start gap-2.5 rounded-xl bg-amber-50 px-4 py-3 text-[12px] text-amber-800 dark:bg-amber-950/30 dark:text-amber-400">
                                         <AlertTriangle className="mt-0.5 size-4 shrink-0" />
                                         <p>
-                                            More cash landed after your last
-                                            submission. Expected is now{" "}
-                                            <strong>
-                                                {formatEtb(expected)}
-                                            </strong>
-                                            . Recount and resubmit.
+                                            {tRecon.rich(
+                                                "moreCashRecountNotice",
+                                                {
+                                                    expected:
+                                                        formatEtb(expected),
+                                                    strong: chunks => (
+                                                        <strong>
+                                                            {chunks}
+                                                        </strong>
+                                                    ),
+                                                },
+                                            )}
                                         </p>
                                     </div>
                                 )}
@@ -704,7 +726,7 @@ export default function CashierReconciliationPanel() {
                                 <div className="space-y-4">
                                     <div className="space-y-1.5">
                                         <label className="text-[13px] font-medium text-foreground">
-                                            Physical cash counted
+                                            {tRecon("physicalCashCountedLabel")}
                                         </label>
                                         <div className="relative">
                                             <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[13px] font-medium text-slate-gray">
@@ -723,8 +745,9 @@ export default function CashierReconciliationPanel() {
                                             />
                                         </div>
                                         <p className="text-[11px] text-slate-gray">
-                                            Leave blank to confirm the expected
-                                            amount ({formatEtb(expected)})
+                                            {tRecon("blankConfirmHint", {
+                                                expected: formatEtb(expected),
+                                            })}
                                         </p>
                                     </div>
 
@@ -737,7 +760,9 @@ export default function CashierReconciliationPanel() {
                                                     : "bg-amber-50 text-amber-800 dark:bg-amber-950/30",
                                             )}
                                         >
-                                            <span>Variance</span>
+                                            <span>
+                                                {tRecon("varianceLabel")}
+                                            </span>
                                             <span className="font-bold tabular-nums">
                                                 {variance >= 0 ? "+" : ""}
                                                 {formatEtb(variance)}
@@ -748,7 +773,7 @@ export default function CashierReconciliationPanel() {
                                     {Math.abs(variance) > 0.001 && (
                                         <div className="space-y-1.5">
                                             <label className="text-[13px] font-medium text-foreground">
-                                                Variance note{" "}
+                                                {tRecon("varianceNoteLabel")}{" "}
                                                 <span className="text-destructive">
                                                     *
                                                 </span>
@@ -764,8 +789,7 @@ export default function CashierReconciliationPanel() {
                                                 className="h-10 rounded-xl"
                                             />
                                             <p className="text-[11px] text-slate-gray">
-                                                Required when cash count differs
-                                                from expected
+                                                {tRecon("varianceRequiredHint")}
                                             </p>
                                         </div>
                                     )}
@@ -783,7 +807,7 @@ export default function CashierReconciliationPanel() {
                                         {submitting ? (
                                             <>
                                                 <RefreshCw className="size-4 animate-spin" />{" "}
-                                                Submitting…
+                                                {tRecon("submittingBtn")}
                                             </>
                                         ) : needsResubmit ? (
                                             t("updateReconciliation")
@@ -822,11 +846,10 @@ export default function CashierReconciliationPanel() {
                         <div className="flex items-center justify-between border-b border-hairline pb-3">
                             <div>
                                 <h3 className="text-sm font-semibold text-foreground">
-                                    Set Opening Float
+                                    {tRecon("setOpeningFloat")}
                                 </h3>
                                 <p className="text-[11px] text-slate-gray">
-                                    Starting change money added to your drawer
-                                    today
+                                    {tRecon("floatModalDesc")}
                                 </p>
                             </div>
                             <button
@@ -882,7 +905,7 @@ export default function CashierReconciliationPanel() {
                                 onClick={() => setFloatModalOpen(false)}
                                 className="rounded-xl border border-hairline px-3.5 py-2 text-xs font-medium text-foreground hover:bg-muted"
                             >
-                                Cancel
+                                {tRecon("cancelBtn")}
                             </button>
                             <button
                                 type="button"
@@ -890,7 +913,9 @@ export default function CashierReconciliationPanel() {
                                 onClick={() => void handleSaveFloat()}
                                 className="rounded-xl bg-foreground px-4 py-2 text-xs font-semibold text-background hover:bg-foreground/90 disabled:opacity-50"
                             >
-                                {savingFloat ? "Saving..." : "Save Float"}
+                                {savingFloat
+                                    ? tRecon("savingBtn")
+                                    : tRecon("saveFloatBtn")}
                             </button>
                         </div>
                     </div>

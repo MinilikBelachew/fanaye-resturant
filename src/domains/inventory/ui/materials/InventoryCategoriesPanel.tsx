@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { RestorchSpinner } from "@/components/common/RestorchSpinner";
-import { useLocale } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import {
     AlertTriangle,
     FolderPlus,
@@ -28,6 +28,8 @@ import { toast } from "@/lib/toast";
 export function InventoryCategoriesPanel() {
     const locale = useLocale();
     const isAm = locale === "am";
+    const t = useTranslations("inventory.categoriesPanel");
+    const tInv = useTranslations("inventory");
     const { can } = useAppAbility();
     const canManageInventory = can("catalog", "Inventory");
 
@@ -104,7 +106,7 @@ export function InventoryCategoriesPanel() {
         e.preventDefault();
         const trimmedName = formData.name.trim();
         if (!trimmedName) {
-            toast.error("Category name is required");
+            toast.error(t("nameRequired"));
             return;
         }
 
@@ -120,7 +122,7 @@ export function InventoryCategoriesPanel() {
                         sortOrder: Number(formData.sortOrder) || 0,
                     },
                 }).unwrap();
-                toast.success(`Category "${trimmedName}" updated`);
+                toast.success(t("toastUpdated", { name: trimmedName }));
             } else {
                 await createCategory({
                     name: trimmedName,
@@ -129,11 +131,11 @@ export function InventoryCategoriesPanel() {
                     description: formData.description.trim() || undefined,
                     sortOrder: Number(formData.sortOrder) || 0,
                 }).unwrap();
-                toast.success(`Category "${trimmedName}" created`);
+                toast.success(t("toastCreated", { name: trimmedName }));
             }
             closeSideSheet();
         } catch (err) {
-            toast.fromUnknown(err, "Could not save category");
+            toast.fromUnknown(err, t("toastSaveFailed"));
         }
     }
 
@@ -141,10 +143,10 @@ export function InventoryCategoriesPanel() {
         if (!deletingCategory) return;
         try {
             await deleteCategory(deletingCategory.id).unwrap();
-            toast.success(`Category "${deletingCategory.name}" deleted`);
+            toast.success(t("toastDeleted", { name: deletingCategory.name }));
             setDeletingCategory(null);
         } catch (err) {
-            toast.fromUnknown(err, "Could not delete category");
+            toast.fromUnknown(err, t("toastDeleteFailed"));
         }
     }
 
@@ -158,9 +160,7 @@ export function InventoryCategoriesPanel() {
                         type="text"
                         value={searchQuery}
                         onChange={e => setSearchQuery(e.target.value)}
-                        placeholder={
-                            isAm ? "ምድቦችን ይፈልጉ..." : "Search categories..."
-                        }
+                        placeholder={t("searchPlaceholder")}
                         className="h-10 w-full rounded-xl border border-hairline bg-card pl-9 pr-3 text-[13px] text-foreground placeholder:text-slate-gray focus:outline-none focus:ring-1 focus:ring-amber-500 shadow-xs"
                     />
                 </div>
@@ -173,9 +173,7 @@ export function InventoryCategoriesPanel() {
                             className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-amber-600/30 bg-amber-500/10 hover:bg-amber-500/20 text-amber-700 dark:text-amber-400 px-3.5 text-[13px] font-semibold shadow-xs transition-colors shrink-0"
                         >
                             <Sparkles className="size-4" />
-                            <span>
-                                {isAm ? "የተዘጋጁ ምድቦች" : "Standard Categories"}
-                            </span>
+                            <span>{t("standardCategories")}</span>
                         </button>
                         <button
                             type="button"
@@ -183,7 +181,7 @@ export function InventoryCategoriesPanel() {
                             className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-brand hover:opacity-90 text-white px-4 text-[13px] font-semibold shadow-xs transition-colors shrink-0"
                         >
                             <Plus className="size-4 stroke-[2.5]" />
-                            <span>{isAm ? "አዲስ ምድብ" : "Add Category"}</span>
+                            <span>{t("addCategory")}</span>
                         </button>
                     </div>
                 ) : null}
@@ -196,23 +194,17 @@ export function InventoryCategoriesPanel() {
                         <thead>
                             <tr className="border-b border-hairline bg-secondary/50 text-[12px] font-medium uppercase tracking-wide text-slate-gray">
                                 <th className="px-5 py-3">
-                                    {isAm ? "ምድብ" : "Category"}
+                                    {t("colCategory")}
                                 </th>
+                                <th className="px-4 py-3">{t("colCode")}</th>
                                 <th className="px-4 py-3">
-                                    {isAm ? "ኮድ" : "Code"}
+                                    {t("colDescription")}
                                 </th>
-                                <th className="px-4 py-3">
-                                    {isAm ? "መግለጫ" : "Description"}
-                                </th>
-                                <th className="px-4 py-3">
-                                    {isAm ? "ዕቃዎች" : "Items"}
-                                </th>
-                                <th className="px-4 py-3">
-                                    {isAm ? "ደረጃ" : "Sort"}
-                                </th>
+                                <th className="px-4 py-3">{t("colItems")}</th>
+                                <th className="px-4 py-3">{t("colSort")}</th>
                                 {canManageInventory ? (
                                     <th className="px-5 py-3 text-right">
-                                        {isAm ? "ተግባራት" : "Actions"}
+                                        {t("colActions")}
                                     </th>
                                 ) : null}
                             </tr>
@@ -225,11 +217,7 @@ export function InventoryCategoriesPanel() {
                                         className="py-12 text-center text-slate-gray"
                                     >
                                         <RestorchSpinner className="mx-auto size-6 text-amber-600 mb-2" />
-                                        <span>
-                                            {isAm
-                                                ? "ምድቦች በመጫን ላይ…"
-                                                : "Loading categories..."}
-                                        </span>
+                                        <span>{t("loading")}</span>
                                     </td>
                                 </tr>
                             ) : filteredCategories.length === 0 ? (
@@ -241,21 +229,13 @@ export function InventoryCategoriesPanel() {
                                         <Tag className="mx-auto size-10 stroke-[1.2] opacity-30 text-amber-600 mb-2" />
                                         <p className="font-semibold text-foreground text-[14px]">
                                             {searchQuery
-                                                ? isAm
-                                                    ? "ምድብ አልተገኘም"
-                                                    : "No categories found"
-                                                : isAm
-                                                  ? "እስካሁን ምንም ምድብ የለም"
-                                                  : "No categories in your store yet"}
+                                                ? t("noneFound")
+                                                : t("emptyTitle")}
                                         </p>
                                         <p className="text-[12px] text-slate-gray mt-0.5 max-w-sm mx-auto">
                                             {searchQuery
-                                                ? isAm
-                                                    ? "ሌላ ቃል ይሞክሩ።"
-                                                    : "Try a different search term."
-                                                : isAm
-                                                  ? "ለምግብ ቤትዎ የሚስማሙ የቁሳቁስ ምድቦችን ይምረጡ፣ ወይም ብጁ ምድብ ይጨምሩ።"
-                                                  : "Select which standard Ethiopian & general categories match your restaurant, or add custom ones."}
+                                                ? t("tryDifferent")
+                                                : t("emptyDesc")}
                                         </p>
                                         {!searchQuery && canManageInventory && (
                                             <div className="flex items-center justify-center gap-2.5 mt-4">
@@ -270,9 +250,7 @@ export function InventoryCategoriesPanel() {
                                                 >
                                                     <Sparkles className="size-3.5" />
                                                     <span>
-                                                        {isAm
-                                                            ? "ከተዘጋጁት ምድቦች ይምረጡ"
-                                                            : "Select Standard Categories"}
+                                                        {t("selectStandard")}
                                                     </span>
                                                 </button>
                                                 <button
@@ -282,9 +260,7 @@ export function InventoryCategoriesPanel() {
                                                 >
                                                     <Plus className="size-3.5" />
                                                     <span>
-                                                        {isAm
-                                                            ? "ብጁ ምድብ"
-                                                            : "Custom Category"}
+                                                        {t("customCategory")}
                                                     </span>
                                                 </button>
                                             </div>
@@ -323,7 +299,7 @@ export function InventoryCategoriesPanel() {
                                         <td className="px-4 py-3.5">
                                             <span className="inline-flex items-center rounded-full bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-500/20 px-2.5 py-0.5 text-[11px] font-semibold tabular-nums">
                                                 {cat.itemCount}{" "}
-                                                {isAm ? "ዕቃዎች" : "items"}
+                                                {t("itemsSuffix")}
                                             </span>
                                         </td>
                                         <td className="px-4 py-3.5 text-slate-gray tabular-nums">
@@ -338,11 +314,7 @@ export function InventoryCategoriesPanel() {
                                                             openEdit(cat)
                                                         }
                                                         className="p-1.5 rounded-lg text-slate-gray hover:text-foreground hover:bg-secondary transition-colors"
-                                                        title={
-                                                            isAm
-                                                                ? "ምድብ አርትዕ"
-                                                                : "Edit category"
-                                                        }
+                                                        title={t("editTooltip")}
                                                     >
                                                         <Pencil className="size-4" />
                                                     </button>
@@ -354,11 +326,9 @@ export function InventoryCategoriesPanel() {
                                                             )
                                                         }
                                                         className="p-1.5 rounded-lg text-slate-gray hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors"
-                                                        title={
-                                                            isAm
-                                                                ? "ምድብ ሰርዝ"
-                                                                : "Delete category"
-                                                        }
+                                                        title={t(
+                                                            "deleteTooltip",
+                                                        )}
                                                     >
                                                         <Trash2 className="size-4" />
                                                     </button>
@@ -385,12 +355,8 @@ export function InventoryCategoriesPanel() {
                                 </div>
                                 <h3 className="text-[16px] font-bold text-foreground">
                                     {editingCategory
-                                        ? isAm
-                                            ? "ምድብ አርትዕ"
-                                            : "Edit Category"
-                                        : isAm
-                                          ? "አዲስ ምድብ ጨምር"
-                                          : "Add Category"}
+                                        ? t("editCategory")
+                                        : t("addCategory")}
                                 </h3>
                             </div>
                             <button
@@ -408,9 +374,7 @@ export function InventoryCategoriesPanel() {
                         >
                             <label className="block space-y-1.5 text-[12px]">
                                 <span className="font-semibold text-foreground">
-                                    {isAm
-                                        ? "የምድብ ስም (እንግሊዝኛ)"
-                                        : "Category Name"}{" "}
+                                    {t("nameEnLabel")}{" "}
                                     <span className="text-rose-500">*</span>
                                 </span>
                                 <input
@@ -422,11 +386,7 @@ export function InventoryCategoriesPanel() {
                                             name: e.target.value,
                                         }))
                                     }
-                                    placeholder={
-                                        isAm
-                                            ? "ለምሳሌ Vegetables, Meat, Dairy"
-                                            : "e.g. Vegetables, Dairy, Meat"
-                                    }
+                                    placeholder={t("nameEnPlaceholder")}
                                     required
                                     className="h-10 w-full rounded-xl border border-hairline bg-background px-3 text-[13px] text-foreground focus:outline-none focus:ring-1 focus:ring-amber-500"
                                 />
@@ -434,7 +394,7 @@ export function InventoryCategoriesPanel() {
 
                             <label className="block space-y-1.5 text-[12px]">
                                 <span className="font-semibold text-foreground">
-                                    {isAm ? "የአማርኛ ስም" : "Amharic Name"}
+                                    {t("amharicNameLabel")}
                                 </span>
                                 <input
                                     type="text"
@@ -445,18 +405,14 @@ export function InventoryCategoriesPanel() {
                                             amharicName: e.target.value,
                                         }))
                                     }
-                                    placeholder={
-                                        isAm
-                                            ? "ለምሳሌ አትክልት፣ ስጋ፣ የወተት ተዋጽኦ"
-                                            : "e.g. አትክልት፣ የወተት ተዋጽኦ"
-                                    }
+                                    placeholder={t("amharicNamePlaceholder")}
                                     className="h-10 w-full rounded-xl border border-hairline bg-background px-3 text-[13px] text-foreground focus:outline-none focus:ring-1 focus:ring-amber-500"
                                 />
                             </label>
 
                             <label className="block space-y-1.5 text-[12px]">
                                 <span className="font-semibold text-foreground">
-                                    {isAm ? "የምድብ ኮድ" : "Category Code"}
+                                    {t("codeLabel")}
                                 </span>
                                 <input
                                     type="text"
@@ -467,14 +423,16 @@ export function InventoryCategoriesPanel() {
                                             code: e.target.value.toUpperCase(),
                                         }))
                                     }
-                                    placeholder="e.g. VEG, DAIRY, MEAT"
+                                    placeholder={tInv(
+                                        "categoriesCodePlaceholder",
+                                    )}
                                     className="h-10 w-full rounded-xl border border-hairline bg-background px-3 font-mono text-[13px] text-foreground focus:outline-none focus:ring-1 focus:ring-amber-500"
                                 />
                             </label>
 
                             <label className="block space-y-1.5 text-[12px]">
                                 <span className="font-semibold text-foreground">
-                                    {isAm ? "ቅደም ተከተል" : "Sort Order"}
+                                    {t("sortOrderLabel")}
                                 </span>
                                 <input
                                     type="number"
@@ -492,7 +450,7 @@ export function InventoryCategoriesPanel() {
 
                             <label className="block space-y-1.5 text-[12px]">
                                 <span className="font-semibold text-foreground">
-                                    {isAm ? "መግለጫ" : "Description"}
+                                    {t("descLabel")}
                                 </span>
                                 <textarea
                                     rows={3}
@@ -503,11 +461,7 @@ export function InventoryCategoriesPanel() {
                                             description: e.target.value,
                                         }))
                                     }
-                                    placeholder={
-                                        isAm
-                                            ? "ስለ ምድቡ ተጨማሪ ማስታወሻ..."
-                                            : "Optional notes or details about this category..."
-                                    }
+                                    placeholder={t("descPlaceholder")}
                                     className="w-full rounded-xl border border-hairline bg-background p-3 text-[13px] text-foreground focus:outline-none focus:ring-1 focus:ring-amber-500"
                                 />
                             </label>
@@ -518,7 +472,7 @@ export function InventoryCategoriesPanel() {
                                     onClick={closeSideSheet}
                                     className="h-10 rounded-xl border border-hairline px-4 text-[13px] font-medium text-slate-gray hover:bg-secondary hover:text-foreground transition-colors"
                                 >
-                                    {isAm ? "ሰርዝ" : "Cancel"}
+                                    {t("cancel")}
                                 </button>
                                 <button
                                     type="submit"
@@ -530,12 +484,8 @@ export function InventoryCategoriesPanel() {
                                     )}
                                     <span>
                                         {editingCategory
-                                            ? isAm
-                                                ? "ምድብ አዘምን"
-                                                : "Update Category"
-                                            : isAm
-                                              ? "ምድብ አስቀምጥ"
-                                              : "Save Category"}
+                                            ? t("updateCategory")
+                                            : t("saveCategory")}
                                     </span>
                                 </button>
                             </div>
@@ -554,51 +504,24 @@ export function InventoryCategoriesPanel() {
                             </div>
                             <div>
                                 <h3 className="text-[16px] font-bold text-foreground">
-                                    {isAm ? "ምድብ ሰርዝ" : "Delete Category"}
+                                    {t("deleteTitle")}
                                 </h3>
                                 <p className="text-[12px] text-slate-gray mt-0.5">
-                                    {isAm ? (
-                                        <>
-                                            እርግጠኛ ነዎት{" "}
-                                            <strong className="text-foreground">
-                                                {deletingCategory.amharicName ||
-                                                    deletingCategory.name}
-                                            </strong>{" "}
-                                            መሰረዝ ይፈልጋሉ?
-                                        </>
-                                    ) : (
-                                        <>
-                                            Are you sure you want to delete{" "}
-                                            <strong className="text-foreground">
-                                                {deletingCategory.name}
-                                            </strong>
-                                            ?
-                                        </>
-                                    )}
+                                    {t("deleteConfirmMsg", {
+                                        name: isAm
+                                            ? deletingCategory.amharicName ||
+                                              deletingCategory.name
+                                            : deletingCategory.name,
+                                    })}
                                 </p>
                             </div>
                         </div>
 
                         {deletingCategory.itemCount > 0 && (
                             <div className="rounded-xl bg-amber-500/10 border border-amber-500/20 p-3 text-[12px] text-amber-800 dark:text-amber-200">
-                                {isAm ? (
-                                    <>
-                                        ይህ ምድብ በአሁኑ ጊዜ{" "}
-                                        <strong>
-                                            {deletingCategory.itemCount} ዕቃዎች
-                                        </strong>{" "}
-                                        አሉት። መሰረዝ ዕቃዎቹን ከምድቡ ይለያቸዋል።
-                                    </>
-                                ) : (
-                                    <>
-                                        This category currently has{" "}
-                                        <strong>
-                                            {deletingCategory.itemCount} items
-                                        </strong>{" "}
-                                        assigned. Deleting it will unlink those
-                                        items.
-                                    </>
-                                )}
+                                {t("deleteItemsWarning", {
+                                    count: deletingCategory.itemCount,
+                                })}
                             </div>
                         )}
 
@@ -609,7 +532,7 @@ export function InventoryCategoriesPanel() {
                                 onClick={() => setDeletingCategory(null)}
                                 className="h-10 rounded-xl border border-hairline px-4 text-[13px] font-medium text-slate-gray hover:bg-secondary hover:text-foreground transition-colors"
                             >
-                                {isAm ? "ተመለስ" : "Cancel"}
+                                {t("keepAction")}
                             </button>
                             <button
                                 type="button"
@@ -620,9 +543,7 @@ export function InventoryCategoriesPanel() {
                                 {isDeleting && (
                                     <RestorchSpinner className="size-4 " />
                                 )}
-                                <span>
-                                    {isAm ? "ምድብ ሰርዝ" : "Delete Category"}
-                                </span>
+                                <span>{t("deleteAction")}</span>
                             </button>
                         </div>
                     </div>

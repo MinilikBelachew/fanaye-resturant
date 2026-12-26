@@ -14,7 +14,7 @@ export function MarketPricesMatrixTab({
     if (!m.caps?.canUpdatePrices) {
         return (
             <div className="rounded-2xl border border-border bg-card p-10 text-center text-sm text-muted-foreground">
-                Price updates are currently disabled for your role.
+                {m.t("matrix.updatesDisabled")}
             </div>
         );
     }
@@ -28,7 +28,7 @@ export function MarketPricesMatrixTab({
     if (m.activeItems.length === 0) {
         return (
             <div className="rounded-2xl border border-border bg-card p-10 text-center text-sm text-muted-foreground">
-                No active market items found.
+                {m.t("matrix.noActiveItems")}
             </div>
         );
     }
@@ -37,17 +37,16 @@ export function MarketPricesMatrixTab({
         <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-xs">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-muted/30 px-4 py-2.5 text-xs text-muted-foreground">
                 <span>
-                    Edit any prices below and click{" "}
-                    <strong className="text-foreground">Save This Page</strong>{" "}
-                    (or press{" "}
-                    <kbd className="rounded border border-border bg-background px-1.5 py-0.5 font-mono text-[10px]">
-                        Enter
-                    </kbd>{" "}
-                    on a single field).
+                    {m.t("matrix.instructions", {
+                        saveBtn: m.t("actions.saveThisPage"),
+                        enterKey: m.t("matrix.enterKey"),
+                    })}
                 </span>
                 <span className="font-mono">
-                    {m.activeItems.length} items ·{" "}
-                    {m.visibleMarketplaces.length} markets
+                    {m.t("matrix.itemsMarketsCount", {
+                        items: m.activeItems.length,
+                        markets: m.visibleMarketplaces.length,
+                    })}
                 </span>
             </div>
 
@@ -56,10 +55,10 @@ export function MarketPricesMatrixTab({
                     <thead className="border-b border-border bg-muted/40 text-xs font-semibold uppercase text-muted-foreground">
                         <tr>
                             <th className="sticky left-0 z-10 bg-muted/95 px-4 py-3 backdrop-blur-sm min-w-[210px]">
-                                Item
+                                {m.t("matrix.colItem")}
                             </th>
                             <th className="px-4 py-3 whitespace-nowrap">
-                                Avg / Trend
+                                {m.t("matrix.colAvgTrend")}
                             </th>
                             {m.visibleMarketplaces.map(mp => (
                                 <th
@@ -109,8 +108,10 @@ export function MarketPricesMatrixTab({
                                                     {item.name}
                                                 </p>
                                                 <p className="text-[11px] text-muted-foreground">
-                                                    per {item.unit.code} ·{" "}
-                                                    {item.category.name}
+                                                    {m.t("matrix.perUnit", {
+                                                        unit: item.unit.code,
+                                                    })}{" "}
+                                                    · {item.category.name}
                                                 </p>
                                             </div>
                                         </div>
@@ -203,7 +204,9 @@ export function MarketPricesMatrixTab({
                                                                 ? "bg-primary text-primary-foreground hover:opacity-90"
                                                                 : "border border-border bg-secondary/50 text-muted-foreground hover:bg-secondary hover:text-foreground"
                                                         }`}
-                                                        title="Save this price"
+                                                        title={m.t(
+                                                            "matrix.savePriceTitle",
+                                                        )}
                                                     >
                                                         {isSavingThis ? (
                                                             "..."

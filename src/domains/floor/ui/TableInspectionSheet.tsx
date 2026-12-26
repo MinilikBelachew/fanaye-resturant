@@ -1,6 +1,7 @@
 "use client";
 
 import { Clock, User, Users, Utensils, X } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/badge";
 import type { FloorTable } from "@/domains/floor/domain/floorApi";
 import { tableNumber } from "@/domains/floor/application/groupFloor";
@@ -17,6 +18,8 @@ export default function TableInspectionSheet({
     isOpen,
     onClose,
 }: TableInspectionSheetProps) {
+    const tFloor = useTranslations("floorUi");
+    const tCommon = useTranslations("common");
     if (!isOpen || !table) return null;
 
     const occupied = Boolean(table.tableSessionId);
@@ -33,12 +36,16 @@ export default function TableInspectionSheet({
                         <div>
                             <div className="flex items-center gap-2">
                                 <h2 className="text-[17px] font-semibold">
-                                    Table {tableNumber(table)}
+                                    {tFloor("tableNum", {
+                                        number: tableNumber(table),
+                                    })}
                                 </h2>
                                 <Badge
                                     variant={occupied ? "warning" : "secondary"}
                                 >
-                                    {occupied ? "Occupied" : "Available"}
+                                    {occupied
+                                        ? tFloor("occupiedBadge")
+                                        : tFloor("availableBadge")}
                                 </Badge>
                             </div>
                             <p className="text-[13px] text-slate-gray">
@@ -50,7 +57,7 @@ export default function TableInspectionSheet({
                         type="button"
                         onClick={onClose}
                         className="rounded-full p-2 hover:bg-secondary"
-                        aria-label="Close"
+                        aria-label={tCommon("close")}
                     >
                         <X className="size-4" />
                     </button>
@@ -60,12 +67,12 @@ export default function TableInspectionSheet({
                     <div className="grid grid-cols-2 gap-3 text-[13px]">
                         <Info
                             icon={User}
-                            label="Waiter"
+                            label={tCommon("waiter")}
                             value={table.waiterName ?? "—"}
                         />
                         <Info
                             icon={Users}
-                            label="Guests"
+                            label={tFloor("guestsLabel")}
                             value={
                                 table.guestCount != null
                                     ? String(table.guestCount)
@@ -74,12 +81,12 @@ export default function TableInspectionSheet({
                         />
                         <Info
                             icon={Utensils}
-                            label="Status"
+                            label={tFloor("statusLabel")}
                             value={table.sessionStatus ?? table.tableStatus}
                         />
                         <Info
                             icon={Clock}
-                            label="Opened"
+                            label={tFloor("openedLabel")}
                             value={
                                 table.visitStartedAt
                                     ? new Date(
@@ -93,9 +100,10 @@ export default function TableInspectionSheet({
                         />
                     </div>
                     <p className={cn("text-[13px] text-slate-gray")}>
-                        {table.readyItemCount} ready · {table.cookingItemCount}{" "}
-                        cooking. Item lines will show here when orders are
-                        wired.
+                        {tFloor("readyCookingDetailSummary", {
+                            ready: table.readyItemCount,
+                            cooking: table.cookingItemCount,
+                        })}
                     </p>
                 </div>
             </div>

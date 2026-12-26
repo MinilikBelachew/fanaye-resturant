@@ -414,7 +414,11 @@ test("ManagerReportsPage & OwnerReportsPage preserve sections, URL sync, cash fi
     // Waiters default view + pending butchery banner + Bole Main header
     assert.ok(container.textContent.includes("Bole Main"));
     assert.ok(container.textContent.includes("Sara"));
-    assert.ok(container.textContent.includes("Pending Butchery cash handover:"));
+    assert.ok(
+        container.textContent.includes(
+            "managerReports.pendingButcheryHandover",
+        ),
+    );
     assert.ok(container.querySelector('a[href="/manager/waiters/w-1"]'));
 
     // Period switch -> week & custom range
@@ -427,7 +431,7 @@ test("ManagerReportsPage & OwnerReportsPage preserve sections, URL sync, cash fi
     assert.equal(replacedUrls[replacedUrls.length - 1], "/manager/reports?period=week");
 
     const customBtn = Array.from(container.querySelectorAll("button")).find(
-        b => b.textContent === "Custom",
+        b => b.textContent === "managerReports.customRange",
     );
     await act(async () => {
         customBtn.click();
@@ -455,10 +459,10 @@ test("ManagerReportsPage & OwnerReportsPage preserve sections, URL sync, cash fi
         b => b.textContent.includes("CBE Bank"),
     );
     const extraBtn = Array.from(container.querySelectorAll("button")).find(
-        b => b.textContent === "With Extra Only",
+        b => b.textContent === "managerReports.cashDetails.withExtraOnly",
     );
     const nextBtn = Array.from(container.querySelectorAll("button")).find(
-        b => b.textContent === "Next",
+        b => b.textContent === "managerReports.cashDetails.next",
     );
     await act(async () => {
         cbeCard.click();
@@ -482,7 +486,7 @@ test("ManagerReportsPage & OwnerReportsPage preserve sections, URL sync, cash fi
 
     // Chefs section
     const chefsTab = Array.from(container.querySelectorAll("button")).find(
-        b => b.textContent.includes("Chefs"),
+        b => b.textContent.includes("managerReports.chefsTab"),
     );
     await act(async () => {
         chefsTab.click();
@@ -497,7 +501,7 @@ test("ManagerReportsPage & OwnerReportsPage preserve sections, URL sync, cash fi
         custodyTab.click();
     });
     assert.equal(
-        container.textContent.includes("Pending Butchery cash handover:"),
+        container.textContent.includes("managerReports.pendingButcheryHandover"),
         false,
     );
     assert.ok(container.querySelector('[data-butchery-handover="1"]'));

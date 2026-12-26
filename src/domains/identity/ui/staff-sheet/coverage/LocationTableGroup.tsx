@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import { ChevronDown, ChevronRight, MapPin } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -33,6 +34,7 @@ export default function LocationTableGroup({
     | "editingMembershipId"
     | "handleToggleTable"
 > & { location: ShiftFloorLocation }) {
+    const t = useTranslations("managerStaff");
     const isExpanded = expandedPlaceIds.includes(location.id);
     const selectedInPlace = location.tables.filter(t =>
         assignedTableIds.includes(t.tableId),
@@ -55,7 +57,10 @@ export default function LocationTableGroup({
                         {location.name}
                     </span>
                     <span className="shrink-0 rounded-md bg-background px-2 py-0.5 text-[10px] font-semibold text-slate-gray border border-hairline">
-                        {selectedInPlace}/{location.tables.length} selected
+                        {t("selectedCountRatio", {
+                            selected: selectedInPlace,
+                            total: location.tables.length,
+                        })}
                     </span>
                 </button>
                 <div className="flex items-center gap-2 shrink-0">
@@ -71,14 +76,14 @@ export default function LocationTableGroup({
                         }
                         className="rounded-lg border border-hairline bg-background px-2 py-1 text-[11px] font-medium text-foreground hover:bg-muted cursor-pointer"
                     >
-                        All here
+                        {t("allHereBtn")}
                     </button>
                     <button
                         type="button"
                         onClick={() => clearTablesInLocation(location.id)}
                         className="rounded-lg border border-hairline bg-background px-2 py-1 text-[11px] font-medium text-slate-gray hover:text-destructive cursor-pointer"
                     >
-                        Clear
+                        {t("clearBtn")}
                     </button>
                 </div>
             </div>
@@ -86,10 +91,10 @@ export default function LocationTableGroup({
                 <div className="space-y-3 p-3">
                     <div className="flex flex-wrap items-center gap-2 rounded-lg border border-hairline bg-muted/20 px-2.5 py-2">
                         <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-gray">
-                            By order
+                            {t("byOrder")}
                         </span>
                         <span className="text-[12px] text-slate-gray">
-                            from
+                            {t("rangeFromLabel")}
                         </span>
                         <Input
                             type="number"
@@ -102,9 +107,13 @@ export default function LocationTableGroup({
                                 })
                             }
                             className="h-8 w-14 px-2 text-[12px] text-center"
-                            aria-label={`${location.name} from position`}
+                            aria-label={t("placeFromPositionAria", {
+                                place: location.name,
+                            })}
                         />
-                        <span className="text-[12px] text-slate-gray">to</span>
+                        <span className="text-[12px] text-slate-gray">
+                            {t("rangeToLabel")}
+                        </span>
                         <Input
                             type="number"
                             min={1}
@@ -116,7 +125,9 @@ export default function LocationTableGroup({
                                 })
                             }
                             className="h-8 w-14 px-2 text-[12px] text-center"
-                            aria-label={`${location.name} to position`}
+                            aria-label={t("placeToPositionAria", {
+                                place: location.name,
+                            })}
                         />
                         <Button
                             type="button"
@@ -131,7 +142,7 @@ export default function LocationTableGroup({
                                 });
                             }}
                         >
-                            Select
+                            {t("rangeSelectBtn")}
                         </Button>
                     </div>
                     <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">

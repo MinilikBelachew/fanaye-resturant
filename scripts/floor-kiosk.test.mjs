@@ -20,6 +20,25 @@ const { act, createElement: h } = require("react");
 const { createRoot } = require("react-dom/client");
 const noop = () => null;
 const REPO_SRC = new URL("../src/", import.meta.url);
+const enWaiter = JSON.parse(
+    readFileSync(
+        new URL("../src/locales/en/waiter.json", import.meta.url),
+        "utf8",
+    ),
+);
+function makeJsonTranslator(bundle = {}) {
+    const fn = (key, values = {}) => {
+        const raw = bundle[key];
+        if (typeof raw !== "string") return key;
+        return raw.replace(/\{(\w+)\}/g, (_, k) =>
+            k in values ? String(values[k]) : `{${k}}`,
+        );
+    };
+    return Object.assign(fn, {
+        has: key => typeof bundle[key] === "string",
+        rich: (key, values = {}) => fn(key, values),
+    });
+}
 
 function loadModule(entryRelOrUrl, mocks, cache = new Map()) {
     const fileUrl =
@@ -125,7 +144,10 @@ test("FloorKioskPage preserves waiter list, filters, PIN verification, live aler
     };
 
     const mocks = {
-        "next-intl": { useLocale: () => "en" },
+        "next-intl": {
+            useLocale: () => "en",
+            useTranslations: ns => makeJsonTranslator(enWaiter[ns]),
+        },
         "socket.io-client": {
             io: () => ({
                 on: (event, fn) => {

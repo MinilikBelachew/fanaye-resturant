@@ -77,6 +77,7 @@ export default function ManagerAuditPage() {
 function ManagerAuditContent() {
     const t = useTranslations("managerAudit");
     const tCommon = useTranslations("common");
+    const tHdr = useTranslations("pageHeaders");
     const router = useRouter();
     const pathname = usePathname();
     const searchParams = useSearchParams();
@@ -386,9 +387,9 @@ function ManagerAuditContent() {
                 <div className="min-w-0 flex-1">
                     <PageHeader
                         compact
-                        eyebrow="Security & Operations"
-                        title="Audit Trail"
-                        description="Tenant-scoped activity log — auto-refreshes every 15s."
+                        eyebrow={tHdr("managerAuditEyebrow")}
+                        title={tHdr("managerAuditTitle")}
+                        description={tHdr("managerAuditDesc")}
                     />
                 </div>
                 <Button

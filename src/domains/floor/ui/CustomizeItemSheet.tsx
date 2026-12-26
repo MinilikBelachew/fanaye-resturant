@@ -45,7 +45,7 @@ export default function CustomizeItemSheet({
             <div className="flex shrink-0 items-center justify-between border-b border-hairline px-5 py-4">
                 <div>
                     <p className="text-[12px] tracking-[0.08em] text-steel-gray uppercase">
-                        Options
+                        {t("optionsHeading")}
                     </p>
                     <h2 className="text-[20px] font-semibold">{item.name}</h2>
                 </div>
@@ -63,7 +63,7 @@ export default function CustomizeItemSheet({
                         <p className="mb-2 text-[12px] font-medium tracking-[0.08em] text-steel-gray uppercase">
                             {group.name}
                             {group.kind === "included"
-                                ? " · uncheck to hold"
+                                ? t("uncheckToHold")
                                 : null}
                         </p>
                         <div className="flex flex-wrap gap-2">

@@ -2,6 +2,7 @@
 import { asApiError } from "@/lib/apiError";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import {
     useCreateTestimonialMutation,
     useDeleteTestimonialMutation,
@@ -25,7 +26,7 @@ interface FormState {
 
 const EMPTY_FORM: FormState = {
     authorName: "",
-    authorRole: "Owner & General Manager",
+    authorRole: "",
     restaurantName: "",
     quote: "",
     photoUrl: "",
@@ -44,6 +45,7 @@ function initials(name: string) {
 }
 
 export default function SuperAdminTestimonialsBoard() {
+    const t = useTranslations("marketing");
     const { data, isLoading } = useListSuperAdminTestimonialsQuery();
     const [createTestimonial, { isLoading: isCreating }] =
         useCreateTestimonialMutation();
@@ -62,6 +64,7 @@ export default function SuperAdminTestimonialsBoard() {
         setEditingId(null);
         setForm({
             ...EMPTY_FORM,
+            authorRole: t("testimonials.defaultRole"),
             sortOrder: items.length + 1,
         });
         setErrorMsg(null);
@@ -111,8 +114,7 @@ export default function SuperAdminTestimonialsBoard() {
             setEditingId(null);
         } catch (err: unknown) {
             setErrorMsg(
-                asApiError(err).data?.message ||
-                    "Failed to save testimonial. Please check your inputs.",
+                asApiError(err).data?.message || t("testimonials.saveFailed"),
             );
         }
     };
@@ -127,7 +129,10 @@ export default function SuperAdminTestimonialsBoard() {
     const handleDelete = async (item: LandingTestimonial) => {
         if (
             !window.confirm(
-                `Delete testimonial from ${item.authorName} (${item.restaurantName})?`,
+                t("testimonials.deleteConfirm", {
+                    author: item.authorName,
+                    restaurant: item.restaurantName,
+                }),
             )
         ) {
             return;
@@ -140,11 +145,12 @@ export default function SuperAdminTestimonialsBoard() {
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                     <h2 className="text-base font-bold text-foreground">
-                        Landing Page Testimonials ({items.length})
+                        {t("testimonials.headingCount", {
+                            count: items.length,
+                        })}
                     </h2>
                     <p className="text-xs text-muted-foreground">
-                        Add, edit, publish, or remove restaurant owner quotes
-                        shown on the public landing page.
+                        {t("testimonials.subheading")}
                     </p>
                 </div>
 
@@ -154,7 +160,7 @@ export default function SuperAdminTestimonialsBoard() {
                     className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-xs font-semibold text-primary-foreground shadow-xs hover:bg-primary/90 transition"
                 >
                     <Plus className="size-3.5" />
-                    <span>Add Testimonial</span>
+                    <span>{t("testimonials.addBtn")}</span>
                 </button>
             </div>
 
@@ -165,7 +171,9 @@ export default function SuperAdminTestimonialsBoard() {
                 >
                     <div className="flex items-center justify-between">
                         <h3 className="text-sm font-bold">
-                            {editingId ? "Edit Testimonial" : "New Testimonial"}
+                            {editingId
+                                ? t("testimonials.editTitle")
+                                : t("testimonials.newTitle")}
                         </h3>
                         <button
                             type="button"
@@ -185,7 +193,7 @@ export default function SuperAdminTestimonialsBoard() {
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                         <div>
                             <label className="block text-[11px] font-semibold text-muted-foreground mb-1">
-                                Owner / Author Name *
+                                {t("testimonials.authorNameLabel")}
                             </label>
                             <input
                                 type="text"
@@ -197,14 +205,16 @@ export default function SuperAdminTestimonialsBoard() {
                                         authorName: e.target.value,
                                     }))
                                 }
-                                placeholder="e.g. Selamawit Bekele"
+                                placeholder={t(
+                                    "testimonials.authorNamePlaceholder",
+                                )}
                                 className="w-full rounded-xl border border-border bg-background px-3 py-2 text-xs outline-none focus:border-primary"
                             />
                         </div>
 
                         <div>
                             <label className="block text-[11px] font-semibold text-muted-foreground mb-1">
-                                Role / Title *
+                                {t("testimonials.roleTitleLabel")}
                             </label>
                             <input
                                 type="text"
@@ -216,14 +226,16 @@ export default function SuperAdminTestimonialsBoard() {
                                         authorRole: e.target.value,
                                     }))
                                 }
-                                placeholder="e.g. Owner & General Manager"
+                                placeholder={t(
+                                    "testimonials.roleTitlePlaceholder",
+                                )}
                                 className="w-full rounded-xl border border-border bg-background px-3 py-2 text-xs outline-none focus:border-primary"
                             />
                         </div>
 
                         <div>
                             <label className="block text-[11px] font-semibold text-muted-foreground mb-1">
-                                Restaurant Name *
+                                {t("testimonials.restaurantNameLabel")}
                             </label>
                             <input
                                 type="text"
@@ -235,7 +247,9 @@ export default function SuperAdminTestimonialsBoard() {
                                         restaurantName: e.target.value,
                                     }))
                                 }
-                                placeholder="e.g. Bole Terrace Kitchen"
+                                placeholder={t(
+                                    "testimonials.restaurantNamePlaceholder",
+                                )}
                                 className="w-full rounded-xl border border-border bg-background px-3 py-2 text-xs outline-none focus:border-primary"
                             />
                         </div>
@@ -243,7 +257,7 @@ export default function SuperAdminTestimonialsBoard() {
 
                     <div>
                         <label className="block text-[11px] font-semibold text-muted-foreground mb-1">
-                            Quote *
+                            {t("testimonials.quoteLabel")}
                         </label>
                         <textarea
                             required
@@ -255,7 +269,7 @@ export default function SuperAdminTestimonialsBoard() {
                                     quote: e.target.value,
                                 }))
                             }
-                            placeholder="What changed for their restaurant after switching to Restorch..."
+                            placeholder={t("testimonials.quotePlaceholder")}
                             className="w-full rounded-xl border border-border bg-background px-3 py-2 text-xs outline-none focus:border-primary"
                         />
                     </div>
@@ -263,7 +277,7 @@ export default function SuperAdminTestimonialsBoard() {
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
                         <div>
                             <label className="block text-[11px] font-semibold text-muted-foreground mb-1">
-                                Photo URL (optional)
+                                {t("testimonials.photoUrlLabel")}
                             </label>
                             <input
                                 type="text"
@@ -282,7 +296,7 @@ export default function SuperAdminTestimonialsBoard() {
                         <div className="grid grid-cols-2 gap-2">
                             <div>
                                 <label className="block text-[11px] font-semibold text-muted-foreground mb-1">
-                                    Rating (1-5)
+                                    {t("testimonials.ratingLabel")}
                                 </label>
                                 <input
                                     type="number"
@@ -300,7 +314,7 @@ export default function SuperAdminTestimonialsBoard() {
                             </div>
                             <div>
                                 <label className="block text-[11px] font-semibold text-muted-foreground mb-1">
-                                    Sort Order
+                                    {t("testimonials.sortOrderLabel")}
                                 </label>
                                 <input
                                     type="number"
@@ -330,7 +344,7 @@ export default function SuperAdminTestimonialsBoard() {
                                     }
                                     className="rounded border-border"
                                 />
-                                <span>Published</span>
+                                <span>{t("testimonials.publishedLabel")}</span>
                             </label>
 
                             <button
@@ -338,7 +352,9 @@ export default function SuperAdminTestimonialsBoard() {
                                 disabled={isCreating || isUpdating}
                                 className="rounded-xl bg-primary px-5 py-2 text-xs font-semibold text-primary-foreground hover:bg-primary/90 disabled:opacity-60"
                             >
-                                {editingId ? "Save Changes" : "Create"}
+                                {editingId
+                                    ? t("testimonials.saveChanges")
+                                    : t("testimonials.createBtn")}
                             </button>
                         </div>
                     </div>
@@ -356,8 +372,7 @@ export default function SuperAdminTestimonialsBoard() {
                 </div>
             ) : items.length === 0 ? (
                 <div className="rounded-2xl border border-dashed border-border bg-card/50 p-10 text-center text-xs text-muted-foreground">
-                    No testimonials yet. Click &ldquo;Add Testimonial&rdquo; to
-                    publish your first restaurant owner quote.
+                    {t("testimonials.empty")}
                 </div>
             ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -392,8 +407,12 @@ export default function SuperAdminTestimonialsBoard() {
                                                 }`}
                                             >
                                                 {item.isPublished
-                                                    ? "Published"
-                                                    : "Hidden"}
+                                                    ? t(
+                                                          "testimonials.statusPublished",
+                                                      )
+                                                    : t(
+                                                          "testimonials.statusHidden",
+                                                      )}
                                             </span>
                                             <span className="text-[10px] font-mono text-muted-foreground">
                                                 #{item.sortOrder}
@@ -438,8 +457,12 @@ export default function SuperAdminTestimonialsBoard() {
                                             }
                                             title={
                                                 item.isPublished
-                                                    ? "Hide from landing page"
-                                                    : "Publish to landing page"
+                                                    ? t(
+                                                          "testimonials.hideTooltip",
+                                                      )
+                                                    : t(
+                                                          "testimonials.publishTooltip",
+                                                      )
                                             }
                                             className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
                                         >
@@ -452,7 +475,7 @@ export default function SuperAdminTestimonialsBoard() {
                                         <button
                                             type="button"
                                             onClick={() => openEdit(item)}
-                                            title="Edit"
+                                            title={t("testimonials.editBtn")}
                                             className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
                                         >
                                             <Edit3 className="size-3.5" />
@@ -460,7 +483,7 @@ export default function SuperAdminTestimonialsBoard() {
                                         <button
                                             type="button"
                                             onClick={() => handleDelete(item)}
-                                            title="Delete"
+                                            title={t("testimonials.deleteBtn")}
                                             className="rounded-lg p-1.5 text-muted-foreground hover:bg-rose-500/10 hover:text-rose-600"
                                         >
                                             <Trash2 className="size-3.5" />

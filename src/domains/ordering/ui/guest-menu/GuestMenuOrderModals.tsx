@@ -1,6 +1,7 @@
 "use client";
 
 import { Check, Minus, Plus, Send, ShoppingBag, X } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { RestorchSpinner } from "@/components/common/RestorchSpinner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -9,7 +10,6 @@ import { formatEtb } from "@/lib/money";
 import type { GuestCartItem } from "./guestMenuTypes";
 
 export function GuestItemModifierModal({
-    isAm,
     item,
     selectedOptionIds,
     onToggleOption,
@@ -21,7 +21,6 @@ export function GuestItemModifierModal({
     onClose,
     onAddToCart,
 }: {
-    isAm: boolean;
     item: PublicMenuItem | null;
     selectedOptionIds: string[];
     onToggleOption: (
@@ -37,6 +36,7 @@ export function GuestItemModifierModal({
     onClose: () => void;
     onAddToCart: () => void;
 }) {
+    const t = useTranslations("guestMenu");
     if (!item) return null;
 
     return (
@@ -48,8 +48,7 @@ export function GuestItemModifierModal({
                             {item.name}
                         </h3>
                         <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                            {item.description ||
-                                (isAm ? "ትዕዛዝዎን ያብጁ" : "Customize your order")}
+                            {item.description || t("customizeOrderFallback")}
                         </p>
                     </div>
                     <button
@@ -70,12 +69,10 @@ export function GuestItemModifierModal({
                                 </h4>
                                 <span className="text-[10px] font-semibold text-slate-400">
                                     {group.required
-                                        ? isAm
-                                            ? "አስፈላጊ"
-                                            : "Required"
-                                        : isAm
-                                          ? `አማራጭ (እስከ ${group.maxSelections})`
-                                          : `Optional (Max ${group.maxSelections})`}
+                                        ? t("requiredLabel")
+                                        : t("optionalMaxLabel", {
+                                              max: group.maxSelections,
+                                          })}
                                 </span>
                             </div>
 
@@ -124,7 +121,7 @@ export function GuestItemModifierModal({
                                                 </span>
                                             ) : (
                                                 <span className="text-[10px] text-slate-400">
-                                                    {isAm ? "ነፃ" : "Free"}
+                                                    {t("freeOption")}
                                                 </span>
                                             )}
                                         </div>
@@ -137,16 +134,12 @@ export function GuestItemModifierModal({
                     {/* Special Instructions */}
                     <div className="pt-3">
                         <label className="text-xs font-bold text-slate-900 dark:text-slate-100">
-                            {isAm ? "ልዩ መመሪያዎች" : "Special Instructions"}
+                            {t("specialInstructionsLabel")}
                         </label>
                         <Input
                             value={comment}
                             onChange={e => onChangeComment(e.target.value)}
-                            placeholder={
-                                isAm
-                                    ? "ምሳሌ፡ ሚጥሚጣ በጎን፣ በረዶ ጨምሩበት..."
-                                    : "e.g. Mitmita on the side, extra ice, no onions…"
-                            }
+                            placeholder={t("specialInstructionsPlaceholder")}
                             className="mt-1.5 text-xs dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
                         />
                     </div>
@@ -154,7 +147,7 @@ export function GuestItemModifierModal({
                     {/* Quantity Selector */}
                     <div className="pt-4 flex items-center justify-between">
                         <span className="text-xs font-bold text-slate-800 dark:text-slate-200">
-                            {isAm ? "ብዛት" : "Quantity"}
+                            {t("quantityLabel")}
                         </span>
                         <div className="flex items-center gap-3">
                             <button
@@ -184,7 +177,7 @@ export function GuestItemModifierModal({
                         onClick={onAddToCart}
                         className="w-full gap-2 rounded-2xl bg-amber-600 py-6 text-sm font-bold text-white hover:bg-amber-700 shadow-md"
                     >
-                        <span>{isAm ? "ወደ ትዕዛዝ ጨምር" : "Add to Order"}</span>
+                        <span>{t("addToOrder")}</span>
                         <span>·</span>
                         <span>{formatEtb(currentPrice)}</span>
                     </Button>
@@ -196,7 +189,6 @@ export function GuestItemModifierModal({
 
 export function GuestCartDrawerModal({
     open,
-    isAm,
     tableDisplayName,
     cart,
     cartTotal,
@@ -210,7 +202,6 @@ export function GuestCartDrawerModal({
     onClose,
 }: {
     open: boolean;
-    isAm: boolean;
     tableDisplayName?: string;
     cart: GuestCartItem[];
     cartTotal: number;
@@ -223,6 +214,7 @@ export function GuestCartDrawerModal({
     onSendOrder: () => Promise<void>;
     onClose: () => void;
 }) {
+    const t = useTranslations("guestMenu");
     if (!open) return null;
 
     return (
@@ -232,13 +224,10 @@ export function GuestCartDrawerModal({
                     <div>
                         <h3 className="text-lg font-black text-slate-900 flex items-center gap-2 dark:text-slate-50">
                             <ShoppingBag className="size-5 text-amber-600 dark:text-amber-400" />
-                            {isAm ? "የጠረጴዛዎ ትዕዛዝ" : "Your Table Order"}
+                            {t("yourTableOrderTitle")}
                         </h3>
                         <p className="text-xs text-slate-500 dark:text-slate-400">
-                            {tableDisplayName} ·{" "}
-                            {isAm
-                                ? "ወደ ኩሽና ለመላክ ዝግጁ"
-                                : "Ready to send to the kitchen"}
+                            {tableDisplayName} · {t("readyToSendKitchen")}
                         </p>
                     </div>
                     <button
@@ -251,7 +240,7 @@ export function GuestCartDrawerModal({
 
                 {cart.length === 0 ? (
                     <div className="py-8 text-center text-xs text-slate-400">
-                        {isAm ? "ትዕዛዝዎ ባዶ ነው።" : "Your cart is empty."}
+                        {t("emptyCartMsg")}
                     </div>
                 ) : (
                     <div className="mt-3 space-y-3 divide-y divide-slate-100 dark:divide-slate-800">
@@ -273,7 +262,7 @@ export function GuestCartDrawerModal({
                                     ) : null}
                                     {line.comment ? (
                                         <p className="text-[10px] italic text-amber-700 dark:text-amber-300">
-                                            {isAm ? "ማስታወሻ፡ " : "Note: "}
+                                            {t("notePrefix")}
                                             &ldquo;{line.comment}&rdquo;
                                         </p>
                                     ) : null}
@@ -299,9 +288,7 @@ export function GuestCartDrawerModal({
                         <div className="pt-3 space-y-3">
                             <div className="flex items-center justify-between text-xs">
                                 <span className="font-semibold text-slate-700 dark:text-slate-300">
-                                    {isAm
-                                        ? "በጠረጴዛው ያሉ እንግዶች፡"
-                                        : "Guests at table:"}
+                                    {t("guestsAtTableLabel")}
                                 </span>
                                 <div className="flex items-center gap-2">
                                     {[1, 2, 4, 6, 8].map(count => (
@@ -324,20 +311,14 @@ export function GuestCartDrawerModal({
 
                             <div>
                                 <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
-                                    {isAm
-                                        ? "የጠረጴዛ ማስታወሻ (አማራጭ)"
-                                        : "Table Note (Optional)"}
+                                    {t("tableNoteLabel")}
                                 </label>
                                 <Input
                                     value={orderNotes}
                                     onChange={e =>
                                         onChangeOrderNotes(e.target.value)
                                     }
-                                    placeholder={
-                                        isAm
-                                            ? "ምሳሌ፡ መጠጦችን መጀመሪያ አምጡ፣ ተጨማሪ ብርጭቆ..."
-                                            : "e.g. Please bring drinks first, extra glasses…"
-                                    }
+                                    placeholder={t("tableNotePlaceholder")}
                                     className="mt-1 text-xs dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
                                 />
                             </div>
@@ -346,9 +327,7 @@ export function GuestCartDrawerModal({
                         {/* Total & Submit Button */}
                         <div className="pt-4 space-y-3">
                             <div className="flex items-center justify-between text-sm font-black text-slate-900 dark:text-slate-50">
-                                <span>
-                                    {isAm ? "አጠቃላይ ድምር" : "Order Total"}
-                                </span>
+                                <span>{t("orderTotalLabel")}</span>
                                 <span className="text-amber-600 text-base dark:text-amber-400">
                                     {formatEtb(cartTotal)}
                                 </span>
@@ -364,11 +343,7 @@ export function GuestCartDrawerModal({
                                 ) : (
                                     <Send className="size-4 text-amber-400" />
                                 )}
-                                <span>
-                                    {isAm
-                                        ? "ትዕዛዙን ወደ ኩሽና ላክ"
-                                        : "Send Order to Kitchen"}
-                                </span>
+                                <span>{t("sendOrderToKitchen")}</span>
                             </Button>
                         </div>
                     </div>

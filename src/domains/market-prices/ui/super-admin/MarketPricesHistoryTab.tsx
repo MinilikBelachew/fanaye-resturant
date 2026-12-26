@@ -18,16 +18,34 @@ export function MarketPricesHistoryTab({
                     <div className="flex flex-wrap items-center gap-2">
                         <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground mr-1">
                             <Calendar className="h-3.5 w-3.5" />
-                            Date Range:
+                            {m.t("history.dateRange")}
                         </span>
                         {(
                             [
-                                { id: "today", label: "Today" },
-                                { id: "yesterday", label: "Yesterday" },
-                                { id: "7d", label: "Last 7 Days" },
-                                { id: "30d", label: "Last 30 Days" },
-                                { id: "all", label: "All Time" },
-                                { id: "custom", label: "Custom" },
+                                {
+                                    id: "today",
+                                    label: m.t("history.presets.today"),
+                                },
+                                {
+                                    id: "yesterday",
+                                    label: m.t("history.presets.yesterday"),
+                                },
+                                {
+                                    id: "7d",
+                                    label: m.t("history.presets.week"),
+                                },
+                                {
+                                    id: "30d",
+                                    label: m.t("history.presets.month"),
+                                },
+                                {
+                                    id: "all",
+                                    label: m.t("history.presets.all"),
+                                },
+                                {
+                                    id: "custom",
+                                    label: m.t("history.presets.custom"),
+                                },
                             ] as const
                         ).map(p => (
                             <button
@@ -54,7 +72,7 @@ export function MarketPricesHistoryTab({
                         <>
                             <div>
                                 <label className="block text-[11px] font-medium text-muted-foreground mb-1">
-                                    From Date
+                                    {m.t("history.fromDate")}
                                 </label>
                                 <input
                                     type="date"
@@ -68,7 +86,7 @@ export function MarketPricesHistoryTab({
                             </div>
                             <div>
                                 <label className="block text-[11px] font-medium text-muted-foreground mb-1">
-                                    To Date
+                                    {m.t("history.toDate")}
                                 </label>
                                 <input
                                     type="date"
@@ -85,7 +103,7 @@ export function MarketPricesHistoryTab({
 
                     <div>
                         <label className="block text-[11px] font-medium text-muted-foreground mb-1">
-                            Filter by Item
+                            {m.t("history.filterByItem")}
                         </label>
                         <select
                             value={m.historyItemId}
@@ -95,7 +113,9 @@ export function MarketPricesHistoryTab({
                             }}
                             className="w-full rounded-xl border border-border bg-background px-3 py-2 text-xs text-foreground"
                         >
-                            <option value="ALL">All Items</option>
+                            <option value="ALL">
+                                {m.t("history.allItems")}
+                            </option>
                             {m.items.map(i => (
                                 <option key={i.id} value={i.id}>
                                     {i.name}
@@ -106,7 +126,7 @@ export function MarketPricesHistoryTab({
 
                     <div>
                         <label className="block text-[11px] font-medium text-muted-foreground mb-1">
-                            Filter by Market
+                            {m.t("history.filterByMarket")}
                         </label>
                         <select
                             value={m.historyMarketplaceId}
@@ -116,7 +136,9 @@ export function MarketPricesHistoryTab({
                             }}
                             className="w-full rounded-xl border border-border bg-background px-3 py-2 text-xs text-foreground"
                         >
-                            <option value="ALL">All Markets</option>
+                            <option value="ALL">
+                                {m.t("history.allMarkets")}
+                            </option>
                             {m.marketplaces.map(mp => (
                                 <option key={mp.id} value={mp.id}>
                                     {mp.name}
@@ -131,13 +153,13 @@ export function MarketPricesHistoryTab({
                 page={m.historyPage}
                 pages={m.historyData?.totalPages ?? 1}
                 setPage={m.setHistoryPage}
-                label="History"
+                label={m.t("pagination.historyTitle")}
             />
             {m.historyData?.summary ? (
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                     <div className="rounded-2xl border border-border bg-card p-3.5">
                         <div className="text-[11px] uppercase text-muted-foreground">
-                            Records
+                            {m.t("history.recordsLabel")}
                         </div>
                         <div className="mt-1 font-mono text-lg font-bold text-foreground">
                             {m.historyData.summary.count}
@@ -145,7 +167,7 @@ export function MarketPricesHistoryTab({
                     </div>
                     <div className="rounded-2xl border border-border bg-card p-3.5">
                         <div className="text-[11px] uppercase text-muted-foreground">
-                            Period Avg
+                            {m.t("history.periodAvg")}
                         </div>
                         <div className="mt-1 font-mono text-lg font-bold text-foreground">
                             {formatEtb(m.historyData.summary.avgPrice)}
@@ -153,7 +175,7 @@ export function MarketPricesHistoryTab({
                     </div>
                     <div className="rounded-2xl border border-border bg-card p-3.5">
                         <div className="text-[11px] uppercase text-muted-foreground">
-                            Lowest
+                            {m.t("history.lowest")}
                         </div>
                         <div className="mt-1 font-mono text-lg font-bold text-emerald-600 dark:text-emerald-400">
                             {formatEtb(m.historyData.summary.minPrice)}
@@ -161,7 +183,7 @@ export function MarketPricesHistoryTab({
                     </div>
                     <div className="rounded-2xl border border-border bg-card p-3.5">
                         <div className="text-[11px] uppercase text-muted-foreground">
-                            Highest
+                            {m.t("history.highest")}
                         </div>
                         <div className="mt-1 font-mono text-lg font-bold text-rose-600 dark:text-rose-400">
                             {formatEtb(m.historyData.summary.maxPrice)}
@@ -175,7 +197,7 @@ export function MarketPricesHistoryTab({
                     <div className="h-48 animate-pulse bg-card" />
                 ) : (m.historyData?.entries?.length ?? 0) === 0 ? (
                     <div className="p-10 text-center text-sm text-muted-foreground">
-                        No recorded price updates for the selected date range.
+                        {m.t("history.empty")}
                     </div>
                 ) : (
                     <div className="overflow-x-auto">
@@ -183,12 +205,20 @@ export function MarketPricesHistoryTab({
                             <thead className="border-b border-border bg-muted/40 text-xs font-semibold uppercase text-muted-foreground">
                                 <tr>
                                     <th className="px-4 py-3">
-                                        Date &amp; Time
+                                        {m.t("history.colDateTime")}
                                     </th>
-                                    <th className="px-4 py-3">Item</th>
-                                    <th className="px-4 py-3">Market</th>
-                                    <th className="px-4 py-3">Price</th>
-                                    <th className="px-4 py-3">Recorded By</th>
+                                    <th className="px-4 py-3">
+                                        {m.t("history.colItem")}
+                                    </th>
+                                    <th className="px-4 py-3">
+                                        {m.t("history.colMarket")}
+                                    </th>
+                                    <th className="px-4 py-3">
+                                        {m.t("history.colPrice")}
+                                    </th>
+                                    <th className="px-4 py-3">
+                                        {m.t("history.colRecordedBy")}
+                                    </th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-border">
@@ -210,8 +240,10 @@ export function MarketPricesHistoryTab({
                                                 {entry.itemName}
                                             </div>
                                             <div className="text-[11px] text-muted-foreground">
-                                                {entry.categoryName} · per{" "}
-                                                {entry.unitCode}
+                                                {entry.categoryName}{" "}
+                                                {m.t("history.unitSep", {
+                                                    unit: entry.unitCode,
+                                                })}
                                             </div>
                                         </td>
                                         <td className="px-4 py-2.5 text-xs font-medium text-foreground">
@@ -221,7 +253,8 @@ export function MarketPricesHistoryTab({
                                             {formatEtb(entry.price)}
                                         </td>
                                         <td className="px-4 py-2.5 text-xs text-muted-foreground">
-                                            {entry.recordedByName ?? "System"}
+                                            {entry.recordedByName ??
+                                                m.t("history.systemUser")}
                                         </td>
                                     </tr>
                                 ))}

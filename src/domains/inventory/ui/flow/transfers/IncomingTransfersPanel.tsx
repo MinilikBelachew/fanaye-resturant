@@ -17,6 +17,7 @@ import { toast } from "@/lib/toast";
 
 export function IncomingTransfersPanel() {
     const t = useTranslations("inventory");
+    const tt = useTranslations("inventory.transfers");
     const polling = usePollingOptions("live");
     const { data, isLoading } = useListInventoryTransfersQuery(
         {
@@ -46,9 +47,9 @@ export function IncomingTransfersPanel() {
     async function onMarkArrived(transfer: InventoryTransfer) {
         try {
             await markDriverArrived({ id: transfer.id }).unwrap();
-            toast.success("Driver marked as arrived at branch.");
+            toast.success(tt("toastDriverArrived"));
         } catch (err) {
-            toast.fromUnknown(err, "Failed to mark driver arrival.");
+            toast.fromUnknown(err, tt("errDriverArrived"));
         }
     }
 
@@ -125,12 +126,12 @@ export function IncomingTransfersPanel() {
                                             <Truck className="size-3 animate-pulse text-amber-600" />
                                         )}
                                         {isArrived
-                                            ? "🏁 Driver Arrived (Ready to Accept)"
+                                            ? tt("badgeDriverArrived")
                                             : isInTransit
-                                              ? "🚚 In Transit (En Route)"
+                                              ? tt("badgeInTransitEnRoute")
                                               : hasDriver
-                                                ? "📦 Ready for Driver Pickup"
-                                                : "🏃 Direct Handover / Branch Pickup"}
+                                                ? tt("badgeReadyPickup")
+                                                : tt("badgeDirectPickup")}
                                     </span>
                                 </div>
 
@@ -151,8 +152,10 @@ export function IncomingTransfersPanel() {
                                             )}
                                             <span>
                                                 {isArrived
-                                                    ? "Arrived with Driver:"
-                                                    : "Fleet Driver:"}{" "}
+                                                    ? tt("arrivedWithDriver")
+                                                    : tt(
+                                                          "fleetDriverPrefix",
+                                                      )}{" "}
                                                 {transfer.driver.displayName}
                                             </span>
                                         </div>
@@ -177,7 +180,7 @@ export function IncomingTransfersPanel() {
                                         )}
                                         {isArrived && (
                                             <span className="text-[11px] font-medium text-emerald-700 bg-emerald-500/10 px-2 py-0.5 rounded-full">
-                                                Package arrived on-site
+                                                {tt("packageArrivedBadge")}
                                             </span>
                                         )}
                                     </div>
@@ -185,7 +188,11 @@ export function IncomingTransfersPanel() {
 
                                 <p className="mt-1 text-[12px] text-slate-gray">
                                     {transfer.sentAt
-                                        ? `Sent at ${new Date(transfer.sentAt).toLocaleString()}`
+                                        ? tt("sentAtDateTime", {
+                                              date: new Date(
+                                                  transfer.sentAt,
+                                              ).toLocaleString(),
+                                          })
                                         : ""}
                                 </p>
                             </div>
@@ -196,11 +203,13 @@ export function IncomingTransfersPanel() {
                                         <button
                                             type="button"
                                             disabled
-                                            title="Transfer goods cannot be accepted into branch inventory until the delivery driver arrives on-site."
+                                            title={tt(
+                                                "awaitingDriverArrivalTitle",
+                                            )}
                                             className="h-9 px-3.5 text-xs font-semibold rounded-xl bg-surface-ivory border border-amber-500/30 text-amber-700/80 cursor-not-allowed flex items-center gap-1.5"
                                         >
                                             <Truck className="size-3.5 animate-pulse text-amber-600" />
-                                            Awaiting Driver Arrival
+                                            {tt("awaitingDriverArrivalBtn")}
                                         </button>
                                         <button
                                             type="button"
@@ -208,11 +217,11 @@ export function IncomingTransfersPanel() {
                                             onClick={() =>
                                                 void onMarkArrived(transfer)
                                             }
-                                            title="If the driver is already physically at your branch, click here to confirm arrival"
+                                            title={tt("driverArrivedTitle")}
                                             className="h-9 px-3 text-xs font-medium rounded-xl border border-hairline bg-surface-card hover:bg-emerald-500/10 text-emerald-700 hover:border-emerald-500/30 flex items-center gap-1.5 transition-colors disabled:opacity-50"
                                         >
                                             <MapPin className="size-3 text-emerald-600" />
-                                            Driver Arrived
+                                            {tt("driverArrivedBtn")}
                                         </button>
                                     </>
                                 ) : (
@@ -256,7 +265,7 @@ export function IncomingTransfersPanel() {
 
                         {transfer.note && (
                             <p className="mt-2 text-xs text-slate-gray italic bg-surface-ivory/50 rounded-xl p-2">
-                                Note: {transfer.note}
+                                {tt("notePrefix", { note: transfer.note })}
                             </p>
                         )}
                     </div>

@@ -2,7 +2,7 @@
 
 import { usePollingOptions } from "@/domains/notifications/application/useRealtimePollMs";
 import { useEffect, useState } from "react";
-import { useLocale } from "next-intl";
+import { useTranslations } from "next-intl";
 import { RestorchSpinner } from "@/components/common/RestorchSpinner";
 import {
     Boxes,
@@ -48,21 +48,18 @@ function destinationIcon(type: DestinationType | string) {
 
 function getDestinationTypeLabel(
     type: DestinationType | string,
-    isAm: boolean,
+    tExt: ReturnType<typeof useTranslations<"outsideExtra">>,
 ) {
-    if (isAm) {
-        switch (type) {
-            case "BUILDING":
-                return "ህንጻ";
-            case "CAFE":
-                return "ካፌ";
-            case "KIOSK":
-                return "ኪዮስክ";
-            default:
-                return "አድራሻ";
-        }
+    switch (type) {
+        case "BUILDING":
+            return tExt("destBuilding");
+        case "CAFE":
+            return tExt("destCafe");
+        case "KIOSK":
+            return tExt("destKiosk");
+        default:
+            return tExt("destAddress");
     }
-    return type.toLowerCase().replace("_", " ");
 }
 
 export default function OutsideOrdersBoard({
@@ -72,14 +69,9 @@ export default function OutsideOrdersBoard({
     title?: string;
     subtitle?: string;
 }) {
-    const isAm = useLocale() === "am";
-    const displayTitle =
-        title ?? (isAm ? "የውጭ ማድረሻ ትዕዛዞች" : "Outside Delivery Orders");
-    const displaySubtitle =
-        subtitle ??
-        (isAm
-            ? "ከሬስቶራንት ውጭ ማድረሻዎችን እና ተመላሽ እቃዎችን ይከታተሉ"
-            : "Track off-premises deliveries and returnable materials");
+    const tExt = useTranslations("outsideExtra");
+    const displayTitle = title ?? tExt("defaultBoardTitle");
+    const displaySubtitle = subtitle ?? tExt("defaultBoardSubtitle");
 
     const [search, setSearch] = useState("");
     const [tab, setTab] = useState<TabFilter>("active");
@@ -144,9 +136,7 @@ export default function OutsideOrdersBoard({
                                 isFetching && "animate-spin",
                             )}
                         />
-                        <span className="sm:inline">
-                            {isAm ? "አድስ" : "Refresh"}
-                        </span>
+                        <span className="sm:inline">{tExt("refreshBtn")}</span>
                     </Button>
                     <Button
                         type="button"
@@ -155,7 +145,7 @@ export default function OutsideOrdersBoard({
                         className="h-9 flex-1 gap-2 sm:flex-none"
                     >
                         <Plus className="size-4" />
-                        {isAm ? "አዲስ ትዕዛዝ" : "New Order"}
+                        {tExt("newOrderBtn")}
                     </Button>
                 </div>
             </div>
@@ -172,7 +162,7 @@ export default function OutsideOrdersBoard({
                                 {stats.active}
                             </div>
                             <div className="truncate text-[10px] text-muted-foreground md:text-xs">
-                                {isAm ? "ንቁ" : "Active"}
+                                {tExt("kpiActive")}
                             </div>
                         </div>
                     </div>
@@ -188,7 +178,7 @@ export default function OutsideOrdersBoard({
                                 {stats.materialsOut}
                             </div>
                             <div className="truncate text-[10px] text-muted-foreground md:text-xs">
-                                {isAm ? "የወጡ እቃዎች" : "Materials Out"}
+                                {tExt("kpiMaterialsOut")}
                             </div>
                         </div>
                     </div>
@@ -204,7 +194,7 @@ export default function OutsideOrdersBoard({
                                 {stats.pendingAudit}
                             </div>
                             <div className="truncate text-[10px] text-muted-foreground md:text-xs">
-                                {isAm ? "አለመግባባቶች" : "Disputes"}
+                                {tExt("kpiDisputes")}
                             </div>
                         </div>
                     </div>
@@ -220,7 +210,7 @@ export default function OutsideOrdersBoard({
                                 {stats.closed}
                             </div>
                             <div className="truncate text-[10px] text-muted-foreground md:text-xs">
-                                {isAm ? "የተጠናቀቁ" : "Completed"}
+                                {tExt("kpiCompleted")}
                             </div>
                         </div>
                     </div>
@@ -243,7 +233,7 @@ export default function OutsideOrdersBoard({
                                 : "bg-muted/40 text-muted-foreground hover:bg-muted",
                         )}
                     >
-                        {isAm ? "ንቁ" : "Active"}{" "}
+                        {tExt("tabActive")}{" "}
                         <span className="ml-0.5 text-[10px] opacity-75 sm:ml-1 sm:text-xs">
                             ({stats.active})
                         </span>
@@ -261,7 +251,7 @@ export default function OutsideOrdersBoard({
                                 : "bg-muted/40 text-muted-foreground hover:bg-muted",
                         )}
                     >
-                        {isAm ? "የወጡ እቃዎች" : "Materials Out"}
+                        {tExt("tabMaterialsOut")}
                     </button>
                     <button
                         type="button"
@@ -276,7 +266,7 @@ export default function OutsideOrdersBoard({
                                 : "bg-muted/40 text-muted-foreground hover:bg-muted",
                         )}
                     >
-                        {isAm ? "ሁሉም" : "All"}{" "}
+                        {tExt("tabAll")}{" "}
                         <span className="ml-0.5 text-[10px] opacity-75 sm:ml-1 sm:text-xs">
                             ({stats.active + stats.closed})
                         </span>
@@ -294,7 +284,7 @@ export default function OutsideOrdersBoard({
                                 : "bg-muted/40 text-muted-foreground hover:bg-muted",
                         )}
                     >
-                        {isAm ? "የተዘጉ" : "Closed"}{" "}
+                        {tExt("tabClosed")}{" "}
                         <span className="ml-0.5 text-[10px] opacity-75 sm:ml-1 sm:text-xs">
                             ({stats.closed})
                         </span>
@@ -304,11 +294,7 @@ export default function OutsideOrdersBoard({
                 <div className="relative w-full sm:w-72 md:w-80">
                     <Search className="absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground sm:size-4" />
                     <Input
-                        placeholder={
-                            isAm
-                                ? "መዳረሻ፣ ደንበኛ ወይም አስተናጋጅ ይፈልጉ..."
-                                : "Search destination, customer, waiter..."
-                        }
+                        placeholder={tExt("searchOrdersPlaceholder")}
                         value={search}
                         onChange={e => {
                             setSearch(e.target.value);
@@ -321,30 +307,24 @@ export default function OutsideOrdersBoard({
 
             {/* Orders Grid */}
             {isError ? (
-                <div role="alert">
-                    {isAm ? "ትዕዛዞችን መጫን አልተቻለም" : "Could not load orders."}
-                </div>
+                <div role="alert">{tExt("loadOrdersError")}</div>
             ) : isLoading || (isFetching && !listRes) ? (
                 <div className="rounded-xl border bg-card px-4 py-10 text-center sm:p-16">
                     <RestorchSpinner className="size-6 mx-auto mb-3 text-muted-foreground" />
                     <p className="text-sm text-muted-foreground">
-                        {isAm ? "ትዕዛዞች በመጫን ላይ..." : "Loading orders..."}
+                        {tExt("loadingOrders")}
                     </p>
                 </div>
             ) : total === 0 ? (
                 <div className="rounded-xl border border-dashed bg-card px-4 py-10 text-center sm:p-16">
                     <Building2 className="mx-auto mb-3 size-9 text-muted-foreground/40 sm:mb-4 sm:size-12" />
                     <p className="text-sm font-medium text-foreground">
-                        {isAm ? "ምንም ትዕዛዝ አልተገኘም" : "No orders found"}
+                        {tExt("noOrdersFound")}
                     </p>
                     <p className="mt-1 text-[11px] text-muted-foreground sm:text-xs">
                         {search
-                            ? isAm
-                                ? "ሌላ ፍለጋ ይሞክሩ"
-                                : "Try a different search"
-                            : isAm
-                              ? "ለመጀመር የመጀመሪያውን የውጭ ትዕዛዝ ይፍጠሩ"
-                              : "Create your first outside order to get started"}
+                            ? tExt("tryDifferentSearch")
+                            : tExt("createFirstOrderHint")}
                     </p>
                 </div>
             ) : (
@@ -377,7 +357,7 @@ export default function OutsideOrdersBoard({
                                                 <p className="text-xs text-muted-foreground capitalize mt-0.5">
                                                     {getDestinationTypeLabel(
                                                         order.destinationType,
-                                                        isAm,
+                                                        tExt,
                                                     )}
                                                 </p>
                                             </div>
@@ -393,13 +373,9 @@ export default function OutsideOrdersBoard({
                                             )}
                                         >
                                             {order.status === "OPEN"
-                                                ? isAm
-                                                    ? "ክፍት"
-                                                    : "OPEN"
+                                                ? tExt("statusOpen")
                                                 : order.status === "CLOSED"
-                                                  ? isAm
-                                                      ? "ዝግ"
-                                                      : "CLOSED"
+                                                  ? tExt("statusClosed")
                                                   : order.status}
                                         </span>
                                     </div>
@@ -423,7 +399,7 @@ export default function OutsideOrdersBoard({
                                             <div className="flex items-center gap-2 text-muted-foreground">
                                                 <MapPin className="size-3.5 shrink-0" />
                                                 <span className="truncate">
-                                                    {isAm ? "ለ፡ " : "For: "}{" "}
+                                                    {tExt("forColon")}{" "}
                                                     {order.customerName}
                                                 </span>
                                             </div>
@@ -434,12 +410,8 @@ export default function OutsideOrdersBoard({
                                                 <span>
                                                     {order.itemsCount}{" "}
                                                     {order.itemsCount === 1
-                                                        ? isAm
-                                                            ? "ምግብ"
-                                                            : "dish"
-                                                        : isAm
-                                                          ? "ምግቦች"
-                                                          : "dishes"}
+                                                        ? tExt("dishUnit")
+                                                        : tExt("dishesUnit")}
                                                 </span>
                                             </div>
                                         )}
@@ -452,23 +424,17 @@ export default function OutsideOrdersBoard({
                                                 0) === 0 ? (
                                                 <span className="text-xs text-muted-foreground flex items-center gap-1.5">
                                                     <Boxes className="size-3.5" />
-                                                    {isAm
-                                                        ? "እቃ የለም"
-                                                        : "No materials"}
+                                                    {tExt("noMaterialsBadge")}
                                                 </span>
                                             ) : matSummary.allReturned ? (
                                                 <span className="text-xs text-emerald-600 flex items-center gap-1.5 font-medium">
                                                     <CheckCircle2 className="size-3.5" />
-                                                    {isAm
-                                                        ? "ተመልሷል"
-                                                        : "Returned"}
+                                                    {tExt("returnedBadge")}
                                                 </span>
                                             ) : matSummary.hasDispute ? (
                                                 <span className="text-xs text-rose-500 flex items-center gap-1.5 font-medium">
                                                     <ShieldAlert className="size-3.5" />
-                                                    {isAm
-                                                        ? "አለመግባባት"
-                                                        : "Dispute"}
+                                                    {tExt("disputeBadge")}
                                                 </span>
                                             ) : (
                                                 <span className="text-xs text-amber-600 flex items-center gap-1.5 font-medium">
@@ -482,14 +448,12 @@ export default function OutsideOrdersBoard({
                                                                 matSummary.totalReturned,
                                                             ) || 0),
                                                     )}{" "}
-                                                    {isAm ? "የወጡ" : "out"}
+                                                    {tExt("outSuffix")}
                                                 </span>
                                             )
                                         ) : (
                                             <span className="text-xs text-muted-foreground">
-                                                {isAm
-                                                    ? "ተጥሎ የሚቀር"
-                                                    : "Disposable"}
+                                                {tExt("disposableBadge")}
                                             </span>
                                         )}
 
@@ -503,7 +467,7 @@ export default function OutsideOrdersBoard({
                                             </span>
                                         ) : (
                                             <span className="text-xs text-muted-foreground">
-                                                {isAm ? "ያልተከፈለ" : "Unbilled"}
+                                                {tExt("unbilledBadge")}
                                             </span>
                                         )}
                                     </div>
@@ -518,9 +482,11 @@ export default function OutsideOrdersBoard({
             {totalPages > 1 && (
                 <div className="flex flex-col gap-2 border-t border-border/40 pt-3 text-xs sm:flex-row sm:items-center sm:justify-between sm:pt-4">
                     <span className="text-muted-foreground">
-                        {isAm
-                            ? `ከ${total} · ${(page - 1) * ORDERS_PER_PAGE + 1}–${Math.min(page * ORDERS_PER_PAGE, total)}`
-                            : `${(page - 1) * ORDERS_PER_PAGE + 1}–${Math.min(page * ORDERS_PER_PAGE, total)} of ${total}`}
+                        {tExt("rangeOf", {
+                            start: (page - 1) * ORDERS_PER_PAGE + 1,
+                            end: Math.min(page * ORDERS_PER_PAGE, total),
+                            total,
+                        })}
                     </span>
                     <div className="flex items-center justify-between gap-1.5 sm:justify-end">
                         <Button
@@ -532,7 +498,7 @@ export default function OutsideOrdersBoard({
                             className="h-8 flex-1 gap-1 px-2.5 text-xs sm:flex-none"
                         >
                             <ChevronLeft className="size-3.5" />
-                            {isAm ? "ቀዳሚ" : "Prev"}
+                            {tExt("prevBtn")}
                         </Button>
                         <span className="shrink-0 px-2 font-medium">
                             {page} / {totalPages}
@@ -547,7 +513,7 @@ export default function OutsideOrdersBoard({
                             }
                             className="h-8 flex-1 gap-1 px-2.5 text-xs sm:flex-none"
                         >
-                            {isAm ? "ቀጣይ" : "Next"}
+                            {tExt("nextBtn")}
                             <ChevronRight className="size-3.5" />
                         </Button>
                     </div>

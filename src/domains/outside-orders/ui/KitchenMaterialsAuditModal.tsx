@@ -3,6 +3,7 @@ import { parseQty } from "@/lib/parseQty";
 import { asApiError } from "@/lib/apiError";
 
 import { useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
 
 import { RestorchSpinner } from "@/components/common/RestorchSpinner";
 import Image from "next/image";
@@ -36,6 +37,7 @@ export default function KitchenMaterialsAuditModal({
 }: {
     onClose: () => void;
 }) {
+    const tExt = useTranslations("outsideExtra");
     const {
         data: issuesRes,
         isLoading,
@@ -101,20 +103,16 @@ export default function KitchenMaterialsAuditModal({
                 issueId,
                 payload: { action: "APPROVE" },
             }).unwrap();
-            toast.success(
-                "Materials audit approved! Inventory balances restored.",
-            );
+            toast.success(tExt("auditApproved"));
             void refetch();
         } catch (err: unknown) {
-            toast.error(
-                asApiError(err).data?.message || "Failed to approve audit.",
-            );
+            toast.error(asApiError(err).data?.message || tExt("approveFailed"));
         }
     }
 
     async function handleConfirmDispute(issueId: string) {
         if (!disputeReason.trim()) {
-            toast.error("Please enter a dispute reason (e.g. missing plate).");
+            toast.error(tExt("enterDisputeReason"));
             return;
         }
 
@@ -126,12 +124,12 @@ export default function KitchenMaterialsAuditModal({
                     disputeReason: disputeReason.trim(),
                 },
             }).unwrap();
-            toast.success("Dispute recorded.");
+            toast.success(tExt("disputeRecorded"));
             setDisputeIssueId(null);
             setDisputeReason("");
             void refetch();
         } catch (err: unknown) {
-            toast.error(asApiError(err).data?.message || "Failed to dispute.");
+            toast.error(asApiError(err).data?.message || tExt("disputeFailed"));
         }
     }
 
@@ -147,17 +145,18 @@ export default function KitchenMaterialsAuditModal({
                         <div>
                             <div className="flex items-center gap-2">
                                 <h3 className="text-base font-semibold text-foreground">
-                                    Returnable Tableware Verification & Audit
+                                    {tExt("auditTitle")}
                                 </h3>
                                 {counts.pending > 0 && (
                                     <span className="rounded-full bg-amber-500 px-2 py-0.5 text-[11px] font-bold text-white animate-pulse">
-                                        {counts.pending} Awaiting Check
+                                        {tExt("awaitingCheckBadge", {
+                                            count: counts.pending,
+                                        })}
                                     </span>
                                 )}
                             </div>
                             <p className="text-xs text-muted-foreground font-medium">
-                                Verify physical tableware brought back by
-                                waiters and reconcile inventory balances.
+                                {tExt("auditDesc")}
                             </p>
                         </div>
                     </div>
@@ -169,7 +168,7 @@ export default function KitchenMaterialsAuditModal({
                             onClick={() => void refetch()}
                             disabled={isFetching}
                             className="size-8 p-0 text-muted-foreground hover:text-foreground"
-                            title="Refresh"
+                            title={tExt("refreshTitle")}
                         >
                             <RefreshCw
                                 className={cn(
@@ -202,7 +201,7 @@ export default function KitchenMaterialsAuditModal({
                             )}
                         >
                             <AlertOctagon className="size-3.5" />
-                            Awaiting Audit ({counts.pending})
+                            {tExt("tabAwaitingAudit")} ({counts.pending})
                         </button>
                         <button
                             type="button"
@@ -215,7 +214,7 @@ export default function KitchenMaterialsAuditModal({
                             )}
                         >
                             <Boxes className="size-3.5" />
-                            With Waiters ({counts.issued})
+                            {tExt("tabWithWaiters")} ({counts.issued})
                         </button>
                         <button
                             type="button"
@@ -228,7 +227,7 @@ export default function KitchenMaterialsAuditModal({
                             )}
                         >
                             <AlertTriangle className="size-3.5" />
-                            Disputed ({counts.disputed})
+                            {tExt("tabDisputed")} ({counts.disputed})
                         </button>
                         <button
                             type="button"
@@ -240,14 +239,14 @@ export default function KitchenMaterialsAuditModal({
                                     : "bg-muted/50 text-muted-foreground hover:bg-muted hover:text-foreground",
                             )}
                         >
-                            All Active ({counts.all})
+                            {tExt("tabAllActive")} ({counts.all})
                         </button>
                     </div>
 
                     <div className="relative min-w-[200px] flex-1 max-w-xs">
                         <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 size-3.5 text-muted-foreground" />
                         <Input
-                            placeholder="Search destination, waiter, item..."
+                            placeholder={tExt("auditSearchPlaceholder")}
                             value={searchQuery}
                             onChange={e => setSearchQuery(e.target.value)}
                             className="h-8 pl-8 text-xs bg-muted/30 border-border"
@@ -260,7 +259,7 @@ export default function KitchenMaterialsAuditModal({
                     {isLoading ? (
                         <div className="flex flex-col items-center justify-center p-12 text-center text-xs text-muted-foreground">
                             <RestorchSpinner className="size-6 mb-2 text-primary" />
-                            Loading returnable tableware status...
+                            {tExt("loadingAuditStatus")}
                         </div>
                     ) : filteredIssues.length === 0 ? (
                         <div className="flex flex-col items-center justify-center p-12 text-center text-xs text-muted-foreground rounded-xl border border-dashed border-border/70 bg-muted/10">
@@ -268,23 +267,20 @@ export default function KitchenMaterialsAuditModal({
                                 <>
                                     <ShieldCheck className="size-10 text-emerald-500 mb-2" />
                                     <p className="font-semibold text-foreground text-sm">
-                                        All clear! No tableware awaiting audit
+                                        {tExt("allClearAudit")}
                                     </p>
                                     <p className="mt-1 max-w-sm">
-                                        When waiters bring back tableware from
-                                        outside orders, they will appear here
-                                        for verification.
+                                        {tExt("allClearAuditDesc")}
                                     </p>
                                 </>
                             ) : (
                                 <>
                                     <Boxes className="size-10 text-muted-foreground/60 mb-2" />
                                     <p className="font-semibold text-foreground text-sm">
-                                        No material issues found
+                                        {tExt("noIssuesFound")}
                                     </p>
                                     <p className="mt-1">
-                                        No records match the current filter or
-                                        search criteria.
+                                        {tExt("noIssuesFoundDesc")}
                                     </p>
                                 </>
                             )}
@@ -295,12 +291,12 @@ export default function KitchenMaterialsAuditModal({
                             const isDisputed = issue.status === "DISPUTED";
                             const destination =
                                 issue.order?.outsideOrder?.destinationName ||
-                                "Outside Order";
+                                tExt("outsideOrderFallback");
                             const customer =
                                 issue.order?.outsideOrder?.customerName;
                             const waiterName =
                                 issue.waiter?.employeeDisplayName ||
-                                "Assigned Waiter";
+                                tExt("assignedWaiterFallback");
 
                             return (
                                 <div
@@ -338,21 +334,23 @@ export default function KitchenMaterialsAuditModal({
                                                     )}
                                                 >
                                                     {issue.status === "RETURNED"
-                                                        ? "Awaiting Chef Verification"
+                                                        ? tExt(
+                                                              "awaitingChefVerify",
+                                                          )
                                                         : issue.status}
                                                 </span>
                                             </div>
                                             <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
                                                 <span className="flex items-center gap-1 font-medium">
                                                     <User className="size-3" />
-                                                    Waiter:{" "}
+                                                    {tExt("waiterColon")}{" "}
                                                     <strong className="text-foreground">
                                                         {waiterName}
                                                     </strong>
                                                 </span>
                                                 {customer && (
                                                     <span>
-                                                        Customer:{" "}
+                                                        {tExt("customerColon")}{" "}
                                                         <span className="text-foreground">
                                                             {customer}
                                                         </span>
@@ -361,7 +359,7 @@ export default function KitchenMaterialsAuditModal({
                                                 {issue.returnedAt && (
                                                     <span className="flex items-center gap-1">
                                                         <Clock className="size-3" />
-                                                        Returned:{" "}
+                                                        {tExt("returnedColon")}{" "}
                                                         {new Date(
                                                             issue.returnedAt,
                                                         ).toLocaleTimeString(
@@ -392,7 +390,9 @@ export default function KitchenMaterialsAuditModal({
                                                         className="h-8 px-3 text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-semibold cursor-pointer shadow-sm"
                                                     >
                                                         <CheckCircle2 className="size-3.5 mr-1" />
-                                                        Approve Audit
+                                                        {tExt(
+                                                            "approveAuditBtn",
+                                                        )}
                                                     </Button>
                                                     <Button
                                                         type="button"
@@ -413,7 +413,7 @@ export default function KitchenMaterialsAuditModal({
                                                         className="h-8 px-3 text-xs border-rose-500/30 text-rose-600 hover:bg-rose-500/10 dark:text-rose-400 font-semibold cursor-pointer"
                                                     >
                                                         <AlertTriangle className="size-3.5 mr-1" />
-                                                        Dispute
+                                                        {tExt("disputeBtn")}
                                                     </Button>
                                                 </>
                                             )}
@@ -424,12 +424,13 @@ export default function KitchenMaterialsAuditModal({
                                     {disputeIssueId === issue.id && (
                                         <div className="p-3 rounded-lg border border-rose-500/30 bg-rose-500/5 space-y-2 animate-in fade-in-50">
                                             <p className="text-xs font-semibold text-rose-700 dark:text-rose-400">
-                                                Record Tableware Shortfall /
-                                                Damage:
+                                                {tExt("recordShortfallTitle")}
                                             </p>
                                             <div className="flex gap-2">
                                                 <Input
-                                                    placeholder="Reason (e.g. 1 dinner plate broken / missing tableware)..."
+                                                    placeholder={tExt(
+                                                        "disputeReasonPlaceholder",
+                                                    )}
                                                     value={disputeReason}
                                                     onChange={e =>
                                                         setDisputeReason(
@@ -448,7 +449,7 @@ export default function KitchenMaterialsAuditModal({
                                                     disabled={auditing}
                                                     className="h-8 px-3 text-xs bg-rose-600 hover:bg-rose-700 text-white font-medium"
                                                 >
-                                                    Confirm
+                                                    {tExt("confirmBtn")}
                                                 </Button>
                                                 <Button
                                                     size="sm"
@@ -458,7 +459,7 @@ export default function KitchenMaterialsAuditModal({
                                                     }
                                                     className="h-8 px-2 text-xs text-muted-foreground"
                                                 >
-                                                    Cancel
+                                                    {tExt("cancelBtn")}
                                                 </Button>
                                             </div>
                                         </div>
@@ -468,14 +469,16 @@ export default function KitchenMaterialsAuditModal({
                                     {issue.note && (
                                         <div className="rounded-lg bg-muted/40 p-2 text-xs text-muted-foreground">
                                             <strong className="text-foreground">
-                                                Note:
+                                                {tExt("noteColon")}
                                             </strong>{" "}
                                             {issue.note}
                                         </div>
                                     )}
                                     {issue.disputeReason && (
                                         <div className="rounded-lg border border-rose-500/30 bg-rose-500/10 p-2 text-xs text-rose-700 dark:text-rose-400 font-medium">
-                                            <strong>Dispute Reason:</strong>{" "}
+                                            <strong>
+                                                {tExt("disputeReasonColon")}
+                                            </strong>{" "}
                                             {issue.disputeReason}
                                         </div>
                                     )}
@@ -532,7 +535,9 @@ export default function KitchenMaterialsAuditModal({
                                                                 }
                                                             </div>
                                                             <div className="text-[11px] text-muted-foreground">
-                                                                Issued:{" "}
+                                                                {tExt(
+                                                                    "issuedColon",
+                                                                )}{" "}
                                                                 <strong className="text-foreground">
                                                                     {issued}
                                                                 </strong>
@@ -543,16 +548,23 @@ export default function KitchenMaterialsAuditModal({
                                                     <div className="text-right text-[11px] shrink-0">
                                                         {returned > 0 ? (
                                                             <span className="font-bold text-emerald-600 dark:text-emerald-400">
-                                                                Ret: {returned}
+                                                                {tExt(
+                                                                    "retColon",
+                                                                )}{" "}
+                                                                {returned}
                                                             </span>
                                                         ) : (
                                                             <span className="text-muted-foreground">
-                                                                Ret: 0
+                                                                {tExt(
+                                                                    "retZero",
+                                                                )}
                                                             </span>
                                                         )}
                                                         {hasShortfall && (
                                                             <div className="font-bold text-rose-600 dark:text-rose-400">
-                                                                Short:{" "}
+                                                                {tExt(
+                                                                    "shortColon",
+                                                                )}{" "}
                                                                 {shortfall > 0
                                                                     ? shortfall
                                                                     : issued -
@@ -573,9 +585,9 @@ export default function KitchenMaterialsAuditModal({
                 {/* Footer */}
                 <div className="flex items-center justify-between border-t border-border/70 pt-3 text-xs text-muted-foreground">
                     <div>
-                        Auto-refreshes every 10 seconds. Clicking{" "}
-                        <strong>Approve Audit</strong> returns tableware into
-                        system stock immediately.
+                        {tExt.rich("auditAutoRefreshRich", {
+                            bold: chunks => <strong>{chunks}</strong>,
+                        })}
                     </div>
                     <Button
                         type="button"
@@ -584,7 +596,7 @@ export default function KitchenMaterialsAuditModal({
                         onClick={onClose}
                         className="h-8 px-4 text-xs font-medium"
                     >
-                        Close
+                        {tExt("closeBtn")}
                     </Button>
                 </div>
             </div>

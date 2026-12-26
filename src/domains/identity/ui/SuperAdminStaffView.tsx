@@ -26,13 +26,9 @@ export function SuperAdminStaffView() {
         <DashboardFrame>
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between mb-4">
                 <PageHeader
-                    eyebrow={s.isAm ? "የፕላትፎርም አስተዳደር" : "Platform Management"}
-                    title={s.isAm ? "የሰራተኞች ማህደር" : "Staff Directory"}
-                    description={
-                        s.isAm
-                            ? "በሁሉም የሬስቶራንት ተከራዮች ውስጥ ያሉትን ሰራተኞች ይመልከቱ፣ ያጣሩ፣ ፒን ያስተዳድሩ እና አዲስ መለያዎችን ይፍጠሩ።"
-                            : "View, filter, manage PINs, and create staff accounts across all restaurant tenants."
-                    }
+                    eyebrow={s.t("staff.directoryEyebrow")}
+                    title={s.t("staff.directoryTitle")}
+                    description={s.t("staff.directoryDescription")}
                 />
 
                 <div className="flex items-center gap-2">

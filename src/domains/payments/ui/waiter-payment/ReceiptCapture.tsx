@@ -10,6 +10,7 @@ export default function ReceiptCapture({
 }) {
     const {
         t,
+        tPay,
         reference,
         setReference,
         bankProvider,
@@ -58,7 +59,7 @@ export default function ReceiptCapture({
                             </div>
                             <div>
                                 <label className="block text-[11px] font-medium text-slate-gray mb-1">
-                                    Transaction ID (optional if scan fails)
+                                    {tPay("transactionIdOptionalLabel")}
                                 </label>
                                 <Input
                                     value={reference}
@@ -76,7 +77,9 @@ export default function ReceiptCapture({
                                             setBankProvider(inferred);
                                         }
                                     }}
-                                    placeholder="e.g. DKT8TQBZU2, FT..., or v2-..."
+                                    placeholder={tPay(
+                                        "transactionIdPlaceholder",
+                                    )}
                                     autoCapitalize="characters"
                                     className="h-9 text-[13px]"
                                 />

@@ -10,6 +10,7 @@ import {
     UtensilsCrossed,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import { localizeApiError } from "@/lib/localizeApiError";
 import { useLocale, useTranslations } from "next-intl";
 import { useAppSelector } from "@/context/hooks";
 import { useWaiterCashSummaryQuery } from "@/context/services/cashApi";
@@ -102,6 +103,7 @@ function formatWindowLabel(start?: string | null, end?: string | null) {
 
 export default function WaiterShiftPage() {
     const t = useTranslations("waiter");
+    const tExtra = useTranslations("waiterExtra");
     const locale = useLocale();
     const isAmharic = locale.startsWith("am");
     const [calendarMode, setCalendarMode] = useState<CalendarMode>(
@@ -291,13 +293,25 @@ export default function WaiterShiftPage() {
                 return t("noShiftToday");
             }
             if (data?.errors?.shift === "outsideWindow") {
-                return data.message?.trim() || t("shiftOutsideWindow");
+                return data.message?.trim()
+                    ? localizeApiError({
+                          code: data?.code,
+                          message: data.message,
+                          fallback: t("shiftOutsideWindow"),
+                      })
+                    : t("shiftOutsideWindow");
             }
             if (data?.code === "NO_SHIFT_TODAY") {
                 return t("noShiftToday");
             }
             if (data?.code === "SHIFT_OUTSIDE_WINDOW") {
-                return data.message?.trim() || t("shiftOutsideWindow");
+                return data.message?.trim()
+                    ? localizeApiError({
+                          code: data.code,
+                          message: data.message,
+                          fallback: t("shiftOutsideWindow"),
+                      })
+                    : t("shiftOutsideWindow");
             }
             if (data?.errors && "version" in data.errors) {
                 return t("shiftChangedRefresh");
@@ -337,8 +351,12 @@ export default function WaiterShiftPage() {
             <div className="space-y-6 animate-in fade-in duration-200">
                 <PageHeader
                     compact
-                    eyebrow="Shift"
-                    title={clockedIn ? "On the floor" : "Off the clock"}
+                    eyebrow={tExtra("shiftPageEyebrow")}
+                    title={
+                        clockedIn
+                            ? tExtra("shiftOnFloorTitle")
+                            : tExtra("shiftOffClockTitle")
+                    }
                     description={
                         clockedIn
                             ? t("clockedInDesc", { name: staffName })
@@ -352,7 +370,7 @@ export default function WaiterShiftPage() {
                             <div className="relative flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-full border border-hairline bg-secondary">
                                 <img
                                     src={getStaffAvatarUrl(staff?.name)}
-                                    alt={staff?.name || "Staff avatar"}
+                                    alt={staff?.name || t("staffAvatarAlt")}
                                     className="size-full object-cover"
                                 />
                                 <span
@@ -465,8 +483,9 @@ export default function WaiterShiftPage() {
                                         ))}
                                     </div>
                                     <p className="text-[11px] text-slate-gray">
-                                        {todayTables.length} table
-                                        {todayTables.length === 1 ? "" : "s"}
+                                        {tExtra("tablesCountShort", {
+                                            count: todayTables.length,
+                                        })}
                                     </p>
                                 </div>
                             ) : (
@@ -503,8 +522,7 @@ export default function WaiterShiftPage() {
                                     className="mt-1 self-start inline-flex items-center gap-1.5 text-xs font-normal underline hover:opacity-80 cursor-pointer"
                                 >
                                     <ArrowRightLeft className="size-3.5" />
-                                    Hand over active tables & cash to next
-                                    waiter instead
+                                    {tExtra("handoverInsteadLink")}
                                 </button>
                             )}
                         </div>
@@ -532,7 +550,7 @@ export default function WaiterShiftPage() {
                                     className="gap-1.5 bg-brand text-brand-foreground hover:bg-brand/90 font-normal"
                                 >
                                     <ArrowRightLeft className="size-4" />
-                                    Handover Shift to Next Waiter
+                                    {tExtra("handoverShiftBtn")}
                                 </Button>
                             </>
                         ) : (
@@ -608,8 +626,12 @@ export default function WaiterShiftPage() {
                                                 )}
                                                 title={
                                                     hasActiveSession
-                                                        ? "Active order in progress"
-                                                        : "Free table"
+                                                        ? tExtra(
+                                                              "activeOrderProgressTitle",
+                                                          )
+                                                        : tExtra(
+                                                              "freeTableTitle",
+                                                          )
                                                 }
                                             />
                                         </div>
@@ -624,13 +646,18 @@ export default function WaiterShiftPage() {
                                         <div className="mt-2 border-t border-hairline/60 pt-1 text-[10px]">
                                             {hasActiveSession ? (
                                                 <span className="font-semibold text-emerald-600 dark:text-emerald-400">
-                                                    Active (
-                                                    {liveTable?.guestCount ?? 1}{" "}
-                                                    guests)
+                                                    {tExtra(
+                                                        "activeGuestsBadge",
+                                                        {
+                                                            count:
+                                                                liveTable?.guestCount ??
+                                                                1,
+                                                        },
+                                                    )}
                                                 </span>
                                             ) : (
                                                 <span className="text-slate-gray">
-                                                    Available
+                                                    {tExtra("availableShort")}
                                                 </span>
                                             )}
                                         </div>
@@ -666,16 +693,10 @@ export default function WaiterShiftPage() {
                                             ? "bg-background text-foreground shadow-xs font-semibold"
                                             : "text-muted-foreground hover:text-foreground",
                                     )}
-                                    title={
-                                        isAmharic
-                                            ? "የኢትዮጵያ ቀን መቁጠሪያ"
-                                            : "Ethiopian Calendar"
-                                    }
+                                    title={tExtra("ethiopianCalendarTitle")}
                                 >
                                     <Calendar className="size-3" />
-                                    <span>
-                                        {isAmharic ? "ኢትዮጵያ" : "Ethiopian"}
-                                    </span>
+                                    <span>{tExtra("ethiopianBtn")}</span>
                                 </button>
                                 <button
                                     type="button"
@@ -689,16 +710,10 @@ export default function WaiterShiftPage() {
                                             ? "bg-background text-foreground shadow-xs font-semibold"
                                             : "text-muted-foreground hover:text-foreground",
                                     )}
-                                    title={
-                                        isAmharic
-                                            ? "ጎርጎሮሳዊ ቀን መቁጠሪያ"
-                                            : "Gregorian Calendar"
-                                    }
+                                    title={tExtra("gregorianCalendarTitle")}
                                 >
                                     <Globe className="size-3" />
-                                    <span>
-                                        {isAmharic ? "ጎርጎሮሳዊ" : "Gregorian"}
-                                    </span>
+                                    <span>{tExtra("gregorianBtn")}</span>
                                 </button>
                             </div>
                         </div>
@@ -790,20 +805,15 @@ export default function WaiterShiftPage() {
                                                                 <div className="flex items-center gap-1 text-[10px] font-medium text-slate-gray">
                                                                     <UtensilsCrossed className="size-2.5" />
                                                                     <span>
-                                                                        {
-                                                                            cell
-                                                                                .row
-                                                                                .tables
-                                                                                .length
-                                                                        }{" "}
-                                                                        tbl
-                                                                        {cell
-                                                                            .row
-                                                                            .tables
-                                                                            .length ===
-                                                                        1
-                                                                            ? ""
-                                                                            : "s"}
+                                                                        {tExtra(
+                                                                            "tablesCountShortCompact",
+                                                                            {
+                                                                                count: cell
+                                                                                    .row
+                                                                                    .tables
+                                                                                    .length,
+                                                                            },
+                                                                        )}
                                                                     </span>
                                                                 </div>
                                                                 <div className="flex flex-wrap gap-1">

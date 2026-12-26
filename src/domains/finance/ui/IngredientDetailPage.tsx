@@ -1,6 +1,7 @@
 "use client";
 
 import { use, useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
 import { RestorchSpinner } from "@/components/common/RestorchSpinner";
 import {
     ArrowLeft,
@@ -47,6 +48,7 @@ export default function IngredientDetailPage({
     audience?: FinanceAudience;
     backHref?: string;
 }) {
+    const t = useTranslations("financeSummary.ingredientDetail");
     const { ingredientId } = use(params);
     const resolvedSearch = searchParams ? use(searchParams) : {};
 
@@ -118,8 +120,8 @@ export default function IngredientDetailPage({
     }, [orders]);
 
     const ingredientName =
-        usage?.name ?? ordersData?.ingredientName ?? "Ingredient";
-    const unit = usage?.unit ?? ordersData?.unit ?? "units";
+        usage?.name ?? ordersData?.ingredientName ?? t("defaultName");
+    const unit = usage?.unit ?? ordersData?.unit ?? t("defaultUnit");
 
     return (
         <DashboardFrame>
@@ -130,7 +132,7 @@ export default function IngredientDetailPage({
                     className="inline-flex items-center gap-1.5 text-[13px] font-medium text-slate-gray transition-colors hover:text-foreground"
                 >
                     <ArrowLeft className="size-4" />
-                    Back to Reports
+                    {t("backToReports")}
                 </Link>
 
                 {/* Period & Custom Date Picker */}
@@ -153,10 +155,10 @@ export default function IngredientDetailPage({
                                 )}
                             >
                                 {p === "day"
-                                    ? "Daily"
+                                    ? t("daily")
                                     : p === "week"
-                                      ? "Weekly"
-                                      : "Monthly"}
+                                      ? t("weekly")
+                                      : t("monthly")}
                             </button>
                         ))}
                     </div>
@@ -177,13 +179,13 @@ export default function IngredientDetailPage({
                             <span>
                                 {isCustomRange
                                     ? `${fromDate} → ${toDate}`
-                                    : "Custom Range"}
+                                    : t("customRange")}
                             </span>
                             {isCustomRange ? (
                                 <span
                                     role="button"
                                     tabIndex={0}
-                                    aria-label="Clear range"
+                                    aria-label={t("clearRange")}
                                     onClick={e => {
                                         e.stopPropagation();
                                         setFromDate("");
@@ -232,7 +234,7 @@ export default function IngredientDetailPage({
                                 isRefreshing && "animate-spin",
                             )}
                         />
-                        Refresh
+                        {t("refresh")}
                     </Button>
                 </div>
             </div>
@@ -242,12 +244,12 @@ export default function IngredientDetailPage({
                 <div className="flex flex-wrap items-center justify-between gap-4">
                     <div className="space-y-1">
                         <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-gray">
-                            <span>Reports</span>
+                            <span>{t("breadcrumbReports")}</span>
                             <span>/</span>
-                            <span>Inventory</span>
+                            <span>{t("breadcrumbInventory")}</span>
                             <span>/</span>
                             <span className="text-brand">
-                                Stock & Consumption Audit
+                                {t("breadcrumbAudit")}
                             </span>
                         </div>
                         <div className="flex flex-wrap items-center gap-3">
@@ -265,8 +267,8 @@ export default function IngredientDetailPage({
                                     variant="secondary"
                                     className="rounded-full text-[12px] font-normal tabular-nums"
                                 >
-                                    Cost: {formatEtb(Number(usage.unitCost))} /{" "}
-                                    {unit}
+                                    {t("costPrefix")}{" "}
+                                    {formatEtb(Number(usage.unitCost))} / {unit}
                                 </Badge>
                             ) : null}
                         </div>
@@ -274,7 +276,7 @@ export default function IngredientDetailPage({
                     {usage?.from && usage?.to ? (
                         <div className="rounded-xl border border-hairline bg-secondary/30 px-3 py-1.5 text-right">
                             <p className="text-[11px] font-medium text-slate-gray">
-                                Audit Window
+                                {t("auditWindow")}
                             </p>
                             <p className="text-[12px] font-semibold tabular-nums text-foreground">
                                 {usage.from} → {usage.to}
@@ -295,7 +297,7 @@ export default function IngredientDetailPage({
                         {/* Opening */}
                         <div className="rounded-xl border border-hairline bg-card p-3.5 shadow-xs">
                             <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-slate-gray">
-                                Opening Stock
+                                {t("openingStock")}
                             </p>
                             <p className="mt-1 text-xl font-bold tabular-nums text-foreground">
                                 {formatStockQty(usage.openingQty)}{" "}
@@ -311,7 +313,7 @@ export default function IngredientDetailPage({
                         {/* Received */}
                         <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-3.5 shadow-xs">
                             <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-emerald-700 dark:text-emerald-400">
-                                + Received
+                                {t("receivedCard")}
                             </p>
                             <p className="mt-1 text-xl font-bold tabular-nums text-emerald-600 dark:text-emerald-400">
                                 +{formatStockQty(usage.receivedQty)}{" "}
@@ -327,7 +329,7 @@ export default function IngredientDetailPage({
                         {/* Consumed */}
                         <div className="rounded-xl border border-brand-border bg-brand-soft p-3.5 shadow-xs">
                             <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-brand">
-                                − Consumed (Sales)
+                                {t("consumedCard")}
                             </p>
                             <p className="mt-1 text-xl font-bold tabular-nums text-brand">
                                 −{formatStockQty(usage.consumedQty)}{" "}
@@ -343,7 +345,7 @@ export default function IngredientDetailPage({
                         {/* Waste */}
                         <div className="rounded-xl border border-amber-500/20 bg-amber-500/5 p-3.5 shadow-xs">
                             <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-amber-700 dark:text-amber-400">
-                                − Waste / Loss
+                                {t("wasteCard")}
                             </p>
                             <p className="mt-1 text-xl font-bold tabular-nums text-amber-600 dark:text-amber-400">
                                 −{formatStockQty(usage.wasteQty)}{" "}
@@ -359,7 +361,7 @@ export default function IngredientDetailPage({
                         {/* Closing */}
                         <div className="col-span-2 rounded-xl border border-hairline bg-card p-3.5 shadow-xs sm:col-span-1">
                             <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-slate-gray">
-                                = Closing Stock
+                                {t("closingCard")}
                             </p>
                             <p className="mt-1 text-xl font-bold tabular-nums text-foreground">
                                 {formatStockQty(usage.closingQty)}{" "}
@@ -376,42 +378,53 @@ export default function IngredientDetailPage({
                     {/* Stock Bridge Summary Strip */}
                     <div className="flex flex-wrap items-center gap-2 rounded-xl border border-hairline bg-secondary/20 px-4 py-2.5 text-[12px] tabular-nums text-slate-gray">
                         <span className="font-semibold text-foreground">
-                            Bridge:
+                            {t("bridgeLabel")}
                         </span>
                         <span>
-                            Started with {formatStockQty(usage.openingQty)}{" "}
-                            {usage.unit}
+                            {t("startedWith", {
+                                qty: formatStockQty(usage.openingQty),
+                                unit: usage.unit,
+                            })}
                         </span>
                         <span>→</span>
                         <span className="text-emerald-600 dark:text-emerald-400">
-                            +{formatStockQty(usage.receivedQty)} received
+                            {t("receivedWord", {
+                                qty: formatStockQty(usage.receivedQty),
+                            })}
                         </span>
                         <span>→</span>
                         <span className="text-brand">
-                            −{formatStockQty(usage.consumedQty)} sold in orders
+                            {t("soldInOrders", {
+                                qty: formatStockQty(usage.consumedQty),
+                            })}
                         </span>
                         <span>→</span>
                         <span className="text-amber-600 dark:text-amber-400">
-                            −{formatStockQty(usage.wasteQty)} waste
+                            {t("wasteWord", {
+                                qty: formatStockQty(usage.wasteQty),
+                            })}
                         </span>
                         {usage.adjustedQty !== 0 ||
                         usage.transfersNetQty !== 0 ? (
                             <>
                                 <span>→</span>
                                 <span>
-                                    {formatStockQty(
-                                        usage.transfersNetQty +
-                                            usage.adjustedQty +
-                                            usage.otherQty,
-                                    )}{" "}
-                                    adjustments
+                                    {t("adjustmentsWord", {
+                                        qty: formatStockQty(
+                                            usage.transfersNetQty +
+                                                usage.adjustedQty +
+                                                usage.otherQty,
+                                        ),
+                                    })}
                                 </span>
                             </>
                         ) : null}
                         <span>=</span>
                         <span className="font-bold text-foreground">
-                            Closing: {formatStockQty(usage.closingQty)}{" "}
-                            {usage.unit}
+                            {t("closingWord", {
+                                qty: formatStockQty(usage.closingQty),
+                                unit: usage.unit,
+                            })}
                         </span>
                     </div>
                 </div>
@@ -431,7 +444,7 @@ export default function IngredientDetailPage({
                         )}
                     >
                         <UtensilsCrossed className="size-3.5" />
-                        <span>Per-Order Breakdown</span>
+                        <span>{t("tabOrders")}</span>
                         <Badge
                             variant={
                                 activeTab === "orders" ? "secondary" : "outline"
@@ -453,7 +466,7 @@ export default function IngredientDetailPage({
                         )}
                     >
                         <ChefHat className="size-3.5" />
-                        <span>Used by Menu Item</span>
+                        <span>{t("tabMenu")}</span>
                         <Badge
                             variant={
                                 activeTab === "menu" ? "secondary" : "outline"
@@ -475,7 +488,7 @@ export default function IngredientDetailPage({
                         )}
                     >
                         <Truck className="size-3.5" />
-                        <span>Vendor Receives</span>
+                        <span>{t("tabVendors")}</span>
                         <Badge
                             variant={
                                 activeTab === "vendors"
@@ -496,7 +509,7 @@ export default function IngredientDetailPage({
                             type="search"
                             value={orderFilter}
                             onChange={e => setOrderFilter(e.target.value)}
-                            placeholder="Filter by waiter, table, dish..."
+                            placeholder={t("searchPlaceholder")}
                             className="h-8 w-full rounded-full border border-hairline bg-background pl-8 pr-3 text-[12px] text-foreground placeholder:text-slate-gray focus:border-brand focus:outline-none"
                         />
                     </div>
@@ -511,22 +524,23 @@ export default function IngredientDetailPage({
                         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-hairline px-4 py-3">
                             <div>
                                 <h3 className="text-[13px] font-semibold text-foreground">
-                                    Table & Waiter Consumption Audit Log
+                                    {t("ordersAuditTitle")}
                                 </h3>
                                 <p className="text-[11px] text-slate-gray">
-                                    Every individual order item that depleted
-                                    this ingredient from stock.
+                                    {t("ordersAuditDesc")}
                                 </p>
                             </div>
                             <div className="flex gap-4 text-[12px] tabular-nums text-slate-gray">
                                 <span>
-                                    Total Sold:{" "}
+                                    {t("totalSoldLabel")}{" "}
                                     <strong className="text-foreground">
-                                        {totalOrdersPlates} plates
+                                        {t("platesCount", {
+                                            count: totalOrdersPlates,
+                                        })}
                                     </strong>
                                 </span>
                                 <span>
-                                    Ingredient Depleted:{" "}
+                                    {t("depletedLabel")}{" "}
                                     <strong className="text-brand">
                                         {formatStockQty(
                                             totalOrdersIngredientQty,
@@ -546,8 +560,8 @@ export default function IngredientDetailPage({
                                 <UtensilsCrossed className="mx-auto size-8 opacity-30" />
                                 <p className="mt-2 text-[13px]">
                                     {orderFilter
-                                        ? "No matching orders found."
-                                        : "No kitchen orders depleted this ingredient during this period."}
+                                        ? t("noMatchingOrders")
+                                        : t("noOrdersDepleted")}
                                 </p>
                             </div>
                         ) : (
@@ -556,28 +570,28 @@ export default function IngredientDetailPage({
                                     <thead>
                                         <tr className="border-b border-hairline bg-secondary/20 text-left text-[11px] uppercase tracking-[0.06em] text-slate-gray">
                                             <th className="px-4 py-2.5">
-                                                Date & Time
+                                                {t("colDateTime")}
                                             </th>
                                             <th className="px-4 py-2.5">
-                                                Table
+                                                {t("colTable")}
                                             </th>
                                             <th className="px-4 py-2.5">
-                                                Waiter
+                                                {t("colWaiter")}
                                             </th>
                                             <th className="px-4 py-2.5">
-                                                Menu Item Sold
+                                                {t("colMenuItemSold")}
                                             </th>
                                             <th className="px-4 py-2.5 text-center">
-                                                Plates
+                                                {t("colPlates")}
                                             </th>
                                             <th className="px-4 py-2.5 text-right">
-                                                Qty Used
+                                                {t("colQtyUsed")}
                                             </th>
                                             <th className="px-4 py-2.5 text-right">
-                                                Cost at Time
+                                                {t("colCostAtTime")}
                                             </th>
                                             <th className="px-4 py-2.5 text-center">
-                                                Order ID
+                                                {t("colOrderId")}
                                             </th>
                                         </tr>
                                     </thead>
@@ -615,7 +629,7 @@ export default function IngredientDetailPage({
                                                     <span className="inline-flex items-center gap-1.5 font-medium text-foreground">
                                                         <UserRound className="size-3 text-slate-gray" />
                                                         {order.waiterName ||
-                                                            "Staff"}
+                                                            t("staffFallback")}
                                                     </span>
                                                 </td>
                                                 <td className="px-4 py-2.5 font-medium text-foreground">
@@ -668,11 +682,10 @@ export default function IngredientDetailPage({
                     <div className="rounded-2xl border border-hairline bg-card shadow-xs">
                         <div className="border-b border-hairline px-4 py-3">
                             <h3 className="text-[13px] font-semibold text-foreground">
-                                Consumption by Menu Item
+                                {t("menuTitle")}
                             </h3>
                             <p className="text-[11px] text-slate-gray">
-                                Total quantities consumed for each recipe sold
-                                during the selected period.
+                                {t("menuDesc")}
                             </p>
                         </div>
 
@@ -680,8 +693,7 @@ export default function IngredientDetailPage({
                             <div className="py-12 text-center text-slate-gray">
                                 <ChefHat className="mx-auto size-8 opacity-30" />
                                 <p className="mt-2 text-[13px]">
-                                    No menu items consumed this ingredient
-                                    during this period.
+                                    {t("noMenuConsumed")}
                                 </p>
                             </div>
                         ) : (
@@ -690,19 +702,19 @@ export default function IngredientDetailPage({
                                     <thead>
                                         <tr className="border-b border-hairline bg-secondary/20 text-left text-[11px] uppercase tracking-[0.06em] text-slate-gray">
                                             <th className="px-4 py-2.5">
-                                                Menu Item
+                                                {t("colMenuItem")}
                                             </th>
                                             <th className="px-4 py-2.5 text-center">
-                                                Plates Sold
+                                                {t("colPlatesSold")}
                                             </th>
                                             <th className="px-4 py-2.5 text-right">
-                                                Qty Consumed
+                                                {t("colQtyConsumed")}
                                             </th>
                                             <th className="px-4 py-2.5 text-right">
-                                                Share
+                                                {t("colShare")}
                                             </th>
                                             <th className="px-4 py-2.5 text-right">
-                                                Total Cost
+                                                {t("colTotalCost")}
                                             </th>
                                         </tr>
                                     </thead>
@@ -761,11 +773,10 @@ export default function IngredientDetailPage({
                     <div className="rounded-2xl border border-hairline bg-card shadow-xs">
                         <div className="border-b border-hairline px-4 py-3">
                             <h3 className="text-[13px] font-semibold text-foreground">
-                                Purchases & Receives History
+                                {t("vendorsTitle")}
                             </h3>
                             <p className="text-[11px] text-slate-gray">
-                                Stock received from suppliers during the
-                                selected period.
+                                {t("vendorsDesc")}
                             </p>
                         </div>
 
@@ -774,8 +785,7 @@ export default function IngredientDetailPage({
                             <div className="py-12 text-center text-slate-gray">
                                 <Truck className="mx-auto size-8 opacity-30" />
                                 <p className="mt-2 text-[13px]">
-                                    No stock received from vendors during this
-                                    period.
+                                    {t("noVendorReceives")}
                                 </p>
                             </div>
                         ) : (
@@ -784,16 +794,16 @@ export default function IngredientDetailPage({
                                     <thead>
                                         <tr className="border-b border-hairline bg-secondary/20 text-left text-[11px] uppercase tracking-[0.06em] text-slate-gray">
                                             <th className="px-4 py-2.5">
-                                                Vendor
+                                                {t("colVendor")}
                                             </th>
                                             <th className="px-4 py-2.5 text-center">
-                                                Receipts / Invoices
+                                                {t("colReceipts")}
                                             </th>
                                             <th className="px-4 py-2.5 text-right">
-                                                Qty Received
+                                                {t("colQtyReceived")}
                                             </th>
                                             <th className="px-4 py-2.5 text-right">
-                                                Total Amount
+                                                {t("colTotalAmount")}
                                             </th>
                                         </tr>
                                     </thead>
@@ -810,7 +820,9 @@ export default function IngredientDetailPage({
                                                     {vendor.vendorName}
                                                 </td>
                                                 <td className="px-4 py-3 text-center tabular-nums text-slate-gray">
-                                                    {vendor.count} invoices
+                                                    {t("invoiceCount", {
+                                                        count: vendor.count,
+                                                    })}
                                                 </td>
                                                 <td className="px-4 py-3 text-right font-semibold tabular-nums text-emerald-600 dark:text-emerald-400">
                                                     +

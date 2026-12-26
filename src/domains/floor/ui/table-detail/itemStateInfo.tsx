@@ -6,14 +6,22 @@ import {
     Clock,
 } from "lucide-react";
 
+export interface ItemStateLabels {
+    cannotPrepare?: string;
+    overdueLabel?: string;
+}
+
 export function itemStateInfo(
     state: string,
     tWaiter?: (key: string) => string,
     delayed?: boolean,
+    labels?: boolean | ItemStateLabels,
 ) {
+    const labelObj =
+        typeof labels === "object" && labels !== null ? labels : undefined;
     if (state === "CANNOT_PREPARE") {
         return {
-            label: "Cannot prepare",
+            label: labelObj?.cannotPrepare ?? "Cannot prepare",
             icon: <AlertTriangle className="size-3 text-destructive" />,
             badgeClass:
                 "bg-destructive-soft text-destructive border-destructive-border font-bold",
@@ -27,7 +35,7 @@ export function itemStateInfo(
         state !== "VOIDED"
     ) {
         return {
-            label: `Overdue · ${state === "QUEUED" ? (tWaiter ? tWaiter("queued") : "Queued") : tWaiter ? tWaiter("cooking") : "Cooking"}`,
+            label: `${labelObj?.overdueLabel ?? "Overdue"} · ${state === "QUEUED" ? (tWaiter ? tWaiter("queued") : "Queued") : tWaiter ? tWaiter("cooking") : "Cooking"}`,
             icon: (
                 <AlertTriangle className="size-3 text-destructive animate-pulse" />
             ),

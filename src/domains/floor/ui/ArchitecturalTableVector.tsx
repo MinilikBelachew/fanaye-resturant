@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { useTranslations } from "next-intl";
 import Image from "next/image";
 import { Utensils } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -21,6 +22,7 @@ export function ArchitecturalTableVector({
     isVip = false,
     className,
 }: ArchitecturalTableVectorProps) {
+    const tFloor = useTranslations("floorUi");
     const [imgError, setImgError] = useState(false);
 
     return (
@@ -37,7 +39,7 @@ export function ArchitecturalTableVector({
                 <div className="relative h-full w-full">
                     <Image
                         src="/images/dining_table_round.jpg"
-                        alt={`Table ${tableNumber}`}
+                        alt={tFloor("tableNum", { number: tableNumber })}
                         fill
                         sizes="(max-width: 768px) 100vw, 33vw"
                         onError={() => setImgError(true)}
@@ -62,7 +64,7 @@ export function ArchitecturalTableVector({
 
                     {/* Capacity badge */}
                     <div className="absolute bottom-2 right-2.5 z-10 rounded-md border border-white/10 bg-black/60 px-2 py-0.5 text-[10px] font-medium text-white/90 backdrop-blur-xs">
-                        {capacity} Seats
+                        {tFloor("seatsCount", { count: capacity })}
                     </div>
                 </div>
             ) : (

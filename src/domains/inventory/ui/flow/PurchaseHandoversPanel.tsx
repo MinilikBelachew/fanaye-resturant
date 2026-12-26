@@ -186,7 +186,7 @@ export function PurchaseHandoversPanel({
         const cols: DataTableColumn<PurchaseHandover>[] = [
             {
                 id: "when",
-                header: t("colWhen") || "When",
+                header: t("colWhen"),
                 sortValue: row => new Date(row.createdAt).getTime(),
                 cell: row => (
                     <span className="font-mono text-[11px] text-slate-gray">
@@ -196,7 +196,7 @@ export function PurchaseHandoversPanel({
             },
             {
                 id: "vendor",
-                header: t("colVendor") || "Vendor",
+                header: t("colVendor"),
                 cardPrimary: true,
                 sortValue: row => row.vendor?.name ?? "",
                 cell: row => (
@@ -216,7 +216,7 @@ export function PurchaseHandoversPanel({
             },
             {
                 id: "items",
-                header: t("colItems") || "Items",
+                header: t("colItems"),
                 cell: row => (
                     <div className="min-w-0 space-y-1">
                         <p className="text-[12px] font-medium text-foreground">
@@ -238,7 +238,7 @@ export function PurchaseHandoversPanel({
         if (showMoney) {
             cols.push({
                 id: "total",
-                header: t("colTotal") || "Total",
+                header: t("colTotal"),
                 headerClassName: "text-right",
                 className: "text-right",
                 sortValue: row => row.totalAmount,
@@ -253,7 +253,7 @@ export function PurchaseHandoversPanel({
         cols.push(
             {
                 id: "status",
-                header: t("colStatus") || "Status",
+                header: t("colStatus"),
                 sortValue: row => row.status,
                 cell: row => {
                     const isPending = row.status === "PENDING";

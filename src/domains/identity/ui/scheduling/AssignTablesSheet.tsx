@@ -1,6 +1,7 @@
 "use client";
 
 import { CalendarOff, UtensilsCrossed, X } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import {
     useTableAssignments,
@@ -12,6 +13,8 @@ import AssignmentControls from "./table-assignment/AssignmentControls";
 import LocationTables from "./table-assignment/LocationTables";
 
 export default function AssignTablesSheet(props: AssignTablesSheetProps) {
+    const t = useTranslations("managerStaff");
+    const tCommon = useTranslations("common");
     const { isOpen, onClose } = props;
     const assignments = useTableAssignments(props);
     const {
@@ -42,14 +45,17 @@ export default function AssignTablesSheet(props: AssignTablesSheetProps) {
                         <div>
                             <h2 className="text-[17px] font-semibold text-foreground">
                                 {rosterMode
-                                    ? "Assign tables by day"
-                                    : "Assign tables by shift"}
+                                    ? t("assignTablesByDay")
+                                    : t("assignTablesByShift")}
                             </h2>
                             <p className="text-[13px] text-slate-gray">
-                                {waiterName || waiter?.name || "Waiter"} —{" "}
+                                {waiterName ||
+                                    waiter?.name ||
+                                    t("waiterRoleFallback")}{" "}
+                                —{" "}
                                 {rosterMode
-                                    ? "select day, then assign tables"
-                                    : "select day, pick shift, then assign tables"}
+                                    ? t("selectDayAssignTables")
+                                    : t("selectDayPickShiftAssign")}
                             </p>
                         </div>
                     </div>
@@ -76,12 +82,16 @@ export default function AssignTablesSheet(props: AssignTablesSheetProps) {
                                 <CalendarOff className="size-5" />
                             </div>
                             <p className="text-[13px] font-semibold text-foreground">
-                                {activeDayCode} is a Scheduled Day Off
+                                {t("dayScheduledOff", { day: activeDayCode })}
                             </p>
                             <p className="text-[11px] text-slate-gray max-w-xs mt-1">
                                 {rosterMode
-                                    ? `Mark ${activeDayCode} as a work day to assign tables.`
-                                    : `Select a shift above (e.g. Morning or Evening) to assign tables for ${activeDayCode}.`}
+                                    ? t("markDayWorkHint", {
+                                          day: activeDayCode,
+                                      })
+                                    : t("selectShiftForDayHint", {
+                                          day: activeDayCode,
+                                      })}
                             </p>
                             {rosterMode ? (
                                 <Button
@@ -91,7 +101,7 @@ export default function AssignTablesSheet(props: AssignTablesSheetProps) {
                                     onClick={handleEnableRosterDay}
                                     disabled={!primaryShiftId}
                                 >
-                                    Work this day
+                                    {t("workThisDay")}
                                 </Button>
                             ) : null}
                         </div>
@@ -112,7 +122,7 @@ export default function AssignTablesSheet(props: AssignTablesSheetProps) {
                         className="flex-1"
                         onClick={onClose}
                     >
-                        Cancel
+                        {tCommon("cancel")}
                     </Button>
                     <Button
                         type="button"
@@ -121,10 +131,10 @@ export default function AssignTablesSheet(props: AssignTablesSheetProps) {
                         onClick={() => void handleSave()}
                     >
                         {isSaving
-                            ? "Saving…"
+                            ? t("saving")
                             : rosterMode
-                              ? "Save days & tables"
-                              : "Save for this shift"}
+                              ? t("saveDaysTables")
+                              : t("saveForShift")}
                     </Button>
                 </div>
             </aside>

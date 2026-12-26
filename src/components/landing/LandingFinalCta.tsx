@@ -1,13 +1,12 @@
 "use client";
 
-import { useParams } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { ArrowRight } from "lucide-react";
 import { RestorchLogo } from "@/components/common/RestorchLogo";
 
 export default function LandingFinalCta() {
-    const params = useParams();
-    const isAm = params?.locale === "am";
+    const t = useTranslations("landingExtra.cta");
 
     return (
         <section className="relative py-8 md:py-12 bg-background text-foreground">
@@ -30,14 +29,10 @@ export default function LandingFinalCta() {
                             {/* Headline & Concise Subtitle */}
                             <div className="min-w-0">
                                 <h2 className="text-base sm:text-lg md:text-xl font-bold tracking-tight text-white leading-tight">
-                                    {isAm
-                                        ? "እያንዳንዱን ፈረቃ በቅንጅት ለማስኬድ ዝግጁ ነዎት?"
-                                        : "Ready to run every shift in calm sync?"}
+                                    {t("title")}
                                 </h2>
                                 <p className="mt-0.5 text-xs sm:text-[13px] text-white/85 leading-snug truncate sm:whitespace-normal">
-                                    {isAm
-                                        ? "የአዳራሽ POS፣ የኩሽና KDS፣ የስቶር ክምችት እና የቴሌብር Z-Report በአንድ ወጥ ስርዓት።"
-                                        : "Bring your floor POS, kitchen KDS, store inventory, and Telebirr Z-Reports into one system."}
+                                    {t("subtitle")}
                                 </p>
                             </div>
                         </div>
@@ -48,7 +43,7 @@ export default function LandingFinalCta() {
                                 href="/sign-in"
                                 className="inline-flex items-center justify-center gap-2 rounded-full bg-white px-5 sm:px-6 py-2.5 text-xs sm:text-sm font-bold text-[#c2410c] transition-all duration-200 hover:bg-white/95 hover:scale-[1.02] active:scale-[0.98]"
                             >
-                                <span>{isAm ? "ይጀምሩ" : "Get Started"}</span>
+                                <span>{t("button")}</span>
                                 <ArrowRight className="size-4 stroke-[2.25]" />
                             </Link>
                         </div>

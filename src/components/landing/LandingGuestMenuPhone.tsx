@@ -1,26 +1,32 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+
 import { BellRing, Plus, Search, Sparkles, Wifi } from "lucide-react";
 import { formatEtb } from "@/lib/money";
 
-const HIGHLIGHTS = [
-    {
-        name: "pizza",
-        price: 900,
-        image: "/images/landing/hero_restaurant_system.jpg",
-        hasPhoto: true,
-    },
-    {
-        name: "Fried Rice",
-        price: 250,
-        image: "",
-        hasPhoto: false,
-    },
-];
-
-const DIETS = ["All", "Fasting", "Vegetarian", "Spicy"];
-
 export default function LandingGuestMenuPhone() {
+    const t = useTranslations("landingExtra.guestMenuPhone");
+    const HIGHLIGHTS = [
+        {
+            name: t("itemPizza"),
+            price: 900,
+            image: "/images/landing/hero_restaurant_system.jpg",
+            hasPhoto: true,
+        },
+        {
+            name: t("itemFriedRice"),
+            price: 250,
+            image: "",
+            hasPhoto: false,
+        },
+    ];
+    const DIETS = [
+        t("dietAll"),
+        t("dietFasting"),
+        t("dietVegetarian"),
+        t("dietSpicy"),
+    ];
     return (
         <div className="relative h-[594px] w-[290px] shrink-0">
             <div className="absolute top-0 left-0 origin-top-left scale-[1.65]">
@@ -41,7 +47,7 @@ export default function LandingGuestMenuPhone() {
                             <div className="absolute top-5 left-2 right-2 flex items-center justify-between">
                                 <span className="inline-flex items-center gap-1 rounded-full bg-black/40 px-1.5 py-0.5 text-[8px] font-semibold text-white backdrop-blur-sm">
                                     <span className="size-1.5 rounded-full bg-emerald-400" />
-                                    Table 1
+                                    {t("tableLabel")}
                                 </span>
                                 <span className="flex size-5 items-center justify-center rounded-full bg-white/20 text-white">
                                     <BellRing className="size-2.5" />
@@ -49,24 +55,23 @@ export default function LandingGuestMenuPhone() {
                             </div>
                             <div className="absolute bottom-1.5 left-2 right-2 text-white">
                                 <p className="text-[10px] font-bold leading-tight">
-                                    Welcome to Our Dining Room
+                                    {t("welcomeHeading")}
                                 </p>
                                 <p className="text-[7px] text-white/75 line-clamp-1">
-                                    Scan to explore chef specials, drinks, and
-                                    place your…
+                                    {t("subtitle")}
                                 </p>
                             </div>
                         </div>
 
                         <div className="mx-1.5 mt-1.5 flex items-center gap-1 rounded-lg border border-amber-200 bg-amber-50 px-1.5 py-1 text-[7px] font-medium text-amber-900">
                             <Wifi className="size-2.5 text-amber-600" />
-                            WiFi: Fanaye_Guest
+                            {t("wifiBadge")}
                         </div>
 
                         <div className="relative mx-1.5 mt-1.5">
                             <Search className="absolute top-1/2 left-1.5 size-2.5 -translate-y-1/2 text-slate-400" />
                             <div className="rounded-lg border border-slate-200 bg-white py-1 pr-1.5 pl-5 text-[7px] text-slate-400">
-                                Search dishes, drinks, desserts…
+                                {t("searchPlaceholder")}
                             </div>
                         </div>
 
@@ -89,10 +94,10 @@ export default function LandingGuestMenuPhone() {
                             <div className="flex items-center justify-between">
                                 <span className="flex items-center gap-0.5 text-[8px] font-bold text-slate-900">
                                     <Sparkles className="size-2 text-amber-500" />
-                                    Chef&apos;s Highlights
+                                    {t("chefsHighlights")}
                                 </span>
                                 <span className="text-[7px] font-medium text-amber-600">
-                                    Must Try
+                                    {t("mustTry")}
                                 </span>
                             </div>
                             <div className="mt-1 flex gap-1.5">
@@ -110,11 +115,11 @@ export default function LandingGuestMenuPhone() {
                                                 />
                                             ) : (
                                                 <div className="flex h-full items-center justify-center text-[6px] text-slate-400">
-                                                    No Photo
+                                                    {t("noPhoto")}
                                                 </div>
                                             )}
                                             <span className="absolute top-0.5 left-0.5 rounded bg-amber-600 px-1 text-[6px] font-bold text-white">
-                                                Special
+                                                {t("special")}
                                             </span>
                                         </div>
                                         <p className="mt-0.5 truncate text-[7px] font-semibold">
@@ -135,13 +140,13 @@ export default function LandingGuestMenuPhone() {
 
                         <div className="mt-1.5 flex gap-1.5 overflow-hidden border-b border-slate-200 px-1.5 pb-1">
                             <span className="shrink-0 border-b-2 border-amber-600 pb-0.5 text-[7px] font-semibold text-amber-600">
-                                All Menu
+                                {t("allMenu")}
                             </span>
                             <span className="shrink-0 text-[7px] font-medium text-slate-500">
-                                Kitchen Station
+                                {t("kitchenStation")}
                             </span>
                             <span className="shrink-0 text-[7px] font-medium text-slate-500">
-                                Main Course
+                                {t("mainCourse")}
                             </span>
                         </div>
 
@@ -156,10 +161,10 @@ export default function LandingGuestMenuPhone() {
                                 </div>
                                 <div className="min-w-0 flex-1">
                                     <p className="text-[8px] font-bold">
-                                        pizza
+                                        {t("itemPizza")}
                                     </p>
                                     <p className="text-[6.5px] text-slate-500">
-                                        test description
+                                        {t("itemPizzaDesc")}
                                     </p>
                                     <p className="text-[8px] font-bold text-amber-600">
                                         {formatEtb(900)}
@@ -178,7 +183,7 @@ export default function LandingGuestMenuPhone() {
                                 <span className="flex size-3.5 items-center justify-center rounded-full bg-amber-500 text-[7px] font-bold text-slate-950">
                                     2
                                 </span>
-                                View Cart
+                                {t("viewCart")}
                             </span>
                             <span className="text-[8px] font-bold text-amber-400">
                                 {formatEtb(470)}

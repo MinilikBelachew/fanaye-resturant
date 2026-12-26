@@ -162,11 +162,9 @@ export function DriverManagementModal({
                 {/* HR vs Fleet login notice */}
                 <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-300/60 bg-amber-50/70 px-3.5 py-2.5 text-[11px] text-amber-950 dark:border-amber-700/40 dark:bg-amber-950/20 dark:text-amber-100">
                     <span>
-                        Drivers added here are{" "}
-                        <strong>vehicle/dispatch profiles only</strong> (no
-                        login account). For a driver to log in, register them
-                        under <strong>HR &rarr; Directory</strong> with the{" "}
-                        <strong>Driver</strong> role.
+                        {t.rich("recordsOnlyNoticeRich", {
+                            bold: chunks => <strong>{chunks}</strong>,
+                        })}
                     </span>
                     {hrStaffHref && (
                         <Link
@@ -175,7 +173,7 @@ export function DriverManagementModal({
                             className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-amber-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-amber-700"
                         >
                             <Users className="size-3" />
-                            HR Directory
+                            {t("openHrDirectory")}
                         </Link>
                     )}
                 </div>
@@ -351,8 +349,8 @@ export function DriverManagementModal({
                                                         }`}
                                                     >
                                                         {isActive
-                                                            ? "Active"
-                                                            : "Inactive"}
+                                                            ? t("active")
+                                                            : t("inactive")}
                                                     </span>
                                                 </div>
                                                 <div className="mt-1 flex flex-wrap items-center gap-3 text-[11px] text-slate-gray">
@@ -387,7 +385,7 @@ export function DriverManagementModal({
                                                         }
                                                         className="rounded-xl bg-amber-500/10 px-3 py-1.5 text-xs font-medium text-amber-600 hover:bg-amber-500/20 transition-colors"
                                                     >
-                                                        Select
+                                                        {t("selectBtn")}
                                                     </button>
                                                 )}
                                                 <button
@@ -410,8 +408,8 @@ export function DriverManagementModal({
                                                     }`}
                                                 >
                                                     {isActive
-                                                        ? "Deactivate"
-                                                        : "Activate"}
+                                                        ? t("deactivateBtn")
+                                                        : t("activateBtn")}
                                                 </button>
                                             </div>
                                         </div>

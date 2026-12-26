@@ -82,7 +82,9 @@ export function SignInCredentialsForm({
                         tabIndex={-1}
                         onClick={onToggleShowPassword}
                         className="absolute right-3 top-2.5 z-10 flex size-5 cursor-pointer items-center justify-center text-slate-gray hover:text-foreground transition-colors"
-                        title={showPassword ? "Hide Password" : "Show Password"}
+                        title={
+                            showPassword ? t("hidePassword") : t("showPassword")
+                        }
                     >
                         {showPassword ? (
                             <EyeOff className="size-3.5" />

@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { RotateCcw } from "lucide-react";
 import type { SystemMonitoringState } from "./useSystemMonitoring";
 
@@ -16,12 +17,13 @@ export function MonitoringQueuesTab({
     retryingQueue,
     onRetryQueue,
 }: MonitoringQueuesTabProps) {
+    const t = useTranslations("superAdmin.monitoring");
     return (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
             <div className="rounded-xl border border-stone-200 bg-white p-4 dark:border-stone-800 dark:bg-stone-900">
                 <div className="mb-3 flex items-center justify-between">
                     <h3 className="text-sm font-semibold">
-                        BullMQ Queues &amp; Failed Jobs
+                        {t("queuesTab.title")}
                     </h3>
                     <button
                         type="button"
@@ -30,12 +32,12 @@ export function MonitoringQueuesTab({
                         className="inline-flex items-center gap-1 rounded-lg border border-stone-200 px-2.5 py-1 text-xs font-medium hover:bg-stone-50 disabled:opacity-50 dark:border-stone-700"
                     >
                         <RotateCcw className="h-3.5 w-3.5" />
-                        Retry Failed
+                        {t("queuesTab.retryFailed")}
                     </button>
                 </div>
                 {(effectiveOverview?.queues ?? []).length === 0 ? (
                     <p className="text-xs text-stone-500">
-                        Redis queues disabled or unavailable.
+                        {t("queuesTab.disabled")}
                     </p>
                 ) : (
                     <div className="space-y-2">
@@ -48,12 +50,26 @@ export function MonitoringQueuesTab({
                                     {q.name}
                                 </span>
                                 <div className="flex gap-3">
-                                    <span>Wait: {q.waiting}</span>
-                                    <span>Active: {q.active}</span>
-                                    <span className="font-semibold text-rose-600">
-                                        Failed: {q.failed}
+                                    <span>
+                                        {t("queuesTab.waitCount", {
+                                            count: q.waiting,
+                                        })}
                                     </span>
-                                    <span>Delayed: {q.delayed}</span>
+                                    <span>
+                                        {t("queuesTab.activeCount", {
+                                            count: q.active,
+                                        })}
+                                    </span>
+                                    <span className="font-semibold text-rose-600">
+                                        {t("queuesTab.failedCount", {
+                                            count: q.failed,
+                                        })}
+                                    </span>
+                                    <span>
+                                        {t("queuesTab.delayedCount", {
+                                            count: q.delayed,
+                                        })}
+                                    </span>
                                 </div>
                             </div>
                         ))}
@@ -62,7 +78,7 @@ export function MonitoringQueuesTab({
                 {(failedQueuesData?.jobs ?? []).length > 0 && (
                     <div className="mt-4 space-y-2">
                         <h4 className="text-xs font-semibold uppercase text-stone-500">
-                            Recent Failed Jobs
+                            {t("queuesTab.recentFailedJobs")}
                         </h4>
                         {failedQueuesData?.jobs.map(job => (
                             <div
@@ -83,7 +99,7 @@ export function MonitoringQueuesTab({
 
             <div className="rounded-xl border border-stone-200 bg-white p-4 dark:border-stone-800 dark:bg-stone-900">
                 <h3 className="mb-3 text-sm font-semibold">
-                    External Integrations
+                    {t("queuesTab.integrationsTitle")}
                 </h3>
                 <div className="space-y-2.5">
                     {effectiveOverview?.integrations.map(intg => (
@@ -123,11 +139,12 @@ export function MonitoringDataHealthTab({
 }: {
     effectiveOverview: NonNullable<SystemMonitoringState["effectiveOverview"]>;
 }) {
+    const t = useTranslations("superAdmin.monitoring");
     return (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <div className="rounded-xl border border-stone-200 bg-white p-4 dark:border-stone-800 dark:bg-stone-900">
                 <div className="text-xs text-stone-500">
-                    Pending Sync Outbox
+                    {t("dataTab.pendingOutbox")}
                 </div>
                 <div className="mt-2 text-2xl font-bold">
                     {effectiveOverview.sync.pendingOutboxCount}
@@ -135,7 +152,7 @@ export function MonitoringDataHealthTab({
             </div>
             <div className="rounded-xl border border-stone-200 bg-white p-4 dark:border-stone-800 dark:bg-stone-900">
                 <div className="text-xs text-stone-500">
-                    Stale Open Past-Day Shifts
+                    {t("dataTab.staleShifts")}
                 </div>
                 <div className="mt-2 text-2xl font-bold text-amber-600">
                     {effectiveOverview.dataHealth.staleOpenShifts}
@@ -143,7 +160,7 @@ export function MonitoringDataHealthTab({
             </div>
             <div className="rounded-xl border border-stone-200 bg-white p-4 dark:border-stone-800 dark:bg-stone-900">
                 <div className="text-xs text-stone-500">
-                    Past-Day Unpaid Open Tables
+                    {t("dataTab.staleTables")}
                 </div>
                 <div className="mt-2 text-2xl font-bold text-amber-600">
                     {effectiveOverview.dataHealth.staleUnpaidTables}
@@ -151,7 +168,7 @@ export function MonitoringDataHealthTab({
             </div>
             <div className="rounded-xl border border-stone-200 bg-white p-4 dark:border-stone-800 dark:bg-stone-900">
                 <div className="text-xs text-stone-500">
-                    Unverified Transfer Payments
+                    {t("dataTab.unverifiedTransfers")}
                 </div>
                 <div className="mt-2 text-2xl font-bold text-stone-800 dark:text-stone-100">
                     {effectiveOverview.dataHealth.unverifiedTransfers}

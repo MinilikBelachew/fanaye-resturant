@@ -51,9 +51,7 @@ export default function ScheduleTable({
                                         </span>
                                         {day.isToday && (
                                             <span className="mt-0.5 rounded-full bg-brand px-1.5 py-0.5 text-[8px] font-extrabold uppercase tracking-wide text-brand-foreground">
-                                                {isAmharic
-                                                    ? t("todayBadgeAm")
-                                                    : t("todayBadge")}
+                                                {t("todayBadge")}
                                             </span>
                                         )}
                                     </div>

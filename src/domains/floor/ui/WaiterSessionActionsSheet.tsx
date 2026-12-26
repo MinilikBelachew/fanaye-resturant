@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
 import { ArrowLeftRight, UserRoundCog, X } from "lucide-react";
 import { useRouter } from "@/i18n/navigation";
 import { Button } from "@/components/ui/button";
@@ -49,6 +50,7 @@ export default function WaiterSessionActionsSheet({
     table: FloorTable;
     sessionVersion: number;
 }) {
+    const tExtra = useTranslations("waiterExtra");
     const router = useRouter();
     const [pendingTargetId, setPendingTargetId] = useState<string | null>(null);
     const [pinPrompt, setPinPrompt] = useState<PinPrompt | null>(null);
@@ -114,10 +116,14 @@ export default function WaiterSessionActionsSheet({
                 confirmMerge: options?.confirmMerge,
                 targetWaiterPin: options?.pin,
             }).unwrap();
+            const tbl = tableNumber({
+                displayNumber: res.displayNumber,
+                displayName: res.displayName,
+            } as FloorTable);
             toast.success(
                 options?.confirmMerge
-                    ? `Merged into Table ${tableNumber({ displayNumber: res.displayNumber, displayName: res.displayName } as FloorTable)}`
-                    : `Moved to Table ${tableNumber({ displayNumber: res.displayNumber, displayName: res.displayName } as FloorTable)}`,
+                    ? tExtra("mergedIntoTable", { table: tbl })
+                    : tExtra("movedToTable", { table: tbl }),
             );
             resetPin();
             onClose();
@@ -160,7 +166,7 @@ export default function WaiterSessionActionsSheet({
             }
             const code = pinErrorCode(err);
             if (code === "TARGET_WAITER_PIN_INVALID") {
-                toast.error("Wrong PIN for the receiving waiter");
+                toast.error(tExtra("wrongPinReceivingWaiter"));
                 setTargetPin("");
                 return;
             }
@@ -176,11 +182,11 @@ export default function WaiterSessionActionsSheet({
                     waiterName:
                         dest?.assignedWaiterName ||
                         dest?.waiterName ||
-                        "Section waiter",
+                        tExtra("sectionWaiterFallback"),
                 });
                 return;
             }
-            toast.fromUnknown(err, "Could not move table");
+            toast.fromUnknown(err, tExtra("couldNotMoveTable"));
         }
     }
 
@@ -196,18 +202,18 @@ export default function WaiterSessionActionsSheet({
                 expectedVersion: sessionVersion,
                 targetWaiterPin: pin,
             }).unwrap();
-            toast.success("Table handed to the other waiter");
+            toast.success(tExtra("tableHandedOver"));
             resetPin();
             onClose();
             router.replace("/waiter/tables");
         } catch (err) {
             const code = pinErrorCode(err);
             if (code === "TARGET_WAITER_PIN_INVALID") {
-                toast.error(`Wrong PIN for ${waiterName}`);
+                toast.error(tExtra("wrongPinForWaiter", { name: waiterName }));
                 setTargetPin("");
                 return;
             }
-            toast.fromUnknown(err, "Could not change waiter");
+            toast.fromUnknown(err, tExtra("couldNotChangeWaiter"));
         }
     }
 
@@ -246,13 +252,13 @@ export default function WaiterSessionActionsSheet({
                         <div>
                             <p className="text-[14px] font-semibold text-foreground">
                                 {pinPrompt
-                                    ? "Receiving waiter PIN"
+                                    ? tExtra("receivingWaiterPinTitle")
                                     : mode === "move"
-                                      ? "Move to table"
-                                      : "Change waiter"}
+                                      ? tExtra("moveToTableTitle")
+                                      : tExtra("changeWaiterTitle")}
                             </p>
                             <p className="text-[11px] text-slate-gray">
-                                Table {tableNumber(table)}
+                                {tExtra("tablePrefix")} {tableNumber(table)}
                                 {table.waiterName
                                     ? ` · ${table.waiterName}`
                                     : ""}
@@ -274,37 +280,39 @@ export default function WaiterSessionActionsSheet({
                 {pinPrompt ? (
                     <div className="space-y-3 p-4">
                         <p className="text-[13px] text-foreground">
-                            {pinPrompt.kind === "merge" ? (
-                                <>
-                                    Table {pinPrompt.label} is already open
-                                    {pinPrompt.waiterName
-                                        ? ` (${pinPrompt.waiterName})`
-                                        : ""}
-                                    . They must enter their PIN to merge.
-                                </>
-                            ) : pinPrompt.kind === "move-section" ? (
-                                <>
-                                    Table {pinPrompt.label} is in{" "}
-                                    <span className="font-semibold">
-                                        {pinPrompt.waiterName}
-                                    </span>
-                                    ’s section. They must enter their PIN to
-                                    receive this check.
-                                </>
-                            ) : (
-                                <>
-                                    <span className="font-semibold">
-                                        {pinPrompt.waiterName}
-                                    </span>{" "}
-                                    must enter their PIN to take this table.
-                                </>
-                            )}
+                            {pinPrompt.kind === "merge"
+                                ? tExtra("mergePromptRich", {
+                                      table: pinPrompt.label,
+                                      waiterPart: pinPrompt.waiterName
+                                          ? ` (${pinPrompt.waiterName})`
+                                          : "",
+                                  })
+                                : pinPrompt.kind === "move-section"
+                                  ? tExtra.rich("moveSectionPromptRich", {
+                                        table: pinPrompt.label,
+                                        waiter: pinPrompt.waiterName || "",
+                                        bold: chunks => (
+                                            <span className="font-semibold">
+                                                {chunks}
+                                            </span>
+                                        ),
+                                    })
+                                  : tExtra.rich("takeTablePromptRich", {
+                                        waiter: pinPrompt.waiterName || "",
+                                        bold: chunks => (
+                                            <span className="font-semibold">
+                                                {chunks}
+                                            </span>
+                                        ),
+                                    })}
                         </p>
                         <div>
                             <label className="mb-1 block text-center text-xs text-slate-gray">
                                 {pinPrompt.waiterName
-                                    ? `${pinPrompt.waiterName}'s 4-digit PIN`
-                                    : "Receiving waiter PIN"}
+                                    ? tExtra("namedWaiterPinLabel", {
+                                          name: pinPrompt.waiterName,
+                                      })
+                                    : tExtra("receivingWaiterPinTitle")}
                             </label>
                             <input
                                 type="password"
@@ -334,7 +342,7 @@ export default function WaiterSessionActionsSheet({
                                 disabled={busy}
                                 onClick={resetPin}
                             >
-                                Back
+                                {tExtra("backBtn")}
                             </Button>
                             <Button
                                 className="flex-1 rounded-xl"
@@ -342,10 +350,10 @@ export default function WaiterSessionActionsSheet({
                                 onClick={submitPin}
                             >
                                 {busy
-                                    ? "Confirming…"
+                                    ? tExtra("confirmingBtn")
                                     : pinPrompt.kind === "merge"
-                                      ? "Confirm merge"
-                                      : "Confirm handoff"}
+                                      ? tExtra("confirmMergeBtn")
+                                      : tExtra("confirmHandoffBtn")}
                             </Button>
                         </div>
                     </div>
@@ -353,11 +361,11 @@ export default function WaiterSessionActionsSheet({
                     <div className="max-h-[60vh] overflow-y-auto p-3">
                         {loadingTables ? (
                             <p className="p-3 text-[12px] text-slate-gray">
-                                Loading tables…
+                                {tExtra("loadingTables")}
                             </p>
                         ) : destinations.length === 0 ? (
                             <p className="p-3 text-[12px] text-slate-gray">
-                                No other tables available.
+                                {tExtra("noOtherTablesAvailable")}
                             </p>
                         ) : (
                             <ul className="space-y-1.5">
@@ -392,7 +400,9 @@ export default function WaiterSessionActionsSheet({
                                                             ),
                                                             waiterName:
                                                                 dest.assignedWaiterName ||
-                                                                "Section waiter",
+                                                                tExtra(
+                                                                    "sectionWaiterFallback",
+                                                                ),
                                                         });
                                                         return;
                                                     }
@@ -408,22 +418,23 @@ export default function WaiterSessionActionsSheet({
                                             >
                                                 <div>
                                                     <p className="text-[13px] font-semibold text-foreground">
-                                                        Table{" "}
+                                                        {tExtra("tablePrefix")}{" "}
                                                         {tableNumber(dest)}
                                                     </p>
                                                     <p className="text-[11px] text-slate-gray">
                                                         {dest.locationName}
                                                         {occupied
-                                                            ? ` · Open${dest.waiterName ? ` · ${dest.waiterName}` : ""}`
-                                                            : " · Free"}
+                                                            ? ` · ${tExtra("openLabel")}${dest.waiterName ? ` · ${dest.waiterName}` : ""}`
+                                                            : ` · ${tExtra("freeLabel")}`}
                                                         {dest.assignedWaiterName
-                                                            ? ` · Section: ${dest.assignedWaiterName}`
+                                                            ? ` · ${tExtra("sectionPrefix")} ${dest.assignedWaiterName}`
                                                             : ""}
-                                                        {sectionHandoff
-                                                            ? " · PIN required"
-                                                            : occupied
-                                                              ? " · PIN required"
-                                                              : ""}
+                                                        {sectionHandoff ||
+                                                        occupied
+                                                            ? tExtra(
+                                                                  "pinRequiredSuffix",
+                                                              )
+                                                            : ""}
                                                     </p>
                                                 </div>
                                                 <span
@@ -436,10 +447,14 @@ export default function WaiterSessionActionsSheet({
                                                     )}
                                                 >
                                                     {occupied
-                                                        ? "Merge"
+                                                        ? tExtra("mergeAction")
                                                         : sectionHandoff
-                                                          ? "Handoff"
-                                                          : "Move"}
+                                                          ? tExtra(
+                                                                "handoffAction",
+                                                            )
+                                                          : tExtra(
+                                                                "moveAction",
+                                                            )}
                                                 </span>
                                             </button>
                                         </li>
@@ -452,11 +467,11 @@ export default function WaiterSessionActionsSheet({
                     <div className="max-h-[60vh] overflow-y-auto p-3">
                         {loadingWaiters ? (
                             <p className="p-3 text-[12px] text-slate-gray">
-                                Loading waiters…
+                                {tExtra("loadingWaiters")}
                             </p>
                         ) : colleagues.length === 0 ? (
                             <p className="p-3 text-[12px] text-slate-gray">
-                                No other waiters are clocked in right now.
+                                {tExtra("noOtherWaitersClockedIn")}
                             </p>
                         ) : (
                             <ul className="space-y-1.5">
@@ -481,12 +496,13 @@ export default function WaiterSessionActionsSheet({
                                                     {w.displayName}
                                                 </p>
                                                 <p className="text-[11px] text-slate-gray">
-                                                    Clocked in · their PIN
-                                                    required
+                                                    {tExtra(
+                                                        "clockedInPinRequired",
+                                                    )}
                                                 </p>
                                             </div>
                                             <span className="text-[11px] font-semibold text-brand">
-                                                Assign
+                                                {tExtra("assignBtn")}
                                             </span>
                                         </button>
                                     </li>

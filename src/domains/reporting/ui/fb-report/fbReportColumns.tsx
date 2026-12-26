@@ -23,11 +23,18 @@ import { formatEtb } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import { formatFbDateTime } from "./fbReportFormat";
 
-export function buildVarianceColumns(): DataTableColumn<FbReportStockVarianceRow>[] {
+type FbTranslateFn = (
+    key: string,
+    values?: Record<string, string | number>,
+) => string;
+
+export function buildVarianceColumns(
+    t: FbTranslateFn,
+): DataTableColumn<FbReportStockVarianceRow>[] {
     return [
         {
             id: "name",
-            header: "Ingredient",
+            header: t("columns.ingredient"),
             sortValue: row => row.name,
             cell: row => (
                 <div>
@@ -42,7 +49,7 @@ export function buildVarianceColumns(): DataTableColumn<FbReportStockVarianceRow
         },
         {
             id: "theoreticalQty",
-            header: "Expected Usage",
+            header: t("columns.expectedUsage"),
             sortValue: row => row.theoreticalQty,
             className: "text-right font-mono text-xs",
             headerClassName: "text-right",
@@ -50,7 +57,7 @@ export function buildVarianceColumns(): DataTableColumn<FbReportStockVarianceRow
         },
         {
             id: "wasteQty",
-            header: "Logged Waste",
+            header: t("columns.loggedWaste"),
             sortValue: row => row.wasteQty,
             className:
                 "text-right font-mono text-xs text-amber-700 dark:text-amber-300",
@@ -59,7 +66,7 @@ export function buildVarianceColumns(): DataTableColumn<FbReportStockVarianceRow
         },
         {
             id: "countAdjustQty",
-            header: "Count Adjust",
+            header: t("columns.countAdjust"),
             sortValue: row => row.countAdjustQty,
             className: "text-right font-mono text-xs",
             headerClassName: "text-right",
@@ -70,7 +77,7 @@ export function buildVarianceColumns(): DataTableColumn<FbReportStockVarianceRow
         },
         {
             id: "actualQty",
-            header: "Actual Usage",
+            header: t("columns.actualUsage"),
             sortValue: row => row.actualQty,
             className:
                 "text-right font-mono text-xs font-semibold text-foreground",
@@ -79,7 +86,7 @@ export function buildVarianceColumns(): DataTableColumn<FbReportStockVarianceRow
         },
         {
             id: "varianceCost",
-            header: "Variance Impact",
+            header: t("columns.varianceImpact"),
             sortValue: row => Math.abs(Number(row.varianceCost)),
             className: "text-right font-mono text-xs font-semibold",
             headerClassName: "text-right",
@@ -103,18 +110,20 @@ export function buildVarianceColumns(): DataTableColumn<FbReportStockVarianceRow
     ];
 }
 
-export function buildHourlyColumns(): DataTableColumn<FbReportHourlyPoint>[] {
+export function buildHourlyColumns(
+    t: FbTranslateFn,
+): DataTableColumn<FbReportHourlyPoint>[] {
     return [
         {
             id: "hour",
-            header: "Hour",
+            header: t("columns.hour"),
             sortValue: row => row.hourLabel,
             className: "font-mono text-xs font-semibold text-foreground",
             cell: row => row.hourLabel,
         },
         {
             id: "items",
-            header: "Items Ordered",
+            header: t("columns.itemsOrdered"),
             sortValue: row => row.itemCount,
             className: "text-right font-mono text-xs",
             headerClassName: "text-right",
@@ -122,7 +131,7 @@ export function buildHourlyColumns(): DataTableColumn<FbReportHourlyPoint>[] {
         },
         {
             id: "revenue",
-            header: "Revenue",
+            header: t("columns.revenue"),
             sortValue: row => Number(row.revenue),
             className:
                 "text-right font-mono text-xs font-semibold text-foreground",
@@ -131,16 +140,18 @@ export function buildHourlyColumns(): DataTableColumn<FbReportHourlyPoint>[] {
         },
         {
             id: "avgPrep",
-            header: "Avg Prep",
+            header: t("columns.avgPrep"),
             sortValue: row => row.avgPrepMinutes ?? 0,
             className: "text-right font-mono text-xs text-muted-foreground",
             headerClassName: "text-right",
             cell: row =>
-                row.avgPrepMinutes != null ? `${row.avgPrepMinutes} min` : "—",
+                row.avgPrepMinutes != null
+                    ? t("columns.minValue", { count: row.avgPrepMinutes })
+                    : "—",
         },
         {
             id: "delayed",
-            header: "Delayed",
+            header: t("columns.delayed"),
             sortValue: row => row.delayedCount,
             className: "text-right font-mono text-xs",
             headerClassName: "text-right",
@@ -158,11 +169,12 @@ export function buildHourlyColumns(): DataTableColumn<FbReportHourlyPoint>[] {
 
 export function buildSoldItemsColumns(
     onInspectDish: (row: FbReportSoldItem) => void,
+    t: FbTranslateFn,
 ): DataTableColumn<FbReportSoldItem>[] {
     return [
         {
             id: "name",
-            header: "Dish / Beverage",
+            header: t("columns.dishBeverage"),
             sortValue: row => row.name,
             cell: row => {
                 const img = imageForDish(row.name);
@@ -205,7 +217,7 @@ export function buildSoldItemsColumns(
         },
         {
             id: "category",
-            header: "Category",
+            header: t("columns.category"),
             sortValue: row => row.categoryName,
             cell: row => (
                 <span className="rounded-md bg-secondary/60 border border-hairline/80 px-2 py-0.5 text-[11px] font-medium text-foreground">
@@ -215,19 +227,19 @@ export function buildSoldItemsColumns(
         },
         {
             id: "qty",
-            header: "Qty Sold",
+            header: t("columns.qtySold"),
             sortValue: row => row.quantitySold,
             className: "text-right",
             headerClassName: "text-right",
             cell: row => (
                 <span className="font-mono text-[13px] font-semibold text-foreground">
-                    {row.quantitySold} sold
+                    {t("columns.soldCount", { count: row.quantitySold })}
                 </span>
             ),
         },
         {
             id: "unitPrice",
-            header: "Unit Price",
+            header: t("columns.unitPrice"),
             sortValue: row => Number(row.unitPrice),
             className: "text-right",
             headerClassName: "text-right",
@@ -239,7 +251,7 @@ export function buildSoldItemsColumns(
         },
         {
             id: "revenue",
-            header: "Total Revenue",
+            header: t("columns.totalRevenue"),
             sortValue: row => Number(row.revenue),
             className: "text-right",
             headerClassName: "text-right",
@@ -251,7 +263,7 @@ export function buildSoldItemsColumns(
         },
         {
             id: "margin",
-            header: "Gross Margin",
+            header: t("columns.grossMargin"),
             sortValue: row => row.marginPct,
             className: "text-right",
             headerClassName: "text-right",
@@ -268,7 +280,7 @@ export function buildSoldItemsColumns(
         },
         {
             id: "actions",
-            header: "Detail",
+            header: t("columns.detail"),
             className: "text-right",
             headerClassName: "text-right",
             cell: row => (
@@ -279,7 +291,7 @@ export function buildSoldItemsColumns(
                     onClick={() => onInspectDish(row)}
                     className="h-7 text-[11.5px] gap-1 font-medium hover:border-brand-border shadow-2xs"
                 >
-                    <span>Inspect</span>
+                    <span>{t("columns.inspect")}</span>
                     <ExternalLink className="size-3 opacity-60" />
                 </Button>
             ),
@@ -289,11 +301,12 @@ export function buildSoldItemsColumns(
 
 export function buildDailyVolumeColumns(
     onViewDateOrders: (date: string) => void,
+    t: FbTranslateFn,
 ): DataTableColumn<FbReportDailyVolume>[] {
     return [
         {
             id: "date",
-            header: "Date",
+            header: t("columns.date"),
             sortValue: row => row.date,
             cell: row => (
                 <div className="flex items-center gap-2 py-0.5">
@@ -311,19 +324,19 @@ export function buildDailyVolumeColumns(
         },
         {
             id: "totalItems",
-            header: "Total Sold",
+            header: t("columns.totalSold"),
             sortValue: row => row.totalItems,
             className: "text-right",
             headerClassName: "text-right",
             cell: row => (
                 <span className="font-mono text-[13px] font-semibold text-foreground">
-                    {row.totalItems} items
+                    {t("columns.itemsCount", { count: row.totalItems })}
                 </span>
             ),
         },
         {
             id: "foodCount",
-            header: "Food Dishes",
+            header: t("columns.foodDishes"),
             sortValue: row => row.foodCount,
             className: "text-right",
             headerClassName: "text-right",
@@ -335,7 +348,7 @@ export function buildDailyVolumeColumns(
         },
         {
             id: "beverageCount",
-            header: "Drinks & Bar",
+            header: t("columns.drinksBar"),
             sortValue: row => row.beverageCount,
             className: "text-right",
             headerClassName: "text-right",
@@ -347,7 +360,7 @@ export function buildDailyVolumeColumns(
         },
         {
             id: "revenue",
-            header: "Revenue",
+            header: t("columns.revenue"),
             sortValue: row => Number(row.totalRevenue),
             className: "text-right",
             headerClassName: "text-right",
@@ -359,7 +372,7 @@ export function buildDailyVolumeColumns(
         },
         {
             id: "actions",
-            header: "Orders",
+            header: t("columns.orders"),
             className: "text-right",
             headerClassName: "text-right",
             cell: row => (
@@ -370,18 +383,22 @@ export function buildDailyVolumeColumns(
                     onClick={() => onViewDateOrders(row.date)}
                     className="h-7 text-xs text-brand hover:text-brand-deep font-medium"
                 >
-                    <span>View {row.totalItems} orders →</span>
+                    <span>
+                        {t("columns.viewOrders", { count: row.totalItems })}
+                    </span>
                 </Button>
             ),
         },
     ];
 }
 
-export function buildOrderInstanceColumns(): DataTableColumn<FbReportItemOrderInstance>[] {
+export function buildOrderInstanceColumns(
+    t: FbTranslateFn,
+): DataTableColumn<FbReportItemOrderInstance>[] {
     return [
         {
             id: "confirmedAt",
-            header: "Time",
+            header: t("columns.time"),
             sortValue: row => new Date(row.confirmedAt).getTime(),
             cell: row => (
                 <div className="flex items-center gap-1.5 py-0.5 text-xs">
@@ -394,7 +411,7 @@ export function buildOrderInstanceColumns(): DataTableColumn<FbReportItemOrderIn
         },
         {
             id: "itemName",
-            header: "Dish / Beverage",
+            header: t("columns.dishBeverage"),
             sortValue: row => row.itemName,
             cell: row => {
                 const img = imageForDish(row.itemName);
@@ -439,7 +456,7 @@ export function buildOrderInstanceColumns(): DataTableColumn<FbReportItemOrderIn
         },
         {
             id: "tableLabel",
-            header: "Table / Location",
+            header: t("columns.tableLocation"),
             sortValue: row => row.tableLabel,
             cell: row => (
                 <span className="inline-flex items-center gap-1 rounded-md bg-secondary/60 border border-hairline/80 px-2 py-0.5 text-foreground text-xs font-medium">
@@ -450,7 +467,7 @@ export function buildOrderInstanceColumns(): DataTableColumn<FbReportItemOrderIn
         },
         {
             id: "waiterName",
-            header: "Waiter / Server",
+            header: t("columns.waiterServer"),
             sortValue: row => row.waiterName,
             cell: row => (
                 <div className="flex items-center gap-1 text-xs text-foreground font-medium">
@@ -461,7 +478,7 @@ export function buildOrderInstanceColumns(): DataTableColumn<FbReportItemOrderIn
         },
         {
             id: "quantity",
-            header: "Qty & Price",
+            header: t("columns.qtyPrice"),
             sortValue: row => Number(row.totalPrice),
             className: "text-right",
             headerClassName: "text-right",
@@ -471,20 +488,22 @@ export function buildOrderInstanceColumns(): DataTableColumn<FbReportItemOrderIn
                         {row.quantity}× {formatEtb(Number(row.totalPrice))}
                     </span>
                     <p className="text-[10px] text-muted-foreground font-mono">
-                        ({formatEtb(Number(row.unitPrice))} ea)
+                        {t("columns.eachPrice", {
+                            price: formatEtb(Number(row.unitPrice)),
+                        })}
                     </p>
                 </div>
             ),
         },
         {
             id: "receipt",
-            header: "Receipt #",
+            header: t("columns.receiptNo"),
             sortValue: row => row.billNumber ?? "",
             cell: row => {
                 if (!row.billNumber) {
                     return (
                         <span className="text-xs text-muted-foreground italic">
-                            Pending
+                            {t("columns.pending")}
                         </span>
                     );
                 }
@@ -497,7 +516,11 @@ export function buildOrderInstanceColumns(): DataTableColumn<FbReportItemOrderIn
                             </span>
                             {row.billTotal && (
                                 <p className="text-[10px] font-mono text-muted-foreground">
-                                    Total: {formatEtb(Number(row.billTotal))}
+                                    {t("columns.totalPrefix", {
+                                        amount: formatEtb(
+                                            Number(row.billTotal),
+                                        ),
+                                    })}
                                 </p>
                             )}
                         </div>
@@ -507,7 +530,7 @@ export function buildOrderInstanceColumns(): DataTableColumn<FbReportItemOrderIn
         },
         {
             id: "payment",
-            header: "Payment",
+            header: t("columns.payment"),
             sortValue: row => row.paymentStatus ?? "",
             className: "text-right",
             headerClassName: "text-right",
@@ -528,14 +551,16 @@ export function buildOrderInstanceColumns(): DataTableColumn<FbReportItemOrderIn
                             )}
                         >
                             {isPaid
-                                ? "✓ Paid"
+                                ? t("columns.statusPaid")
                                 : isPartial
-                                  ? "Partial"
-                                  : "Unpaid"}
+                                  ? t("columns.statusPartial")
+                                  : t("columns.statusUnpaid")}
                         </span>
                         {row.amountPaid && (
                             <p className="mt-0.5 text-[10px] font-mono text-muted-foreground">
-                                Paid: {formatEtb(Number(row.amountPaid))}
+                                {t("columns.paidPrefix", {
+                                    amount: formatEtb(Number(row.amountPaid)),
+                                })}
                             </p>
                         )}
                         {row.paymentMethods &&

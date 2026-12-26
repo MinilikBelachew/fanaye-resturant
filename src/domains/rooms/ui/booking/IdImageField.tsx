@@ -2,6 +2,7 @@
 
 import { useRef } from "react";
 import { Upload, X } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { useUploadMenuImageMutation } from "@/context/services/menuApi";
 import { filePublicUrl } from "@/domains/catalog/application/menuImages";
 import { RestorchSpinner } from "@/components/common/RestorchSpinner";
@@ -16,6 +17,7 @@ export default function IdImageField({
     value: string;
     onChange: (url: string) => void;
 }) {
+    const t = useTranslations("rooms");
     const [upload, { isLoading }] = useUploadMenuImageMutation();
     const fileRef = useRef<HTMLInputElement>(null);
 
@@ -25,9 +27,9 @@ export default function IdImageField({
         try {
             const res = await upload(file).unwrap();
             onChange(res.file.path);
-            toast.success("ID photo uploaded");
+            toast.success(t("idUploaded"));
         } catch (err) {
-            toast.fromUnknown(err, "Upload failed");
+            toast.fromUnknown(err, t("uploadFailed"));
         }
         e.target.value = "";
     }
@@ -37,14 +39,16 @@ export default function IdImageField({
     return (
         <div className="space-y-1.5">
             <Label className="text-[12px]">
-                Guest ID / passport photo{" "}
-                <span className="text-[11px] text-slate-gray">(optional)</span>
+                {t("booking.guestIdLabel")}{" "}
+                <span className="text-[11px] text-slate-gray">
+                    ({t("optional")})
+                </span>
             </Label>
             {preview ? (
                 <div className="relative overflow-hidden rounded-xl border border-hairline">
                     <img
                         src={preview}
-                        alt="Guest ID"
+                        alt={t("booking.guestIdAlt")}
                         className="h-24 w-full object-cover"
                     />
                     <button
@@ -67,7 +71,7 @@ export default function IdImageField({
                     ) : (
                         <Upload className="size-4" />
                     )}
-                    Upload guest ID / passport photo
+                    {t("booking.uploadGuestId")}
                 </button>
             )}
             <input

@@ -1,6 +1,7 @@
 "use client";
 
 import type { FormEvent, ReactNode } from "react";
+import { useTranslations } from "next-intl";
 import { RotateCcw, Truck, X } from "lucide-react";
 import { RestorchSpinner } from "@/components/common/RestorchSpinner";
 import type {
@@ -24,6 +25,7 @@ export function CancelTransferModal({
     onClose: () => void;
     onSubmit: (e: FormEvent) => void;
 }) {
+    const t = useTranslations("inventory.transfers");
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
             <div className="relative w-full max-w-md rounded-3xl border border-hairline bg-surface-card p-6 shadow-2xl">
@@ -34,11 +36,13 @@ export function CancelTransferModal({
                         </div>
                         <div>
                             <h3 className="text-sm font-semibold text-foreground">
-                                Cancel &amp; Return Stock
+                                {t("cancelModalTitle")}
                             </h3>
                             <p className="text-[11px] text-slate-gray">
-                                Recall shipment to {transfer.toLocation.name}{" "}
-                                back into {transfer.fromLocation.name}
+                                {t("cancelModalSubtitle", {
+                                    to: transfer.toLocation.name,
+                                    from: transfer.fromLocation.name,
+                                })}
                             </p>
                         </div>
                     </div>
@@ -63,13 +67,13 @@ export function CancelTransferModal({
 
                     <div>
                         <label className="mb-1 block text-xs font-medium text-slate-gray">
-                            Reason / Note (Optional)
+                            {t("reasonLabel")}
                         </label>
                         <input
                             type="text"
                             value={cancelReason}
                             onChange={e => onChangeReason(e.target.value)}
-                            placeholder="e.g. Wrong quantity or cancelled dispatch"
+                            placeholder={t("reasonPlaceholder")}
                             className="h-10 w-full rounded-xl border border-hairline bg-background px-3 text-xs"
                         />
                     </div>
@@ -80,7 +84,7 @@ export function CancelTransferModal({
                             onClick={onClose}
                             className="h-9 rounded-xl border border-hairline px-4 text-xs font-medium text-slate-gray hover:text-foreground"
                         >
-                            Keep Transfer
+                            {t("keepTransferBtn")}
                         </button>
                         <button
                             type="submit"
@@ -92,7 +96,7 @@ export function CancelTransferModal({
                             ) : (
                                 <RotateCcw className="size-3.5" />
                             )}
-                            Cancel &amp; Return Stock
+                            {t("cancelModalTitle")}
                         </button>
                     </div>
                 </form>
@@ -124,6 +128,7 @@ export function AssignDriverModal({
     onClose: () => void;
     onSubmit: (e: FormEvent) => void;
 }) {
+    const t = useTranslations("inventory.transfers");
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
             <div className="relative w-full max-w-md rounded-3xl border border-hairline bg-surface-card p-6 shadow-2xl">
@@ -134,10 +139,12 @@ export function AssignDriverModal({
                         </div>
                         <div>
                             <h3 className="text-sm font-semibold text-foreground">
-                                Assign Driver
+                                {t("assignModalTitle")}
                             </h3>
                             <p className="text-[11px] text-slate-gray">
-                                Shipment to {transfer.toLocation.name}
+                                {t("assignModalSubtitle", {
+                                    to: transfer.toLocation.name,
+                                })}
                             </p>
                         </div>
                     </div>
@@ -153,7 +160,7 @@ export function AssignDriverModal({
                 <form onSubmit={onSubmit} className="space-y-4 pt-4">
                     <div>
                         <label className="block text-xs font-medium text-slate-gray mb-1">
-                            Select Active Driver *
+                            {t("selectActiveDriverLabel")}
                         </label>
                         {driverControls}
                         <select
@@ -162,7 +169,9 @@ export function AssignDriverModal({
                             onChange={e => onChangeDriverId(e.target.value)}
                             className="h-10 w-full rounded-xl border border-hairline bg-background px-3 text-xs"
                         >
-                            <option value="">Choose a driver...</option>
+                            <option value="">
+                                {t("chooseDriverPlaceholder")}
+                            </option>
                             {activeDrivers.map(d => (
                                 <option key={d.id} value={d.id}>
                                     {d.displayName}{" "}
@@ -177,13 +186,13 @@ export function AssignDriverModal({
 
                     <div>
                         <label className="block text-xs font-medium text-slate-gray mb-1">
-                            Dispatch Note (Optional)
+                            {t("dispatchNoteLabel")}
                         </label>
                         <input
                             type="text"
                             value={driverNote}
                             onChange={e => onChangeDriverNote(e.target.value)}
-                            placeholder="e.g. Departing warehouse 10:30 AM"
+                            placeholder={t("dispatchNotePlaceholder")}
                             className="h-10 w-full rounded-xl border border-hairline bg-background px-3 text-xs"
                         />
                     </div>
@@ -194,7 +203,7 @@ export function AssignDriverModal({
                             onClick={onClose}
                             className="h-9 rounded-xl border border-hairline px-3 text-xs font-medium"
                         >
-                            Cancel
+                            {t("cancelBtn")}
                         </button>
                         <button
                             type="submit"
@@ -206,7 +215,7 @@ export function AssignDriverModal({
                             ) : (
                                 <Truck className="size-3.5" />
                             )}
-                            Assign Driver
+                            {t("assignDriverBtn")}
                         </button>
                     </div>
                 </form>

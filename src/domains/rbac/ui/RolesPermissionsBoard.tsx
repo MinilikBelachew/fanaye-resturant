@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
 import { RestorchSpinner } from "@/components/common/RestorchSpinner";
 import { RefreshCw, Shield } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -21,6 +22,7 @@ import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 
 export default function RolesPermissionsBoard() {
+    const t = useTranslations("roleAccess.permissions");
     const {
         data: rolesData,
         isLoading: rolesLoading,
@@ -82,9 +84,9 @@ export default function RolesPermissionsBoard() {
                 roleCode: "MARKET_REPORTER",
                 permissions: next,
             }).unwrap();
-            toast.success("Market Reporter permissions updated.");
+            toast.success(t("reporterUpdated"));
         } catch {
-            toast.error("Failed to update Market Reporter permissions.");
+            toast.error(t("reporterFailed"));
         }
     };
 
@@ -131,7 +133,7 @@ export default function RolesPermissionsBoard() {
                 roleId: selectedRoleId,
                 permissionIds: [...draftIds],
             }).unwrap();
-            toast.success("Permissions updated for this role.");
+            toast.success(t("roleUpdated"));
         } catch (error) {
             const message =
                 error &&
@@ -141,7 +143,7 @@ export default function RolesPermissionsBoard() {
                 typeof error.data === "object" &&
                 "message" in error.data
                     ? String((error.data as { message: unknown }).message)
-                    : "Could not save permissions.";
+                    : t("saveFailed");
             toast.error(message);
         }
     }
@@ -157,10 +159,7 @@ export default function RolesPermissionsBoard() {
     if (loading) {
         return (
             <div className="flex justify-center py-14">
-                <RestorchLoader
-                    size="md"
-                    label="Loading roles and permissions…"
-                />
+                <RestorchLoader size="md" label={t("loadingAll")} />
             </div>
         );
     }
@@ -168,9 +167,7 @@ export default function RolesPermissionsBoard() {
     if (error) {
         return (
             <div className="space-y-3 py-8">
-                <p className="text-sm text-destructive">
-                    Failed to load roles and permissions.
-                </p>
+                <p className="text-sm text-destructive">{t("loadError")}</p>
                 <Button
                     type="button"
                     variant="outline"
@@ -181,7 +178,7 @@ export default function RolesPermissionsBoard() {
                     }}
                 >
                     <RefreshCw className="size-3.5" />
-                    Retry
+                    {t("retry")}
                 </Button>
             </div>
         );
@@ -191,7 +188,7 @@ export default function RolesPermissionsBoard() {
         <div className="grid gap-6 lg:grid-cols-[240px_minmax(0,1fr)]">
             <aside className="space-y-1">
                 <p className="mb-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                    Restaurant roles
+                    {t("restaurantRoles")}
                 </p>
                 {roles.map(role => {
                     const active = role.id === selectedRoleId;
@@ -220,12 +217,12 @@ export default function RolesPermissionsBoard() {
                 <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border/60 pb-4">
                     <div>
                         <h2 className="text-lg font-medium tracking-tight">
-                            {selectedRole?.name ?? "Role"}
+                            {selectedRole?.name ?? t("roleFallback")}
                         </h2>
                         <p className="mt-1 text-sm text-muted-foreground">
                             {selectedRole?.editable
-                                ? "Toggle permissions for this role. Changes apply on the next request after save."
-                                : "Owner has full access and cannot be changed here."}
+                                ? t("editableHint")
+                                : t("ownerLockedHint")}
                         </p>
                     </div>
                     <div className="flex items-center gap-2">
@@ -242,7 +239,7 @@ export default function RolesPermissionsBoard() {
                                     rolePermsFetching && "animate-spin",
                                 )}
                             />
-                            Refresh
+                            {t("refresh")}
                         </Button>
                         {editable ? (
                             <>
@@ -253,7 +250,7 @@ export default function RolesPermissionsBoard() {
                                     disabled={!dirty || saving}
                                     onClick={handleReset}
                                 >
-                                    Reset
+                                    {t("reset")}
                                 </Button>
                                 <Button
                                     type="button"
@@ -264,7 +261,7 @@ export default function RolesPermissionsBoard() {
                                     {saving ? (
                                         <RestorchSpinner className="size-3.5 " />
                                     ) : null}
-                                    Save
+                                    {t("save")}
                                 </Button>
                             </>
                         ) : null}
@@ -274,7 +271,7 @@ export default function RolesPermissionsBoard() {
                 {rolePermsLoading ? (
                     <div className="flex items-center gap-2 py-10 text-sm text-muted-foreground">
                         <RestorchSpinner className="size-4 " />
-                        Loading role permissions…
+                        {t("loadingRole")}
                     </div>
                 ) : (
                     <div className="space-y-8">
@@ -343,12 +340,10 @@ export default function RolesPermissionsBoard() {
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
                     <div>
                         <h3 className="text-sm font-semibold text-foreground">
-                            Platform Role: Market Price Reporter
-                            (MARKET_REPORTER)
+                            {t("reporterTitle")}
                         </h3>
                         <p className="text-xs text-muted-foreground">
-                            Control what Market Reporter accounts can do. By
-                            default, they can only update daily prices.
+                            {t("reporterDesc")}
                         </p>
                     </div>
                 </div>

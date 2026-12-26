@@ -79,15 +79,7 @@ function initialWindow(now: Date, timeZone = "Africa/Addis_Ababa") {
     };
 }
 
-const DAY_OPTIONS: ReadonlyArray<{ value: IsoWeekday; label: string }> = [
-    { value: 1, label: "Mon" },
-    { value: 2, label: "Tue" },
-    { value: 3, label: "Wed" },
-    { value: 4, label: "Thu" },
-    { value: 5, label: "Fri" },
-    { value: 6, label: "Sat" },
-    { value: 7, label: "Sun" },
-];
+const DAY_VALUES: readonly IsoWeekday[] = [1, 2, 3, 4, 5, 6, 7];
 
 const EMPTY_FORM: CreateMenuPriceRuleBody = {
     name: "",
@@ -129,6 +121,7 @@ export default function TimedPricingRuleSheet({
     onClose: () => void;
 }) {
     const t = useTranslations("managerTimedPricing");
+    const tDays = useTranslations("weekdays");
     const alternateLabel = useCallback(
         (hm: string) => {
             const [hour, minute] = hm.split(":");
@@ -362,21 +355,19 @@ export default function TimedPricingRuleSheet({
                             <div>
                                 <Label>{t("fieldDays")}</Label>
                                 <div className="mt-1.5 flex flex-wrap gap-1.5">
-                                    {DAY_OPTIONS.map(day => (
+                                    {DAY_VALUES.map(day => (
                                         <button
-                                            key={day.value}
+                                            key={day}
                                             type="button"
                                             className={cn(
                                                 "rounded-md border px-2.5 py-1 text-[12px]",
-                                                form.daysOfWeek?.includes(
-                                                    day.value,
-                                                )
+                                                form.daysOfWeek?.includes(day)
                                                     ? "border-foreground bg-secondary"
                                                     : "border-hairline",
                                             )}
-                                            onClick={() => toggleDay(day.value)}
+                                            onClick={() => toggleDay(day)}
                                         >
-                                            {day.label}
+                                            {tDays(String(day))}
                                         </button>
                                     ))}
                                 </div>

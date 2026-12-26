@@ -8,10 +8,7 @@ import {
     FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import {
-    DAY_ETHIOPIAN,
-    formatEthiopianShiftRange,
-} from "@/domains/identity/domain/shift";
+import { formatEthiopianShiftRange } from "@/domains/identity/domain/shift";
 import { type ShiftDefinitionFormValues } from "@/lib/validators/floor";
 import { cn } from "@/lib/utils";
 import { format12HourTime } from "@/domains/identity/ui/staff-sheet/helpers/staffFormatting";
@@ -24,6 +21,8 @@ export default function AssignmentShifts({
     assignments: TableAssignments;
 }) {
     const {
+        t,
+        tCommon,
         isAmharic,
         rosterMode,
         shifts,
@@ -47,9 +46,11 @@ export default function AssignmentShifts({
                     <div className="flex items-center justify-between">
                         <div className="flex items-center gap-1.5">
                             <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-gray">
-                                {isAmharic
-                                    ? `2. የ${DAY_ETHIOPIAN[normalizeDayCode(activeDayCode) ?? "Mon"]?.am || activeDayCode} ፈረቃ`
-                                    : `2. Shift for ${activeDayCode}`}
+                                {t("shiftForDay", {
+                                    day: t(
+                                        `daysFull.${normalizeDayCode(activeDayCode) ?? "Mon"}`,
+                                    ),
+                                })}
                             </span>
                         </div>
                         <button
@@ -58,7 +59,7 @@ export default function AssignmentShifts({
                             className="inline-flex items-center gap-1 text-[11px] font-medium text-foreground hover:text-foreground/80 cursor-pointer"
                         >
                             <Plus className="size-3.5" />
-                            New shift
+                            {t("newShift")}
                         </button>
                     </div>
 
@@ -73,10 +74,10 @@ export default function AssignmentShifts({
                             >
                                 <div className="flex items-center justify-between">
                                     <p className="text-[12px] font-semibold text-foreground">
-                                        Create shift with any times
+                                        {t("createShiftAnyTimes")}
                                     </p>
                                     <span className="text-[11px] text-slate-gray">
-                                        24h clock, e.g. 07:00
+                                        {t("clock24hHint")}
                                     </span>
                                 </div>
                                 <FormField
@@ -86,7 +87,9 @@ export default function AssignmentShifts({
                                         <FormItem>
                                             <FormControl>
                                                 <Input
-                                                    placeholder="e.g. Brunch, Late night"
+                                                    placeholder={t(
+                                                        "shiftExamplePlaceholder",
+                                                    )}
                                                     className="h-9 text-[13px] bg-background"
                                                     {...field}
                                                 />
@@ -139,9 +142,15 @@ export default function AssignmentShifts({
                                                 : "text-amber-600 dark:text-amber-400",
                                         )}
                                     >
-                                        {isAmharic
-                                            ? `የኢትዮጵያ ሰዓት፡ ${formatEthiopianShiftRange(shiftForm.watch("startLocalTime"), shiftForm.watch("endLocalTime"), true)}`
-                                            : `Ethiopian Time: ${formatEthiopianShiftRange(shiftForm.watch("startLocalTime"), shiftForm.watch("endLocalTime"), false)}`}
+                                        {t("ethTimePrefix", {
+                                            range: formatEthiopianShiftRange(
+                                                shiftForm.watch(
+                                                    "startLocalTime",
+                                                ),
+                                                shiftForm.watch("endLocalTime"),
+                                                isAmharic,
+                                            ),
+                                        })}
                                     </div>
                                 ) : null}
                                 <div className="flex justify-end gap-2 pt-1">
@@ -152,7 +161,7 @@ export default function AssignmentShifts({
                                         className="h-8 text-[12px]"
                                         onClick={() => setShowNewShift(false)}
                                     >
-                                        Cancel
+                                        {tCommon("cancel")}
                                     </Button>
                                     <Button
                                         type="submit"
@@ -161,8 +170,8 @@ export default function AssignmentShifts({
                                         disabled={creatingShift}
                                     >
                                         {creatingShift
-                                            ? "Saving…"
-                                            : "Save shift"}
+                                            ? t("saving")
+                                            : t("saveShift")}
                                     </Button>
                                 </div>
                             </form>
@@ -244,17 +253,13 @@ export default function AssignmentShifts({
                                                     : "text-amber-600 dark:text-amber-500 font-medium",
                                             )}
                                         >
-                                            {isAmharic
-                                                ? formatEthiopianShiftRange(
-                                                      shift.startLocalTime,
-                                                      shift.endLocalTime,
-                                                      true,
-                                                  )
-                                                : `Eth: ${formatEthiopianShiftRange(
-                                                      shift.startLocalTime,
-                                                      shift.endLocalTime,
-                                                      false,
-                                                  )}`}
+                                            {t("ethShortPrefix", {
+                                                range: formatEthiopianShiftRange(
+                                                    shift.startLocalTime,
+                                                    shift.endLocalTime,
+                                                    isAmharic,
+                                                ),
+                                            })}
                                         </span>
                                     </div>
                                     {isCurrentShift ? (
@@ -266,7 +271,7 @@ export default function AssignmentShifts({
                                                     : "bg-muted text-foreground",
                                             )}
                                         >
-                                            {count} tbls
+                                            {t("tablesShortBadge", { count })}
                                         </span>
                                     ) : null}
                                 </button>
@@ -283,7 +288,7 @@ export default function AssignmentShifts({
                             )}
                         >
                             <Ban className="size-3.5 text-slate-gray" />
-                            <span>{isAmharic ? "የእረፍት ቀን" : "Day Off"}</span>
+                            <span>{t("dayOff")}</span>
                         </button>
                     </div>
                 </div>
@@ -304,13 +309,7 @@ export default function AssignmentShifts({
                         }
                     >
                         <Ban className="size-3.5" />
-                        {dayIsOn
-                            ? isAmharic
-                                ? "የእረፍት ቀን"
-                                : "Mark day off"
-                            : isAmharic
-                              ? "የስራ ቀን"
-                              : "Work this day"}
+                        {dayIsOn ? t("markDayOff") : t("workThisDay")}
                     </Button>
                 </div>
             )}

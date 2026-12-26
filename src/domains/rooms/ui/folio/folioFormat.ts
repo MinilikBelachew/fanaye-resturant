@@ -1,5 +1,6 @@
 import { type RoomStay } from "@/context/services/roomsApi";
 import { formatEtb } from "@/lib/money";
+import { type TRooms } from "../RoomPaymentFields";
 
 export function fmtDate(iso: string | null | undefined) {
     if (!iso) return "—";
@@ -63,21 +64,32 @@ export function addHoursToHm(hm: string, addHours: number) {
     return `${String(Math.floor(clamped / 60)).padStart(2, "0")}:${String(clamped % 60).padStart(2, "0")}`;
 }
 
-export function formatStayUnitLine(stay: RoomStay) {
+export function formatStayUnitLine(stay: RoomStay, t: TRooms) {
     if (stay.stayMode === "DAY_USE") {
         const hrs = Math.max(1, stay.hours || 1);
         return stay.hourlyBilling
-            ? `Day-Use · ${hrs} hr(s) × ${formatEtb(stay.ratePerNight)}/hr`
-            : `Day-Use (${hrs} hr(s)) × ${formatEtb(stay.ratePerNight)}`;
+            ? t("duration.dayUseHourlyLine", {
+                  hours: hrs,
+                  rate: formatEtb(stay.ratePerNight),
+              })
+            : t("duration.dayUseFlatLine", {
+                  hours: hrs,
+                  rate: formatEtb(stay.ratePerNight),
+              });
     }
-    return `${stay.nights} night(s) × ${formatEtb(stay.ratePerNight)}`;
+    return t("duration.overnightLine", {
+        nights: stay.nights,
+        rate: formatEtb(stay.ratePerNight),
+    });
 }
 
-export function formatStayDurationShort(stay: RoomStay) {
+export function formatStayDurationShort(stay: RoomStay, t: TRooms) {
     if (stay.stayMode === "DAY_USE") {
-        return `Day-Use · ${Math.max(1, stay.hours || 1)} hr(s)`;
+        return t("duration.dayUseShort", {
+            hours: Math.max(1, stay.hours || 1),
+        });
     }
-    return `${stay.nights} night${stay.nights === 1 ? "" : "s"}`;
+    return t("duration.nightsCount", { count: stay.nights });
 }
 
 export function escapeHtml(raw: string) {

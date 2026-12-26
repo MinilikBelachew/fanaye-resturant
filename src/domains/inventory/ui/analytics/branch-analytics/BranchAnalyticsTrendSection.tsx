@@ -179,8 +179,12 @@ export function BranchAnalyticsTrendSection({
                                                         ))}
                                                         {used.extra > 0 && (
                                                             <div className="text-[10px] text-slate-gray">
-                                                                +{used.extra}{" "}
-                                                                more
+                                                                {t(
+                                                                    "analyticsMoreCount",
+                                                                    {
+                                                                        count: used.extra,
+                                                                    },
+                                                                )}
                                                             </div>
                                                         )}
                                                     </>
@@ -220,9 +224,12 @@ export function BranchAnalyticsTrendSection({
                                                         )}
                                                         {received.extra > 0 && (
                                                             <div className="text-[10px] text-slate-gray">
-                                                                +
-                                                                {received.extra}{" "}
-                                                                more
+                                                                {t(
+                                                                    "analyticsMoreCount",
+                                                                    {
+                                                                        count: received.extra,
+                                                                    },
+                                                                )}
                                                             </div>
                                                         )}
                                                     </>
@@ -273,10 +280,13 @@ export function BranchAnalyticsTrendSection({
                     ) : (
                         <div className="mt-3 flex max-h-[220px] flex-col gap-2 overflow-y-auto sm:max-h-[240px]">
                             {analytics.incomingTransfers.map(tr => {
-                                const st = STATUS_STYLES[tr.status] ?? {
-                                    label: tr.status,
-                                    className: "bg-slate-200 text-slate-700",
-                                };
+                                const st = STATUS_STYLES[tr.status];
+                                const label = st
+                                    ? t(st.labelKey as Parameters<typeof t>[0])
+                                    : tr.status;
+                                const badgeClass =
+                                    st?.className ??
+                                    "bg-slate-200 text-slate-700";
                                 return (
                                     <div
                                         key={tr.id}
@@ -291,10 +301,10 @@ export function BranchAnalyticsTrendSection({
                                             <span
                                                 className={cn(
                                                     "shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-medium",
-                                                    st.className,
+                                                    badgeClass,
                                                 )}
                                             >
-                                                {st.label}
+                                                {label}
                                             </span>
                                         </div>
                                         {tr.fromName ? (

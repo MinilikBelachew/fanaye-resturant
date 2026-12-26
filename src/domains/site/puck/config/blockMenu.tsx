@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import type { Config } from "@puckeditor/core";
 import type { PublicMenuItem } from "@/context/services/siteApi";
 import {
@@ -107,6 +108,359 @@ function MenuItemPrice({
     );
 }
 
+function MenuBlockView({
+    title,
+    subtitle,
+    categoryFilter,
+    layout,
+    columns,
+    showImages,
+    imageSize,
+    size,
+}: {
+    title: string;
+    subtitle: string;
+    categoryFilter: string;
+    layout: string;
+    columns: string;
+    showImages: boolean;
+    imageSize: string;
+    size: string;
+}) {
+    const t = useTranslations("siteTemplates.puck");
+    const ctx = getSiteRender();
+    if (layout === "foodly" || layout === "grid") {
+        return (
+            <FoodlyMenuSection
+                title={title}
+                subtitle={subtitle}
+                categoryFilter={categoryFilter}
+                size={size}
+            />
+        );
+    }
+    const rawItems =
+        ctx.menuItems && ctx.menuItems.length > 0
+            ? ctx.menuItems
+            : FINE_DINING_SAMPLE_ITEMS;
+    const groups = groupMenuItems(rawItems, categoryFilter);
+    const allItems = [...groups.values()].flat();
+    const gridCols =
+        columns === "2"
+            ? "sm:grid-cols-2"
+            : columns === "4"
+              ? "sm:grid-cols-2 lg:grid-cols-4"
+              : "sm:grid-cols-2 lg:grid-cols-3";
+
+    return (
+        <section id="menu" className={sectionPadding(size)}>
+            <div className="mx-auto max-w-6xl">
+                <h2
+                    className="text-3xl font-normal tracking-tight"
+                    style={{
+                        fontFamily: "var(--site-font-display)",
+                    }}
+                >
+                    {title}
+                </h2>
+                {subtitle ? (
+                    <p className="mt-2 text-sm opacity-70">{subtitle}</p>
+                ) : null}
+
+                {layout === "editorial" && (
+                    <div className="mt-12 space-y-16">
+                        {[...groups.entries()].map(
+                            ([category, rows], catIndex) => (
+                                <div
+                                    key={category}
+                                    className="border-t border-black/10 pt-8"
+                                >
+                                    <div className="mb-8 flex flex-col items-center text-center">
+                                        <p className="text-[11px] font-normal uppercase tracking-[0.25em] opacity-50">
+                                            {t("courseNumber", {
+                                                number: String(
+                                                    catIndex + 1,
+                                                ).padStart(2, "0"),
+                                            })}
+                                        </p>
+                                        <h3
+                                            className="mt-2 text-2xl font-normal tracking-tight"
+                                            style={{
+                                                fontFamily:
+                                                    "var(--site-font-display)",
+                                            }}
+                                        >
+                                            {category}
+                                        </h3>
+                                    </div>
+                                    <div className="mx-auto max-w-3xl divide-y divide-black/10">
+                                        {rows.map(item => (
+                                            <div
+                                                key={item.id}
+                                                className="py-6 transition-colors"
+                                            >
+                                                <div className="flex items-baseline justify-between gap-6">
+                                                    <h4
+                                                        className="text-lg font-normal tracking-tight sm:text-xl"
+                                                        style={{
+                                                            fontFamily:
+                                                                "var(--site-font-display)",
+                                                        }}
+                                                    >
+                                                        {item.name}
+                                                    </h4>
+                                                    <div className="h-px flex-1 border-b border-dotted border-black/20" />
+                                                    <span className="shrink-0 text-sm font-normal tracking-wider opacity-80">
+                                                        {formatEtb(
+                                                            item.price,
+                                                            item.currencyCode,
+                                                        )}
+                                                    </span>
+                                                </div>
+                                                {item.description ? (
+                                                    <p className="mt-2 text-sm font-normal italic leading-relaxed opacity-70">
+                                                        {item.description}
+                                                    </p>
+                                                ) : null}
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            ),
+                        )}
+                        <div className="border-t border-black/10 pt-8 text-center">
+                            <p className="text-xs font-normal italic tracking-wide opacity-60">
+                                {t("sommelierNote")}
+                            </p>
+                        </div>
+                    </div>
+                )}
+
+                {layout === "featured" && allItems[0] ? (
+                    <div className="mt-8 grid gap-4 lg:grid-cols-[1.2fr_1fr]">
+                        <article className="overflow-hidden rounded-2xl border border-black/10">
+                            {showImages &&
+                            resolveImage(allItems[0].imageUrl) ? (
+                                <img
+                                    src={resolveImage(allItems[0].imageUrl)}
+                                    alt={allItems[0].name}
+                                    className="aspect-[16/10] w-full object-cover"
+                                />
+                            ) : null}
+                            <div className="p-5">
+                                <p className="text-xs font-normal uppercase tracking-[0.18em] opacity-50">
+                                    {t("featuredLabel")}
+                                </p>
+                                <div className="mt-2 flex items-start justify-between gap-3">
+                                    <h3 className="text-xl font-normal">
+                                        {allItems[0].name}
+                                    </h3>
+                                    <MenuItemPrice
+                                        item={allItems[0]}
+                                        color={ctx.theme.primaryColor}
+                                    />
+                                </div>
+                                {allItems[0].description ? (
+                                    <p className="mt-2 text-sm font-normal opacity-70">
+                                        {allItems[0].description}
+                                    </p>
+                                ) : null}
+                            </div>
+                        </article>
+                        <ul className="space-y-3">
+                            {allItems.slice(1, 6).map(item => (
+                                <li
+                                    key={item.id}
+                                    className="flex items-center justify-between gap-3 rounded-2xl border border-black/10 px-4 py-3"
+                                >
+                                    <span className="font-normal">
+                                        {item.name}
+                                    </span>
+                                    <MenuItemPrice
+                                        item={item}
+                                        color={ctx.theme.primaryColor}
+                                    />
+                                </li>
+                            ))}
+                        </ul>
+                    </div>
+                ) : null}
+
+                {layout === "compact" ? (
+                    <div className="mt-8 flex flex-wrap gap-2">
+                        {allItems.map(item => (
+                            <div
+                                key={item.id}
+                                className="inline-flex items-center gap-2 rounded-full border border-black/10 px-3 py-2 text-sm"
+                            >
+                                <span className="font-normal">{item.name}</span>
+                                <span
+                                    className="font-normal"
+                                    style={{
+                                        color: ctx.theme.primaryColor,
+                                    }}
+                                >
+                                    {formatEtb(item.price, item.currencyCode)}
+                                </span>
+                            </div>
+                        ))}
+                    </div>
+                ) : null}
+
+                {layout === "magazine" ? (
+                    <div className="mt-8 grid gap-6 md:grid-cols-2">
+                        {allItems.map(item => {
+                            const img = showImages
+                                ? resolveImage(item.imageUrl)
+                                : "";
+                            return (
+                                <article
+                                    key={item.id}
+                                    className="grid gap-4 sm:grid-cols-[140px_1fr]"
+                                >
+                                    {img ? (
+                                        <img
+                                            src={img}
+                                            alt={item.name}
+                                            className="aspect-square w-full rounded-2xl object-cover"
+                                        />
+                                    ) : (
+                                        <div className="aspect-square rounded-2xl bg-black/5" />
+                                    )}
+                                    <div>
+                                        <div className="flex items-start justify-between gap-3">
+                                            <h3 className="font-normal">
+                                                {item.name}
+                                            </h3>
+                                            <MenuItemPrice
+                                                item={item}
+                                                color={ctx.theme.primaryColor}
+                                            />
+                                        </div>
+                                        {item.description ? (
+                                            <p className="mt-2 text-sm font-normal opacity-70">
+                                                {item.description}
+                                            </p>
+                                        ) : null}
+                                        <p className="mt-2 text-xs font-normal uppercase tracking-[0.16em] opacity-50">
+                                            {item.categoryName}
+                                        </p>
+                                    </div>
+                                </article>
+                            );
+                        })}
+                    </div>
+                ) : null}
+
+                {(layout === "cards" || layout === "list") && (
+                    <div className="mt-8 space-y-10">
+                        {[...groups.entries()].map(([category, rows]) => (
+                            <div key={category}>
+                                <h3 className="mb-4 text-xs font-normal uppercase tracking-[0.2em] opacity-60">
+                                    {category}
+                                </h3>
+                                {layout === "cards" ? (
+                                    <ul className={`grid gap-4 ${gridCols}`}>
+                                        {rows.map(item => {
+                                            const img = showImages
+                                                ? resolveImage(item.imageUrl)
+                                                : "";
+                                            return (
+                                                <li
+                                                    key={item.id}
+                                                    className="overflow-hidden rounded-2xl border border-black/10 bg-white/40"
+                                                >
+                                                    {img ? (
+                                                        <img
+                                                            src={img}
+                                                            alt={item.name}
+                                                            className="aspect-[4/3] w-full object-cover"
+                                                        />
+                                                    ) : null}
+                                                    <div className="p-4">
+                                                        <div className="flex items-start justify-between gap-3">
+                                                            <p className="font-normal">
+                                                                {item.name}
+                                                            </p>
+                                                            <MenuItemPrice
+                                                                item={item}
+                                                                color={
+                                                                    ctx.theme
+                                                                        .primaryColor
+                                                                }
+                                                            />
+                                                        </div>
+                                                        {item.description ? (
+                                                            <p className="mt-1 text-sm font-normal opacity-65">
+                                                                {
+                                                                    item.description
+                                                                }
+                                                            </p>
+                                                        ) : null}
+                                                    </div>
+                                                </li>
+                                            );
+                                        })}
+                                    </ul>
+                                ) : (
+                                    <ul className="space-y-3">
+                                        {rows.map(item => {
+                                            const img = showImages
+                                                ? resolveImage(item.imageUrl)
+                                                : "";
+                                            return (
+                                                <li
+                                                    key={item.id}
+                                                    className="flex items-start gap-4 border-b border-black/10 pb-3"
+                                                >
+                                                    {img ? (
+                                                        <img
+                                                            src={img}
+                                                            alt={item.name}
+                                                            className={`${menuImageClass(imageSize)} shrink-0 rounded-xl object-cover`}
+                                                        />
+                                                    ) : null}
+                                                    <div className="min-w-0 flex-1">
+                                                        <div className="flex items-start justify-between gap-4">
+                                                            <p className="font-normal">
+                                                                {item.name}
+                                                            </p>
+                                                            <MenuItemPrice
+                                                                item={item}
+                                                                color={
+                                                                    ctx.theme
+                                                                        .primaryColor
+                                                                }
+                                                            />
+                                                        </div>
+                                                        {item.description ? (
+                                                            <p className="mt-1 text-sm font-normal opacity-65">
+                                                                {
+                                                                    item.description
+                                                                }
+                                                            </p>
+                                                        ) : null}
+                                                    </div>
+                                                </li>
+                                            );
+                                        })}
+                                    </ul>
+                                )}
+                            </div>
+                        ))}
+                    </div>
+                )}
+
+                {groups.size === 0 ? (
+                    <p className="mt-8 text-sm opacity-60">
+                        {t("emptyCatalog")}
+                    </p>
+                ) : null}
+            </div>
+        </section>
+    );
+}
+
 export const menuBlock: Pick<Config<SiteSectionProps>["components"], "Menu"> = {
     Menu: {
         label: "Menu",
@@ -175,386 +529,6 @@ export const menuBlock: Pick<Config<SiteSectionProps>["components"], "Menu"> = {
             imageSize: "md",
             size: "md",
         },
-        render: ({
-            title,
-            subtitle,
-            categoryFilter,
-            layout,
-            columns,
-            showImages,
-            imageSize,
-            size,
-        }) => {
-            const ctx = getSiteRender();
-            if (layout === "foodly" || layout === "grid") {
-                return (
-                    <FoodlyMenuSection
-                        title={title}
-                        subtitle={subtitle}
-                        categoryFilter={categoryFilter}
-                        size={size}
-                    />
-                );
-            }
-            const rawItems =
-                ctx.menuItems && ctx.menuItems.length > 0
-                    ? ctx.menuItems
-                    : FINE_DINING_SAMPLE_ITEMS;
-            const groups = groupMenuItems(rawItems, categoryFilter);
-            const allItems = [...groups.values()].flat();
-            const gridCols =
-                columns === "2"
-                    ? "sm:grid-cols-2"
-                    : columns === "4"
-                      ? "sm:grid-cols-2 lg:grid-cols-4"
-                      : "sm:grid-cols-2 lg:grid-cols-3";
-
-            return (
-                <section id="menu" className={sectionPadding(size)}>
-                    <div className="mx-auto max-w-6xl">
-                        <h2
-                            className="text-3xl font-normal tracking-tight"
-                            style={{
-                                fontFamily: "var(--site-font-display)",
-                            }}
-                        >
-                            {title}
-                        </h2>
-                        {subtitle ? (
-                            <p className="mt-2 text-sm opacity-70">
-                                {subtitle}
-                            </p>
-                        ) : null}
-
-                        {layout === "editorial" && (
-                            <div className="mt-12 space-y-16">
-                                {[...groups.entries()].map(
-                                    ([category, rows], catIndex) => (
-                                        <div
-                                            key={category}
-                                            className="border-t border-black/10 pt-8"
-                                        >
-                                            <div className="mb-8 flex flex-col items-center text-center">
-                                                <p className="text-[11px] font-normal uppercase tracking-[0.25em] opacity-50">
-                                                    {`Course ${String(catIndex + 1).padStart(2, "0")}`}
-                                                </p>
-                                                <h3
-                                                    className="mt-2 text-2xl font-normal tracking-tight"
-                                                    style={{
-                                                        fontFamily:
-                                                            "var(--site-font-display)",
-                                                    }}
-                                                >
-                                                    {category}
-                                                </h3>
-                                            </div>
-                                            <div className="mx-auto max-w-3xl divide-y divide-black/10">
-                                                {rows.map(item => (
-                                                    <div
-                                                        key={item.id}
-                                                        className="py-6 transition-colors"
-                                                    >
-                                                        <div className="flex items-baseline justify-between gap-6">
-                                                            <h4
-                                                                className="text-lg font-normal tracking-tight sm:text-xl"
-                                                                style={{
-                                                                    fontFamily:
-                                                                        "var(--site-font-display)",
-                                                                }}
-                                                            >
-                                                                {item.name}
-                                                            </h4>
-                                                            <div className="h-px flex-1 border-b border-dotted border-black/20" />
-                                                            <span className="shrink-0 text-sm font-normal tracking-wider opacity-80">
-                                                                {formatEtb(
-                                                                    item.price,
-                                                                    item.currencyCode,
-                                                                )}
-                                                            </span>
-                                                        </div>
-                                                        {item.description ? (
-                                                            <p className="mt-2 text-sm font-normal italic leading-relaxed opacity-70">
-                                                                {
-                                                                    item.description
-                                                                }
-                                                            </p>
-                                                        ) : null}
-                                                    </div>
-                                                ))}
-                                            </div>
-                                        </div>
-                                    ),
-                                )}
-                                <div className="border-t border-black/10 pt-8 text-center">
-                                    <p className="text-xs font-normal italic tracking-wide opacity-60">
-                                        Optional Sommelier Wine Pairing
-                                        available · Tasting progression takes
-                                        approximately 2.5 hours
-                                    </p>
-                                </div>
-                            </div>
-                        )}
-
-                        {layout === "featured" && allItems[0] ? (
-                            <div className="mt-8 grid gap-4 lg:grid-cols-[1.2fr_1fr]">
-                                <article className="overflow-hidden rounded-2xl border border-black/10">
-                                    {showImages &&
-                                    resolveImage(allItems[0].imageUrl) ? (
-                                        <img
-                                            src={resolveImage(
-                                                allItems[0].imageUrl,
-                                            )}
-                                            alt={allItems[0].name}
-                                            className="aspect-[16/10] w-full object-cover"
-                                        />
-                                    ) : null}
-                                    <div className="p-5">
-                                        <p className="text-xs font-normal uppercase tracking-[0.18em] opacity-50">
-                                            Featured
-                                        </p>
-                                        <div className="mt-2 flex items-start justify-between gap-3">
-                                            <h3 className="text-xl font-normal">
-                                                {allItems[0].name}
-                                            </h3>
-                                            <MenuItemPrice
-                                                item={allItems[0]}
-                                                color={ctx.theme.primaryColor}
-                                            />
-                                        </div>
-                                        {allItems[0].description ? (
-                                            <p className="mt-2 text-sm font-normal opacity-70">
-                                                {allItems[0].description}
-                                            </p>
-                                        ) : null}
-                                    </div>
-                                </article>
-                                <ul className="space-y-3">
-                                    {allItems.slice(1, 6).map(item => (
-                                        <li
-                                            key={item.id}
-                                            className="flex items-center justify-between gap-3 rounded-2xl border border-black/10 px-4 py-3"
-                                        >
-                                            <span className="font-normal">
-                                                {item.name}
-                                            </span>
-                                            <MenuItemPrice
-                                                item={item}
-                                                color={ctx.theme.primaryColor}
-                                            />
-                                        </li>
-                                    ))}
-                                </ul>
-                            </div>
-                        ) : null}
-
-                        {layout === "compact" ? (
-                            <div className="mt-8 flex flex-wrap gap-2">
-                                {allItems.map(item => (
-                                    <div
-                                        key={item.id}
-                                        className="inline-flex items-center gap-2 rounded-full border border-black/10 px-3 py-2 text-sm"
-                                    >
-                                        <span className="font-normal">
-                                            {item.name}
-                                        </span>
-                                        <span
-                                            className="font-normal"
-                                            style={{
-                                                color: ctx.theme.primaryColor,
-                                            }}
-                                        >
-                                            {formatEtb(
-                                                item.price,
-                                                item.currencyCode,
-                                            )}
-                                        </span>
-                                    </div>
-                                ))}
-                            </div>
-                        ) : null}
-
-                        {layout === "magazine" ? (
-                            <div className="mt-8 grid gap-6 md:grid-cols-2">
-                                {allItems.map(item => {
-                                    const img = showImages
-                                        ? resolveImage(item.imageUrl)
-                                        : "";
-                                    return (
-                                        <article
-                                            key={item.id}
-                                            className="grid gap-4 sm:grid-cols-[140px_1fr]"
-                                        >
-                                            {img ? (
-                                                <img
-                                                    src={img}
-                                                    alt={item.name}
-                                                    className="aspect-square w-full rounded-2xl object-cover"
-                                                />
-                                            ) : (
-                                                <div className="aspect-square rounded-2xl bg-black/5" />
-                                            )}
-                                            <div>
-                                                <div className="flex items-start justify-between gap-3">
-                                                    <h3 className="font-normal">
-                                                        {item.name}
-                                                    </h3>
-                                                    <MenuItemPrice
-                                                        item={item}
-                                                        color={
-                                                            ctx.theme
-                                                                .primaryColor
-                                                        }
-                                                    />
-                                                </div>
-                                                {item.description ? (
-                                                    <p className="mt-2 text-sm font-normal opacity-70">
-                                                        {item.description}
-                                                    </p>
-                                                ) : null}
-                                                <p className="mt-2 text-xs font-normal uppercase tracking-[0.16em] opacity-50">
-                                                    {item.categoryName}
-                                                </p>
-                                            </div>
-                                        </article>
-                                    );
-                                })}
-                            </div>
-                        ) : null}
-
-                        {(layout === "cards" || layout === "list") && (
-                            <div className="mt-8 space-y-10">
-                                {[...groups.entries()].map(
-                                    ([category, rows]) => (
-                                        <div key={category}>
-                                            <h3 className="mb-4 text-xs font-normal uppercase tracking-[0.2em] opacity-60">
-                                                {category}
-                                            </h3>
-                                            {layout === "cards" ? (
-                                                <ul
-                                                    className={`grid gap-4 ${gridCols}`}
-                                                >
-                                                    {rows.map(item => {
-                                                        const img = showImages
-                                                            ? resolveImage(
-                                                                  item.imageUrl,
-                                                              )
-                                                            : "";
-                                                        return (
-                                                            <li
-                                                                key={item.id}
-                                                                className="overflow-hidden rounded-2xl border border-black/10 bg-white/40"
-                                                            >
-                                                                {img ? (
-                                                                    <img
-                                                                        src={
-                                                                            img
-                                                                        }
-                                                                        alt={
-                                                                            item.name
-                                                                        }
-                                                                        className="aspect-[4/3] w-full object-cover"
-                                                                    />
-                                                                ) : null}
-                                                                <div className="p-4">
-                                                                    <div className="flex items-start justify-between gap-3">
-                                                                        <p className="font-normal">
-                                                                            {
-                                                                                item.name
-                                                                            }
-                                                                        </p>
-                                                                        <MenuItemPrice
-                                                                            item={
-                                                                                item
-                                                                            }
-                                                                            color={
-                                                                                ctx
-                                                                                    .theme
-                                                                                    .primaryColor
-                                                                            }
-                                                                        />
-                                                                    </div>
-                                                                    {item.description ? (
-                                                                        <p className="mt-1 text-sm font-normal opacity-65">
-                                                                            {
-                                                                                item.description
-                                                                            }
-                                                                        </p>
-                                                                    ) : null}
-                                                                </div>
-                                                            </li>
-                                                        );
-                                                    })}
-                                                </ul>
-                                            ) : (
-                                                <ul className="space-y-3">
-                                                    {rows.map(item => {
-                                                        const img = showImages
-                                                            ? resolveImage(
-                                                                  item.imageUrl,
-                                                              )
-                                                            : "";
-                                                        return (
-                                                            <li
-                                                                key={item.id}
-                                                                className="flex items-start gap-4 border-b border-black/10 pb-3"
-                                                            >
-                                                                {img ? (
-                                                                    <img
-                                                                        src={
-                                                                            img
-                                                                        }
-                                                                        alt={
-                                                                            item.name
-                                                                        }
-                                                                        className={`${menuImageClass(imageSize)} shrink-0 rounded-xl object-cover`}
-                                                                    />
-                                                                ) : null}
-                                                                <div className="min-w-0 flex-1">
-                                                                    <div className="flex items-start justify-between gap-4">
-                                                                        <p className="font-normal">
-                                                                            {
-                                                                                item.name
-                                                                            }
-                                                                        </p>
-                                                                        <MenuItemPrice
-                                                                            item={
-                                                                                item
-                                                                            }
-                                                                            color={
-                                                                                ctx
-                                                                                    .theme
-                                                                                    .primaryColor
-                                                                            }
-                                                                        />
-                                                                    </div>
-                                                                    {item.description ? (
-                                                                        <p className="mt-1 text-sm font-normal opacity-65">
-                                                                            {
-                                                                                item.description
-                                                                            }
-                                                                        </p>
-                                                                    ) : null}
-                                                                </div>
-                                                            </li>
-                                                        );
-                                                    })}
-                                                </ul>
-                                            )}
-                                        </div>
-                                    ),
-                                )}
-                            </div>
-                        )}
-
-                        {groups.size === 0 ? (
-                            <p className="mt-8 text-sm opacity-60">
-                                Menu items will appear here after you add them
-                                in the catalog.
-                            </p>
-                        ) : null}
-                    </div>
-                </section>
-            );
-        },
+        render: props => <MenuBlockView {...props} />,
     },
 };

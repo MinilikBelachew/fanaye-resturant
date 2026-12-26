@@ -1,6 +1,6 @@
 "use client";
 
-import { useParams } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { motion } from "framer-motion";
 import {
     Smartphone,
@@ -15,14 +15,6 @@ import {
 interface StepItem {
     num: string;
     numChar: string;
-    title: string;
-    titleAm: string;
-    description: string;
-    descriptionAm: string;
-    tag: string;
-    tagAm: string;
-    metric: string;
-    metricAm: string;
     icon: React.ComponentType<{ className?: string }>;
     pos: "bottom" | "top";
 }
@@ -31,80 +23,30 @@ const STEPS: StepItem[] = [
     {
         num: "01",
         numChar: "1",
-        title: "Floor & QR Ordering",
-        titleAm: "የአዳራሽ እና QR ማዘዣ",
-        description:
-            "Guests scan a table QR or waiters tap modifiers on handheld mobile POS. Tickets fire to the floor in under 20 seconds.",
-        descriptionAm:
-            "እንግዶች የጠረጴዛ QR ይቃኛሉ ወይም አስተናጋጆች በስልክ POS ያዛሉ። ትዕዛዞች ከ20 ሰከንድ ባነሰ ጊዜ ወደ ኩሽና ይደርሳሉ።",
-        tag: "Handheld POS · Table QR",
-        tagAm: "የአስተናጋጅ POS · የጠረጴዛ QR",
-        metric: "< 20s Fire Time",
-        metricAm: "< 20 ሰከንድ መድረሻ",
         icon: Smartphone,
         pos: "bottom",
     },
     {
         num: "02",
         numChar: "2",
-        title: "Kitchen & Bar Routing",
-        titleAm: "የኩሽና እና ባር ስርጭት",
-        description:
-            "Tickets split automatically to Grill, Injera, Bar, and Pastry KDS screens with live prep timers. Zero shouting.",
-        descriptionAm:
-            "ትዕዛዞች በራስ-ሰር ወደ ጥብስ፣ እንጀራ፣ ባር እና ዳቦ ቤት KDS ስክሪኖች ከቀጥታ ሰዓት ቆጣሪ ጋር ይከፋፈላሉ። ያለ ወረቀትና ጩኸት።",
-        tag: "Multi-Station KDS",
-        tagAm: "ባለብዙ ምድብ KDS",
-        metric: "0 Lost Tickets",
-        metricAm: "0 የጠፉ ትዕዛዞች",
         icon: ChefHat,
         pos: "top",
     },
     {
         num: "03",
         numChar: "3",
-        title: "Recipe & Store Sync",
-        titleAm: "ረሲፒ እና ስቶር ቅንጅት",
-        description:
-            "Raw ingredients deduct from store inventory the instant a dish is fired, triggering low-stock alerts early.",
-        descriptionAm:
-            "ምግብ እንደታዘዘ ጥሬ እቃዎች ከስቶር ክምችት በረሲፒ መጠን በራስ-ሰር ይቀነሳሉ፣ እጥረት ከመፈጠሩ በፊት ያስጠነቅቃል።",
-        tag: "Automatic Depletion",
-        tagAm: "ቀጥታ የክምችት ቅነሳ",
-        metric: "Gram-Level Accuracy",
-        metricAm: "የግራም ትክክለኛነት",
         icon: PackageCheck,
         pos: "bottom",
     },
     {
         num: "04",
         numChar: "4",
-        title: "Checkout & Z-Report",
-        titleAm: "ክፍያ እና Z-Report",
-        description:
-            "Split checks, verify Telebirr & CBE transfer reference codes, and close the drawer with zero end-of-day variance.",
-        descriptionAm:
-            "ሂሳብ በጥሬ ገንዘብ፣ በቴሌብር እና በሲቢኢ ይክፈሉ፣ ፈረቃውን ያለ ምንም ልዩነት በዜሮ ልዩነት ይዝጉ።",
-        tag: "Telebirr · CBE · Cash",
-        tagAm: "ቴሌብር · CBE · ጥሬ ገንዘብ",
-        metric: "0.00 ETB Variance",
-        metricAm: "0.00 ብር ልዩነት",
         icon: FileSpreadsheet,
         pos: "top",
     },
     {
         num: "05",
         numChar: "5",
-        title: "Owner Live Insights",
-        titleAm: "ለባለቤት ቀጥታ ትንታኔ",
-        description:
-            "Track net revenue, dish profitability against live Gebeya market commodity prices, and multi-branch metrics.",
-        descriptionAm:
-            "የተጣራ ገቢን፣ የምግብ ትርፍን ከቀጥታ የገበያ ዋጋ ጋር እና የቅርንጫፎችን አፈጻጸም ከየትኛውም ቦታ ሆነው ይቆጣጠሩ።",
-        tag: "Executive Cockpit",
-        tagAm: "የስራ አመራር ዳሽቦርድ",
-        metric: "Live Gebeya Index",
-        metricAm: "የቀጥታ ገበያ ኢንዴክስ",
         icon: BarChart3,
         pos: "bottom",
     },
@@ -120,8 +62,7 @@ const GRAY_LINE_PATH =
     "M 30,318 C 75,318 95,403 120,403 C 200,403 280,203 360,203 C 440,203 520,403 600,403 C 680,403 760,203 840,203 C 920,203 1000,403 1080,403 C 1125,403 1150,338 1180,338";
 
 export default function LandingHowItWorks() {
-    const params = useParams();
-    const isAm = params?.locale === "am";
+    const t = useTranslations("landingExtra.howItWorks");
 
     return (
         <section
@@ -148,9 +89,9 @@ export default function LandingHowItWorks() {
                         className="inline-flex items-center gap-2 rounded-full border border-orange-500/25 bg-orange-500/10 px-3 py-1 text-[10px] font-mono font-semibold uppercase tracking-[0.16em] text-orange-600 dark:text-orange-400"
                     >
                         <Sparkles className="size-3" />
-                        <span>{isAm ? "05 የተናበቡ ደረጃዎች" : "05 STAGES"}</span>
+                        <span>{t("stagesBadge")}</span>
                         <span>•</span>
-                        <span>{isAm ? "የስራ ሂደት" : "PROCESS ROADMAP"}</span>
+                        <span>{t("roadmapBadge")}</span>
                     </motion.div>
 
                     <motion.h2
@@ -160,9 +101,9 @@ export default function LandingHowItWorks() {
                         transition={{ duration: 0.6, delay: 0.08 }}
                         className="mt-4 text-3xl sm:text-5xl font-bold tracking-tight text-foreground"
                     >
-                        {isAm ? "Restorch እንዴት " : "How Restorch "}
+                        {t("titlePrefix")}
                         <span className="font-serif italic font-normal text-orange-600 dark:text-orange-500">
-                            {isAm ? "ይሰራል" : "Works."}
+                            {t("titleAccent")}
                         </span>
                     </motion.h2>
 
@@ -173,9 +114,7 @@ export default function LandingHowItWorks() {
                         transition={{ duration: 0.6, delay: 0.12 }}
                         className="mt-3 text-sm sm:text-base text-muted-foreground leading-relaxed"
                     >
-                        {isAm
-                            ? "ከአዳራሽ ማዘዣ እስከ ፈረቃ መዝጊያ Z-Report ድረስ የሬስቶራንትዎን ስራ የሚያስተሳስር ወጥ የሆነ የተቀናጀ ሂደት።"
-                            : "A synchronized operational roadmap connecting your dining floor, kitchen, inventory, and shift drawer into a single fluid stream."}
+                        {t("subtitle")}
                     </motion.p>
                 </div>
 
@@ -260,28 +199,26 @@ export default function LandingHowItWorks() {
                                                 </span>
 
                                                 <span className="block font-mono text-[10px] uppercase tracking-wider font-semibold text-orange-600 dark:text-orange-400">
-                                                    {isAm
-                                                        ? step.tagAm
-                                                        : step.tag}
+                                                    {t(`steps.${step.num}.tag`)}
                                                 </span>
 
                                                 <h3 className="mt-1 text-sm font-bold tracking-tight text-foreground line-clamp-1">
-                                                    {isAm
-                                                        ? step.titleAm
-                                                        : step.title}
+                                                    {t(
+                                                        `steps.${step.num}.title`,
+                                                    )}
                                                 </h3>
 
                                                 <p className="mt-1 text-[11px] text-muted-foreground dark:text-slate-400 leading-relaxed line-clamp-2">
-                                                    {isAm
-                                                        ? step.descriptionAm
-                                                        : step.description}
+                                                    {t(
+                                                        `steps.${step.num}.description`,
+                                                    )}
                                                 </p>
 
                                                 <div className="mt-2.5 inline-flex items-center gap-1 rounded-full border border-border/70 dark:border-white/10 bg-secondary/60 dark:bg-white/[0.04] px-2 py-0.5 text-[9px] font-mono font-semibold text-foreground/80 dark:text-slate-300">
                                                     <span>
-                                                        {isAm
-                                                            ? step.metricAm
-                                                            : step.metric}
+                                                        {t(
+                                                            `steps.${step.num}.metric`,
+                                                        )}
                                                     </span>
                                                 </div>
                                             </motion.div>
@@ -354,28 +291,26 @@ export default function LandingHowItWorks() {
                                                 </span>
 
                                                 <span className="block font-mono text-[10px] uppercase tracking-wider font-semibold text-orange-600 dark:text-orange-400">
-                                                    {isAm
-                                                        ? step.tagAm
-                                                        : step.tag}
+                                                    {t(`steps.${step.num}.tag`)}
                                                 </span>
 
                                                 <h3 className="mt-1 text-sm font-bold tracking-tight text-foreground line-clamp-1">
-                                                    {isAm
-                                                        ? step.titleAm
-                                                        : step.title}
+                                                    {t(
+                                                        `steps.${step.num}.title`,
+                                                    )}
                                                 </h3>
 
                                                 <p className="mt-1 text-[11px] text-muted-foreground dark:text-slate-400 leading-relaxed line-clamp-2">
-                                                    {isAm
-                                                        ? step.descriptionAm
-                                                        : step.description}
+                                                    {t(
+                                                        `steps.${step.num}.description`,
+                                                    )}
                                                 </p>
 
                                                 <div className="mt-2.5 inline-flex items-center gap-1 rounded-full border border-border/70 dark:border-white/10 bg-secondary/60 dark:bg-white/[0.04] px-2 py-0.5 text-[9px] font-mono font-semibold text-foreground/80 dark:text-slate-300">
                                                     <span>
-                                                        {isAm
-                                                            ? step.metricAm
-                                                            : step.metric}
+                                                        {t(
+                                                            `steps.${step.num}.metric`,
+                                                        )}
                                                     </span>
                                                 </div>
                                             </motion.div>
@@ -439,23 +374,19 @@ export default function LandingHowItWorks() {
                                     <div className="relative z-10">
                                         <div className="flex flex-wrap items-center justify-between gap-1">
                                             <span className="font-mono text-[10px] uppercase tracking-wider font-semibold text-orange-600 dark:text-orange-400">
-                                                {isAm ? step.tagAm : step.tag}
+                                                {t(`steps.${step.num}.tag`)}
                                             </span>
                                             <span className="rounded-full bg-secondary/80 dark:bg-white/[0.06] border border-border/80 dark:border-white/10 px-2 py-0.5 text-[9px] font-mono font-semibold text-foreground dark:text-slate-300">
-                                                {isAm
-                                                    ? step.metricAm
-                                                    : step.metric}
+                                                {t(`steps.${step.num}.metric`)}
                                             </span>
                                         </div>
 
                                         <h3 className="mt-1 text-base sm:text-lg font-bold tracking-tight text-foreground">
-                                            {isAm ? step.titleAm : step.title}
+                                            {t(`steps.${step.num}.title`)}
                                         </h3>
 
                                         <p className="mt-1.5 text-xs text-muted-foreground dark:text-slate-400 leading-relaxed">
-                                            {isAm
-                                                ? step.descriptionAm
-                                                : step.description}
+                                            {t(`steps.${step.num}.description`)}
                                         </p>
                                     </div>
                                 </div>
@@ -475,15 +406,13 @@ export default function LandingHowItWorks() {
                     <div className="inline-flex flex-wrap items-center justify-center gap-3 rounded-full border border-border/80 dark:border-white/10 bg-card/70 dark:bg-white/[0.03] px-6 py-2.5 backdrop-blur-md text-xs">
                         <span className="size-2 rounded-full bg-emerald-500 animate-pulse" />
                         <span className="font-medium text-foreground dark:text-slate-200">
-                            {isAm
-                                ? "እያንዳንዱ ደረጃ በሰከንዶች ውስጥ በሙሉ ቅርንጫፎች ይናበባል።"
-                                : "Every station syncs in sub-second speed across all floor & kitchen devices."}
+                            {t("trustBanner")}
                         </span>
                         <a
                             href="/sign-in"
                             className="inline-flex items-center gap-1 font-semibold text-orange-600 dark:text-orange-400 hover:underline ml-1"
                         >
-                            <span>{isAm ? "አሁኑኑ ይጀምሩ" : "Experience It"}</span>
+                            <span>{t("experienceIt")}</span>
                             <ArrowUpRight className="size-3.5" />
                         </a>
                     </div>

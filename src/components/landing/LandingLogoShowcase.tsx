@@ -4,65 +4,67 @@ import { useState } from "react";
 import Image from "next/image";
 import { Sparkles, Check } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useTranslations } from "next-intl";
 
 export default function LandingLogoShowcase() {
+    const t = useTranslations("landingExtra.logos");
     const [selectedLogo, setSelectedLogo] = useState<number>(0);
 
     const systemLogos = [
         {
             id: 1,
             num: "01",
-            name: "Unified Timeline (One Table, One Timeline)",
+            name: t("items.1.name"),
+            shortName: t("items.1.shortName"),
             file: "/media/logos/system_logo_1_unified_timeline.svg",
-            coreSystemPillar: "Continuous Table Timeline & Zero Lost Tickets",
-            description:
-                "Symbolizes the core mantra: 'One table, one live timeline'. An orbital sync ring with 4 checkpoint station nodes (Floor, Kitchen, Barista, Cashier) circling a living hearth flame.",
-            systemRole: "Primary SaaS Architecture",
-            accent: "Amber / Emerald / Sky",
+            coreSystemPillar: t("items.1.pillar"),
+            description: t("items.1.description"),
+            systemRole: t("items.1.role"),
+            accent: t("items.1.accent"),
         },
         {
             id: 2,
             num: "02",
-            name: "4-Station Neural Dispatcher",
+            name: t("items.2.name"),
+            shortName: t("items.2.shortName"),
             file: "/media/logos/system_logo_2_station_dispatch.svg",
-            coreSystemPillar: "Sub-Second Automatic Item Splitting",
-            description:
-                "4-quadrant dispatch cross representing Kitchen KDS, Barista Bar, Pastry/Cakes, and Soft Drinks converging on a sub-millisecond cloud routing core.",
-            systemRole: "Fulfillment & KDS Engine",
-            accent: "Flame / Amber / Purple / Emerald",
+            coreSystemPillar: t("items.2.pillar"),
+            description: t("items.2.description"),
+            systemRole: t("items.2.role"),
+            accent: t("items.2.accent"),
         },
         {
             id: 3,
             num: "03",
-            name: "TinaVerify™ Financial Shield",
+            name: t("items.3.name"),
+            shortName: t("items.3.shortName"),
             file: "/media/logos/system_logo_3_tinaverify_custody.svg",
-            coreSystemPillar: "Zero Transfer Fraud & Shift Cash Drops",
-            description:
-                "Cryptographic biometric vault shield framing the culinary flame with a verified bank transfer checkmark, reflecting 100% attributable waiter custody.",
-            systemRole: "Financial Security & Custody",
-            accent: "Emerald / Gold / Crimson",
+            coreSystemPillar: t("items.3.pillar"),
+            description: t("items.3.description"),
+            systemRole: t("items.3.role"),
+            accent: t("items.3.accent"),
         },
         {
             id: 4,
             num: "04",
-            name: "Fanaye Heritage Lantern & Beacon",
+            name: t("items.4.name"),
+            shortName: t("items.4.shortName"),
             file: "/media/logos/system_logo_4_fanaye_beacon.svg",
-            coreSystemPillar: "Amharic Fanaye ('My Light / Lantern')",
-            description:
-                "Modernized Ethiopian-inspired lantern housing a glowing live pulse beacon in the center, guiding front-of-house and back-of-house staff seamlessly.",
-            systemRole: "Brand Essence & Hospitality",
-            accent: "Warm Gold / Sunset Amber",
+            coreSystemPillar: t("items.4.pillar"),
+            description: t("items.4.description"),
+            systemRole: t("items.4.role"),
+            accent: t("items.4.accent"),
         },
         {
             id: 5,
             num: "05",
-            name: "Kinetic Flow (Waiter-to-Pass Velocity)",
+            name: t("items.5.name"),
+            shortName: t("items.5.shortName"),
             file: "/media/logos/system_logo_5_kinetic_flow.svg",
-            coreSystemPillar: "Ultra-Fast Tableside to Kitchen Speed",
-            description:
-                "Aerodynamic forward-leaning 'F' monogram constructed from three live telemetry flow chevrons with real-time station broadcast pulse dots.",
-            systemRole: "Speed & Real-time WebSockets",
-            accent: "Flame Orange / Pink / Neon Cyan",
+            coreSystemPillar: t("items.5.pillar"),
+            description: t("items.5.description"),
+            systemRole: t("items.5.role"),
+            accent: t("items.5.accent"),
         },
     ];
 
@@ -77,19 +79,16 @@ export default function LandingLogoShowcase() {
                 <div className="text-center max-w-2xl mx-auto">
                     <div className="inline-flex items-center gap-1.5 rounded-full border border-border bg-secondary px-3 py-0.5 text-[11px] font-medium text-muted-foreground">
                         <Sparkles className="size-3" />
-                        <span>System Architecture Logos (5 Concepts)</span>
+                        <span>{t("badge")}</span>
                     </div>
                     <h2 className="mt-3 text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
-                        Logos That Describe the{" "}
+                        {t("titlePrefix")}
                         <span className="text-foreground">
-                            Fanaye Operating System
+                            {t("titleHighlight")}
                         </span>
                     </h2>
                     <p className="mt-2 text-xs sm:text-sm text-muted-foreground">
-                        Each of these 5 custom vector logos directly represents
-                        a core architectural pillar of Fanaye: the Unified
-                        Timeline, Station Dispatch, TinaVerify Custody, Fanaye
-                        Beacon, or Kinetic Flow.
+                        {t("description")}
                     </p>
                 </div>
 
@@ -110,13 +109,13 @@ export default function LandingLogoShowcase() {
                         <div className="md:col-span-9 space-y-2">
                             <div className="flex flex-wrap items-center gap-2">
                                 <span className="font-mono text-xs font-bold text-foreground">
-                                    SYSTEM LOGO {current.num}
+                                    {t("systemLogoLabel")} {current.num}
                                 </span>
                                 <span className="rounded-full bg-secondary px-2 py-0.2 text-[10px] font-semibold text-muted-foreground">
                                     {current.systemRole}
                                 </span>
                                 <span className="rounded-full bg-secondary px-2 py-0.2 text-[10px] font-semibold text-foreground">
-                                    Selected for Review
+                                    {t("selectedForReview")}
                                 </span>
                             </div>
 
@@ -131,7 +130,7 @@ export default function LandingLogoShowcase() {
                             <div className="pt-2 flex flex-wrap items-center gap-4 text-xs">
                                 <div>
                                     <span className="text-[10px] text-muted-foreground block">
-                                        System Pillar
+                                        {t("systemPillarLabel")}
                                     </span>
                                     <span className="font-bold text-foreground">
                                         {current.coreSystemPillar}
@@ -139,7 +138,7 @@ export default function LandingLogoShowcase() {
                                 </div>
                                 <div>
                                     <span className="text-[10px] text-muted-foreground block">
-                                        Palette
+                                        {t("paletteLabel")}
                                     </span>
                                     <span className="font-semibold text-foreground">
                                         {current.accent}
@@ -184,8 +183,7 @@ export default function LandingLogoShowcase() {
 
                                 <div className="w-full">
                                     <p className="text-xs font-bold text-foreground line-clamp-1">
-                                        {opt.name.split(" ")[0]}{" "}
-                                        {opt.name.split(" ")[1]}
+                                        {opt.shortName}
                                     </p>
                                     <p className="text-[10px] text-muted-foreground line-clamp-1 mt-0.5">
                                         {opt.systemRole}

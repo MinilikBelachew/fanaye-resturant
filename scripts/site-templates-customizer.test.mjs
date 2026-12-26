@@ -166,8 +166,59 @@ const SAMPLE_PROFILE = {
     instagram: "https://instagram.com/fanaye",
 };
 
+function makeNextIntlMock() {
+    const enShared = JSON.parse(
+        readFileSync(
+            new URL("../src/locales/en/shared.json", import.meta.url),
+            "utf8",
+        ),
+    );
+    const enOps = JSON.parse(
+        readFileSync(
+            new URL("../src/locales/en/ops.json", import.meta.url),
+            "utf8",
+        ),
+    );
+    const messages = { ...enShared, ...enOps };
+    return {
+        useLocale: () => "en",
+        useTranslations: ns => {
+            const section = ns
+                ? ns
+                      .split(".")
+                      .reduce(
+                          (acc, part) =>
+                              acc && typeof acc === "object"
+                                  ? acc[part]
+                                  : undefined,
+                          messages,
+                      ) ?? {}
+                : messages;
+            return (key, values) => {
+                const raw = key
+                    .split(".")
+                    .reduce(
+                        (acc, part) =>
+                            acc && typeof acc === "object"
+                                ? acc[part]
+                                : undefined,
+                        section,
+                    );
+                let out = typeof raw === "string" ? raw : key;
+                if (values) {
+                    for (const [k, val] of Object.entries(values)) {
+                        out = out.replaceAll(`{${k}}`, String(val));
+                    }
+                }
+                return out;
+            };
+        },
+    };
+}
+
 function makeTemplateMocks() {
     return {
+        "next-intl": makeNextIntlMock(),
         "framer-motion": makeMotionMock(),
         "@/context/services/feedbackApi": {
             useGetPublicApprovedFeedbackQuery: () => ({
@@ -201,6 +252,7 @@ test("TemplateCustomizer switches tabs, viewport, preview mode, reset & actions"
     let backCount = 0;
 
     const mocks = {
+        "next-intl": makeNextIntlMock(),
         "@/components/common/RestorchSpinner": { RestorchSpinner: noop },
         "@/components/ui/button": {
             Button: ({ children, ...p }) => h("button", p, children),

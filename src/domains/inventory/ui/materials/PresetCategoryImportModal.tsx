@@ -2,7 +2,7 @@
 
 import { useCallback, useMemo, useState } from "react";
 import { RestorchSpinner } from "@/components/common/RestorchSpinner";
-import { useLocale } from "next-intl";
+import { useTranslations } from "next-intl";
 import {
     Check,
     CheckSquare,
@@ -30,8 +30,8 @@ export function PresetCategoryImportModal({
     open,
     onClose,
 }: PresetCategoryImportModalProps) {
-    const locale = useLocale();
-    const isAm = locale === "am";
+    const t = useTranslations("inventory.presetImport");
+    const tPresets = useTranslations("inventory.standardCategoryPresets");
 
     const { data: categoriesRes } = useListInventoryCategoriesQuery();
     const categoriesData = categoriesRes?.data;
@@ -118,11 +118,7 @@ export function PresetCategoryImportModal({
         );
 
         if (presetsToImport.length === 0) {
-            toast.error(
-                isAm
-                    ? "እባክዎ ቢያንስ አንድ ምድብ ይምረጡ"
-                    : "Please select at least one category to add",
-            );
+            toast.error(t("pickOne"));
             return;
         }
 
@@ -151,25 +147,14 @@ export function PresetCategoryImportModal({
             }
 
             if (successCount > 0) {
-                toast.success(
-                    isAm
-                        ? `${successCount} ምድቦች በተሳካ ሁኔታ ተጨምረዋል!`
-                        : `Successfully added ${successCount} standard categories!`,
-                );
+                toast.success(t("successCount", { count: successCount }));
             }
             if (failCount > 0) {
-                toast.error(
-                    isAm
-                        ? `${failCount} ምድቦችን መጨመር አልተቻለም`
-                        : `Could not add ${failCount} categories`,
-                );
+                toast.error(t("failCount", { count: failCount }));
             }
             onClose();
         } catch (err) {
-            toast.fromUnknown(
-                err,
-                isAm ? "ምድቦችን መጨመር አልተቻለም" : "Failed to import categories",
-            );
+            toast.fromUnknown(err, t("importFailed"));
         } finally {
             setIsImporting(false);
         }
@@ -191,12 +176,10 @@ export function PresetCategoryImportModal({
                         </div>
                         <div>
                             <h3 className="text-[15px] font-semibold text-foreground leading-tight">
-                                {isAm ? "የተዘጋጁ ምድቦች" : "Standard Categories"}
+                                {t("title")}
                             </h3>
                             <p className="text-[11px] text-slate-gray mt-0.5">
-                                {isAm
-                                    ? "ከሬስቶራንትዎ ጋር የሚስማሙትን ምድቦች ይምረጡ።"
-                                    : "Select categories to add to your inventory."}
+                                {t("subtitle")}
                             </p>
                         </div>
                     </div>
@@ -213,11 +196,11 @@ export function PresetCategoryImportModal({
                 {/* Compact Selection Sub-bar */}
                 <div className="flex items-center justify-between border-b border-hairline px-5 py-2 bg-secondary/30 text-[11.5px]">
                     <span className="text-slate-gray">
-                        {isAm ? "የተመረጡ፦" : "Selected:"}{" "}
+                        {t("selectedLabel")}{" "}
                         <strong className="text-foreground">
                             {selectedCount}
                         </strong>{" "}
-                        {isAm ? `ከ ${availableCount}` : `of ${availableCount}`}
+                        {t("ofAvailable", { count: availableCount })}
                     </span>
                     <div className="flex items-center gap-2">
                         <button
@@ -230,7 +213,7 @@ export function PresetCategoryImportModal({
                             }
                             className="font-medium text-emerald-700 dark:text-emerald-400 hover:underline disabled:opacity-40"
                         >
-                            {isAm ? "ሁሉንም ምረጥ" : "Select All"}
+                            {t("selectAll")}
                         </button>
                         <span className="text-slate-gray/40">·</span>
                         <button
@@ -239,7 +222,7 @@ export function PresetCategoryImportModal({
                             disabled={isImporting || selectedCount === 0}
                             className="font-medium text-slate-gray hover:text-foreground disabled:opacity-40"
                         >
-                            {isAm ? "ምርጫ አጽዳ" : "Deselect"}
+                            {t("deselect")}
                         </button>
                     </div>
                 </div>
@@ -252,14 +235,10 @@ export function PresetCategoryImportModal({
                             const isSelected =
                                 selectedCodes.has(preset.code) && !alreadyAdded;
 
-                            const title = isAm
-                                ? preset.amharicName
-                                : preset.name;
-                            const sampleList = isAm
-                                ? preset.sampleItemsAmharic
-                                      .slice(0, 3)
-                                      .join("፣ ")
-                                : preset.sampleItems.slice(0, 3).join(", ");
+                            const title = tPresets(`${preset.code}.name`);
+                            const sampleList = tPresets(
+                                `${preset.code}.samples`,
+                            );
 
                             return (
                                 <div
@@ -292,7 +271,7 @@ export function PresetCategoryImportModal({
                                     {alreadyAdded ? (
                                         <span className="inline-flex items-center gap-1 rounded-md bg-secondary px-1.5 py-0.5 text-[10px] font-medium text-slate-gray border border-hairline shrink-0">
                                             <Check className="size-2.5" />
-                                            {isAm ? "ተጨምሯል" : "Added"}
+                                            {t("added")}
                                         </span>
                                     ) : (
                                         <div className="text-emerald-600 shrink-0">
@@ -313,12 +292,8 @@ export function PresetCategoryImportModal({
                 <div className="flex items-center justify-between border-t border-hairline px-5 py-3 bg-secondary/15">
                     <span className="text-[11.5px] text-slate-gray hidden sm:inline">
                         {availableCount === 0
-                            ? isAm
-                                ? "ሁሉም ምድቦች ተጨምረዋል።"
-                                : "All categories already added."
-                            : isAm
-                              ? `${selectedCount} ምድቦች ይመዘገባሉ`
-                              : `${selectedCount} will be added`}
+                            ? t("allAdded")
+                            : t("willBeAdded", { count: selectedCount })}
                     </span>
 
                     <div className="flex items-center gap-2 ml-auto">
@@ -328,7 +303,7 @@ export function PresetCategoryImportModal({
                             disabled={isImporting}
                             className="rounded-xl border border-hairline bg-card px-3.5 py-1.5 text-[12px] font-medium hover:bg-secondary text-slate-gray transition-colors"
                         >
-                            {isAm ? "ሰርዝ" : "Cancel"}
+                            {t("cancel")}
                         </button>
                         <button
                             type="button"
@@ -339,17 +314,15 @@ export function PresetCategoryImportModal({
                             {isImporting ? (
                                 <>
                                     <RestorchSpinner className="size-3.5 " />
-                                    <span>
-                                        {isAm ? "በመጨመር ላይ..." : "Adding..."}
-                                    </span>
+                                    <span>{t("adding")}</span>
                                 </>
                             ) : (
                                 <>
                                     <FolderPlus className="size-3.5" />
                                     <span>
-                                        {isAm
-                                            ? `${selectedCount} ምድቦችን ጨምር`
-                                            : `Add ${selectedCount} Categories`}
+                                        {t("addCount", {
+                                            count: selectedCount,
+                                        })}
                                     </span>
                                 </>
                             )}

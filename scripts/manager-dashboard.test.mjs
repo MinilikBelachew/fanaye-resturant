@@ -440,11 +440,11 @@ test("ManagerPage & ManagerDashboardView preserve KPIs, period controls, all 7 A
     });
     const dialog = container.querySelector('[role="dialog"]');
     assert.ok(dialog);
-    assert.ok(dialog.textContent.includes("Preparation Time Delay"));
+    assert.ok(dialog.textContent.includes("manager.actPrepDelay"));
     assert.ok(dialog.textContent.includes("Extra mitmita"));
 
     const closeBtn = Array.from(dialog.querySelectorAll("button")).find(
-        b => b.textContent.trim() === "Close",
+        b => b.textContent.trim() === "common.close",
     );
     await act(async () => {
         closeBtn.click();
@@ -463,16 +463,16 @@ test("ManagerPage & ManagerDashboardView preserve KPIs, period controls, all 7 A
     assert.ok(backlogDialog.textContent.includes("Ribeye"));
     await act(async () => {
         Array.from(backlogDialog.querySelectorAll("button"))
-            .find(b => b.textContent.trim() === "Close")
+            .find(b => b.textContent.trim() === "common.close")
             .click();
     });
 
     // Verify remaining 5 Act Now row modals open & close cleanly
     const rowChecks = [
-        ["Table T-02 ready to settle", "Manager Action Required"],
-        ["Tibs Platter", "Food Sitting on Pass"],
-        ["Abebe Bikila", "+35 min late"],
-        ["Berbere", "Stock At or Below Par Level"],
+        ["Table T-02 ready to settle", "manager.actActionRequired"],
+        ["Tibs Platter", "manager.actFoodOnPass"],
+        ["Abebe Bikila", "manager.hoverMinutesLate"],
+        ["Berbere", "manager.actAtBelowPar"],
         ["T-11", "ETB 2,500"],
     ];
     for (const [needle, expected] of rowChecks) {
@@ -491,7 +491,7 @@ test("ManagerPage & ManagerDashboardView preserve KPIs, period controls, all 7 A
         );
         await act(async () => {
             Array.from(modal.querySelectorAll("button"))
-                .find(b => b.textContent.trim() === "Close")
+                .find(b => b.textContent.trim() === "common.close")
                 .click();
         });
     }

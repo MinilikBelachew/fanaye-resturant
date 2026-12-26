@@ -1,3 +1,4 @@
+import { useTranslations } from "next-intl";
 import { formatEtb } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
@@ -16,6 +17,7 @@ export default function DishCard({
     sold?: number;
     featured?: boolean;
 }) {
+    const tCommon = useTranslations("common");
     return (
         <article
             className={cn(
@@ -44,7 +46,9 @@ export default function DishCard({
                     <h3 className="text-[22px] font-semibold">{name}</h3>
                     <p className="mt-1 text-[13px] opacity-90">
                         {price != null ? formatEtb(price) : null}
-                        {sold != null ? ` · ${sold} sold today` : null}
+                        {sold != null
+                            ? tCommon("soldToday", { count: sold })
+                            : null}
                     </p>
                 </div>
             </div>

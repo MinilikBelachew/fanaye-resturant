@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { classifyModifiers } from "@/domains/catalog/domain/modifiers";
 import type { SelectedModifier } from "@/domains/catalog/domain/modifiers";
 import { cn } from "@/lib/utils";
@@ -15,6 +16,7 @@ export default function TicketExtras({
     compact?: boolean;
     overlay?: boolean;
 }) {
+    const t = useTranslations("ticketExtras");
     const { held, extras } = classifyModifiers(modifiers);
     if (held.length === 0 && extras.length === 0 && !instruction?.trim()) {
         return null;
@@ -30,7 +32,7 @@ export default function TicketExtras({
                             overlay ? "text-white/60" : "text-steel-gray",
                         )}
                     >
-                        Hold / excluded
+                        {t("holdExcluded")}
                     </p>
                     <div className="flex flex-wrap gap-1.5">
                         {held.map(entry => (
@@ -57,7 +59,7 @@ export default function TicketExtras({
                             overlay ? "text-white/60" : "text-steel-gray",
                         )}
                     >
-                        Extra
+                        {t("extra")}
                     </p>
                     <div className="flex flex-wrap gap-1.5">
                         {extras.map(entry => (
@@ -93,7 +95,7 @@ export default function TicketExtras({
                                 : "text-amber-800/80 dark:text-amber-200/80",
                         )}
                     >
-                        Note
+                        {t("note")}
                     </p>
                     <p
                         className={cn(

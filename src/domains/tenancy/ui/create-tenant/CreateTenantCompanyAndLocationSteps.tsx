@@ -33,7 +33,7 @@ export function CreateTenantCompanyStep({
     catalog,
     autofillFromBrand,
 }: {
-    t: (key: string) => string;
+    t: (key: string, params?: Record<string, string | number>) => string;
     form: UseFormReturn<ProvisionTenantValues>;
     conceptOptions: readonly ConceptOption[];
     plansLoading: boolean;
@@ -131,12 +131,11 @@ export function CreateTenantCompanyStep({
                         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                             {plansLoading ? (
                                 <p className="col-span-full text-[13px] text-slate-gray">
-                                    Loading plans…
+                                    {t("create.fields.loadingPlans")}
                                 </p>
                             ) : catalog.length === 0 ? (
                                 <p className="col-span-full text-[13px] text-slate-gray">
-                                    No plans available. Seed subscription plans
-                                    first.
+                                    {t("create.fields.noPlansAvailable")}
                                 </p>
                             ) : (
                                 catalog.map(plan => {
@@ -164,14 +163,26 @@ export function CreateTenantCompanyStep({
                                                 </span>
                                             </div>
                                             <p className="mt-2 text-[14px] font-medium text-foreground">
-                                                {plan.maxBranches}{" "}
-                                                {plan.maxBranches === 1
-                                                    ? "branch"
-                                                    : "branches"}
+                                                {t(
+                                                    "create.fields.branchCountLabel",
+                                                    {
+                                                        count: plan.maxBranches,
+                                                        unit:
+                                                            plan.maxBranches ===
+                                                            1
+                                                                ? t(
+                                                                      "create.fields.branchSingular",
+                                                                  )
+                                                                : t(
+                                                                      "create.fields.branchPlural",
+                                                                  ),
+                                                    },
+                                                )}
                                             </p>
                                             <p className="mt-1 text-[12px] text-slate-gray">
-                                                Max locations this restaurant
-                                                can open.
+                                                {t(
+                                                    "create.fields.maxLocationsHint",
+                                                )}
                                             </p>
                                             {selected ? (
                                                 <span className="absolute top-3.5 right-3 flex size-5 items-center justify-center rounded-full bg-foreground text-background">
@@ -194,7 +205,7 @@ export function CreateTenantLocationStep({
     t,
     form,
 }: {
-    t: (key: string) => string;
+    t: (key: string, params?: Record<string, string | number>) => string;
     form: UseFormReturn<ProvisionTenantValues>;
 }) {
     return (
@@ -328,12 +339,20 @@ export function CreateTenantLocationStep({
                 name="serviceMode"
                 render={({ field }) => (
                     <FormItem>
-                        <FormLabel>Branch type</FormLabel>
+                        <FormLabel>
+                            {t("create.fields.branchTypeLabel")}
+                        </FormLabel>
                         <div className="grid grid-cols-2 gap-2">
                             {(
                                 [
-                                    ["RESTAURANT", "Restaurant"],
-                                    ["BAKERY", "Bakery"],
+                                    [
+                                        "RESTAURANT",
+                                        t("create.fields.branchTypeRestaurant"),
+                                    ],
+                                    [
+                                        "BAKERY",
+                                        t("create.fields.branchTypeBakery"),
+                                    ],
                                 ] as const
                             ).map(([value, label]) => (
                                 <button

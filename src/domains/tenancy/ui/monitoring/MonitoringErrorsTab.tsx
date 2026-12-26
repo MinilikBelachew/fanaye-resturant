@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { CheckCircle2, ChevronLeft, ChevronRight, Search } from "lucide-react";
 import { severityBadge, statusBadge } from "./monitoringFormatters";
 import type { SystemMonitoringState } from "./useSystemMonitoring";
@@ -41,6 +42,7 @@ export function MonitoringErrorsTab({
     errorsData,
     setSelectedErrorId,
 }: MonitoringErrorsTabProps) {
+    const t = useTranslations("superAdmin.monitoring");
     return (
         <div className="space-y-4">
             <div className="flex flex-wrap items-center gap-2 rounded-xl border border-stone-200 bg-white p-3 dark:border-stone-800 dark:bg-stone-900">
@@ -53,7 +55,7 @@ export function MonitoringErrorsTab({
                             setSearch(e.target.value);
                             setPage(1);
                         }}
-                        placeholder="Search message, endpoint, error code, stack..."
+                        placeholder={t("errors.searchPlaceholder")}
                         className="w-full rounded-lg border border-stone-200 bg-stone-50 py-1.5 pl-9 pr-3 text-sm outline-none focus:border-stone-400 dark:border-stone-700 dark:bg-stone-950"
                     />
                 </div>
@@ -65,10 +67,14 @@ export function MonitoringErrorsTab({
                     }}
                     className="rounded-lg border border-stone-200 bg-white px-2.5 py-1.5 text-xs dark:border-stone-700 dark:bg-stone-950"
                 >
-                    <option value="">All Statuses</option>
-                    <option value="OPEN">Open</option>
-                    <option value="ACKNOWLEDGED">Acknowledged</option>
-                    <option value="RESOLVED">Resolved</option>
+                    <option value="">{t("errors.allStatuses")}</option>
+                    <option value="OPEN">{t("errors.statusOpen")}</option>
+                    <option value="ACKNOWLEDGED">
+                        {t("errors.statusAcknowledged")}
+                    </option>
+                    <option value="RESOLVED">
+                        {t("errors.statusResolved")}
+                    </option>
                 </select>
                 <select
                     value={severityFilter}
@@ -78,10 +84,10 @@ export function MonitoringErrorsTab({
                     }}
                     className="rounded-lg border border-stone-200 bg-white px-2.5 py-1.5 text-xs dark:border-stone-700 dark:bg-stone-950"
                 >
-                    <option value="">All Severities</option>
-                    <option value="CRITICAL">Critical</option>
-                    <option value="ERROR">Error</option>
-                    <option value="WARN">Warn</option>
+                    <option value="">{t("errors.allSeverities")}</option>
+                    <option value="CRITICAL">{t("severities.CRITICAL")}</option>
+                    <option value="ERROR">{t("severities.ERROR")}</option>
+                    <option value="WARN">{t("severities.WARN")}</option>
                 </select>
                 <select
                     value={sourceFilter}
@@ -91,12 +97,20 @@ export function MonitoringErrorsTab({
                     }}
                     className="rounded-lg border border-stone-200 bg-white px-2.5 py-1.5 text-xs dark:border-stone-700 dark:bg-stone-950"
                 >
-                    <option value="">All Sources</option>
-                    <option value="BACKEND_API">Backend API</option>
-                    <option value="BULLMQ_WORKER">BullMQ Worker</option>
-                    <option value="CRON_SYNC">Cron / Sync</option>
-                    <option value="FRONTEND_UI">Frontend UI</option>
-                    <option value="INTEGRATION">Integration</option>
+                    <option value="">{t("errors.allSources")}</option>
+                    <option value="BACKEND_API">
+                        {t("errors.sourceBackendApi")}
+                    </option>
+                    <option value="BULLMQ_WORKER">
+                        {t("errors.sourceBullmq")}
+                    </option>
+                    <option value="CRON_SYNC">{t("errors.sourceCron")}</option>
+                    <option value="FRONTEND_UI">
+                        {t("errors.sourceFrontendUi")}
+                    </option>
+                    <option value="INTEGRATION">
+                        {t("errors.sourceIntegration")}
+                    </option>
                 </select>
                 <select
                     value={sortBy}
@@ -108,8 +122,10 @@ export function MonitoringErrorsTab({
                     }}
                     className="rounded-lg border border-stone-200 bg-white px-2.5 py-1.5 text-xs dark:border-stone-700 dark:bg-stone-950"
                 >
-                    <option value="lastSeenAt">Sort: Latest</option>
-                    <option value="occurrenceCount">Sort: Most Frequent</option>
+                    <option value="lastSeenAt">{t("errors.sortLatest")}</option>
+                    <option value="occurrenceCount">
+                        {t("errors.sortFrequent")}
+                    </option>
                 </select>
                 <button
                     type="button"
@@ -118,7 +134,7 @@ export function MonitoringErrorsTab({
                     className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-medium text-emerald-700 hover:bg-emerald-100 disabled:opacity-50 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300"
                 >
                     <CheckCircle2 className="h-3.5 w-3.5" />
-                    Resolve All Filtered
+                    {t("errors.resolveAllFiltered")}
                 </button>
             </div>
 
@@ -127,15 +143,27 @@ export function MonitoringErrorsTab({
                     <table className="w-full text-left text-sm">
                         <thead className="border-b border-stone-200 bg-stone-50 text-xs uppercase text-stone-500 dark:border-stone-800 dark:bg-stone-950">
                             <tr>
-                                <th className="px-4 py-3">Severity</th>
                                 <th className="px-4 py-3">
-                                    Error &amp; Endpoint
+                                    {t("errors.colSeverity")}
                                 </th>
-                                <th className="px-4 py-3">Source</th>
-                                <th className="px-4 py-3">Tenant</th>
-                                <th className="px-4 py-3 text-right">Count</th>
-                                <th className="px-4 py-3">Last Seen</th>
-                                <th className="px-4 py-3">Status</th>
+                                <th className="px-4 py-3">
+                                    {t("errors.colErrorEndpoint")}
+                                </th>
+                                <th className="px-4 py-3">
+                                    {t("errors.colSource")}
+                                </th>
+                                <th className="px-4 py-3">
+                                    {t("errors.colTenant")}
+                                </th>
+                                <th className="px-4 py-3 text-right">
+                                    {t("errors.colCount")}
+                                </th>
+                                <th className="px-4 py-3">
+                                    {t("errors.colLastSeen")}
+                                </th>
+                                <th className="px-4 py-3">
+                                    {t("errors.colStatus")}
+                                </th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-stone-100 dark:divide-stone-800">
@@ -145,7 +173,7 @@ export function MonitoringErrorsTab({
                                         colSpan={7}
                                         className="px-4 py-10 text-center text-sm text-stone-500"
                                     >
-                                        No errors match the current filters.
+                                        {t("errors.empty")}
                                     </td>
                                 </tr>
                             ) : (
@@ -181,7 +209,8 @@ export function MonitoringErrorsTab({
                                             {err.source}
                                         </td>
                                         <td className="px-4 py-3 text-xs text-stone-600 dark:text-stone-400">
-                                            {err.tenantName || "Global"}
+                                            {err.tenantName ||
+                                                t("errors.globalScope")}
                                         </td>
                                         <td className="px-4 py-3 text-right font-mono text-xs font-semibold">
                                             {err.occurrenceCount}
@@ -208,9 +237,11 @@ export function MonitoringErrorsTab({
                 {errorsData && (
                     <div className="flex items-center justify-between border-t border-stone-200 px-4 py-3 text-xs text-stone-600 dark:border-stone-800 dark:text-stone-400">
                         <span>
-                            Showing page {errorsData.meta.page} of{" "}
-                            {errorsData.meta.totalPages} (
-                            {errorsData.meta.total} total)
+                            {t("errors.showingPageOf", {
+                                page: errorsData.meta.page,
+                                totalPages: errorsData.meta.totalPages,
+                                total: errorsData.meta.total,
+                            })}
                         </span>
                         <div className="flex items-center gap-2">
                             <button
@@ -220,7 +251,7 @@ export function MonitoringErrorsTab({
                                 className="inline-flex items-center gap-1 rounded-lg border border-stone-200 px-2.5 py-1 disabled:opacity-40 dark:border-stone-700"
                             >
                                 <ChevronLeft className="h-3.5 w-3.5" />
-                                Prev
+                                {t("errors.prev")}
                             </button>
                             <button
                                 type="button"
@@ -228,7 +259,7 @@ export function MonitoringErrorsTab({
                                 onClick={() => setPage(p => p + 1)}
                                 className="inline-flex items-center gap-1 rounded-lg border border-stone-200 px-2.5 py-1 disabled:opacity-40 dark:border-stone-700"
                             >
-                                Next
+                                {t("errors.next")}
                                 <ChevronRight className="h-3.5 w-3.5" />
                             </button>
                         </div>

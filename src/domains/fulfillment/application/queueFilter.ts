@@ -119,3 +119,10 @@ export const QUEUE_FILTER_LABELS: Record<QueueFilter, string> = {
     ready: "Ready",
     exceptions: "Exceptions",
 };
+
+export function queueFilterLabel(
+    filter: QueueFilter,
+    tFilter?: (key: QueueFilter) => string,
+) {
+    return tFilter ? tFilter(filter) : QUEUE_FILTER_LABELS[filter];
+}

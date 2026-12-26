@@ -12,12 +12,24 @@ export function MarketItemsTab({ m }: { m: SuperAdminMarketPricesState }) {
                 <table className="w-full text-left text-sm">
                     <thead className="border-b border-border bg-muted/40 text-xs font-semibold uppercase text-muted-foreground">
                         <tr>
-                            <th className="px-4 py-3">Item</th>
-                            <th className="px-4 py-3">Category &amp; Unit</th>
-                            <th className="px-4 py-3">Avg Price</th>
-                            <th className="px-4 py-3">Landing</th>
-                            <th className="px-4 py-3">Status</th>
-                            <th className="px-4 py-3 text-right">Action</th>
+                            <th className="px-4 py-3">
+                                {m.t("itemsTab.colItem")}
+                            </th>
+                            <th className="px-4 py-3">
+                                {m.t("itemsTab.colCategoryUnit")}
+                            </th>
+                            <th className="px-4 py-3">
+                                {m.t("itemsTab.colAvgPrice")}
+                            </th>
+                            <th className="px-4 py-3">
+                                {m.t("itemsTab.colLanding")}
+                            </th>
+                            <th className="px-4 py-3">
+                                {m.t("itemsTab.colStatus")}
+                            </th>
+                            <th className="px-4 py-3 text-right">
+                                {m.t("itemsTab.colAction")}
+                            </th>
                         </tr>
                     </thead>
                     <tbody className="divide-y divide-border">
@@ -47,7 +59,11 @@ export function MarketItemsTab({ m }: { m: SuperAdminMarketPricesState }) {
                                 </td>
                                 <td className="px-4 py-3 text-xs text-muted-foreground">
                                     <div>{item.category.name}</div>
-                                    <div>per {item.unit.label}</div>
+                                    <div>
+                                        {m.t("itemsTab.perUnit", {
+                                            unit: item.unit.label,
+                                        })}
+                                    </div>
                                 </td>
                                 <td className="px-4 py-3 font-semibold text-foreground">
                                     {formatEtb(item.averagePrice)}
@@ -55,22 +71,22 @@ export function MarketItemsTab({ m }: { m: SuperAdminMarketPricesState }) {
                                 <td className="px-4 py-3 text-xs">
                                     {item.isFeaturedOnLanding ? (
                                         <span className="rounded-full bg-emerald-500/10 px-2.5 py-0.5 font-medium text-emerald-600">
-                                            Featured
+                                            {m.t("itemsTab.featured")}
                                         </span>
                                     ) : (
                                         <span className="text-muted-foreground">
-                                            Standard
+                                            {m.t("itemsTab.standard")}
                                         </span>
                                     )}
                                 </td>
                                 <td className="px-4 py-3 text-xs">
                                     {item.isActive ? (
                                         <span className="rounded-full bg-primary-soft px-2.5 py-0.5 font-medium text-primary">
-                                            Active
+                                            {m.t("itemsTab.active")}
                                         </span>
                                     ) : (
                                         <span className="rounded-full bg-muted px-2.5 py-0.5 text-muted-foreground">
-                                            Inactive
+                                            {m.t("itemsTab.inactive")}
                                         </span>
                                     )}
                                 </td>
@@ -81,7 +97,7 @@ export function MarketItemsTab({ m }: { m: SuperAdminMarketPricesState }) {
                                         className="inline-flex items-center gap-1 rounded-lg border border-border px-2.5 py-1.5 text-xs font-medium text-foreground hover:bg-muted"
                                     >
                                         <Pencil className="h-3 w-3" />
-                                        Edit
+                                        {m.t("itemsTab.edit")}
                                     </button>
                                 </td>
                             </tr>
@@ -99,7 +115,7 @@ export function MarketTaxonomyTab({ m }: { m: SuperAdminMarketPricesState }) {
             <div className="rounded-2xl border border-border bg-card p-5">
                 <h3 className="flex items-center gap-2 text-base font-semibold text-foreground">
                     <Store className="h-4 w-4 text-primary" />
-                    Marketplaces (Gebeya)
+                    {m.t("taxonomyTab.marketplacesTitle")}
                 </h3>
                 <form
                     onSubmit={e => void m.handleAddMarketplace(e)}
@@ -110,7 +126,7 @@ export function MarketTaxonomyTab({ m }: { m: SuperAdminMarketPricesState }) {
                         required
                         value={m.newMarketName}
                         onChange={e => m.setNewMarketName(e.target.value)}
-                        placeholder="e.g. Atikilt Tera"
+                        placeholder={m.t("taxonomyTab.marketPlaceholder")}
                         className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground"
                     />
                     <div className="flex gap-2">
@@ -118,14 +134,14 @@ export function MarketTaxonomyTab({ m }: { m: SuperAdminMarketPricesState }) {
                             type="text"
                             value={m.newMarketArea}
                             onChange={e => m.setNewMarketArea(e.target.value)}
-                            placeholder="Area (optional)"
+                            placeholder={m.t("taxonomyTab.areaPlaceholder")}
                             className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground"
                         />
                         <button
                             type="submit"
                             className="shrink-0 rounded-xl bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground"
                         >
-                            Add
+                            {m.t("taxonomyTab.add")}
                         </button>
                     </div>
                 </form>
@@ -159,7 +175,9 @@ export function MarketTaxonomyTab({ m }: { m: SuperAdminMarketPricesState }) {
                                         : "bg-muted text-muted-foreground"
                                 }`}
                             >
-                                {mp.isActive ? "Active" : "Hidden"}
+                                {mp.isActive
+                                    ? m.t("taxonomyTab.active")
+                                    : m.t("taxonomyTab.hidden")}
                             </button>
                         </div>
                     ))}
@@ -169,7 +187,7 @@ export function MarketTaxonomyTab({ m }: { m: SuperAdminMarketPricesState }) {
             <div className="rounded-2xl border border-border bg-card p-5">
                 <h3 className="flex items-center gap-2 text-base font-semibold text-foreground">
                     <Tag className="h-4 w-4 text-primary" />
-                    Categories
+                    {m.t("taxonomyTab.categoriesTitle")}
                 </h3>
                 <form
                     onSubmit={e => void m.handleAddCategory(e)}
@@ -180,14 +198,14 @@ export function MarketTaxonomyTab({ m }: { m: SuperAdminMarketPricesState }) {
                         required
                         value={m.newCatName}
                         onChange={e => m.setNewCatName(e.target.value)}
-                        placeholder="e.g. Bakery & Yeast"
+                        placeholder={m.t("taxonomyTab.categoryPlaceholder")}
                         className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground"
                     />
                     <button
                         type="submit"
                         className="shrink-0 rounded-xl bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground"
                     >
-                        Add
+                        {m.t("taxonomyTab.add")}
                     </button>
                 </form>
                 <div className="mt-4 space-y-2">
@@ -213,7 +231,9 @@ export function MarketTaxonomyTab({ m }: { m: SuperAdminMarketPricesState }) {
                                         : "bg-muted text-muted-foreground"
                                 }`}
                             >
-                                {cat.isActive ? "Active" : "Hidden"}
+                                {cat.isActive
+                                    ? m.t("taxonomyTab.active")
+                                    : m.t("taxonomyTab.hidden")}
                             </button>
                         </div>
                     ))}
@@ -223,7 +243,7 @@ export function MarketTaxonomyTab({ m }: { m: SuperAdminMarketPricesState }) {
             <div className="rounded-2xl border border-border bg-card p-5">
                 <h3 className="flex items-center gap-2 text-base font-semibold text-foreground">
                     <Layers className="h-4 w-4 text-primary" />
-                    Units
+                    {m.t("taxonomyTab.unitsTitle")}
                 </h3>
                 <form
                     onSubmit={e => void m.handleAddUnit(e)}
@@ -234,7 +254,7 @@ export function MarketTaxonomyTab({ m }: { m: SuperAdminMarketPricesState }) {
                         required
                         value={m.newUnitCode}
                         onChange={e => m.setNewUnitCode(e.target.value)}
-                        placeholder="Short code (e.g. kg, quintal)"
+                        placeholder={m.t("taxonomyTab.unitCodePlaceholder")}
                         className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground"
                     />
                     <div className="flex gap-2">
@@ -243,14 +263,16 @@ export function MarketTaxonomyTab({ m }: { m: SuperAdminMarketPricesState }) {
                             required
                             value={m.newUnitLabel}
                             onChange={e => m.setNewUnitLabel(e.target.value)}
-                            placeholder="Label (e.g. Quintal (100 kg))"
+                            placeholder={m.t(
+                                "taxonomyTab.unitLabelPlaceholder",
+                            )}
                             className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground"
                         />
                         <button
                             type="submit"
                             className="shrink-0 rounded-xl bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground"
                         >
-                            Add
+                            {m.t("taxonomyTab.add")}
                         </button>
                     </div>
                 </form>
@@ -282,7 +304,9 @@ export function MarketTaxonomyTab({ m }: { m: SuperAdminMarketPricesState }) {
                                         : "bg-muted text-muted-foreground"
                                 }`}
                             >
-                                {u.isActive ? "Active" : "Hidden"}
+                                {u.isActive
+                                    ? m.t("taxonomyTab.active")
+                                    : m.t("taxonomyTab.hidden")}
                             </button>
                         </div>
                     ))}
@@ -299,11 +323,21 @@ export function MarketReportersTab({ m }: { m: SuperAdminMarketPricesState }) {
                 <table className="w-full text-left text-sm">
                     <thead className="border-b border-border bg-muted/40 text-xs font-semibold uppercase text-muted-foreground">
                         <tr>
-                            <th className="px-4 py-3">Reporter</th>
-                            <th className="px-4 py-3">Phone</th>
-                            <th className="px-4 py-3">Email</th>
-                            <th className="px-4 py-3">Status</th>
-                            <th className="px-4 py-3 text-right">Access</th>
+                            <th className="px-4 py-3">
+                                {m.t("reportersTab.colReporter")}
+                            </th>
+                            <th className="px-4 py-3">
+                                {m.t("reportersTab.colPhone")}
+                            </th>
+                            <th className="px-4 py-3">
+                                {m.t("reportersTab.colEmail")}
+                            </th>
+                            <th className="px-4 py-3">
+                                {m.t("reportersTab.colStatus")}
+                            </th>
+                            <th className="px-4 py-3 text-right">
+                                {m.t("reportersTab.colAccess")}
+                            </th>
                         </tr>
                     </thead>
                     <tbody className="divide-y divide-border">
@@ -313,7 +347,7 @@ export function MarketReportersTab({ m }: { m: SuperAdminMarketPricesState }) {
                                     colSpan={5}
                                     className="px-4 py-10 text-center text-muted-foreground"
                                 >
-                                    No Market Reporters created yet.
+                                    {m.t("reportersTab.empty")}
                                 </td>
                             </tr>
                         ) : (
@@ -336,7 +370,11 @@ export function MarketReportersTab({ m }: { m: SuperAdminMarketPricesState }) {
                                                     : "bg-muted text-muted-foreground"
                                             }`}
                                         >
-                                            {rep.status}
+                                            {rep.status === "ACTIVE"
+                                                ? m.t("itemsTab.active")
+                                                : m.t(
+                                                      "reportersTab.disabledStatus",
+                                                  )}
                                         </span>
                                     </td>
                                     <td className="px-4 py-3 text-right">
@@ -354,8 +392,8 @@ export function MarketReportersTab({ m }: { m: SuperAdminMarketPricesState }) {
                                             className="rounded-lg border border-border px-3 py-1 text-xs font-medium text-foreground hover:bg-muted"
                                         >
                                             {rep.status === "ACTIVE"
-                                                ? "Disable"
-                                                : "Enable"}
+                                                ? m.t("reportersTab.disable")
+                                                : m.t("reportersTab.enable")}
                                         </button>
                                     </td>
                                 </tr>

@@ -14,6 +14,29 @@ import { formatEtb } from "@/lib/money";
 import { formatMeatTicketTime } from "./printButcherTicket";
 import { toast } from "@/lib/toast";
 
+function meatItemStateLabel(
+    state: string,
+    tClaim: ReturnType<typeof useTranslations<"claimMeat">>,
+) {
+    switch (state.toUpperCase()) {
+        case "QUEUED":
+        case "PENDING":
+            return tClaim("stateQueued");
+        case "PREPARING":
+        case "IN_PROGRESS":
+            return tClaim("stateInProgress");
+        case "READY":
+            return tClaim("stateReady");
+        case "SERVED":
+        case "COMPLETED":
+            return tClaim("stateServed");
+        case "CANCELLED":
+            return tClaim("stateCancelled");
+        default:
+            return state.replaceAll("_", " ").toLowerCase();
+    }
+}
+
 export default function ClaimMeatOrderButton({
     tableSessionId,
     onClaimed,
@@ -21,6 +44,7 @@ export default function ClaimMeatOrderButton({
     tableSessionId: string;
     onClaimed?: () => void;
 }) {
+    const tClaim = useTranslations("claimMeat");
     const t = useTranslations("waiter");
     const labels = useTranslations("butchery");
     const { data: settings } = useGetButcherySettingsQuery();
@@ -100,7 +124,7 @@ export default function ClaimMeatOrderButton({
                             <button
                                 type="button"
                                 onClick={() => setOpen(false)}
-                                aria-label="Close"
+                                aria-label={tClaim("closeAria")}
                                 className="rounded-lg p-2 text-muted-foreground hover:bg-muted hover:text-foreground"
                             >
                                 <X className="size-4" />
@@ -206,12 +230,10 @@ export default function ClaimMeatOrderButton({
                                                                 )}
                                                             </div>
                                                             <span className="shrink-0 rounded-full bg-muted px-2 py-1 text-[11px] font-medium capitalize text-muted-foreground">
-                                                                {item.state
-                                                                    .replaceAll(
-                                                                        "_",
-                                                                        " ",
-                                                                    )
-                                                                    .toLowerCase()}
+                                                                {meatItemStateLabel(
+                                                                    item.state,
+                                                                    tClaim,
+                                                                )}
                                                             </span>
                                                         </div>
                                                     </li>
@@ -264,7 +286,7 @@ export default function ClaimMeatOrderButton({
                                     disabled={page <= 1 || claiming}
                                     onClick={() => setPage(page - 1)}
                                 >
-                                    Prev
+                                    {tClaim("prevBtn")}
                                 </Button>
                                 <span className="tabular-nums">
                                     {page} / {pages}
@@ -276,7 +298,7 @@ export default function ClaimMeatOrderButton({
                                     disabled={page >= pages || claiming}
                                     onClick={() => setPage(page + 1)}
                                 >
-                                    Next
+                                    {tClaim("nextBtn")}
                                 </Button>
                             </div>
                         )}

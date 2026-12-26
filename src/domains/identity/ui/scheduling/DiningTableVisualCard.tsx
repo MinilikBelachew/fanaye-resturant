@@ -2,6 +2,7 @@
 
 import React from "react";
 import { Check, UserRound } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 
 export interface DiningTableVisualCardProps {
@@ -34,6 +35,7 @@ export function DiningTableVisualCard({
     onToggle,
     labels,
 }: DiningTableVisualCardProps) {
+    const t = useTranslations("managerStaff");
     const tableNum = displayNumber ? `#${displayNumber}` : displayName;
     const secondaryName = displayNumber ? displayName : null;
 
@@ -84,8 +86,10 @@ export function DiningTableVisualCard({
                             ? labels.mine
                             : ownedByOther
                               ? ownerName
-                                  ? `Taken · ${ownerName.split(" ")[0]}`
-                                  : "Taken"
+                                  ? t("takenDotPrefix", {
+                                        name: ownerName.split(" ")[0],
+                                    })
+                                  : t("takenStatus")
                               : labels.free}
                     </p>
                 </div>

@@ -92,6 +92,18 @@ function makeTranslations(namespace = "") {
         return `${namespace ? `${namespace}.` : ""}${key}${suffix}`;
     };
     t.has = () => true;
+    t.rich = (key, vars) => {
+        const cleanVars = vars
+            ? Object.fromEntries(
+                  Object.entries(vars).filter(([, v]) => typeof v !== "function"),
+              )
+            : undefined;
+        const suffix =
+            cleanVars && Object.keys(cleanVars).length
+                ? `:${JSON.stringify(cleanVars)}`
+                : "";
+        return `${namespace ? `${namespace}.` : ""}${key}${suffix}`;
+    };
     return t;
 }
 
@@ -613,13 +625,13 @@ test("InventoryTransferPanels send, assign driver, cancel, and accept/mark arriv
 
     await act(() => root2.render(h(OutgoingTransfersPanel)));
     const inTransitFilter = [...el2.querySelectorAll("button")].find(b =>
-        b.textContent.includes("In Transit"),
+        b.textContent.includes("inventory.transfers.filterInTransit"),
     );
     await act(async () => inTransitFilter.click());
     assert.equal(seenTransferParams.at(-1)?.status, "IN_TRANSIT");
 
     const assignBtn = [...el2.querySelectorAll("button")].find(b =>
-        b.textContent.includes("Assign Driver"),
+        b.textContent.includes("inventory.transfers.assignDriverBtn"),
     );
     await act(async () => assignBtn.click());
     const driverSelectModal = el2.querySelector("form select");
@@ -642,7 +654,7 @@ test("InventoryTransferPanels send, assign driver, cancel, and accept/mark arriv
 
     await act(() => root3.render(h(IncomingTransfersPanel)));
     const arrivedBtn = [...el3.querySelectorAll("button")].find(
-        b => b.textContent.trim() === "Driver Arrived",
+        b => b.textContent.trim() === "inventory.transfers.driverArrivedBtn",
     );
     await act(async () => arrivedBtn.click());
     assert.deepEqual(calls.find(c => c[0] === "markArrived"), [
@@ -742,10 +754,10 @@ test("InventoryMaterialsPanel preserves named and default exports, filters, crea
         b.textContent.includes("inventory.materials.addMaterial"),
     );
     await act(async () => addBtn.click());
-    assert.ok(el.textContent.includes("Register returnable material"));
+    assert.ok(el.textContent.includes("inventory.materials.createTitle"));
 
     const mugPreset = [...el.querySelectorAll("aside button")].find(b =>
-        b.textContent.includes("Mug"),
+        b.textContent.includes("inventory.materials.presetItems.mug"),
     );
     await act(async () => mugPreset.click());
     await act(async () => submitForm(el.querySelector("aside form")));
@@ -761,11 +773,11 @@ test("InventoryMaterialsPanel preserves named and default exports, filters, crea
     // Edit existing material -> verifies lazy thumbnails and triggers refetch
     calls.length = 0;
     const beforeEditRefetch = refetchCount;
-    const editBtn = [...el.querySelectorAll("table button")].find(b =>
-        b.textContent.trim() === "Edit",
+    const editBtn = [...el.querySelectorAll("table button")].find(
+        b => b.textContent.trim() === "inventory.materials.editBtn",
     );
     await act(async () => editBtn.click());
-    assert.ok(el.textContent.includes("Edit material"));
+    assert.ok(el.textContent.includes("inventory.materials.editTitle"));
     assert.ok(
         el.querySelector('aside img[loading="lazy"]'),
         "preset thumbnails should lazy-load",
@@ -777,10 +789,10 @@ test("InventoryMaterialsPanel preserves named and default exports, filters, crea
     // Open Stock adjustment drawer -> updates balance
     calls.length = 0;
     const stockBtn = [...el.querySelectorAll("table button")].find(b =>
-        b.textContent.includes("Stock"),
+        b.textContent.includes("inventory.materials.stockBtn"),
     );
     await act(async () => stockBtn.click());
-    assert.ok(el.textContent.includes("Adjust stock"));
+    assert.ok(el.textContent.includes("inventory.materials.adjustTitle"));
     const onHandInput = el.querySelector('aside input[type="number"]');
     await act(async () => setControlValue(onHandInput, "65"));
     await act(async () => submitForm(el.querySelector("aside form")));
@@ -794,12 +806,14 @@ test("InventoryMaterialsPanel preserves named and default exports, filters, crea
 
     // Archive material dialog -> calls delete mutation
     calls.length = 0;
-    const archiveIconBtn = el.querySelector('button[title="Archive material"]');
+    const archiveIconBtn = el.querySelector(
+        'button[title="inventory.materials.archiveTooltip"]',
+    );
     await act(async () => archiveIconBtn.click());
     assert.ok(el.querySelector('[role="alertdialog"]'));
     const confirmArchiveBtn = [
         ...el.querySelectorAll('[role="alertdialog"] button'),
-    ].find(b => b.textContent.trim() === "Archive");
+    ].find(b => b.textContent.trim() === "inventory.materials.archiveBtn");
     await act(async () => confirmArchiveBtn.click());
     assert.deepEqual(calls.find(c => c[0] === "deleteMaterial"), [
         "deleteMaterial",

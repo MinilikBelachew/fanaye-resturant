@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import {
     BarChart3,
     BedDouble,
@@ -36,6 +37,7 @@ import StayHistoryTable from "./front-desk/StayHistoryTable";
 type DeskTab = "rooms" | "in_house" | "reservations" | "cleaning" | "history";
 
 export default function FrontDeskBoard() {
+    const t = useTranslations("rooms");
     const pathname = usePathname();
     const isReceptionist = pathname.startsWith("/receptionist");
     const roomsHref = isReceptionist
@@ -106,9 +108,9 @@ export default function FrontDeskBoard() {
     }
 
     function handleRoomCardClick(room: HotelRoom) {
-        const board = roomBoardStatus(room);
+        const board = roomBoardStatus(room, t);
         if (board.key === "ooo") {
-            toast.error(`Room ${room.roomNumber} is out of order`);
+            toast.error(t("frontDesk.roomOooError", { room: room.roomNumber }));
             return;
         }
         if (board.key === "occupied" && room.stayId) {
@@ -170,9 +172,9 @@ export default function FrontDeskBoard() {
             <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                 <PageHeader
                     compact
-                    eyebrow="Hotel · Front Desk"
-                    title="Front Desk"
-                    description="Tap a room card to check in, open a folio, or mark clean."
+                    eyebrow={t("frontDesk.eyebrow")}
+                    title={t("frontDesk.title")}
+                    description={t("frontDesk.description")}
                 />
                 <div className="flex w-full flex-col gap-2 self-start sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
                     <div className="hidden items-center gap-2 sm:flex">
@@ -181,14 +183,14 @@ export default function FrontDeskBoard() {
                             className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-hairline bg-card px-3 text-[12px] font-medium hover:bg-secondary"
                         >
                             <BedDouble className="size-3.5" />
-                            Rooms & Rates
+                            {t("frontDesk.roomsRatesLink")}
                         </Link>
                         <Link
                             href={reportsHref as never}
                             className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-hairline bg-card px-3 text-[12px] font-medium hover:bg-secondary"
                         >
                             <BarChart3 className="size-3.5" />
-                            Revenue & Cash
+                            {t("frontDesk.revenueCashLink")}
                         </Link>
                     </div>
                     <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center">
@@ -199,7 +201,7 @@ export default function FrontDeskBoard() {
                             className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-brand/40 bg-brand-soft px-3.5 text-[12px] font-semibold text-brand hover:bg-brand/15 disabled:opacity-50 sm:h-9"
                         >
                             <CalendarPlus className="size-3.5" />
-                            Reserve
+                            {t("frontDesk.reserveBtn")}
                         </button>
                         <button
                             type="button"
@@ -208,7 +210,7 @@ export default function FrontDeskBoard() {
                             className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-foreground px-4 text-[13px] font-semibold text-background hover:bg-foreground/90 disabled:opacity-50 sm:h-9"
                         >
                             <Plus className="size-3.5" />
-                            Check in
+                            {t("frontDesk.checkInBtn")}
                         </button>
                     </div>
                 </div>
@@ -231,43 +233,43 @@ export default function FrontDeskBoard() {
                     [
                         {
                             id: "rooms",
-                            label: "Rooms",
+                            label: t("frontDesk.tabRooms"),
                             count: rooms.length,
                             icon: BedDouble,
                         },
                         {
                             id: "in_house",
-                            label: "In House",
+                            label: t("frontDesk.tabInHouse"),
                             count: inHouse.length,
                             icon: LogIn,
                         },
                         {
                             id: "reservations",
-                            label: "Reservations",
+                            label: t("frontDesk.tabReservations"),
                             count: reserved.length,
                             icon: Calendar,
                         },
                         {
                             id: "cleaning",
-                            label: "Cleaning",
+                            label: t("frontDesk.tabCleaning"),
                             count: cleaningRooms.length,
                             icon: Sparkles,
                         },
                         {
                             id: "history",
-                            label: "History",
+                            label: t("frontDesk.tabHistory"),
                             count: history.length,
                             icon: History,
                         },
                     ] as const
-                ).map(t => {
-                    const Icon = t.icon;
-                    const active = tab === t.id;
+                ).map(tabItem => {
+                    const Icon = tabItem.icon;
+                    const active = tab === tabItem.id;
                     return (
                         <button
-                            key={t.id}
+                            key={tabItem.id}
                             type="button"
-                            onClick={() => setTab(t.id)}
+                            onClick={() => setTab(tabItem.id)}
                             className={cn(
                                 "inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-[12px] font-medium transition-colors",
                                 active
@@ -276,7 +278,7 @@ export default function FrontDeskBoard() {
                             )}
                         >
                             <Icon className="size-3.5" />
-                            {t.label}
+                            {tabItem.label}
                             <span
                                 className={cn(
                                     "rounded-full px-1.5 py-0.5 text-[10px] font-semibold tabular-nums",
@@ -285,7 +287,7 @@ export default function FrontDeskBoard() {
                                         : "bg-secondary text-foreground",
                                 )}
                             >
-                                {t.count}
+                                {tabItem.count}
                             </span>
                         </button>
                     );

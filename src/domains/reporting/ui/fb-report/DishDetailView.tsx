@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { ArrowLeft, Package, Receipt, Utensils } from "lucide-react";
 import DataTable, {
     type DataTableColumn,
@@ -35,6 +36,7 @@ export function DishDetailView({
     onBack,
     orderInstanceColumns,
 }: DishDetailViewProps) {
+    const t = useTranslations("fbReport");
     const dishImage = imageForDish(selectedDish.name);
     const ingredientsList: FbReportItemIngredient[] =
         selectedDish.ingredients ?? [];
@@ -52,7 +54,7 @@ export function DishDetailView({
                         className="h-8 gap-1.5 rounded-lg px-2 text-xs font-medium text-muted-foreground hover:text-foreground cursor-pointer"
                     >
                         <ArrowLeft className="size-3.5" />
-                        <span>Back to F&B Report</span>
+                        <span>{t("dishDetail.backToReport")}</span>
                     </Button>
                     <div className="h-4 w-px bg-hairline" />
                     <div className="flex items-center gap-2.5">
@@ -86,7 +88,7 @@ export function DishDetailView({
                 </div>
 
                 <div className="text-xs text-muted-foreground font-mono">
-                    Period:{" "}
+                    {t("dishDetail.periodPrefix")}{" "}
                     <span className="text-foreground font-medium">
                         {from} → {to}
                     </span>
@@ -97,24 +99,26 @@ export function DishDetailView({
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 <div className="rounded-xl border border-hairline bg-card p-4 shadow-2xs">
                     <span className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
-                        Units Sold
+                        {t("dishDetail.unitsSold")}
                     </span>
                     <div className="mt-1 flex items-baseline gap-1.5">
                         <span className="font-mono text-[16px] font-normal text-foreground sm:text-2xl sm:font-bold">
                             {selectedDish.quantitySold}
                         </span>
                         <span className="text-xs text-muted-foreground">
-                            servings
+                            {t("dishDetail.servings")}
                         </span>
                     </div>
                     <p className="mt-0.5 text-[11.5px] text-muted-foreground font-mono">
-                        Price: {formatEtb(Number(selectedDish.unitPrice))} ea
+                        {t("dishDetail.priceEa", {
+                            price: formatEtb(Number(selectedDish.unitPrice)),
+                        })}
                     </p>
                 </div>
 
                 <div className="rounded-xl border border-hairline bg-card p-4 shadow-2xs">
                     <span className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
-                        Gross Revenue
+                        {t("dishDetail.grossRevenue")}
                     </span>
                     <div className="mt-1 flex items-baseline gap-1.5">
                         <span className="font-mono text-[16px] font-normal text-foreground sm:text-2xl sm:font-bold">
@@ -122,13 +126,13 @@ export function DishDetailView({
                         </span>
                     </div>
                     <p className="mt-0.5 text-[11.5px] text-muted-foreground">
-                        Total sales recorded
+                        {t("dishDetail.totalSalesRecorded")}
                     </p>
                 </div>
 
                 <div className="rounded-xl border border-hairline bg-card p-4 shadow-2xs">
                     <span className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
-                        Total Recipe Cost
+                        {t("dishDetail.totalRecipeCost")}
                     </span>
                     <div className="mt-1 flex items-baseline gap-1.5">
                         <span className="font-mono text-[16px] font-normal text-foreground sm:text-2xl sm:font-bold">
@@ -136,7 +140,7 @@ export function DishDetailView({
                         </span>
                     </div>
                     <p className="mt-0.5 text-[11.5px] text-muted-foreground font-mono">
-                        Cost share:{" "}
+                        {t("dishDetail.costShare")}{" "}
                         {selectedDish.marginPct
                             ? (100 - selectedDish.marginPct).toFixed(1)
                             : 0}
@@ -146,7 +150,7 @@ export function DishDetailView({
 
                 <div className="rounded-xl border border-hairline bg-card p-4 shadow-2xs">
                     <span className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
-                        Net Gross Margin
+                        {t("dishDetail.netGrossMargin")}
                     </span>
                     <div className="mt-1 flex items-baseline gap-1.5">
                         <span className="font-mono text-[16px] font-normal text-emerald-600 dark:text-emerald-400 sm:text-2xl sm:font-bold">
@@ -154,7 +158,9 @@ export function DishDetailView({
                         </span>
                     </div>
                     <p className="mt-0.5 text-[11.5px] font-medium text-emerald-600 dark:text-emerald-400 font-mono">
-                        {selectedDish.marginPct}% profit margin
+                        {t("dishDetail.profitMarginSuffix", {
+                            pct: selectedDish.marginPct,
+                        })}
                     </p>
                 </div>
             </div>
@@ -166,16 +172,17 @@ export function DishDetailView({
                         <Package className="size-4 text-amber-600 dark:text-amber-400" />
                         <div>
                             <h3 className="font-semibold text-sm text-foreground">
-                                Ingredients & Recipe Breakdown
+                                {t("dishDetail.ingredientsTitle")}
                             </h3>
                             <p className="text-[11.5px] text-muted-foreground">
-                                Materials used per plate and total consumption
-                                across all orders
+                                {t("dishDetail.ingredientsDesc")}
                             </p>
                         </div>
                     </div>
                     <span className="text-xs text-muted-foreground font-mono">
-                        {ingredientsList.length} ingredients
+                        {t("dishDetail.ingredientsCount", {
+                            count: ingredientsList.length,
+                        })}
                     </span>
                 </div>
 
@@ -184,21 +191,23 @@ export function DishDetailView({
                         <table className="w-full text-left text-xs">
                             <thead>
                                 <tr className="border-b border-hairline text-[11px] font-medium uppercase tracking-wider text-muted-foreground bg-secondary/20">
-                                    <th className="py-2 px-3">Ingredient</th>
-                                    <th className="py-2 px-3 text-right">
-                                        Per Serving
+                                    <th className="py-2 px-3">
+                                        {t("dishDetail.colIngredient")}
                                     </th>
                                     <th className="py-2 px-3 text-right">
-                                        Unit Cost
+                                        {t("dishDetail.colPerServing")}
                                     </th>
                                     <th className="py-2 px-3 text-right">
-                                        Plate Cost
+                                        {t("dishDetail.colUnitCost")}
+                                    </th>
+                                    <th className="py-2 px-3 text-right">
+                                        {t("dishDetail.colPlateCost")}
                                     </th>
                                     <th className="py-2 px-3 text-right font-semibold text-foreground">
-                                        Total Consumed
+                                        {t("dishDetail.colTotalConsumed")}
                                     </th>
                                     <th className="py-2 px-3 text-right font-semibold text-foreground">
-                                        Total Material Cost
+                                        {t("dishDetail.colTotalMaterialCost")}
                                     </th>
                                 </tr>
                             </thead>
@@ -238,7 +247,7 @@ export function DishDetailView({
                     </div>
                 ) : (
                     <div className="py-6 text-center text-xs text-muted-foreground">
-                        No recipe ingredients linked for this item in catalog.
+                        {t("dishDetail.noIngredients")}
                     </div>
                 )}
             </div>
@@ -250,11 +259,10 @@ export function DishDetailView({
                         <Receipt className="size-4 text-blue-600 dark:text-blue-400" />
                         <div>
                             <h3 className="font-semibold text-sm text-foreground">
-                                Service Records, Tables, Waiters & Receipts
+                                {t("dishDetail.serviceRecordsTitle")}
                             </h3>
                             <p className="text-[11.5px] text-muted-foreground">
-                                Chronological order instances with table,
-                                waiter, receipt number, and payment status
+                                {t("dishDetail.serviceRecordsDesc")}
                             </p>
                         </div>
                     </div>
@@ -264,7 +272,7 @@ export function DishDetailView({
                     columns={orderInstanceColumns}
                     data={dishOrders}
                     rowKey={row => row.id}
-                    searchPlaceholder="Search orders by table, waiter, or receipt #..."
+                    searchPlaceholder={t("dishDetail.searchOrdersPlaceholder")}
                     searchText={row =>
                         `${row.tableLabel} ${row.waiterName} ${row.billNumber ?? ""} ${row.paymentStatus ?? ""}`
                     }
@@ -280,8 +288,7 @@ export function DishDetailView({
                     }}
                     empty={
                         <div className="py-8 text-center text-xs text-muted-foreground">
-                            No order instances found for this dish in the
-                            selected date range.
+                            {t("dishDetail.noOrdersFound")}
                         </div>
                     }
                 />
