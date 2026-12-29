@@ -24,6 +24,7 @@ import {
     VarianceTabPanel,
 } from "./fb-report/FbDataTabs";
 import { FbOverviewTab } from "./fb-report/FbOverviewTab";
+import FbReportPdfModal from "./fb-report/FbReportPdfModal";
 import {
     buildDailyVolumeColumns,
     buildHourlyColumns,
@@ -38,6 +39,8 @@ interface FbReportViewProps {
     isLoading: boolean;
     isError: boolean;
     onRetry?: () => void;
+    pdfModalOpen?: boolean;
+    onClosePdfModal?: () => void;
 }
 
 export default function FbReportView({
@@ -45,6 +48,8 @@ export default function FbReportView({
     isLoading,
     isError,
     onRetry,
+    pdfModalOpen = false,
+    onClosePdfModal,
 }: FbReportViewProps) {
     const t = useTranslations("fbReport");
     const state = useFbReport(data);
@@ -296,6 +301,17 @@ export default function FbReportView({
                     onPageChange={p => state.setVariancePage(p)}
                 />
             )}
+
+            {pdfModalOpen ? (
+                <FbReportPdfModal
+                    open={pdfModalOpen}
+                    onClose={() => onClosePdfModal?.()}
+                    data={data}
+                    allCategories={state.allCategoriesList}
+                    initialCategory={state.selectedCategory}
+                    initialDateFilter={state.selectedDateFilter || ""}
+                />
+            ) : null}
         </div>
     );
 }

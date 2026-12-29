@@ -525,6 +525,70 @@ export type InventoryAnalyticsQuery = {
     to?: string;
 };
 
+export interface StoreSheetQuery extends InventoryAnalyticsQuery {
+    locationId?: string;
+    categoryId?: string;
+    itemKind?: string;
+    q?: string;
+    onlyActive?: "true" | "false";
+}
+
+export interface StoreSheetDayMeta {
+    date: string;
+    isFuture: boolean;
+}
+
+export interface StoreSheetDayCell {
+    date: string;
+    inStore: number;
+    inQty: number;
+    outQty: number;
+    closing: number;
+}
+
+export interface StoreSheetItemRow {
+    ingredientId: string;
+    name: string;
+    unit: string;
+    itemKind: string;
+    categoryId: string | null;
+    categoryName: string | null;
+    parLevel: number;
+    currentOnHand: number;
+    openingQty: number;
+    totalIn: number;
+    totalOut: number;
+    closingQty: number;
+    hasActivity: boolean;
+    days: StoreSheetDayCell[];
+}
+
+export interface StoreSheetResponse {
+    range: BranchAnalyticsRange | string;
+    from: string;
+    to: string;
+    fromIso: string;
+    toIso: string;
+    restaurantName: string;
+    location: {
+        id: string;
+        name: string;
+        code: string;
+        type: string;
+        branchId: string | null;
+        branchName: string | null;
+        stationName: string | null;
+    } | null;
+    days: StoreSheetDayMeta[];
+    items: StoreSheetItemRow[];
+    summary: {
+        totalItems: number;
+        activeItems: number;
+        totalInQty: number;
+        totalOutQty: number;
+    };
+}
+
 export interface BranchAnalyticsItem {
     ingredientId: string;
     name: string;
@@ -837,6 +901,16 @@ export const inventoryApi = api.injectEndpoints({
         >({
             query: (params: InventoryAnalyticsQuery | void) => ({
                 url: "/inventory/analytics/central",
+                params: params ?? {},
+            }),
+            providesTags: ["Inventory"],
+        }),
+        getInventoryStoreSheet: builder.query<
+            { data: StoreSheetResponse },
+            StoreSheetQuery | void
+        >({
+            query: (params: StoreSheetQuery | void) => ({
+                url: "/inventory/analytics/store-sheet",
                 params: params ?? {},
             }),
             providesTags: ["Inventory"],
@@ -1903,6 +1977,8 @@ export const inventoryApi = api.injectEndpoints({
 export const {
     useGetBranchAnalyticsQuery,
     useGetCentralAnalyticsQuery,
+    useGetInventoryStoreSheetQuery,
+    useLazyGetInventoryStoreSheetQuery,
     useListInventoryUnitsQuery,
     useListCompatibleInventoryUnitsQuery,
     useCreateInventoryCustomUnitMutation,

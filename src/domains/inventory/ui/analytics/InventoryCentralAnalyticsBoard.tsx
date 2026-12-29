@@ -9,6 +9,7 @@ import {
     Boxes,
     Building2,
     ClipboardList,
+    FileSpreadsheet,
     Inbox,
     Send,
     Store,
@@ -21,6 +22,7 @@ import InventoryAnalyticsRangePicker, {
     toAnalyticsQuery,
     type AnalyticsRangeState,
 } from "@/domains/inventory/ui/analytics/InventoryAnalyticsRangePicker";
+import InventoryStoreSheetPanel from "@/domains/inventory/ui/analytics/InventoryStoreSheetPanel";
 import { formatEtb, formatQty } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import DataTable, {
@@ -823,6 +825,14 @@ export default function InventoryCentralAnalyticsBoard() {
                                 ))}
                             </div>
                         )}
+                    </div>
+
+                    <div className="rounded-2xl border border-hairline bg-surface-card p-4 sm:p-5">
+                        <h3 className="mb-4 flex items-center gap-2 text-sm font-semibold text-foreground">
+                            <FileSpreadsheet className="size-4 text-amber-600" />
+                            {t("storeSheetTab")}
+                        </h3>
+                        <InventoryStoreSheetPanel rangeState={rangeState} />
                     </div>
                 </>
             )}

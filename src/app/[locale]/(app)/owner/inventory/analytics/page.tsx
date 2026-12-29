@@ -1,17 +1,43 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense } from "react";
+import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import DashboardFrame from "@/components/custom/organisms/DashboardFrame";
 import PageHeader from "@/components/custom/organisms/PageHeader";
+import { RestorchSpinner } from "@/components/common/RestorchSpinner";
 import InventoryAnalyticsBoard from "@/domains/inventory/ui/analytics/InventoryAnalyticsBoard";
 import InventoryCentralAnalyticsBoard from "@/domains/inventory/ui/analytics/InventoryCentralAnalyticsBoard";
+import { usePathname, useRouter } from "@/i18n/navigation";
 import { Building2, Store } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-export default function OwnerInventoryAnalyticsPage() {
+function OwnerInventoryAnalyticsContent() {
     const t = useTranslations("inventory");
-    const [view, setView] = useState<"central" | "branch">("central");
+    const searchParams = useSearchParams();
+    const router = useRouter();
+    const pathname = usePathname();
+
+    const viewParam = searchParams.get("view");
+    const tabParam = searchParams.get("tab");
+    const view: "central" | "branch" =
+        viewParam === "branch" ||
+        (viewParam !== "central" &&
+            (tabParam === "items" ||
+                tabParam === "menu" ||
+                tabParam === "sheet"))
+            ? "branch"
+            : "central";
+
+    const switchView = (next: "central" | "branch") => {
+        const params = new URLSearchParams(searchParams.toString());
+        params.set("view", next);
+        if (next === "central") {
+            params.delete("tab");
+        }
+        const qs = params.toString();
+        router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+    };
 
     return (
         <DashboardFrame>
@@ -27,7 +53,7 @@ export default function OwnerInventoryAnalyticsPage() {
                 <div className="flex items-center gap-1.5 p-1 rounded-xl bg-surface-ivory border border-hairline text-xs font-medium">
                     <button
                         type="button"
-                        onClick={() => setView("central")}
+                        onClick={() => switchView("central")}
                         className={cn(
                             "flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg transition-all",
                             view === "central"
@@ -40,7 +66,7 @@ export default function OwnerInventoryAnalyticsPage() {
                     </button>
                     <button
                         type="button"
-                        onClick={() => setView("branch")}
+                        onClick={() => switchView("branch")}
                         className={cn(
                             "flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg transition-all",
                             view === "branch"
@@ -60,5 +86,21 @@ export default function OwnerInventoryAnalyticsPage() {
                 <InventoryAnalyticsBoard />
             )}
         </DashboardFrame>
+    );
+}
+
+export default function OwnerInventoryAnalyticsPage() {
+    return (
+        <Suspense
+            fallback={
+                <DashboardFrame>
+                    <div className="flex min-h-[240px] items-center justify-center">
+                        <RestorchSpinner />
+                    </div>
+                </DashboardFrame>
+            }
+        >
+            <OwnerInventoryAnalyticsContent />
+        </Suspense>
     );
 }

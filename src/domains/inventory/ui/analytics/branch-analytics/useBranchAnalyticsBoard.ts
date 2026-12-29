@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import {
     useGetBranchAnalyticsQuery,
     type BranchAnalyticsItem,
@@ -11,10 +12,24 @@ import {
     toAnalyticsQuery,
     type AnalyticsRangeState,
 } from "@/domains/inventory/ui/analytics/InventoryAnalyticsRangePicker";
+import { usePathname, useRouter } from "@/i18n/navigation";
 import type { DayItems, MenuRow } from "./branchAnalyticsTypes";
+
+export type AnalyticsTableTab = "items" | "menu" | "sheet";
+
+export function parseAnalyticsTableTab(
+    raw: string | null | undefined,
+): AnalyticsTableTab {
+    if (raw === "menu" || raw === "sheet") return raw;
+    return "items";
+}
 
 export function useBranchAnalyticsBoard() {
     const showMoney = useCanSeeInventoryMoney();
+    const searchParams = useSearchParams();
+    const router = useRouter();
+    const pathname = usePathname();
+
     const [rangeState, setRangeState] = useState<AnalyticsRangeState>({
         preset: "today",
     });
@@ -25,7 +40,7 @@ export function useBranchAnalyticsBoard() {
     const [selected, setSelected] = useState<BranchAnalyticsItem | null>(null);
     const [menuSelected, setMenuSelected] =
         useState<BranchAnalyticsMenuItem | null>(null);
-    const [tableTab, setTableTab] = useState<"items" | "menu">("items");
+    const tableTab = parseAnalyticsTableTab(searchParams.get("tab"));
     const [kindFilter, setKindFilter] = useState<string>("ALL");
     const [categoryFilter, setCategoryFilter] = useState<string>("ALL");
     const [page, setPage] = useState(1);
@@ -131,11 +146,14 @@ export function useBranchAnalyticsBoard() {
         setMenuSelected(null);
     };
 
-    const switchTableTab = (tab: "items" | "menu") => {
-        setTableTab(tab);
+    const switchTableTab = (tab: AnalyticsTableTab) => {
         resetFilters();
         setSelected(null);
         setMenuSelected(null);
+        const params = new URLSearchParams(searchParams.toString());
+        params.set("tab", tab);
+        const qs = params.toString();
+        router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
     };
 
     const categoryOptions = useMemo(() => {

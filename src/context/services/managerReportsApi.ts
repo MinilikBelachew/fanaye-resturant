@@ -150,6 +150,7 @@ export type FbReportData = {
     from: string;
     to: string;
     currencyCode: string;
+    restaurantName?: string;
     branchName: string;
     totalRevenue: string;
     totalCost: string;

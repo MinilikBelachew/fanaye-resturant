@@ -6,10 +6,12 @@ import {
     Building2,
     ChartNoAxesCombined,
     CookingPot,
+    FileDown,
     LayoutGrid,
     Radio,
     RefreshCw,
 } from "lucide-react";
+import DashboardReportPdfModal from "@/domains/reporting/ui/dashboard-export/DashboardReportPdfModal";
 import { useTranslations } from "next-intl";
 import DashboardFrame from "@/components/custom/organisms/DashboardFrame";
 import KpiCard from "@/components/custom/organisms/KpiCard";
@@ -49,6 +51,7 @@ export default function OwnerPage() {
     const tOwner = useTranslations("owner");
     const tCommon = useTranslations("common");
     const tHdr = useTranslations("pageHeaders");
+    const tExport = useTranslations("dashboardExport");
     const session = useAppSelector(state => state.identity.session);
 
     const [period, setPeriod] = useState<ManagerDashboardPeriod>("today");
@@ -57,6 +60,7 @@ export default function OwnerPage() {
     const [fromDate, setFromDate] = useState("");
     const [toDate, setToDate] = useState("");
     const [scope, setScope] = useState<"branch" | "all">("all");
+    const [exportOpen, setExportOpen] = useState(false);
 
     const queryArg = useMemo(() => {
         const base = {
@@ -187,22 +191,32 @@ export default function OwnerPage() {
                             : tManager("ownerLiveDescription")
                     }
                 />
-                <div
-                    className={cn(
-                        "inline-flex items-center gap-1.5 self-start rounded-full border border-hairline px-2.5 py-1 text-[11px] font-medium text-slate-gray",
-                        isFetching && "opacity-80",
-                    )}
-                >
-                    <Radio
+                <div className="flex items-center gap-2 self-start">
+                    <button
+                        type="button"
+                        onClick={() => setExportOpen(true)}
+                        className="inline-flex items-center gap-1.5 rounded-full border border-hairline bg-card px-3 py-1 text-[11px] font-medium text-foreground transition-colors hover:border-brand/50 hover:text-brand"
+                    >
+                        <FileDown className="size-3.5" />
+                        {tExport("exportBtn")}
+                    </button>
+                    <div
                         className={cn(
-                            "size-3",
-                            error ? "text-red-500" : "text-emerald-500",
+                            "inline-flex items-center gap-1.5 rounded-full border border-hairline px-2.5 py-1 text-[11px] font-medium text-slate-gray",
+                            isFetching && "opacity-80",
                         )}
-                    />
-                    {error ? tCommon("offline") : tCommon("live")}
-                    {isFetching ? (
-                        <RefreshCw className="size-3 animate-spin" />
-                    ) : null}
+                    >
+                        <Radio
+                            className={cn(
+                                "size-3",
+                                error ? "text-red-500" : "text-emerald-500",
+                            )}
+                        />
+                        {error ? tCommon("offline") : tCommon("live")}
+                        {isFetching ? (
+                            <RefreshCw className="size-3 animate-spin" />
+                        ) : null}
+                    </div>
                 </div>
             </div>
 
@@ -478,6 +492,16 @@ export default function OwnerPage() {
                     <LiveFloorBoard />
                 )}
             </div>
+
+            <DashboardReportPdfModal
+                open={exportOpen}
+                onClose={() => setExportOpen(false)}
+                audience="owner"
+                period={period}
+                fromDate={fromDate || undefined}
+                toDate={toDate || undefined}
+                scope={scope}
+            />
         </DashboardFrame>
     );
 }

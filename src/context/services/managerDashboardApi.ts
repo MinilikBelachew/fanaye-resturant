@@ -297,6 +297,164 @@ export interface BranchRevenueResponse {
     data: BranchRevenueData;
 }
 
+export interface DashboardExportQuery {
+    businessDate?: string;
+    period?: ManagerDashboardPeriod;
+    fromDate?: string;
+    toDate?: string;
+    scope?: "branch" | "all";
+    branchId?: string;
+    waiterId?: string;
+    source?: string;
+    status?: string;
+}
+
+export interface DashboardExportOrderRow {
+    id: string;
+    branchId: string;
+    branchName: string;
+    businessDate: string;
+    confirmedAt: string;
+    waiterId: string | null;
+    waiterName: string;
+    source: "DINE_IN" | "CALL_PICKUP" | "ROOM" | "OUTSIDE";
+    sourceLabel: string;
+    billId: string | null;
+    billNumber: string | null;
+    billStatus: "PAID" | "PARTIAL" | "UNPAID" | "OPEN" | "CANCELLED";
+    paymentMethods: string[];
+    activeItemsCount: number;
+    cancelledItemsCount: number;
+    itemsSummary: string;
+    grossAmount: number;
+    cancelledAmount: number;
+    netAmount: number;
+    billTotalAmount: number;
+    billPaidAmount: number;
+}
+
+export interface DashboardExportWaiterRow {
+    waiterId: string;
+    waiterName: string;
+    ordersCount: number;
+    itemsCount: number;
+    grossSales: number;
+    cancelledAmount: number;
+    netSales: number;
+    cashCollected: number;
+    cashDropped: number;
+    undroppedCash: number;
+}
+
+export interface DashboardExportDailyRow {
+    date: string;
+    ordersCount: number;
+    itemsCount: number;
+    grossSales: number;
+    cancelledAmount: number;
+    netSales: number;
+    collections: number;
+}
+
+export interface DashboardExportBranchRow {
+    branchId: string;
+    branchName: string;
+    ordersCount: number;
+    billedRevenue: number;
+    collections: number;
+    cancelledAmount: number;
+    materialCost: number;
+    payrollCost: number;
+    manualExpenses: number;
+    netProfit: number;
+    netMarginPct: number;
+}
+
+export interface DashboardExportData {
+    restaurantName: string;
+    logoUrl?: string | null;
+    currencyCode: string;
+    scope: "branch" | "all";
+    branchName: string;
+    period: ManagerDashboardPeriod;
+    periodLabel: string;
+    fromDate: string;
+    toDate: string;
+    generatedAt: string;
+    preparedBy: string;
+    kpis: {
+        billedRevenue: number;
+        otherIncome: number;
+        totalIncome: number;
+        collections: number;
+        cashCollected: number;
+        transferCollected: number;
+        collectionGap: number;
+        cancelledAmount: number;
+        ordersCount: number;
+        coversCount: number;
+        avgCheck: number;
+        avgPrepMinutes: number;
+        activeTablesFormatted: string;
+        pendingActionsCount: number;
+        stationBacklogCount: number;
+    };
+    finance: {
+        cogsCost: number;
+        wasteCost: number;
+        materialCost: number;
+        foodCostPct: number;
+        payrollCost: number;
+        payrollRunsCount: number;
+        manualExpenses: number;
+        grossProfit: number;
+        grossMarginPct: number;
+        primeCost: number;
+        netProfit: number;
+        netMarginPct: number;
+        purchasesCost: number;
+        stockOnHandValue: number;
+        lowStockCount: number;
+        expensesByCategory: Array<{
+            name: string;
+            amount: number;
+            sharePct: number;
+        }>;
+    };
+    channels: Array<{
+        name: string;
+        amount: number;
+        sharePct: number;
+    }>;
+    branchBreakdown: DashboardExportBranchRow[];
+    topDishes: TopSellingDish[];
+    stationThroughput: StationThroughputPoint[];
+    waiterSummary: DashboardExportWaiterRow[];
+    dailyBreakdown: DashboardExportDailyRow[];
+    orders: DashboardExportOrderRow[];
+    ordersSummary: {
+        ordersCount: number;
+        totalItemsCount: number;
+        totalCancelledCount: number;
+        grossAmount: number;
+        cancelledAmount: number;
+        netAmount: number;
+        distinctBillTotal: number;
+        distinctBillPaid: number;
+        distinctUnpaidGap: number;
+    };
+    totalMatchingOrders: number;
+    ordersTruncated: boolean;
+    filterOptions: {
+        branches: Array<{ id: string; name: string }>;
+        waiters: Array<{ id: string; name: string }>;
+    };
+}
+
+export interface DashboardExportResponse {
+    data: DashboardExportData;
+}
+
 export const managerDashboardApi = api.injectEndpoints({
     overrideExisting: true,
     endpoints: builder => ({
@@ -338,8 +496,22 @@ export const managerDashboardApi = api.injectEndpoints({
             }),
             providesTags: ["Order", "Bill", "Cash", "DailyClose"],
         }),
+        exportDashboardReport: builder.query<
+            DashboardExportResponse,
+            DashboardExportQuery | void
+        >({
+            query: params => ({
+                url: "/manager/dashboard/export",
+                method: "GET",
+                params: params || undefined,
+            }),
+            providesTags: ["Order", "Bill", "DailyClose", "Cash"],
+        }),
     }),
 });
 
-export const { useGetManagerDashboardQuery, useGetBranchRevenueQuery } =
-    managerDashboardApi;
+export const {
+    useGetManagerDashboardQuery,
+    useGetBranchRevenueQuery,
+    useExportDashboardReportQuery,
+} = managerDashboardApi;

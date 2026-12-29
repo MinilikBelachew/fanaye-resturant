@@ -1,6 +1,13 @@
 "use client";
 
-import { Banknote, CalendarRange, ChefHat, RefreshCw, X } from "lucide-react";
+import {
+    Banknote,
+    CalendarRange,
+    ChefHat,
+    FileDown,
+    RefreshCw,
+    X,
+} from "lucide-react";
 import DualCalendarDatePicker from "@/components/custom/molecules/DualCalendarDatePicker";
 import { Button } from "@/components/ui/button";
 import type {
@@ -30,6 +37,8 @@ export function ManagerReportsHeaderBar({
     chefEnabled,
     pendingButcheryCash,
     onUpdateUrl,
+    onExportFbPdf,
+    fbExportLabel,
 }: {
     t: TReports;
     refreshLabel: string;
@@ -54,6 +63,8 @@ export function ManagerReportsHeaderBar({
         from?: string;
         to?: string;
     }) => void;
+    onExportFbPdf?: () => void;
+    fbExportLabel?: string;
 }) {
     return (
         <>
@@ -177,6 +188,19 @@ export function ManagerReportsHeaderBar({
                         />
                         <span className="hidden sm:inline">{refreshLabel}</span>
                     </Button>
+
+                    {section === "fb" && onExportFbPdf ? (
+                        <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            className="h-8 gap-1.5 rounded-xl px-2.5 text-[12px]"
+                            onClick={onExportFbPdf}
+                        >
+                            <FileDown className="size-3.5 text-brand" />
+                            <span>{fbExportLabel ?? "Export PDF"}</span>
+                        </Button>
+                    ) : null}
                 </div>
             </div>
 

@@ -39,6 +39,10 @@ type Props = {
     presets?: AnalyticsPreset[];
     /** Visual accent for active preset chips */
     accent?: "ink" | "amber";
+    /** Popover alignment for Custom dual calendar picker */
+    align?: "left" | "right";
+    /** Optional custom handler when Clear is clicked inside DualCalendarDatePicker */
+    onClearRange?: () => void;
     className?: string;
 };
 
@@ -47,6 +51,8 @@ export default function InventoryAnalyticsRangePicker({
     onChange,
     presets = ["today", "week", "month"],
     accent = "amber",
+    align = "left",
+    onClearRange,
     className,
 }: Props) {
     const t = useTranslations("inventory");
@@ -122,7 +128,7 @@ export default function InventoryAnalyticsRangePicker({
                     {open ? (
                         <DualCalendarDatePicker
                             variant="popover"
-                            align="left"
+                            align={align}
                             defaultSelectionMode="range"
                             selectionMode="range"
                             from={value.from}
@@ -138,11 +144,15 @@ export default function InventoryAnalyticsRangePicker({
                                 setOpen(false);
                             }}
                             onClear={() => {
-                                onChange({
-                                    preset: presets.includes("week")
-                                        ? "week"
-                                        : (presets[0] ?? "today"),
-                                });
+                                if (onClearRange) {
+                                    onClearRange();
+                                } else {
+                                    onChange({
+                                        preset: presets.includes("week")
+                                            ? "week"
+                                            : (presets[0] ?? "today"),
+                                    });
+                                }
                                 setOpen(false);
                             }}
                             onDismiss={() => setOpen(false)}

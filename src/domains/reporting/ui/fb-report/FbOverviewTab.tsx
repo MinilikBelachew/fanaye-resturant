@@ -72,7 +72,14 @@ export function FbOverviewTab({
                     </div>
                     <div className="mt-1 flex items-center justify-between text-[10px] text-muted-foreground sm:mt-1.5 sm:text-xs">
                         <span>{t("overview.grossProfit")}</span>
-                        <span className="font-mono font-normal text-emerald-600 dark:text-emerald-400 sm:font-medium">
+                        <span
+                            className={cn(
+                                "font-mono font-normal sm:font-medium",
+                                Number(grossProfit) >= 0
+                                    ? "text-emerald-600 dark:text-emerald-400"
+                                    : "text-rose-600 dark:text-rose-400",
+                            )}
+                        >
                             {formatEtb(Number(grossProfit))}
                         </span>
                     </div>

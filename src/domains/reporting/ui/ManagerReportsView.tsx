@@ -1,6 +1,7 @@
 "use client";
 
-import { Suspense } from "react";
+import { Suspense, useState } from "react";
+import { useTranslations } from "next-intl";
 import dynamic from "next/dynamic";
 import { RestorchLoader } from "@/components/common/RestorchLoader";
 import { RestorchSpinner } from "@/components/common/RestorchSpinner";
@@ -33,6 +34,14 @@ const FbReportView = dynamic(
 
 function ManagerReportsContent() {
     const r = useManagerReports();
+    const tFb = useTranslations("fbReport");
+    const [fbPdfModalOpen, setFbPdfModalOpen] = useState(false);
+
+    const canExportFb =
+        r.section === "fb" &&
+        !r.activeLoading &&
+        !r.activeError &&
+        !!r.fbData?.data;
 
     return (
         <DashboardFrame>
@@ -55,6 +64,10 @@ function ManagerReportsContent() {
                 chefEnabled={r.chefEnabled}
                 pendingButcheryCash={r.pendingButcheryCash}
                 onUpdateUrl={r.updateUrl}
+                onExportFbPdf={
+                    canExportFb ? () => setFbPdfModalOpen(true) : undefined
+                }
+                fbExportLabel={tFb("exportBtn")}
             />
 
             {r.section === "chefs" ? (
@@ -148,6 +161,8 @@ function ManagerReportsContent() {
                             isLoading={r.isFbLoading}
                             isError={r.isFbError}
                             onRetry={r.refetchFb}
+                            pdfModalOpen={fbPdfModalOpen}
+                            onClosePdfModal={() => setFbPdfModalOpen(false)}
                         />
                     ) : null}
                 </div>

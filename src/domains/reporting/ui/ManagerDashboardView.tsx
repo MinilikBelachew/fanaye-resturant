@@ -1,6 +1,9 @@
 "use client";
 
-import { Radio, RefreshCw } from "lucide-react";
+import { useState } from "react";
+import { useTranslations } from "next-intl";
+import { FileDown, Radio, RefreshCw } from "lucide-react";
+import DashboardReportPdfModal from "./dashboard-export/DashboardReportPdfModal";
 import {
     HourlySalesChart,
     PaymentChannelsBreakdown,
@@ -32,6 +35,8 @@ import { useManagerDashboard } from "./manager-dashboard/useManagerDashboard";
 
 export default function ManagerDashboardView() {
     const d = useManagerDashboard();
+    const tExport = useTranslations("dashboardExport");
+    const [exportOpen, setExportOpen] = useState(false);
 
     return (
         <DashboardFrame>
@@ -50,24 +55,34 @@ export default function ManagerDashboardView() {
                             : d.tManager("liveDescription")
                     }
                 />
-                <div
-                    className={cn(
-                        "inline-flex items-center gap-1.5 self-start rounded-full border border-hairline px-2.5 py-1 text-[11px] font-medium text-slate-gray",
-                        d.isFetching && "opacity-80",
-                    )}
-                >
-                    <Radio
+                <div className="flex items-center gap-2 self-start">
+                    <button
+                        type="button"
+                        onClick={() => setExportOpen(true)}
+                        className="inline-flex items-center gap-1.5 rounded-full border border-hairline bg-card px-3 py-1 text-[11px] font-medium text-foreground transition-colors hover:border-brand/50 hover:text-brand"
+                    >
+                        <FileDown className="size-3.5" />
+                        {tExport("exportBtn")}
+                    </button>
+                    <div
                         className={cn(
-                            "size-3",
-                            d.error ? "text-red-500" : "text-emerald-500",
+                            "inline-flex items-center gap-1.5 rounded-full border border-hairline px-2.5 py-1 text-[11px] font-medium text-slate-gray",
+                            d.isFetching && "opacity-80",
                         )}
-                    />
-                    {d.error
-                        ? d.tManager("offline")
-                        : d.tManager("autoUpdating")}
-                    {d.isFetching ? (
-                        <RefreshCw className="size-3 animate-spin" />
-                    ) : null}
+                    >
+                        <Radio
+                            className={cn(
+                                "size-3",
+                                d.error ? "text-red-500" : "text-emerald-500",
+                            )}
+                        />
+                        {d.error
+                            ? d.tManager("offline")
+                            : d.tManager("autoUpdating")}
+                        {d.isFetching ? (
+                            <RefreshCw className="size-3 animate-spin" />
+                        ) : null}
+                    </div>
                 </div>
             </div>
 
@@ -167,6 +182,16 @@ export default function ManagerDashboardView() {
                 inspectItem={d.inspectItem}
                 tManager={d.translateManager}
                 onClose={() => d.setInspectItem(null)}
+            />
+
+            <DashboardReportPdfModal
+                open={exportOpen}
+                onClose={() => setExportOpen(false)}
+                audience="manager"
+                period={d.period}
+                fromDate={d.fromDate || undefined}
+                toDate={d.toDate || undefined}
+                scope="branch"
             />
         </DashboardFrame>
     );

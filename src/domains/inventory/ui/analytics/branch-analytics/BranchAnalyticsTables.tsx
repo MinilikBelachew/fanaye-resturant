@@ -1,6 +1,6 @@
 "use client";
 
-import { Boxes, FilterX, UtensilsCrossed } from "lucide-react";
+import { Boxes, FileSpreadsheet, FilterX, UtensilsCrossed } from "lucide-react";
 import { useTranslations } from "next-intl";
 import EmptyState from "@/components/custom/molecules/EmptyState";
 import UnderlineTabs from "@/components/custom/molecules/UnderlineTabs";
@@ -10,6 +10,8 @@ import type {
     BranchAnalyticsItem,
     BranchAnalyticsMenuItem,
 } from "@/context/services/inventoryApi";
+import type { AnalyticsRangeState } from "@/domains/inventory/ui/analytics/InventoryAnalyticsRangePicker";
+import InventoryStoreSheetPanel from "@/domains/inventory/ui/analytics/InventoryStoreSheetPanel";
 import { useBranchAnalyticsColumns } from "./branchAnalyticsColumns";
 import type { MenuRow } from "./branchAnalyticsTypes";
 
@@ -17,10 +19,11 @@ const TABLE_PAGE_SIZE = 10;
 
 type Props = {
     analytics: BranchAnalytics;
+    rangeState: AnalyticsRangeState;
     showMoney: boolean;
     daysCount: number;
-    tableTab: "items" | "menu";
-    onSwitchTableTab: (tab: "items" | "menu") => void;
+    tableTab: "items" | "menu" | "sheet";
+    onSwitchTableTab: (tab: "items" | "menu" | "sheet") => void;
     kindFilter: string;
     onChangeKindFilter: (value: string) => void;
     categoryFilter: string;
@@ -40,6 +43,7 @@ type Props = {
 
 export function BranchAnalyticsTables({
     analytics,
+    rangeState,
     showMoney,
     daysCount,
     tableTab,
@@ -93,6 +97,12 @@ export function BranchAnalyticsTables({
                         label: t("analyticsMenuItems"),
                         count: menuRows.length,
                         iconClassName: "text-emerald-600",
+                    },
+                    {
+                        id: "sheet",
+                        icon: FileSpreadsheet,
+                        label: t("storeSheetTab"),
+                        iconClassName: "text-amber-600",
                     },
                 ]}
                 endSlot={
@@ -166,7 +176,9 @@ export function BranchAnalyticsTables({
             />
 
             <div className="mt-4 space-y-3">
-                {tableTab === "items" ? (
+                {tableTab === "sheet" ? (
+                    <InventoryStoreSheetPanel rangeState={rangeState} />
+                ) : tableTab === "items" ? (
                     <DataTable
                         columns={columns}
                         data={filteredItems}

@@ -1,5 +1,6 @@
 "use client";
 
+import { Suspense } from "react";
 import { useTranslations } from "next-intl";
 import { RestorchSpinner } from "@/components/common/RestorchSpinner";
 import InventoryAnalyticsRangePicker from "@/domains/inventory/ui/analytics/InventoryAnalyticsRangePicker";
@@ -8,7 +9,7 @@ import { BranchAnalyticsTables } from "./branch-analytics/BranchAnalyticsTables"
 import { BranchAnalyticsTrendSection } from "./branch-analytics/BranchAnalyticsTrendSection";
 import { useBranchAnalyticsBoard } from "./branch-analytics/useBranchAnalyticsBoard";
 
-export default function InventoryAnalyticsBoard() {
+function InventoryAnalyticsBoardInner() {
     const t = useTranslations("inventory");
     const board = useBranchAnalyticsBoard();
 
@@ -42,6 +43,7 @@ export default function InventoryAnalyticsBoard() {
 
                     <BranchAnalyticsTables
                         analytics={board.analytics}
+                        rangeState={board.rangeState}
                         showMoney={board.showMoney}
                         daysCount={board.daysCount}
                         tableTab={board.tableTab}
@@ -74,5 +76,19 @@ export default function InventoryAnalyticsBoard() {
                 trend={board.trend}
             />
         </div>
+    );
+}
+
+export default function InventoryAnalyticsBoard() {
+    return (
+        <Suspense
+            fallback={
+                <div className="flex items-center justify-center rounded-2xl border border-hairline bg-surface-card py-16">
+                    <RestorchSpinner className="size-5" />
+                </div>
+            }
+        >
+            <InventoryAnalyticsBoardInner />
+        </Suspense>
     );
 }

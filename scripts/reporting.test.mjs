@@ -21,7 +21,10 @@ function loadReporting(name, mocks, cache = new Map()) {
     const fileUrl =
         name instanceof URL
             ? name
-            : new URL(`../src/domains/reporting/ui/${name}.tsx`, import.meta.url);
+            : new URL(
+                  `../src/domains/reporting/ui/${name}.tsx`,
+                  import.meta.url,
+              );
     if (cache.has(fileUrl.href)) return cache.get(fileUrl.href);
 
     const { outputText } = ts.transpileModule(readFileSync(fileUrl, "utf8"), {
@@ -54,9 +57,7 @@ function loadReporting(name, mocks, cache = new Map()) {
         ) {
             return require(id);
         }
-        throw Error(
-            `Missing test dependency: ${id} from ${fileUrl.pathname}`,
-        );
+        throw Error(`Missing test dependency: ${id} from ${fileUrl.pathname}`);
     };
 
     new Function("exports", "require", outputText)(exports, resolve);
@@ -166,7 +167,23 @@ test("DailyClosePanel manager mode renders summary, approves recon, switches dat
         "@/components/common/RestorchLoader": {
             RestorchLoader: ({ label }) => h("div", null, label),
         },
+        "@/lib/backendPdfDownload": {
+            downloadBackendPdf: async opts => {
+                pdfCalls.push(opts);
+            },
+        },
+        "@/lib/ethiopian-calendar": {
+            getSavedCalendarMode: () => "ETHIOPIAN",
+            parseYmdToLocalDate: ymd => new Date(`${ymd}T00:00:00Z`),
+            getEthiopianDateDetails: () => ({
+                monthNameEn: "Tahsas",
+                monthNameAm: "ታኅሣሥ",
+                date: 13,
+                year: 2019,
+            }),
+        },
         "@/lib/money": { formatEtb: v => `ETB ${Number(v).toFixed(2)}` },
+        "@/lib/toast": { toast: { info: () => {} } },
         "@/lib/i18nRuntime": { tRuntime: () => null },
         "@/lib/localizeApiError": {
             localizeApiError: v => String(v?.message ?? ""),
@@ -243,7 +260,10 @@ test("DailyClosePanel manager mode renders summary, approves recon, switches dat
         },
     };
 
-    const { default: DailyClosePanel } = loadReporting("DailyClosePanel", mocks);
+    const { default: DailyClosePanel } = loadReporting(
+        "DailyClosePanel",
+        mocks,
+    );
     const el = document.createElement("div");
     document.body.append(el);
     const root = createRoot(el);
@@ -269,23 +289,26 @@ test("DailyClosePanel manager mode renders summary, approves recon, switches dat
     await act(async () => {
         findButtons("managerDailyClose.approve")[0].click();
     });
-    assert.deepEqual(calls.find(c => c[0] === "approveRecon"), [
-        "approveRecon",
-        { reconciliationId: "rec-1" },
-    ]);
+    assert.deepEqual(
+        calls.find(c => c[0] === "approveRecon"),
+        ["approveRecon", { reconciliationId: "rec-1" }],
+    );
 
     // Single force cancel kitchen ticket
     await act(async () => {
         findButtons("managerDailyClose.forceCancel")[0].click();
     });
-    assert.deepEqual(calls.find(c => c[0] === "forceCancelTicket"), [
-        "forceCancelTicket",
-        {
-            orderItemId: "oi-9",
-            expectedVersion: 4,
-            reason: "managerDailyClose.forceReasonDefault",
-        },
-    ]);
+    assert.deepEqual(
+        calls.find(c => c[0] === "forceCancelTicket"),
+        [
+            "forceCancelTicket",
+            {
+                orderItemId: "oi-9",
+                expectedVersion: 4,
+                reason: "managerDailyClose.forceReasonDefault",
+            },
+        ],
+    );
 
     // Bulk force close tables opens confirmation dialog, then executes
     await act(async () => {
@@ -298,14 +321,17 @@ test("DailyClosePanel manager mode renders summary, approves recon, switches dat
             .find(b => b.textContent.includes("managerDailyClose.bulkCloseAll"))
             .click();
     });
-    assert.deepEqual(calls.find(c => c[0] === "forceCloseTable"), [
-        "forceCloseTable",
-        {
-            tableSessionId: "ts-5",
-            expectedVersion: 2,
-            reason: "managerDailyClose.forceReasonDefault",
-        },
-    ]);
+    assert.deepEqual(
+        calls.find(c => c[0] === "forceCloseTable"),
+        [
+            "forceCloseTable",
+            {
+                tableSessionId: "ts-5",
+                expectedVersion: 2,
+                reason: "managerDailyClose.forceReasonDefault",
+            },
+        ],
+    );
 
     // Switch to yesterday updates businessDate passed to query
     await act(async () => {
@@ -334,6 +360,7 @@ test("DailyClosePanel cashier mode hides manager-only steps and force controls",
         },
         "@/components/common/RestorchLoader": { RestorchLoader: noop },
         "@/lib/money": { formatEtb: String },
+        "@/lib/toast": { toast: { info: () => {} } },
         "@/lib/i18nRuntime": { tRuntime: () => null },
         "@/lib/localizeApiError": {
             localizeApiError: v => String(v?.message ?? ""),
@@ -411,7 +438,10 @@ test("DailyClosePanel cashier mode hides manager-only steps and force controls",
         },
     };
 
-    const { default: DailyClosePanel } = loadReporting("DailyClosePanel", mocks);
+    const { default: DailyClosePanel } = loadReporting(
+        "DailyClosePanel",
+        mocks,
+    );
     const el = document.createElement("div");
     document.body.append(el);
     const root = createRoot(el);
@@ -596,8 +626,13 @@ test("FbReportView switches tabs, filters categories, opens DishDetailView, and 
         ],
     };
 
+    const pdfCalls = [];
     const mocks = {
-        "next-intl": { useTranslations: ns => makeTranslations(ns) },
+        "next-intl": {
+            useTranslations: ns => makeTranslations(ns),
+            useLocale: () => "en",
+        },
+        "@/components/common/RestorchSpinner": { RestorchSpinner: noop },
         "@/components/custom/organisms/DataTable": ({
             data,
             columns,
@@ -623,7 +658,23 @@ test("FbReportView switches tabs, filters categories, opens DishDetailView, and 
             Button: ({ children, ...props }) => h("button", props, children),
         },
         "@/domains/catalog/application/menuImages": { imageForDish: () => "" },
+        "@/lib/backendPdfDownload": {
+            downloadBackendPdf: async opts => {
+                pdfCalls.push(opts);
+            },
+        },
+        "@/lib/ethiopian-calendar": {
+            getSavedCalendarMode: () => "ETHIOPIAN",
+            parseYmdToLocalDate: ymd => new Date(`${ymd}T00:00:00Z`),
+            getEthiopianDateDetails: () => ({
+                monthNameEn: "Tahsas",
+                monthNameAm: "ታኅሣሥ",
+                date: 13,
+                year: 2019,
+            }),
+        },
         "@/lib/money": { formatEtb: v => `ETB ${Number(v).toFixed(2)}` },
+        "@/lib/toast": { toast: { info: () => {} } },
         "@/lib/i18nRuntime": { tRuntime: () => null },
         "@/lib/localizeApiError": {
             localizeApiError: v => String(v?.message ?? ""),
@@ -732,12 +783,107 @@ test("FbReportView switches tabs, filters categories, opens DishDetailView, and 
         findButton(/fbReport\.tabStockVariance/).click();
     });
     assert.ok(el.textContent.includes("+ETB 220.00"));
+
+    // Export PDF button is moved out of FbReportView sub-tabs into top-right ManagerReportsHeaderBar
+    assert.equal(findButton(/fbReport\.exportBtn/), undefined);
+
+    // When opened via parent header bar, FbReportView renders FbReportPdfModal with A4 preview pages and Download PDF action
+    await act(() =>
+        root.render(
+            h(FbReportView, {
+                data: reportFixture,
+                isLoading: false,
+                isError: false,
+                pdfModalOpen: true,
+                onClosePdfModal: () => {},
+            }),
+        ),
+    );
+    assert.ok(el.textContent.includes("fbReport.exportModal.title"));
+    assert.ok(el.querySelectorAll(".dashboard-print-page").length >= 4);
+    await act(async () => {
+        findButton(/fbReport\.exportModal\.downloadPdfBtn/).click();
+    });
+    assert.equal(pdfCalls.length, 1);
+    assert.equal(pdfCalls[0].path, "/manager/reports/fb/pdf");
+    assert.equal(pdfCalls[0].params.calendar, "ETHIOPIAN");
+    assert.equal(pdfCalls[0].params.locale, "en");
+});
+
+test("ManagerReportsHeaderBar renders Export PDF in top-right toolbar only on F&B tab", async t => {
+    let exported = 0;
+    const mocks = {
+        "@/components/custom/molecules/DualCalendarDatePicker": noop,
+        "@/components/ui/button": {
+            Button: ({ children, ...props }) => h("button", props, children),
+        },
+        "@/lib/money": { formatEtb: String },
+        "@/lib/utils": { cn: (...xs) => xs.filter(Boolean).join(" ") },
+    };
+
+    const { ManagerReportsHeaderBar } = loadReporting(
+        "manager-reports/ManagerReportsHeaderBar",
+        mocks,
+    );
+    const el = document.createElement("div");
+    document.body.append(el);
+    const root = createRoot(el);
+    t.after(async () => {
+        await act(() => root.unmount());
+        el.remove();
+    });
+
+    const baseProps = {
+        t: makeTranslations("reports"),
+        refreshLabel: "Refresh",
+        report: undefined,
+        periods: [{ id: "day", label: "Daily" }],
+        period: "day",
+        fromDate: "",
+        toDate: "",
+        isCustomRange: false,
+        rangeLabel: null,
+        datePickerOpen: false,
+        setDatePickerOpen: () => {},
+        activeFetching: false,
+        onRefresh: () => {},
+        visibleSections: [],
+        section: "waiters",
+        chefEnabled: false,
+        pendingButcheryCash: 0,
+        onUpdateUrl: () => {},
+        onExportFbPdf: () => {
+            exported += 1;
+        },
+        fbExportLabel: "Export PDF",
+    };
+
+    await act(() => root.render(h(ManagerReportsHeaderBar, baseProps)));
+    assert.ok(!el.textContent.includes("Export PDF"));
+
+    await act(() =>
+        root.render(
+            h(ManagerReportsHeaderBar, { ...baseProps, section: "fb" }),
+        ),
+    );
+    assert.ok(el.textContent.includes("Export PDF"));
+    const exportBtn = [...el.querySelectorAll("button")].find(b =>
+        b.textContent.includes("Export PDF"),
+    );
+    await act(async () => {
+        exportBtn.click();
+    });
+    assert.equal(exported, 1);
 });
 
 test("FbReportView handles loading and error states with retry callback", async t => {
     let retries = 0;
     const mocks = {
-        "next-intl": { useTranslations: ns => makeTranslations(ns) },
+        "next-intl": {
+            useTranslations: ns => makeTranslations(ns),
+            useLocale: () => "en",
+        },
+        "@/components/common/RestorchSpinner": { RestorchSpinner: noop },
         "@/components/custom/organisms/DataTable": noop,
         "@/components/ui/badge": {
             Badge: ({ children }) => h("span", null, children),
@@ -746,7 +892,19 @@ test("FbReportView handles loading and error states with retry callback", async 
             Button: ({ children, ...props }) => h("button", props, children),
         },
         "@/domains/catalog/application/menuImages": { imageForDish: () => "" },
+        "@/lib/backendPdfDownload": { downloadBackendPdf: async () => {} },
+        "@/lib/ethiopian-calendar": {
+            getSavedCalendarMode: () => "ETHIOPIAN",
+            parseYmdToLocalDate: ymd => new Date(`${ymd}T00:00:00Z`),
+            getEthiopianDateDetails: () => ({
+                monthNameEn: "Tahsas",
+                monthNameAm: "ታኅሣሥ",
+                date: 13,
+                year: 2019,
+            }),
+        },
         "@/lib/money": { formatEtb: String },
+        "@/lib/toast": { toast: { info: () => {} } },
         "@/lib/i18nRuntime": { tRuntime: () => null },
         "@/lib/localizeApiError": {
             localizeApiError: v => String(v?.message ?? ""),

@@ -261,7 +261,8 @@ test("ManagerPage & ManagerDashboardView preserve KPIs, period controls, all 7 A
         },
         "@/components/custom/organisms/DashboardFrame": {
             __esModule: true,
-            default: ({ children }) => h("div", { "data-frame": "1" }, children),
+            default: ({ children }) =>
+                h("div", { "data-frame": "1" }, children),
         },
         "@/components/custom/organisms/PageHeader": {
             __esModule: true,
@@ -296,11 +297,20 @@ test("ManagerPage & ManagerDashboardView preserve KPIs, period controls, all 7 A
         },
         "@/domains/reporting/ui/ManagerDashboardTables": {
             FloorSnapshotTable: ({ tables }) =>
-                h("div", { "data-table": "floor", "data-count": tables.length }),
+                h("div", {
+                    "data-table": "floor",
+                    "data-count": tables.length,
+                }),
             RecentAuditTable: ({ events }) =>
-                h("div", { "data-table": "audit", "data-count": events.length }),
+                h("div", {
+                    "data-table": "audit",
+                    "data-count": events.length,
+                }),
             WaiterPerformanceTable: ({ rows }) =>
-                h("div", { "data-table": "waiters", "data-count": rows.length }),
+                h("div", {
+                    "data-table": "waiters",
+                    "data-count": rows.length,
+                }),
         },
         "@/components/custom/molecules/DualCalendarDatePicker": {
             __esModule: true,
@@ -339,6 +349,11 @@ test("ManagerPage & ManagerDashboardView preserve KPIs, period controls, all 7 A
         "@/domains/notifications/application/useRealtimePollMs": {
             useRealtimePollMs: ms => ms,
             usePollingOptions: () => ({ pollingInterval: 5000 }),
+        },
+        "./dashboard-export/DashboardReportPdfModal": {
+            __esModule: true,
+            default: ({ open }) =>
+                open ? h("div", { "data-export-modal": "1" }) : null,
         },
         "@/context/services/managerDashboardApi": {
             useGetManagerDashboardQuery: arg => {
@@ -552,7 +567,10 @@ test("ManagerDashboard split modules stay compact (< 500 lines each)", () => {
     const pageLines = readFileSync(pageUrl, "utf8").split(/\r?\n/).length;
     assert.ok(pageLines <= 25, `manager/page.tsx too large: ${pageLines}`);
 
-    const reportingUi = new URL("../src/domains/reporting/ui/", import.meta.url);
+    const reportingUi = new URL(
+        "../src/domains/reporting/ui/",
+        import.meta.url,
+    );
     const viewLines = readFileSync(
         new URL("ManagerDashboardView.tsx", reportingUi),
         "utf8",
