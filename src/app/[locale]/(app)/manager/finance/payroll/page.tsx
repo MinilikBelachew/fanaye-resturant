@@ -1,5 +1,5 @@
 import PayrollBoard from "@/domains/finance/ui/PayrollBoard";
 
 export default function ManagerFinancePayrollPage() {
-    return <PayrollBoard />;
+    return <PayrollBoard audience="manager" />;
 }

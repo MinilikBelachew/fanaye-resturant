@@ -27,6 +27,10 @@ export function useStaffHr(
         emergencyContactName: "",
         emergencyContactPhone: "",
         hrNotes: "",
+        bankName: "",
+        bankAccountNumber: "",
+        tinNumber: "",
+        pensionExempt: false,
     });
     const [overrideDraft, setOverrideDraft] = useState<Record<string, string>>(
         {},
@@ -52,6 +56,10 @@ export function useStaffHr(
             emergencyContactName: member.emergencyContactName ?? "",
             emergencyContactPhone: member.emergencyContactPhone ?? "",
             hrNotes: member.hrNotes ?? "",
+            bankName: member.bankName ?? "",
+            bankAccountNumber: member.bankAccountNumber ?? "",
+            tinNumber: member.tinNumber ?? "",
+            pensionExempt: Boolean(member.pensionExempt),
         });
     }, [member]);
 
@@ -89,6 +97,11 @@ export function useStaffHr(
                     emergencyContactPhone:
                         hrForm.emergencyContactPhone.trim() || undefined,
                     hrNotes: hrForm.hrNotes.trim() || undefined,
+                    bankName: hrForm.bankName.trim() || undefined,
+                    bankAccountNumber:
+                        hrForm.bankAccountNumber.trim() || undefined,
+                    tinNumber: hrForm.tinNumber.trim() || undefined,
+                    pensionExempt: hrForm.pensionExempt,
                 },
             }).unwrap();
 

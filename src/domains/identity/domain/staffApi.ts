@@ -59,6 +59,10 @@ export type AdminStaffMember = {
     emergencyContactPhone?: string | null;
     hrNotes?: string | null;
     annualLeaveBalanceDays?: number | null;
+    bankName?: string | null;
+    bankAccountNumber?: string | null;
+    tinNumber?: string | null;
+    pensionExempt?: boolean;
     photoId?: string | null;
     photoPath?: string | null;
 };

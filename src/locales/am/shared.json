@@ -3694,7 +3694,26 @@
             "stationDeactivatedHistory": "ክፍሉ የተያያዙ ምግቦች ወይም ትዕዛዞች ስላሉት ቦዝኗል።",
             "noTablesDeletedOpenFirst": "ምንም ጠረጴዛ አልተሰረዘም። መጀመሪያ ክፍት ቆይታዎችን ይዝጉ።",
             "slugLowercaseRules": "Slug በትንሽ ፊደላት፣ ቁጥሮች እና ሰረዝ (-) ብቻ መሆን አለበት።",
-            "planCodeRules": "የእቅድ ኮድ ፊደላት፣ ቁጥሮች ወይም የግርጌ መስመር (_) መሆን አለበት።"
+            "planCodeRules": "የእቅድ ኮድ ፊደላት፣ ቁጥሮች ወይም የግርጌ መስመር (_) መሆን አለበት።",
+            "payrollRunOtherBranch": "ይህ የደመወዝ ዙር የሌላ ቅርንጫፍ ነው።",
+            "payrollRunDuplicate": "ለዚህ ቅርንጫፍ እና ወቅት የደመወዝ ዙር አስቀድሞ አለ።",
+            "payrollRunRecalcDraftOnly": "እንደገና ማስላት የሚቻለው በረቂቅ (DRAFT) ሁኔታ ላይ ያለ ዙርን ብቻ ነው።",
+            "payrollRunCancelPaid": "የተከፈለ የደመወዝ ዙርን መሰረዝ አይቻልም።",
+            "payrollRunCancelHasPaidLines": "አስቀድሞ የተከፈሉ መስመሮች ያሉበትን ዙር መሰረዝ አይቻልም።",
+            "payrollTenantSettingsOwnerOnly": "የድርጅቱን ነባሪ የደመወዝ ቅንብር መቀየር የሚችሉት የምግብ ቤቱ ባለቤቶች ብቻ ናቸው።",
+            "payrollSelectBranchOverride": "የቅርንጫፍ ደረጃ ለውጥ ለማድረግ ቅርንጫፍ ይምረጡ።",
+            "advanceNotFound": "የቅድሚያ ክፍያው አልተገኘም።",
+            "advanceCancelSettled": "አስቀድሞ የተወራረደ ቅድሚያ ክፍያን መሰረዝ አይቻልም።",
+            "advanceDetachBeforeCancel": "ከመሰረዝዎ በፊት ይህን ቅድሚያ ክፍያ ከረቂቅ የደመወዝ መስመሩ ላይ ያንሱት።",
+            "advanceAlreadyCancelled": "ቅድሚያ ክፍያው አስቀድሞ ተሰርዟል።",
+            "advanceCannotChange": "ይህ ቅድሚያ ክፍያ ከዚህ በኋላ መቀየር አይችልም።",
+            "advanceAlreadyAttached": "ቅድሚያ ክፍያው ከሌላ የደመወዝ መስመር ጋር አስቀድሞ ተያይዟል።",
+            "shortageRecordNotFound": "የጉድለት መዝገቡ አልተገኘም።",
+            "shortageAlreadySettled": "ይህ ጉድለት አስቀድሞ ተወራርዷል።",
+            "shortageAlreadyLinked": "ጉድለቱ ከሌላ የደመወዝ መስመር ጋር አስቀድሞ ተያይዟል።",
+            "tipPoolNoEligibleLines": "ጉርሻ ለማከፋፈል ብቁ የሆኑ ያልተከፈሉ መስመሮች የሉም።",
+            "tipPoolZeroWeight": "የተመረጡት ሰራተኞች ለክፍፍል የተመዘገበ ቀን ወይም ሰዓት የላቸውም። በእኩል ክፍፍል ይጠቀሙ።",
+            "tipPoolRunLocked": "በተከፈለ ወይም በተሰረዘ ዙር ላይ ጉርሻ ማከፋፈል አይቻልም።"
         }
     },
     "opsNotifications": {

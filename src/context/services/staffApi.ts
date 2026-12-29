@@ -74,6 +74,10 @@ export type UpdateAdminStaffBody = {
     emergencyContactPhone?: string;
     hrNotes?: string;
     annualLeaveBalanceDays?: number;
+    bankName?: string;
+    bankAccountNumber?: string;
+    tinNumber?: string;
+    pensionExempt?: boolean;
     photoId?: string | null;
     licencePlate?: string;
     vehicleDesc?: string;
@@ -95,6 +99,10 @@ export type AdminStaffDetail = AdminStaffMember & {
     emergencyContactPhone?: string | null;
     hrNotes?: string | null;
     annualLeaveBalanceDays?: number | null;
+    bankName?: string | null;
+    bankAccountNumber?: string | null;
+    tinNumber?: string | null;
+    pensionExempt?: boolean;
     photoId?: string | null;
     photoPath?: string | null;
 };

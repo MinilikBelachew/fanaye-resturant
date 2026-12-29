@@ -45,6 +45,7 @@ export interface TenantSite {
     publicPath: string;
     publicUrl?: string;
     calendarPreference?: "ETHIOPIAN" | "GREGORIAN" | string;
+    payrollMode?: "SIMPLE_NET" | "ETHIOPIAN_TAX" | string;
     autoApproveSupplyRequests?: boolean;
     requireDriverForDispatch?: boolean;
     featureInventory?: boolean;
@@ -95,6 +96,7 @@ export interface UpdateSitePayload {
     profile?: Partial<TenantProfile>;
     draftData?: Record<string, unknown>;
     calendarPreference?: "ETHIOPIAN" | "GREGORIAN" | string;
+    payrollMode?: "SIMPLE_NET" | "ETHIOPIAN_TAX" | string;
     autoApproveSupplyRequests?: boolean;
     requireDriverForDispatch?: boolean;
     featureInventory?: boolean;
@@ -113,7 +115,7 @@ export const siteApi = api.injectEndpoints({
         }),
         updateTenantSite: builder.mutation<SiteResponse, UpdateSitePayload>({
             query: body => ({ url: "/site", method: "PUT", body }),
-            invalidatesTags: ["Site"],
+            invalidatesTags: ["Site", "Floor"],
         }),
         publishTenantSite: builder.mutation<SiteResponse, void>({
             query: () => ({ url: "/site/publish", method: "POST" }),

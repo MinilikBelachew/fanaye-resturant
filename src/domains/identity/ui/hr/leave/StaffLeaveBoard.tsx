@@ -88,9 +88,11 @@ export default function StaffLeaveBoard({
     const [reason, setReason] = useState("");
     const [newTypeName, setNewTypeName] = useState("");
     const [newDefaultDays, setNewDefaultDays] = useState("0");
+    const [newTypeIsPaid, setNewTypeIsPaid] = useState(true);
     const [editingTypeId, setEditingTypeId] = useState<string | null>(null);
     const [editName, setEditName] = useState("");
     const [editDefaultDays, setEditDefaultDays] = useState("0");
+    const [editTypeIsPaid, setEditTypeIsPaid] = useState(true);
 
     useEffect(() => {
         if (!leaveTypeId && defaultTypeId) setLeaveTypeId(defaultTypeId);
@@ -114,10 +116,12 @@ export default function StaffLeaveBoard({
                 name,
                 defaultDays: Number.isFinite(days) ? days : 0,
                 tracksBalance: true,
+                isPaid: newTypeIsPaid,
             }).unwrap();
             toast.success(t("leaveTypeCreated"));
             setNewTypeName("");
             setNewDefaultDays("0");
+            setNewTypeIsPaid(true);
         } catch (err) {
             toast.fromUnknown(err, t("leaveTypeCreateError"));
         }
@@ -127,10 +131,12 @@ export default function StaffLeaveBoard({
         id: string;
         name: string;
         defaultDays: number;
+        isPaid: boolean;
     }) {
         setEditingTypeId(type.id);
         setEditName(type.name);
         setEditDefaultDays(String(type.defaultDays ?? 0));
+        setEditTypeIsPaid(type.isPaid !== false);
     }
 
     async function onSaveEdit() {
@@ -146,6 +152,7 @@ export default function StaffLeaveBoard({
                 id: editingTypeId,
                 name,
                 defaultDays: Number.isFinite(days) ? days : 0,
+                isPaid: editTypeIsPaid,
             }).unwrap();
             toast.success(t("leaveTypeUpdated"));
             setEditingTypeId(null);
@@ -240,6 +247,9 @@ export default function StaffLeaveBoard({
                                 <th className="px-3 py-2 font-medium">
                                     {t("globalDays")}
                                 </th>
+                                <th className="px-3 py-2 font-medium">
+                                    {t("leavePayRuleCol")}
+                                </th>
                                 <th className="px-3 py-2 font-medium text-right">
                                     {t("colActions")}
                                 </th>
@@ -292,6 +302,46 @@ export default function StaffLeaveBoard({
                                             />
                                         ) : (
                                             type.defaultDays
+                                        )}
+                                    </td>
+                                    <td className="px-3 py-2">
+                                        {editingTypeId === type.id ? (
+                                            <Select
+                                                value={
+                                                    editTypeIsPaid
+                                                        ? "PAID"
+                                                        : "UNPAID"
+                                                }
+                                                onValueChange={v =>
+                                                    setEditTypeIsPaid(
+                                                        v === "PAID",
+                                                    )
+                                                }
+                                            >
+                                                <SelectTrigger className="h-9 w-28 rounded-lg border-hairline bg-background text-[12px]">
+                                                    <SelectValue />
+                                                </SelectTrigger>
+                                                <SelectContent className="rounded-xl">
+                                                    <SelectItem value="PAID">
+                                                        {t("leavePaidTag")}
+                                                    </SelectItem>
+                                                    <SelectItem value="UNPAID">
+                                                        {t("leaveUnpaidTag")}
+                                                    </SelectItem>
+                                                </SelectContent>
+                                            </Select>
+                                        ) : (
+                                            <span
+                                                className={`rounded-md px-2 py-0.5 text-[11px] font-medium ${
+                                                    type.isPaid !== false
+                                                        ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                                                        : "bg-amber-500/15 text-amber-800 dark:text-amber-300"
+                                                }`}
+                                            >
+                                                {type.isPaid !== false
+                                                    ? t("leavePaidTag")
+                                                    : t("leaveUnpaidTag")}
+                                            </span>
                                         )}
                                     </td>
                                     <td className="px-3 py-2 text-right">
@@ -389,6 +439,27 @@ export default function StaffLeaveBoard({
                             className="h-10 w-full rounded-xl border border-hairline bg-background px-3 text-[13px]"
                         />
                     </label>
+                    <div className="w-32 space-y-1 text-[12px]">
+                        <span className="font-medium text-slate-gray">
+                            {t("leavePayRuleCol")}
+                        </span>
+                        <Select
+                            value={newTypeIsPaid ? "PAID" : "UNPAID"}
+                            onValueChange={v => setNewTypeIsPaid(v === "PAID")}
+                        >
+                            <SelectTrigger className="h-10 w-full rounded-xl border-hairline bg-background text-[13px]">
+                                <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent className="rounded-xl">
+                                <SelectItem value="PAID">
+                                    {t("leavePaidTag")}
+                                </SelectItem>
+                                <SelectItem value="UNPAID">
+                                    {t("leaveUnpaidTag")}
+                                </SelectItem>
+                            </SelectContent>
+                        </Select>
+                    </div>
                     <button
                         type="submit"
                         disabled={creatingType.isLoading}

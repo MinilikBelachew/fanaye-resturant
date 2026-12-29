@@ -40,6 +40,7 @@ import RoleAccessSettingsPanel from "@/domains/identity/ui/permissions/RoleAcces
 import WaiterFloorModeSettingsCard from "@/domains/floor/ui/WaiterFloorModeSettingsCard";
 import PaymentBanksSettingsCard from "@/domains/payments/ui/PaymentBanksSettingsCard";
 import ButcherySettingsCard from "@/domains/butchery/ui/ButcherySettingsCard";
+import BranchPayrollOverridesCard from "@/domains/finance/ui/payroll/BranchPayrollOverridesCard";
 import {
     useGetTenantSiteQuery,
     useUpdateTenantSiteMutation,
@@ -143,6 +144,9 @@ export default function OwnerSettingsPage() {
     const [calendarMode, setCalendarMode] = useState<CalendarMode>(
         getSavedCalendarMode(),
     );
+    const [payrollMode, setPayrollMode] = useState<
+        "SIMPLE_NET" | "ETHIOPIAN_TAX"
+    >("SIMPLE_NET");
     const [autoApproveSupplyRequests, setAutoApproveSupplyRequests] =
         useState(false);
     const [requireDriverForDispatch, setRequireDriverForDispatch] =
@@ -173,6 +177,11 @@ export default function OwnerSettingsPage() {
             setCalendarMode(site.calendarPreference as CalendarMode);
             setSavedCalendarMode(site.calendarPreference as CalendarMode);
         }
+        setPayrollMode(
+            site.payrollMode === "ETHIOPIAN_TAX"
+                ? "ETHIOPIAN_TAX"
+                : "SIMPLE_NET",
+        );
         setSlugTouched(false);
     }, [site]);
 
@@ -183,6 +192,7 @@ export default function OwnerSettingsPage() {
             slug.trim() !== (site.slug || "").trim() ||
             (logoUrl || "") !== (site.theme?.logoUrl || "") ||
             calendarMode !== (site.calendarPreference || "ETHIOPIAN") ||
+            payrollMode !== (site.payrollMode || "SIMPLE_NET") ||
             autoApproveSupplyRequests !==
                 Boolean(site.autoApproveSupplyRequests) ||
             requireDriverForDispatch !==
@@ -200,6 +210,7 @@ export default function OwnerSettingsPage() {
         slug,
         logoUrl,
         calendarMode,
+        payrollMode,
         autoApproveSupplyRequests,
         requireDriverForDispatch,
         featureInventory,
@@ -229,6 +240,7 @@ export default function OwnerSettingsPage() {
                     logoUrl: logoUrl || null,
                 },
                 calendarPreference: calendarMode,
+                payrollMode,
                 autoApproveSupplyRequests,
                 requireDriverForDispatch,
                 featureInventory,
@@ -255,6 +267,11 @@ export default function OwnerSettingsPage() {
                     result.data.calendarPreference as CalendarMode,
                 );
             }
+            setPayrollMode(
+                result.data.payrollMode === "ETHIOPIAN_TAX"
+                    ? "ETHIOPIAN_TAX"
+                    : "SIMPLE_NET",
+            );
             toast.success(t("settingsSaved"));
         } catch (err: unknown) {
             toast.fromUnknown(err, t("settingsSaveError"));
@@ -453,7 +470,55 @@ export default function OwnerSettingsPage() {
                                     </p>
                                 </button>
                             </div>
+
+                            <div className="space-y-2 border-t border-hairline pt-3">
+                                <h3 className="text-[12px] font-normal text-foreground sm:text-[13px] sm:font-medium">
+                                    {tPage("payrollModeHeading")}
+                                </h3>
+                                <div className="grid grid-cols-1 gap-1.5 rounded-lg border border-hairline bg-secondary/40 p-1 sm:grid-cols-2">
+                                    <button
+                                        type="button"
+                                        onClick={() =>
+                                            setPayrollMode("SIMPLE_NET")
+                                        }
+                                        className={cn(
+                                            "min-w-0 rounded-md px-2.5 py-2 text-left transition-colors sm:px-3 sm:py-2.5",
+                                            payrollMode === "SIMPLE_NET"
+                                                ? "bg-card text-foreground shadow-xs"
+                                                : "text-muted-foreground hover:bg-card/50 hover:text-foreground",
+                                        )}
+                                    >
+                                        <p className="text-[11px] font-normal sm:text-[12px] sm:font-medium">
+                                            {tPage("simpleNetLabel")}
+                                        </p>
+                                        <p className="mt-0.5 truncate text-[10px] font-normal opacity-80 sm:text-[11px]">
+                                            {tPage("simpleNetDesc")}
+                                        </p>
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() =>
+                                            setPayrollMode("ETHIOPIAN_TAX")
+                                        }
+                                        className={cn(
+                                            "min-w-0 rounded-md px-2.5 py-2 text-left transition-colors sm:px-3 sm:py-2.5",
+                                            payrollMode === "ETHIOPIAN_TAX"
+                                                ? "bg-card text-foreground shadow-xs"
+                                                : "text-muted-foreground hover:bg-card/50 hover:text-foreground",
+                                        )}
+                                    >
+                                        <p className="text-[11px] font-normal sm:text-[12px] sm:font-medium">
+                                            {tPage("ethiopianTaxLabel")}
+                                        </p>
+                                        <p className="mt-0.5 truncate text-[10px] font-normal opacity-80 sm:text-[11px]">
+                                            {tPage("ethiopianTaxDesc")}
+                                        </p>
+                                    </button>
+                                </div>
+                            </div>
                         </section>
+
+                        <BranchPayrollOverridesCard />
                     </div>
 
                     <section className="h-fit rounded-xl border border-hairline bg-card p-3 sm:p-5 lg:sticky lg:top-4">

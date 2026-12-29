@@ -177,14 +177,16 @@ export default function StaffProfileBoard() {
                         <Input
                             value={staff.name}
                             readOnly
+                            disabled
                             aria-label={t("name")}
-                            className="h-11 rounded-xl bg-secondary/40"
+                            className="h-11 rounded-xl bg-secondary/40 disabled:cursor-not-allowed disabled:opacity-80"
                         />
                         <Input
                             value={staff.email || ""}
                             readOnly
+                            disabled
                             aria-label={t("email")}
-                            className="h-11 rounded-xl bg-secondary/40"
+                            className="h-11 rounded-xl bg-secondary/40 disabled:cursor-not-allowed disabled:opacity-80"
                         />
                     </div>
                 </div>

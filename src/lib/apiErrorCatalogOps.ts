@@ -61,6 +61,33 @@ export const API_ERROR_CATALOG_OPS: Record<string, string> = {
     "payroll is for managers and owners": "payrollOwnersManagers",
     "payroll line not found": "payrollLineNotFound",
     "payroll run not found": "payrollRunNotFound",
+    "this payroll run belongs to another branch": "payrollRunOtherBranch",
+    "a payroll run already exists for this branch and period":
+        "payrollRunDuplicate",
+    "only draft payroll runs can be recalculated": "payrollRunRecalcDraftOnly",
+    "cannot cancel a paid payroll run": "payrollRunCancelPaid",
+    "cannot cancel a run that already has paid lines":
+        "payrollRunCancelHasPaidLines",
+    "only restaurant owners can update tenant payroll defaults":
+        "payrollTenantSettingsOwnerOnly",
+    "select a branch to set a branch-level override":
+        "payrollSelectBranchOverride",
+    "advance not found": "advanceNotFound",
+    "cannot cancel an already settled advance": "advanceCancelSettled",
+    "detach this advance from its draft payroll line before cancelling":
+        "advanceDetachBeforeCancel",
+    "advance is already cancelled": "advanceAlreadyCancelled",
+    "advance can no longer be changed": "advanceCannotChange",
+    "advance is already attached to another payroll line":
+        "advanceAlreadyAttached",
+    "shortage record not found": "shortageRecordNotFound",
+    "this shortage is already settled": "shortageAlreadySettled",
+    "shortage is already linked to another payroll line":
+        "shortageAlreadyLinked",
+    "no eligible unpaid lines to split tips": "tipPoolNoEligibleLines",
+    "selected staff have zero recorded days or hours for weighted split. use equal split instead":
+        "tipPoolZeroWeight",
+    "cannot distribute tips on a paid or cancelled run": "tipPoolRunLocked",
     "phase 2 transfers must ship from the main warehouse":
         "phase2TransfersWarehouse",
     "pick a staff member for this leave": "pickStaffForLeave",

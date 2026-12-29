@@ -8,7 +8,12 @@ import {
     SelectTrigger,
     SelectValue,
 } from "@/components/ui/select";
+import { useListPaymentBankCatalogQuery } from "@/context/services/paymentBanksApi";
 import { formatEtb } from "@/lib/money";
+import {
+    FALLBACK_PAYMENT_BANK_KEYS,
+    paymentBankLabel,
+} from "@/lib/paymentBanks";
 import type { useStaffHr } from "./useStaffHr";
 
 export default function StaffHrSection({
@@ -17,6 +22,8 @@ export default function StaffHrSection({
     hr: ReturnType<typeof useStaffHr>;
 }) {
     const t = useTranslations("managerStaffDetail");
+    const tBanks = useTranslations("paymentBanks");
+    const { data: bankCatalogRes } = useListPaymentBankCatalogQuery();
     const {
         hrForm,
         setHrForm,
@@ -27,6 +34,36 @@ export default function StaffHrSection({
         updatingStaff,
         onSaveHr,
     } = hr;
+
+    const bankOptions = (() => {
+        const active = bankCatalogRes?.data?.filter(b => b.active) ?? [];
+        const base =
+            active.length > 0
+                ? active.map(b => ({
+                      key: b.key,
+                      label: paymentBankLabel(
+                          b.key,
+                          { [b.key.toLowerCase()]: b.label },
+                          tBanks,
+                      ),
+                  }))
+                : FALLBACK_PAYMENT_BANK_KEYS.map(key => ({
+                      key,
+                      label: paymentBankLabel(key, undefined, tBanks),
+                  }));
+        const current = hrForm.bankName.trim();
+        if (
+            current &&
+            !base.some(
+                o =>
+                    o.label.toLowerCase() === current.toLowerCase() ||
+                    o.key.toLowerCase() === current.toLowerCase(),
+            )
+        ) {
+            return [{ key: current, label: current }, ...base];
+        }
+        return base;
+    })();
     return (
         <>
             <form
@@ -114,6 +151,9 @@ export default function StaffHrSection({
                                 <SelectItem value="HOURLY">
                                     {t("payTypes.HOURLY")}
                                 </SelectItem>
+                                <SelectItem value="DAILY">
+                                    {t("payTypes.DAILY")}
+                                </SelectItem>
                             </SelectContent>
                         </Select>
                     </div>
@@ -124,8 +164,18 @@ export default function StaffHrSection({
                         type="number"
                         hint={
                             hrForm.basePay
-                                ? formatEtb(Number(hrForm.basePay) || 0)
-                                : undefined
+                                ? `${formatEtb(Number(hrForm.basePay) || 0)} ${
+                                      hrForm.payType === "HOURLY"
+                                          ? t("payUnitHourly")
+                                          : hrForm.payType === "DAILY"
+                                            ? t("payUnitDaily")
+                                            : t("payUnitMonthly")
+                                  }`
+                                : hrForm.payType === "HOURLY"
+                                  ? t("payHintHourly")
+                                  : hrForm.payType === "DAILY"
+                                    ? t("payHintDaily")
+                                    : t("payHintMonthly")
                         }
                     />
                     <HrField
@@ -162,6 +212,72 @@ export default function StaffHrSection({
                             }))
                         }
                     />
+                    <div className="space-y-1 text-[12px]">
+                        <span className="font-medium text-slate-gray">
+                            {t("hrBankName")}
+                        </span>
+                        <Select
+                            value={hrForm.bankName || undefined}
+                            onValueChange={v =>
+                                setHrForm(s => ({
+                                    ...s,
+                                    bankName: v,
+                                }))
+                            }
+                        >
+                            <SelectTrigger className="h-10 w-full rounded-xl border-hairline text-[13px] shadow-none">
+                                <SelectValue placeholder={t("hrPick")} />
+                            </SelectTrigger>
+                            <SelectContent className="rounded-xl">
+                                {bankOptions.map(opt => (
+                                    <SelectItem key={opt.key} value={opt.label}>
+                                        {opt.label}
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                    </div>
+                    <HrField
+                        label={t("hrBankAccount")}
+                        value={hrForm.bankAccountNumber}
+                        onChange={v =>
+                            setHrForm(s => ({
+                                ...s,
+                                bankAccountNumber: v,
+                            }))
+                        }
+                    />
+                    <HrField
+                        label={t("hrTinNumber")}
+                        value={hrForm.tinNumber}
+                        onChange={v =>
+                            setHrForm(s => ({
+                                ...s,
+                                tinNumber: v,
+                            }))
+                        }
+                    />
+                    <label className="flex items-center justify-between gap-3 rounded-xl border border-hairline bg-background px-3 py-2 text-[12px] sm:col-span-2 lg:col-span-3">
+                        <span>
+                            <span className="font-medium text-foreground">
+                                {t("hrPensionExempt")}
+                            </span>
+                            <span className="block text-[11px] text-slate-gray">
+                                {t("hrPensionExemptHint")}
+                            </span>
+                        </span>
+                        <input
+                            type="checkbox"
+                            checked={hrForm.pensionExempt}
+                            onChange={e =>
+                                setHrForm(s => ({
+                                    ...s,
+                                    pensionExempt: e.target.checked,
+                                }))
+                            }
+                            className="size-4 accent-primary"
+                        />
+                    </label>
                     <div className="space-y-2 sm:col-span-2 lg:col-span-3">
                         <p className="text-[12px] font-medium text-slate-gray">
                             {t("hrLeaveBalances")}

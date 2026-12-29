@@ -20,6 +20,7 @@ export type HrLeaveType = {
     id: string;
     name: string;
     tracksBalance: boolean;
+    isPaid: boolean;
     defaultDays: number;
     isDefault: boolean;
     isActive: boolean;
@@ -99,6 +100,7 @@ export const hrApi = api.injectEndpoints({
                 name: string;
                 defaultDays?: number;
                 tracksBalance?: boolean;
+                isPaid?: boolean;
                 sortOrder?: number;
             }
         >({
@@ -116,6 +118,7 @@ export const hrApi = api.injectEndpoints({
                 name?: string;
                 defaultDays?: number;
                 tracksBalance?: boolean;
+                isPaid?: boolean;
                 isActive?: boolean;
                 sortOrder?: number;
             }

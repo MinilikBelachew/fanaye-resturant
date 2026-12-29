@@ -3694,7 +3694,26 @@
             "stationDeactivatedHistory": "Station has associated menu items, orders, or history and was deactivated.",
             "noTablesDeletedOpenFirst": "No tables deleted. Close open sessions first.",
             "slugLowercaseRules": "Slug must be lowercase letters, numbers, and hyphens.",
-            "planCodeRules": "Plan code must be letters, numbers, or underscores."
+            "planCodeRules": "Plan code must be letters, numbers, or underscores.",
+            "payrollRunOtherBranch": "This payroll run belongs to another branch.",
+            "payrollRunDuplicate": "A payroll run already exists for this branch and period.",
+            "payrollRunRecalcDraftOnly": "Only draft payroll runs can be recalculated.",
+            "payrollRunCancelPaid": "Cannot cancel a paid payroll run.",
+            "payrollRunCancelHasPaidLines": "Cannot cancel a run that already has paid lines.",
+            "payrollTenantSettingsOwnerOnly": "Only restaurant owners can update tenant payroll defaults.",
+            "payrollSelectBranchOverride": "Select a branch to set a branch-level override.",
+            "advanceNotFound": "Advance not found.",
+            "advanceCancelSettled": "Cannot cancel an already settled advance.",
+            "advanceDetachBeforeCancel": "Detach this advance from its draft payroll line before cancelling.",
+            "advanceAlreadyCancelled": "Advance is already cancelled.",
+            "advanceCannotChange": "Advance can no longer be changed.",
+            "advanceAlreadyAttached": "Advance is already attached to another payroll line.",
+            "shortageRecordNotFound": "Shortage record not found.",
+            "shortageAlreadySettled": "This shortage is already settled.",
+            "shortageAlreadyLinked": "Shortage is already linked to another payroll line.",
+            "tipPoolNoEligibleLines": "No eligible unpaid lines to split tips.",
+            "tipPoolZeroWeight": "Selected staff have zero recorded days or hours for weighted split. Use Equal split instead.",
+            "tipPoolRunLocked": "Cannot distribute tips on a paid or cancelled run."
         }
     },
     "opsNotifications": {
