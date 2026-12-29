@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import {
     useCreateInventoryIngredientMutation,
     useCreateMainWarehouseMutation,
+    useDeleteInventoryCountMutation,
     useDeleteInventoryIngredientMutation,
     useDeleteYieldTestMutation,
     useDisableMainWarehouseMutation,
@@ -114,6 +115,7 @@ export function useInventoryBoardActions({
     const [startCount, starting] = useStartInventoryCountMutation();
     const [updateLines, savingLines] = useUpdateInventoryCountLinesMutation();
     const [postCount, posting] = usePostInventoryCountMutation();
+    const [deleteCount, deletingCount] = useDeleteInventoryCountMutation();
 
     const [ingForm, setIngForm] = useState<NewIngredientFormState>({
         name: "",
@@ -553,6 +555,20 @@ export function useInventoryBoardActions({
         }
     }
 
+    async function onDeleteCount(id: string) {
+        try {
+            await deleteCount(id).unwrap();
+            if (activeCountId === id) {
+                setActiveCountId(null);
+                setCountEdits({});
+                setCountUnits({});
+            }
+            toast.success(t("toastCountDeleted"));
+        } catch (err) {
+            toast.fromUnknown(err, t("errDeleteCount"));
+        }
+    }
+
     const selectedWaste = ingredientOptions.find(
         i => i.id === wasteForm.ingredientId,
     );
@@ -616,6 +632,7 @@ export function useInventoryBoardActions({
         startingIsLoading: starting.isLoading,
         savingLinesIsLoading: savingLines.isLoading,
         postingIsLoading: posting.isLoading,
+        deletingCountIsLoading: deletingCount.isLoading,
         ingForm,
         setIngForm,
         wasteForm,
@@ -654,6 +671,7 @@ export function useInventoryBoardActions({
         onStartCount,
         onSaveCountLines,
         onPostCount,
+        onDeleteCount,
         selectedWaste,
         wasteQty,
         wasteTotal,

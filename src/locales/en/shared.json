@@ -3713,7 +3713,12 @@
             "shortageAlreadyLinked": "Shortage is already linked to another payroll line.",
             "tipPoolNoEligibleLines": "No eligible unpaid lines to split tips.",
             "tipPoolZeroWeight": "Selected staff have zero recorded days or hours for weighted split. Use Equal split instead.",
-            "tipPoolRunLocked": "Cannot distribute tips on a paid or cancelled run."
+            "tipPoolRunLocked": "Cannot distribute tips on a paid or cancelled run.",
+            "permDeleteCounts": "Deleting stock counts requires inventory count permission.",
+            "draftCountExistsDeleteFirst": "A draft count already exists for this store. Finish or delete that draft first.",
+            "draftCountExistsUseSession": "A draft count already exists for this store. Finish or delete that draft first.",
+            "countFilterNoItems": "No items match this count filter. Try All items or add stock first.",
+            "onlyDraftCountsDeletable": "Only draft counts can be deleted."
         }
     },
     "opsNotifications": {

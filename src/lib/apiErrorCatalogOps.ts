@@ -458,6 +458,14 @@ export const API_ERROR_CATALOG_OPS: Record<string, string> = {
         "permUpdateCounts",
     "posting stock counts requires inventory count permission":
         "permPostCounts",
+    "deleting stock counts requires inventory count permission":
+        "permDeleteCounts",
+    "a draft count already exists for this store. finish or delete that draft first.":
+        "draftCountExistsDeleteFirst",
+    "a draft count already exists for this store. finish or use that session.":
+        "draftCountExistsUseSession",
+    "no items match this count filter.": "countFilterNoItems",
+    "only draft counts can be deleted.": "onlyDraftCountsDeletable",
     "wastage logging requires wastage permission": "permWastage",
     "submitting a purchase requires purchase permission": "permSubmitPurchase",
     "purchase handovers require purchase or inventory permission":

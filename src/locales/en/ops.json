@@ -3525,7 +3525,15 @@
         "itemPreviewAlt": "Item preview",
         "removeImageAria": "Remove image",
         "analyticsMoreCount": "+{count} more",
-        "categoriesCodePlaceholder": "e.g. VEG, DAIRY, MEAT"
+        "categoriesCodePlaceholder": "e.g. VEG, DAIRY, MEAT",
+        "countActiveDraftNotice": "You already have a draft count in progress. Open or delete it below to start a new one.",
+        "deleteDraft": "Delete draft",
+        "confirmDeleteDraft": "Yes, delete",
+        "cancelDeleteDraft": "Cancel",
+        "countEmptyLinesTitle": "This draft has no items to count",
+        "countEmptyLinesDesc": "It is empty (0 lines), likely started before items or stock were added. Delete this empty draft and start a new count.",
+        "toastCountDeleted": "Draft count deleted",
+        "errDeleteCount": "Could not delete draft count."
     },
     "freshPrep": {
         "eyebrow": "Kitchen Supply",

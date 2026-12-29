@@ -1510,6 +1510,16 @@ export const inventoryApi = api.injectEndpoints({
             }),
             invalidatesTags: ["Inventory"],
         }),
+        deleteInventoryCount: builder.mutation<
+            { data: { id: string; deleted: boolean } },
+            string
+        >({
+            query: id => ({
+                url: `/inventory/counts/${id}`,
+                method: "DELETE",
+            }),
+            invalidatesTags: ["Inventory"],
+        }),
         listDrivers: builder.query<
             { data: InventoryDriver[]; meta: InventoryPageMeta },
             InventoryListParams | void
@@ -1944,6 +1954,7 @@ export const {
     useGetInventoryCountQuery,
     useUpdateInventoryCountLinesMutation,
     usePostInventoryCountMutation,
+    useDeleteInventoryCountMutation,
 
     useListDriversQuery,
     useCreateDriverMutation,

@@ -164,8 +164,10 @@ export function InventoryTabContent({
                     setCountUnits={board.setCountUnits}
                     savingLinesIsLoading={board.savingLinesIsLoading}
                     postingIsLoading={board.postingIsLoading}
+                    deletingCountIsLoading={board.deletingCountIsLoading}
                     onSaveCountLines={board.onSaveCountLines}
                     onPostCount={board.onPostCount}
+                    onDeleteCount={id => void board.onDeleteCount(id)}
                     isStationStore={
                         board.selectedLocation?.type === "STATION_STORE"
                     }

@@ -3525,7 +3525,15 @@
         "itemPreviewAlt": "የዕቃ ቅድመ-እይታ",
         "removeImageAria": "ምስሉን አስወግድ",
         "analyticsMoreCount": "+{count} ተጨማሪ",
-        "categoriesCodePlaceholder": "ለምሳሌ፡ VEG, DAIRY, MEAT"
+        "categoriesCodePlaceholder": "ለምሳሌ፡ VEG, DAIRY, MEAT",
+        "countActiveDraftNotice": "ቀድሞ የተጀመረ ረቂቅ ቆጠራ አለ። አዲስ ለመጀመር ከታች ይክፈቱት ወይም ይሰርዙት።",
+        "deleteDraft": "ረቂቁን ሰርዝ",
+        "confirmDeleteDraft": "አዎ፣ ሰርዝ",
+        "cancelDeleteDraft": "ተው",
+        "countEmptyLinesTitle": "ይህ ረቂቅ የሚቆጠሩ ዕቃዎች የሉትም",
+        "countEmptyLinesDesc": "ዕቃዎች ወይም ክምችት ከመጨመራቸው በፊት የተጀመረ ባዶ ረቂቅ (0 መስመር) ነው። ይህን ባዶ ረቂቅ ሰርዘው አዲስ ቆጠራ ይጀምሩ።",
+        "toastCountDeleted": "ረቂቅ ቆጠራ ተሰርዟል",
+        "errDeleteCount": "ረቂቅ ቆጠራውን መሰረዝ አልተቻለም።"
     },
     "freshPrep": {
         "eyebrow": "የኩሽና አቅርቦት",

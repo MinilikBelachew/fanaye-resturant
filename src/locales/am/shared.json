@@ -3713,7 +3713,12 @@
             "shortageAlreadyLinked": "ጉድለቱ ከሌላ የደመወዝ መስመር ጋር አስቀድሞ ተያይዟል።",
             "tipPoolNoEligibleLines": "ጉርሻ ለማከፋፈል ብቁ የሆኑ ያልተከፈሉ መስመሮች የሉም።",
             "tipPoolZeroWeight": "የተመረጡት ሰራተኞች ለክፍፍል የተመዘገበ ቀን ወይም ሰዓት የላቸውም። በእኩል ክፍፍል ይጠቀሙ።",
-            "tipPoolRunLocked": "በተከፈለ ወይም በተሰረዘ ዙር ላይ ጉርሻ ማከፋፈል አይቻልም።"
+            "tipPoolRunLocked": "በተከፈለ ወይም በተሰረዘ ዙር ላይ ጉርሻ ማከፋፈል አይቻልም።",
+            "permDeleteCounts": "ረቂቅ ቆጠራዎችን ለመሰረዝ የክምችት ቆጠራ ፈቃድ ያስፈልጋል።",
+            "draftCountExistsDeleteFirst": "ለዚህ መጋዘን ቀድሞ የተጀመረ ረቂቅ ቆጠራ አለ። መጀመሪያ እሱን ይጨርሱ ወይም ይሰርዙ።",
+            "draftCountExistsUseSession": "ለዚህ መጋዘን ቀድሞ የተጀመረ ረቂቅ ቆጠራ አለ። መጀመሪያ እሱን ይጨርሱ ወይም ይሰርዙ።",
+            "countFilterNoItems": "ለዚህ የቆጠራ ማጣሪያ የሚሆን ዕቃ የለም። «ሁሉም ዕቃዎች» የሚለውን ይሞክሩ ወይም መጀመሪያ ክምችት ይጨምሩ።",
+            "onlyDraftCountsDeletable": "መሰረዝ የሚቻለው ረቂቅ (DRAFT) ቆጠራዎችን ብቻ ነው።"
         }
     },
     "opsNotifications": {
