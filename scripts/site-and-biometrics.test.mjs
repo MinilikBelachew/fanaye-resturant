@@ -623,3 +623,64 @@ test("useGetTenantSiteQuery skips /site unless session can manage Site with a te
 
     assert.deepEqual(seenSkips, [true, true, false, false]);
 });
+
+test("useRoleNav waits when rules are null, hydrates Inventory from session without site query, and keeps Inventory in BAKERY mode", () => {
+    let state = {
+        identity: {
+            session: {
+                serviceMode: "RESTAURANT",
+                hasMainWarehouse: false,
+            },
+            abilityRules: null,
+        },
+    };
+    const mocks = {
+        react: {
+            useMemo: fn => fn(),
+        },
+        "@/context/hooks": {
+            useAppSelector: sel => sel(state),
+        },
+        "@/context/services/inventoryApi": {
+            useGetInventoryNetworkStatusQuery: () => ({ data: undefined }),
+        },
+        "@/context/services/siteApi": {
+            useGetTenantSiteQuery: () => ({ data: undefined }),
+        },
+        "@/context/services/stationsApi": {
+            useGetChefSettingsQuery: () => ({ data: undefined }),
+        },
+        "@/domains/identity/domain/role": {
+            isStationRole: () => false,
+        },
+    };
+
+    const { useRoleNav } = loadModule(
+        "domains/identity/application/useRoleNav.ts",
+        mocks,
+    );
+
+    const loadingRes = useRoleNav("manager");
+    assert.equal(loadingRes.navReady, false);
+    assert.deepEqual(loadingRes.sections, []);
+
+    state = {
+        identity: {
+            session: {
+                serviceMode: "BAKERY",
+                featureInventory: true,
+                hasMainWarehouse: false,
+                abilityRules: [{ action: "read", subject: "Inventory" }],
+            },
+            abilityRules: null,
+        },
+    };
+    const bakeryRes = useRoleNav("manager");
+    assert.equal(bakeryRes.navReady, true);
+    assert.equal(
+        bakeryRes.sections.some(sec =>
+            sec.items.some(i => i.href === "/manager/inventory"),
+        ),
+        true,
+    );
+});

@@ -24,6 +24,13 @@ export type AuthContext = {
     dispatcherCanGenerateBill?: boolean;
     /** Tenant has active main warehouse configured — drives multi-branch inventory nav. */
     hasMainWarehouse?: boolean;
+    featureInventory?: boolean;
+    featureCentralWarehouse?: boolean;
+    featureTelegramBackup?: boolean;
+    featureAiAdvisor?: boolean;
+    featureOutsideOrders?: boolean;
+    stationInventoryEnabled?: boolean;
+    abilityRules?: AbilityRule[];
     staffMembershipId: string | null;
     roleCode: string;
     stationId: string | null;

@@ -385,6 +385,7 @@ function buildMocks({ calls, seenParams, routePath = "/manager/inventory", isNet
             useStartInventoryCountMutation: makeMutation(calls, "startCount", { id: "cnt-1" }),
             useUpdateInventoryCountLinesMutation: makeMutation(calls, "saveCountLines"),
             usePostInventoryCountMutation: makeMutation(calls, "postCount"),
+            useDeleteInventoryCountMutation: makeMutation(calls, "deleteCount"),
         },
     };
     return mocks;

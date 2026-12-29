@@ -61,12 +61,25 @@ function applyShiftToSession(
     };
 }
 
+function applyContextSession(
+    state: IdentityState,
+    context: AuthContext,
+    resetOnMissing = true,
+) {
+    state.session = context;
+    if (Array.isArray(context.abilityRules)) {
+        state.abilityRules = context.abilityRules;
+    } else if (resetOnMissing) {
+        state.abilityRules = null;
+    }
+}
+
 export const identitySlice = createSlice({
     name: "identity",
     initialState,
     reducers: {
         setSession: (state, action: PayloadAction<AuthContext>) => {
-            state.session = action.payload;
+            applyContextSession(state, action.payload, false);
         },
         setAccessToken: (
             state,
@@ -107,8 +120,7 @@ export const identitySlice = createSlice({
             };
             state.accessToken = action.payload.token;
             state.tokenExpires = action.payload.tokenExpires;
-            state.session = action.payload.context;
-            state.abilityRules = null;
+            applyContextSession(state, action.payload.context);
             state.impersonation = imp;
             try {
                 sessionStorage.setItem(
@@ -242,8 +254,7 @@ export const identitySlice = createSlice({
                 if (action.payload.context.roleCode === "NONE") {
                     return;
                 }
-                state.session = action.payload.context;
-                state.abilityRules = null;
+                applyContextSession(state, action.payload.context);
                 state.accessToken = action.payload.token;
                 state.tokenExpires = action.payload.tokenExpires;
             },
@@ -254,8 +265,7 @@ export const identitySlice = createSlice({
                 if (action.payload.context.roleCode === "NONE") {
                     return;
                 }
-                state.session = action.payload.context;
-                state.abilityRules = null;
+                applyContextSession(state, action.payload.context);
                 state.accessToken = action.payload.token;
                 state.tokenExpires = action.payload.tokenExpires;
             },
@@ -266,8 +276,7 @@ export const identitySlice = createSlice({
                 if (action.payload.context.roleCode === "NONE") {
                     return;
                 }
-                state.session = action.payload.context;
-                state.abilityRules = null;
+                applyContextSession(state, action.payload.context);
                 state.accessToken = action.payload.token;
                 state.tokenExpires = action.payload.tokenExpires;
             },
@@ -282,7 +291,7 @@ export const identitySlice = createSlice({
         builder.addMatcher(
             authApi.endpoints.me.matchFulfilled,
             (state, action) => {
-                state.session = action.payload.context;
+                applyContextSession(state, action.payload.context, false);
             },
         );
         builder.addMatcher(

@@ -14,11 +14,7 @@ import { useCurrentStationQueue } from "@/domains/fulfillment/application/useCur
 import ShiftTopBarPill from "@/components/layout/ShiftTopBarPill";
 import OpsNotificationsBell from "@/domains/notifications/ui/OpsNotificationsBell";
 import BranchSwitcher from "@/components/layout/BranchSwitcher";
-import { navForRole } from "@/domains/identity/application/nav";
-import { pickRoleAccessNavOptions } from "@/domains/identity/application/pickRoleAccessGrants";
-import { useGetInventoryNetworkStatusQuery } from "@/context/services/inventoryApi";
-import { useGetTenantSiteQuery } from "@/context/services/siteApi";
-import { useGetChefSettingsQuery } from "@/context/services/stationsApi";
+import { useRoleNav } from "@/domains/identity/application/useRoleNav";
 import { homePathForRole } from "@/domains/identity/application/homePath";
 import { isStationRole, type Role } from "@/domains/identity/domain/role";
 import RoleSwitcher from "@/domains/identity/ui/session/RoleSwitcher";
@@ -35,7 +31,7 @@ import { LocaleSwitcher } from "@/components/theme/LocaleSwitcher";
 import { RestorchLogo } from "@/components/common/RestorchLogo";
 import { useAppDispatch, useAppSelector } from "@/context/hooks";
 
-type NavSections = ReturnType<typeof navForRole>;
+type NavSections = ReturnType<typeof useRoleNav>["sections"];
 type NavItem = NavSections[number]["items"][number];
 
 function flattenNavItems(sections: NavSections): NavItem[] {
@@ -552,80 +548,12 @@ export default function ResponsiveDeskShell({
     const serviceMode = useAppSelector(
         state => state.identity.session?.serviceMode,
     );
-    const roomsEnabled = useAppSelector(
-        state => state.identity.session?.roomsEnabled,
-    );
-    const waiterCanGenerateBill = useAppSelector(
-        state => state.identity.session?.waiterCanGenerateBill,
-    );
-    const waiterFloorMode = useAppSelector(
-        state => state.identity.session?.waiterFloorMode,
-    );
-    const isInventoryRole =
-        role === "owner" ||
-        role === "manager" ||
-        role === "fnb_manager" ||
-        role === "store_manager";
-    const abilityRules = useAppSelector(state => state.identity.abilityRules);
-
-    const { data: networkRes } = useGetInventoryNetworkStatusQuery(undefined, {
-        skip: !isInventoryRole,
-    });
-    const { data: siteRes } = useGetTenantSiteQuery();
-    const site = siteRes?.data;
     const isStation = isStationRole(role);
     const { directOrderEnabled } = useCurrentStationQueue(role, isStation);
-    const needsChefSettings =
-        role === "cashier" || role === "supervisor" || isStation;
-    const { data: chefSettings } = useGetChefSettingsQuery(undefined, {
-        skip: !needsChefSettings,
-    });
-
-    const sessionHasMain = useAppSelector(
-        state => state.identity.session?.hasMainWarehouse,
-    );
-    const hasMainWarehouse =
-        networkRes?.data?.hasMainWarehouse ?? sessionHasMain === true;
 
     const hideNotifications = serviceMode === "BAKERY" && role === "cashier";
 
-    const sections = useMemo(
-        () =>
-            navForRole(role, {
-                serviceMode,
-                roomsEnabled: roomsEnabled === true,
-                waiterCanGenerateBill: waiterCanGenerateBill === true,
-                waiterFloorMode:
-                    waiterFloorMode === "ROSTER" ? "ROSTER" : "SHIFT",
-                hasMainWarehouse,
-                featureInventory: site?.featureInventory,
-                featureCentralWarehouse: site?.featureCentralWarehouse,
-                featureTelegramBackup: site?.featureTelegramBackup,
-                featureAiAdvisor: site?.featureAiAdvisor,
-                featureOutsideOrders: site?.featureOutsideOrders,
-                ...pickRoleAccessNavOptions(chefSettings),
-                stationInventoryEnabled:
-                    chefSettings?.stationInventoryEnabled === true,
-                directOrderEnabled,
-                abilityRules,
-            }),
-        [
-            role,
-            serviceMode,
-            roomsEnabled,
-            waiterCanGenerateBill,
-            waiterFloorMode,
-            hasMainWarehouse,
-            site?.featureInventory,
-            site?.featureCentralWarehouse,
-            site?.featureTelegramBackup,
-            site?.featureAiAdvisor,
-            site?.featureOutsideOrders,
-            chefSettings,
-            directOrderEnabled,
-            abilityRules,
-        ],
-    );
+    const { sections, navReady } = useRoleNav(role, { directOrderEnabled });
 
     const navItems = useMemo(() => flattenNavItems(sections), [sections]);
     const activeNavParent = useMemo(
@@ -708,14 +636,14 @@ export default function ResponsiveDeskShell({
                         {/* Top nav rails: tablet+ only — phones use bottom nav */}
                         {station ? (
                             <StationKdsNav role={role} />
-                        ) : (
+                        ) : navReady ? (
                             <div className="hidden md:block">
                                 <ResponsiveNavRails
                                     role={role}
                                     sections={sections}
                                 />
                             </div>
-                        )}
+                        ) : null}
                     </div>
                 </header>
 
@@ -761,10 +689,26 @@ export default function ResponsiveDeskShell({
 
                             {/* Full Hierarchical Nav with Sections and Children */}
                             <div className="min-h-0 flex-1 overflow-y-auto pr-1">
-                                <SidebarNav
-                                    sections={sections}
-                                    onNavigate={() => setDrawerOpen(false)}
-                                />
+                                {navReady ? (
+                                    <SidebarNav
+                                        sections={sections}
+                                        onNavigate={() => setDrawerOpen(false)}
+                                    />
+                                ) : (
+                                    <div
+                                        aria-busy="true"
+                                        className="mt-4 flex flex-col gap-2 px-1"
+                                    >
+                                        {Array.from({ length: 6 }).map(
+                                            (_, i) => (
+                                                <div
+                                                    key={i}
+                                                    className="h-9 animate-pulse rounded-full bg-muted"
+                                                />
+                                            ),
+                                        )}
+                                    </div>
+                                )}
                             </div>
 
                             {/* Drawer Footer with Branch Info and Sign Out */}

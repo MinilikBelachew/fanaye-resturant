@@ -161,6 +161,9 @@ async function mount(
             useListStaffLeaveBalancesQuery: () => ({ data: balances }),
             useSetStaffLeaveOverridesMutation: mutation("leave"),
         },
+        "@/context/services/paymentBanksApi": {
+            useListPaymentBankCatalogQuery: () => ({ data: { data: [] } }),
+        },
         "@/context/services/payrollApi": {
             useListStaffPayHistoryQuery: () => ({ data: { data: [] } }),
         },

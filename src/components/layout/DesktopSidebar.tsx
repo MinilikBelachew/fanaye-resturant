@@ -9,11 +9,7 @@ import {
 } from "@/domains/identity/application/signOut";
 import SidebarNav from "@/components/layout/SidebarNav";
 import { useSidebarUi } from "@/components/layout/SidebarUi";
-import { navForRole } from "@/domains/identity/application/nav";
-import { pickRoleAccessNavOptions } from "@/domains/identity/application/pickRoleAccessGrants";
-import { useGetInventoryNetworkStatusQuery } from "@/context/services/inventoryApi";
-import { useGetTenantSiteQuery } from "@/context/services/siteApi";
-import { useGetChefSettingsQuery } from "@/context/services/stationsApi";
+import { useRoleNav } from "@/domains/identity/application/useRoleNav";
 import { isStationRole } from "@/domains/identity/domain/role";
 import { useCurrentStationQueue } from "@/domains/fulfillment/application/useCurrentStationQueue";
 import RoleSwitcher from "@/domains/identity/ui/session/RoleSwitcher";
@@ -22,10 +18,39 @@ import { Link, useRouter } from "@/i18n/navigation";
 import { RestorchLogo } from "@/components/common/RestorchLogo";
 import { cn } from "@/lib/utils";
 
+function SidebarSkeleton({ collapsed }: { collapsed: boolean }) {
+    if (collapsed) {
+        return (
+            <nav
+                aria-busy="true"
+                className="sidebar-scroll mt-5 flex min-h-0 flex-1 flex-col items-center gap-2 px-2 py-2"
+            >
+                {Array.from({ length: 6 }).map((_, i) => (
+                    <div
+                        key={i}
+                        className="size-10 animate-pulse rounded-full bg-background/70"
+                    />
+                ))}
+            </nav>
+        );
+    }
+    return (
+        <nav
+            aria-busy="true"
+            className="sidebar-scroll mt-4 flex min-h-0 flex-1 flex-col gap-2 px-3 pb-3"
+        >
+            {Array.from({ length: 7 }).map((_, i) => (
+                <div
+                    key={i}
+                    className="h-9 animate-pulse rounded-full bg-background/70"
+                />
+            ))}
+        </nav>
+    );
+}
+
 export default function DesktopSidebar({ className }: { className?: string }) {
     const staff = useAppSelector(selectCurrentStaff);
-    const session = useAppSelector(state => state.identity.session);
-    const abilityRules = useAppSelector(state => state.identity.abilityRules);
     const router = useRouter();
     const dispatch = useAppDispatch();
     const tTopBar = useTranslations("topbar");
@@ -35,44 +60,11 @@ export default function DesktopSidebar({ className }: { className?: string }) {
         staff?.role,
         isStation,
     );
-    const isInventoryRole =
-        staff?.role === "owner" ||
-        staff?.role === "manager" ||
-        staff?.role === "fnb_manager" ||
-        staff?.role === "store_manager";
-    const { data: siteRes } = useGetTenantSiteQuery();
-    const site = siteRes?.data;
-    const needsChefSettings =
-        staff?.role === "cashier" || staff?.role === "supervisor" || isStation;
-    const { data: chefSettings } = useGetChefSettingsQuery(undefined, {
-        skip: !needsChefSettings,
+    const { sections, navReady } = useRoleNav(staff?.role ?? null, {
+        directOrderEnabled,
     });
-
-    const { data: networkRes } = useGetInventoryNetworkStatusQuery(undefined, {
-        skip: !isInventoryRole,
-    });
-    const hasMainWarehouse =
-        networkRes?.data?.hasMainWarehouse ??
-        session?.hasMainWarehouse === true;
     const counts = staff && isStationRole(staff.role) ? liveCounts : null;
     if (!staff) return null;
-    const sections = navForRole(staff.role, {
-        serviceMode: session?.serviceMode,
-        roomsEnabled: session?.roomsEnabled === true,
-        waiterCanGenerateBill: session?.waiterCanGenerateBill === true,
-        waiterFloorMode:
-            session?.waiterFloorMode === "ROSTER" ? "ROSTER" : "SHIFT",
-        hasMainWarehouse,
-        featureInventory: site?.featureInventory,
-        featureCentralWarehouse: site?.featureCentralWarehouse,
-        featureTelegramBackup: site?.featureTelegramBackup,
-        featureAiAdvisor: site?.featureAiAdvisor,
-        featureOutsideOrders: site?.featureOutsideOrders,
-        ...pickRoleAccessNavOptions(chefSettings),
-        stationInventoryEnabled: chefSettings?.stationInventoryEnabled === true,
-        directOrderEnabled,
-        abilityRules,
-    });
 
     async function logOut() {
         const role = staff?.role;
@@ -117,11 +109,15 @@ export default function DesktopSidebar({ className }: { className?: string }) {
                     <RoleSwitcher compact={collapsed} />
                 </div>
 
-                <SidebarNav
-                    collapsed={collapsed}
-                    sections={sections}
-                    badges={counts ?? undefined}
-                />
+                {navReady ? (
+                    <SidebarNav
+                        collapsed={collapsed}
+                        sections={sections}
+                        badges={counts ?? undefined}
+                    />
+                ) : (
+                    <SidebarSkeleton collapsed={collapsed} />
+                )}
 
                 <div
                     className={cn(
