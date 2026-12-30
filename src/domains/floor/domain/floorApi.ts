@@ -6,6 +6,22 @@ export type FloorLocation = {
     isVip?: boolean;
 };
 
+export type FloorTableSessionSummary = {
+    tableSessionId: string;
+    sessionStatus: string;
+    customerName: string | null;
+    guestCount: number | null;
+    openedAt: string;
+    primaryWaiterMembershipId: string;
+    waiterName: string;
+    mine: boolean;
+    readyItemCount: number;
+    cookingItemCount: number;
+    delayedItemCount: number;
+    itemCount: number;
+    version: number;
+};
+
 export type FloorTable = {
     tableId: string;
     displayName: string;
@@ -16,6 +32,7 @@ export type FloorTable = {
     tableStatus: string;
     tableSessionId: string | null;
     sessionStatus: string | null;
+    customerName?: string | null;
     visitStartedAt: string | null;
     guestCount: number | null;
     primaryWaiterMembershipId: string | null;
@@ -29,9 +46,12 @@ export type FloorTable = {
     isVip?: boolean;
     effectiveVip?: boolean;
     version: number;
+    openSessionCount?: number;
+    sessions?: FloorTableSessionSummary[];
 };
 
 export type FloorTablesResponse = {
+    allowMultipleSessionsPerTable?: boolean;
     locations: FloorLocation[];
     data: FloorTable[];
 };

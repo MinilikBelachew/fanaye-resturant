@@ -1737,7 +1737,8 @@
         "readyShort": "ዝግጁ",
         "cookingShort": "በመዘጋጀት ላይ",
         "seatedStatus": "ተቀምጠዋል",
-        "readyForSeating": "ለመቀመጥ ዝግጁ"
+        "readyForSeating": "ለመቀመጥ ዝግጁ",
+        "customersCountFmt": "{count} ደንበኞች"
     },
     "managerVipPricing": {
         "title": "ልዩ (VIP) ዋጋ",
@@ -9082,5 +9083,14 @@
             "toastRated": "የአቅራቢ ደረጃ ተቀምጧል",
             "errRate": "ደረጃውን ማስቀመጥ አልተቻለም"
         }
+    },
+    "multiSessionTableSettings": {
+        "title": "በአንድ ጠረጴዛ ላይ ብዙ ደንበኞች እና የተለያዩ ሂሳቦች",
+        "description": "ሲበራ አስተናጋጆች በአንድ ጠረጴዛ ላይ በተመሳሳይ ጊዜ ብዙ የደንበኛ ትዕዛዞችን (ለምሳሌ ደንበኛ 1፣ ደንበኛ 2) መክፈት ይችላሉ፤ እያንዳንዳቸው የራሳቸው ትዕዛዝና የተለየ ሂሳብ ይኖራቸዋል። ሲጠፋ (ነባሪ) አንድ ጠረጴዛ በአንድ ጊዜ አንድ ሂሳብ ብቻ ይይዛል።",
+        "statusOn": "ብዙ ደንበኛ በርቷል",
+        "statusOff": "አንድ ሂሳብ ብቻ (ነባሪ)",
+        "toastEnabled": "በአንድ ጠረጴዛ ላይ ብዙ ደንበኞች ተፈቅደዋል",
+        "toastDisabled": "በአንድ ጠረጴዛ ላይ አንድ ደንበኛ ብቻ ተመልሷል",
+        "errUpdate": "የጠረጴዛ ብዙ ደንበኞች ቅንብርን ማዘመን አልተቻለም።"
     }
 }

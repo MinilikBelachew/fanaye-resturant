@@ -18,6 +18,13 @@ import { cn } from "@/lib/utils";
 
 type Mode = "move" | "change-waiter";
 
+type TargetSessionOption = {
+    tableSessionId: string;
+    customerName?: string | null;
+    waiterMembershipId: string;
+    waiterName: string;
+};
+
 type PinPrompt =
     | {
           kind: "change-waiter";
@@ -29,13 +36,21 @@ type PinPrompt =
           targetTableId: string;
           label: string;
           waiterName: string;
+          asNewTab?: boolean;
       }
     | {
           kind: "merge";
           targetTableId: string;
+          targetTableSessionId?: string;
           label: string;
           waiterName: string | null;
       };
+
+type ConflictChoice = {
+    targetTableId: string;
+    label: string;
+    targetSessions: TargetSessionOption[];
+};
 
 export default function WaiterSessionActionsSheet({
     open,
@@ -54,6 +69,9 @@ export default function WaiterSessionActionsSheet({
     const router = useRouter();
     const [pendingTargetId, setPendingTargetId] = useState<string | null>(null);
     const [pinPrompt, setPinPrompt] = useState<PinPrompt | null>(null);
+    const [conflictChoice, setConflictChoice] = useState<ConflictChoice | null>(
+        null,
+    );
     const [targetPin, setTargetPin] = useState("");
 
     const { data: transferRes, isLoading: loadingTables } =
@@ -88,6 +106,7 @@ export default function WaiterSessionActionsSheet({
     function resetPin() {
         setTargetPin("");
         setPinPrompt(null);
+        setConflictChoice(null);
     }
 
     function pinErrorCode(err: unknown): string | null {
@@ -106,7 +125,12 @@ export default function WaiterSessionActionsSheet({
 
     async function runMove(
         targetTableId: string,
-        options?: { confirmMerge?: boolean; pin?: string },
+        options?: {
+            confirmMerge?: boolean;
+            asNewTab?: boolean;
+            targetTableSessionId?: string;
+            pin?: string;
+        },
     ) {
         try {
             const res = await moveSession({
@@ -114,6 +138,8 @@ export default function WaiterSessionActionsSheet({
                 targetTableId,
                 expectedVersion: sessionVersion,
                 confirmMerge: options?.confirmMerge,
+                asNewTab: options?.asNewTab,
+                targetTableSessionId: options?.targetTableSessionId,
                 targetWaiterPin: options?.pin,
             }).unwrap();
             const tbl = tableNumber({
@@ -127,13 +153,19 @@ export default function WaiterSessionActionsSheet({
             );
             resetPin();
             onClose();
-            router.replace(`/waiter/tables/${res.tableId}`);
+            router.replace(
+                `/waiter/tables/${res.tableId}?sessionId=${res.tableSessionId}`,
+            );
         } catch (err) {
             const e = err as {
                 status?: number;
                 data?: {
                     code?: string;
+                    allowNewTabMove?: boolean;
+                    targetTableSessionId?: string;
+                    targetWaiterMembershipId?: string;
                     targetWaiterName?: string;
+                    targetSessions?: TargetSessionOption[];
                 };
             };
             if (
@@ -143,22 +175,53 @@ export default function WaiterSessionActionsSheet({
                 const dest = destinations.find(
                     t => t.tableId === targetTableId,
                 );
-                const targetWaiterMembershipId = (
-                    e.data as { targetWaiterMembershipId?: string }
-                )?.targetWaiterMembershipId;
+                const label = dest
+                    ? tableNumber(dest)
+                    : targetTableId.slice(0, 6);
+                const targetSessions = e.data.targetSessions ?? [];
+                if (e.data.allowNewTabMove) {
+                    setConflictChoice({
+                        targetTableId,
+                        label,
+                        targetSessions:
+                            targetSessions.length > 0
+                                ? targetSessions
+                                : [
+                                      {
+                                          tableSessionId:
+                                              e.data.targetTableSessionId ?? "",
+                                          customerName: null,
+                                          waiterMembershipId:
+                                              e.data.targetWaiterMembershipId ??
+                                              "",
+                                          waiterName:
+                                              e.data.targetWaiterName ??
+                                              dest?.waiterName ??
+                                              "",
+                                      },
+                                  ],
+                    });
+                    return;
+                }
+                const targetWaiterMembershipId =
+                    e.data.targetWaiterMembershipId;
                 const sameOwner =
                     Boolean(targetWaiterMembershipId) &&
                     targetWaiterMembershipId ===
                         table.primaryWaiterMembershipId;
                 if (sameOwner) {
-                    void runMove(targetTableId, { confirmMerge: true });
+                    void runMove(targetTableId, {
+                        confirmMerge: true,
+                        targetTableSessionId: e.data.targetTableSessionId,
+                    });
                     return;
                 }
                 setTargetPin("");
                 setPinPrompt({
                     kind: "merge",
                     targetTableId,
-                    label: dest ? tableNumber(dest) : targetTableId.slice(0, 6),
+                    targetTableSessionId: e.data.targetTableSessionId,
+                    label,
                     waiterName:
                         e.data?.targetWaiterName ?? dest?.waiterName ?? null,
                 });
@@ -179,6 +242,7 @@ export default function WaiterSessionActionsSheet({
                     kind: "move-section",
                     targetTableId,
                     label: dest ? tableNumber(dest) : targetTableId.slice(0, 6),
+                    asNewTab: options?.asNewTab,
                     waiterName:
                         dest?.assignedWaiterName ||
                         dest?.waiterName ||
@@ -230,11 +294,15 @@ export default function WaiterSessionActionsSheet({
         if (pinPrompt.kind === "merge") {
             void runMove(pinPrompt.targetTableId, {
                 confirmMerge: true,
+                targetTableSessionId: pinPrompt.targetTableSessionId,
                 pin: targetPin,
             });
             return;
         }
-        void runMove(pinPrompt.targetTableId, { pin: targetPin });
+        void runMove(pinPrompt.targetTableId, {
+            asNewTab: pinPrompt.asNewTab,
+            pin: targetPin,
+        });
     }
 
     const busy = moving || changing;
@@ -259,6 +327,9 @@ export default function WaiterSessionActionsSheet({
                             </p>
                             <p className="text-[11px] text-slate-gray">
                                 {tExtra("tablePrefix")} {tableNumber(table)}
+                                {table.customerName
+                                    ? ` · ${table.customerName}`
+                                    : ""}
                                 {table.waiterName
                                     ? ` · ${table.waiterName}`
                                     : ""}
@@ -277,7 +348,90 @@ export default function WaiterSessionActionsSheet({
                     </button>
                 </div>
 
-                {pinPrompt ? (
+                {conflictChoice ? (
+                    <div className="space-y-3 p-4">
+                        <p className="text-[13px] font-medium text-foreground">
+                            {tExtra("moveOccupiedMultiPrompt", {
+                                table: conflictChoice.label,
+                            })}
+                        </p>
+                        <Button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => {
+                                const targetId = conflictChoice.targetTableId;
+                                setConflictChoice(null);
+                                void runMove(targetId, { asNewTab: true });
+                            }}
+                            className="w-full rounded-xl"
+                        >
+                            {tExtra("moveAsSeparateTabBtn")}
+                        </Button>
+                        <div className="space-y-1.5 border-t border-hairline pt-2.5">
+                            <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-gray">
+                                {tExtra("orMergeIntoExisting")}
+                            </p>
+                            {conflictChoice.targetSessions.map((sess, idx) => (
+                                <button
+                                    key={sess.tableSessionId || idx}
+                                    type="button"
+                                    disabled={busy}
+                                    onClick={() => {
+                                        const sameOwner =
+                                            sess.waiterMembershipId ===
+                                            table.primaryWaiterMembershipId;
+                                        const targetId =
+                                            conflictChoice.targetTableId;
+                                        const label = conflictChoice.label;
+                                        setConflictChoice(null);
+                                        if (sameOwner) {
+                                            void runMove(targetId, {
+                                                confirmMerge: true,
+                                                targetTableSessionId:
+                                                    sess.tableSessionId ||
+                                                    undefined,
+                                            });
+                                            return;
+                                        }
+                                        setTargetPin("");
+                                        setPinPrompt({
+                                            kind: "merge",
+                                            targetTableId: targetId,
+                                            targetTableSessionId:
+                                                sess.tableSessionId ||
+                                                undefined,
+                                            label,
+                                            waiterName: sess.waiterName || null,
+                                        });
+                                    }}
+                                    className="flex w-full items-center justify-between rounded-xl border border-hairline px-3 py-2 text-left text-[12.5px] hover:bg-secondary/70"
+                                >
+                                    <span className="font-semibold text-foreground">
+                                        {sess.customerName ||
+                                            tExtra("customerTabFallback", {
+                                                index: idx + 1,
+                                            })}
+                                        {sess.waiterName
+                                            ? ` · ${sess.waiterName}`
+                                            : ""}
+                                    </span>
+                                    <span className="text-[11px] font-semibold text-amber-700 dark:text-amber-300">
+                                        {tExtra("mergeAction")}
+                                    </span>
+                                </button>
+                            ))}
+                        </div>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            disabled={busy}
+                            onClick={() => setConflictChoice(null)}
+                            className="w-full rounded-xl"
+                        >
+                            {tExtra("backBtn")}
+                        </Button>
+                    </div>
+                ) : pinPrompt ? (
                     <div className="space-y-3 p-4">
                         <p className="text-[13px] text-foreground">
                             {pinPrompt.kind === "merge"

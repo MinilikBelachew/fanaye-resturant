@@ -433,7 +433,8 @@
                 "SERVED": "ተሰጥቷል",
                 "CANCELLED": "ተሰርዟል"
             }
-        }
+        },
+        "customersCountFmt": "{count} ደንበኞች"
     },
     "liveOps": {
         "eyebrow": "አጠቃላይ እይታ",
@@ -836,8 +837,6 @@
         "billNumberUpperPrefix": "ሂሳብ #",
         "showQrReceipt": "QR ኢ-ደረሰኝ ያሳዩ",
         "viewShowQrReceipt": "QR ደረሰኝ ይመልከቱ እና ያሳዩ",
-        "taxAndService": "ታክስ እና አገልግሎት",
-        "inclusiveVat": "15% VAT ያካትታል",
         "moveTableBtn": "ጠረጴዛ ያዛውሩ",
         "changeWaiterBtn": "አስተናጋጅ ይቀይሩ",
         "mergedIntoTable": "ከጠረጴዛ {table} ጋር ተቀላቅሏል",
@@ -911,7 +910,17 @@
         "ethiopianCalendarTitle": "የኢትዮጵያ ቀን መቁጠሪያ",
         "ethiopianBtn": "ኢትዮጵያ",
         "gregorianCalendarTitle": "ጎርጎሮሳዊ ቀን መቁጠሪያ",
-        "gregorianBtn": "ጎርጎሮሳዊ"
+        "gregorianBtn": "ጎርጎሮሳዊ",
+        "openedCustomerTabToast": "{name} ተከፍቷል",
+        "customerRenamedToast": "የደንበኛ ስም ወደ {name} ተቀይሯል",
+        "couldNotRenameCustomer": "የደንበኛ ስም መቀየር አልተቻለም",
+        "editCustomerNameBtn": "የደንበኛ ስም ያስተካክሉ",
+        "customerNamePlaceholder": "የደንበኛ ስም ወይም መለያ (ለምሳሌ አበበ)",
+        "customerTabFallback": "ደንበኛ {index}",
+        "newCustomerTabBtn": "አዲስ ደንበኛ",
+        "moveOccupiedMultiPrompt": "ጠረጴዛ {table} ተይዟል። እንደ ተለየ የደንበኛ ሂሳብ ያዛውሩ ወይም ካለው ሂሳብ ጋር ያዋህዱ?",
+        "moveAsSeparateTabBtn": "እንደ ተለየ የደንበኛ ሂሳብ ያዛውሩ",
+        "orMergeIntoExisting": "ወይም ካለው ደንበኛ ጋር ያዋህዱ"
     },
     "waiterHandover": {
         "selectIncomingError": "እባክዎ የሚረከበውን ቀጣይ አስተናጋጅ ይምረጡ።",

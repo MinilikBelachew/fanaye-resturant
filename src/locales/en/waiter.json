@@ -433,7 +433,8 @@
                 "SERVED": "Served",
                 "CANCELLED": "Cancelled"
             }
-        }
+        },
+        "customersCountFmt": "{count} customers"
     },
     "liveOps": {
         "eyebrow": "Overview",
@@ -836,8 +837,6 @@
         "billNumberUpperPrefix": "BILL #",
         "showQrReceipt": "Show QR E-Receipt",
         "viewShowQrReceipt": "View & Show QR Receipt",
-        "taxAndService": "Tax & Service",
-        "inclusiveVat": "Inclusive 15% VAT",
         "moveTableBtn": "Move table",
         "changeWaiterBtn": "Change waiter",
         "mergedIntoTable": "Merged into Table {table}",
@@ -911,7 +910,17 @@
         "ethiopianCalendarTitle": "Ethiopian Calendar",
         "ethiopianBtn": "Ethiopian",
         "gregorianCalendarTitle": "Gregorian Calendar",
-        "gregorianBtn": "Gregorian"
+        "gregorianBtn": "Gregorian",
+        "openedCustomerTabToast": "Opened {name}",
+        "customerRenamedToast": "Customer label updated to {name}",
+        "couldNotRenameCustomer": "Could not update customer label",
+        "editCustomerNameBtn": "Edit customer name",
+        "customerNamePlaceholder": "Customer name or note (e.g. Abebe)",
+        "customerTabFallback": "Customer {index}",
+        "newCustomerTabBtn": "New customer",
+        "moveOccupiedMultiPrompt": "Table {table} is occupied. Move as a separate customer tab or merge into an existing bill?",
+        "moveAsSeparateTabBtn": "Move as separate customer tab",
+        "orMergeIntoExisting": "Or merge into existing customer"
     },
     "waiterHandover": {
         "selectIncomingError": "Please select the incoming waiter who will take over.",

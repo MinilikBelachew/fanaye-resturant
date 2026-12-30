@@ -99,6 +99,7 @@ export type CashierBillRequest = {
     roomSessionId?: string | null;
     outsideOrderId?: string | null;
     tableDisplayName: string;
+    customerName?: string | null;
     waiter: { membershipId: string; displayName: string };
     requestedAt: string;
     requestAgeSeconds: number;
@@ -134,6 +135,7 @@ export type CashierPaymentDetail = {
 
 export type CashierActiveBill = Bill & {
     tableDisplayName: string;
+    customerName?: string | null;
     waiterName: string;
     tableSessionVersion?: number;
 };
@@ -153,6 +155,7 @@ export type CashierLiveTable = {
     tableSessionId: string;
     tableId: string;
     tableDisplayName: string;
+    customerName?: string | null;
     locationName: string;
     sessionKind: string;
     status: string;

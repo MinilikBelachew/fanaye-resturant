@@ -803,7 +803,8 @@
         "readyCount": "{count} ready",
         "cookingCount": "{count} cooking",
         "assignedWaiterNote": "Assigned · {name}",
-        "inspect": "Inspect →"
+        "inspect": "Inspect →",
+        "customersCountFmt": "{count} mijoz"
     },
     "managerVipPricing": {
         "title": "VIP Pricing",
@@ -3227,5 +3228,14 @@
             "toastRated": "Ta'minotchi bahosi saqlandi",
             "errRate": "Bahoni saqlab bo'lmadi"
         }
+    },
+    "multiSessionTableSettings": {
+        "title": "Bitta stolda bir nechta mijoz va alohida hisoblar",
+        "description": "Yoqilganda, ofitsiantlar bir vaqtning o‘zida bitta stolda bir nechta mijoz hisobini (masalan, Mijoz 1, Mijoz 2) ochishi mumkin — har birining alohida buyurtmasi va hisobi bo‘ladi. O‘chirilganda (standart), har bir stolda bir vaqtda bitta hisob yuritiladi.",
+        "statusOn": "Ko‘p hisob YOQILGAN",
+        "statusOff": "Bitta hisob (Standart)",
+        "toastEnabled": "Bitta stolda bir nechta mijoz hisobi yoqildi",
+        "toastDisabled": "Bitta stolda bir nechta mijoz hisobi o‘chirildi",
+        "errUpdate": "Stolda bir nechta hisob sozlamasini yangilab bo‘lmadi."
     }
 }

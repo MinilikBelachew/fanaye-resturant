@@ -34,6 +34,7 @@ export type TableKpiPeriod = {
 export type TableLiveVisit = {
     tableSessionId: string;
     sessionStatus: string;
+    customerName?: string | null;
     guestCount?: number | null;
     openedAt: string;
     waiterName?: string | null;
@@ -61,6 +62,7 @@ export type TableDetailResponse = {
     qrRelativeUrl?: string | null;
     qrSlug?: string | null;
     live?: TableLiveVisit | null;
+    liveSessions?: TableLiveVisit[];
     kpisToday: TableKpiPeriod;
     kpisWeek: TableKpiPeriod;
     version: number;
@@ -308,6 +310,7 @@ export const floorApi = api.injectEndpoints({
             {
                 tableId: string;
                 guestCount?: number;
+                customerName?: string;
                 sessionKind?: "DINE_IN";
             }
         >({
@@ -318,6 +321,21 @@ export const floorApi = api.injectEndpoints({
                 headers: { "Idempotency-Key": idempotencyKey() },
             }),
             invalidatesTags: ["Floor", "Shift"],
+        }),
+        updateTableSessionCustomerName: builder.mutation<
+            TableSessionResponse,
+            {
+                tableSessionId: string;
+                customerName: string;
+                expectedVersion?: number;
+            }
+        >({
+            query: ({ tableSessionId, customerName, expectedVersion }) => ({
+                url: `/table-sessions/${tableSessionId}/customer-name`,
+                method: "PATCH",
+                body: { customerName, expectedVersion },
+            }),
+            invalidatesTags: ["Floor", "Bill", "Order"],
         }),
         closeTableSession: builder.mutation<
             TableSessionResponse,
@@ -354,6 +372,8 @@ export const floorApi = api.injectEndpoints({
                 targetTableId: string;
                 expectedVersion: number;
                 confirmMerge?: boolean;
+                asNewTab?: boolean;
+                targetTableSessionId?: string;
                 targetWaiterPin?: string;
             }
         >({
@@ -362,6 +382,8 @@ export const floorApi = api.injectEndpoints({
                 targetTableId,
                 expectedVersion,
                 confirmMerge,
+                asNewTab,
+                targetTableSessionId,
                 targetWaiterPin,
             }) => ({
                 url: `/table-sessions/${tableSessionId}/move`,
@@ -370,6 +392,8 @@ export const floorApi = api.injectEndpoints({
                     targetTableId,
                     expectedVersion,
                     ...(confirmMerge ? { confirmMerge: true } : {}),
+                    ...(asNewTab ? { asNewTab: true } : {}),
+                    ...(targetTableSessionId ? { targetTableSessionId } : {}),
                     ...(targetWaiterPin ? { targetWaiterPin } : {}),
                 },
             }),
@@ -472,6 +496,8 @@ export const useWaiterTablesQuery = floorApi.useWaiterTablesQuery;
 export const useTableSessionQuery = floorApi.useTableSessionQuery;
 export const useStartTableSessionMutation =
     floorApi.useStartTableSessionMutation;
+export const useUpdateTableSessionCustomerNameMutation =
+    floorApi.useUpdateTableSessionCustomerNameMutation;
 export const useCloseTableSessionMutation =
     floorApi.useCloseTableSessionMutation;
 export const useForceCloseTableSessionMutation =

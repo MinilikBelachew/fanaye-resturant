@@ -5,15 +5,19 @@ import { useTranslations } from "next-intl";
 import {
     ArrowLeft,
     ArrowLeftRight,
+    Check,
     ChefHat,
     MapPin,
+    Pencil,
     Plus,
     QrCode,
     Receipt,
     User,
     UserRoundCog,
     Users,
+    X,
 } from "lucide-react";
+import { useState } from "react";
 import { tableNumber } from "@/domains/floor/application/groupFloor";
 import AddOrderMenu from "@/domains/floor/ui/AddOrderMenu";
 import ClaimMeatOrderButton from "@/domains/butchery/ui/ClaimMeatOrderButton";
@@ -40,9 +44,11 @@ export default function WaiterTableDetail(props: WaiterTableDetailProps) {
     const {
         canWorkFloor,
         waiterCanGenerateBill,
+        allowMultipleSessionsPerTable,
         isLoading,
         isError,
         starting,
+        renaming,
         closing,
         requesting,
         generatingBill,
@@ -59,6 +65,10 @@ export default function WaiterTableDetail(props: WaiterTableDetailProps) {
         sessionAction,
         setSessionAction,
         table,
+        openSessions,
+        sessionId,
+        activeCustomerName,
+        setSelectedSessionId,
         itemCount,
         sessionStatus,
         sessionVersion,
@@ -68,10 +78,13 @@ export default function WaiterTableDetail(props: WaiterTableDetailProps) {
         pendingKitchenCount,
         onSendToKitchen,
         takeTable,
+        renameActiveSession,
         releaseTable,
         onRequestOrGenerateBill,
         onResumeOrdering,
     } = session;
+    const [editingCustomer, setEditingCustomer] = useState(false);
+    const [customerDraft, setCustomerDraft] = useState("");
     if (isLoading) {
         return <TableDetailSkeleton />;
     }
@@ -98,7 +111,10 @@ export default function WaiterTableDetail(props: WaiterTableDetailProps) {
         );
     }
 
-    const occupied = Boolean(table.tableSessionId);
+    const occupied = Boolean(sessionId);
+    const displayTableTitle = activeCustomerName
+        ? `${tableNumber(table)} · ${activeCustomerName}`
+        : tableNumber(table);
     const canOrder =
         occupied &&
         table.mine &&
@@ -126,6 +142,20 @@ export default function WaiterTableDetail(props: WaiterTableDetailProps) {
         canWorkFloor &&
         sessionStatus !== "PAID" &&
         sessionStatus !== "CLOSED";
+    const canRenameCustomer =
+        occupied &&
+        table.mine &&
+        canWorkFloor &&
+        sessionStatus !== "CLOSED" &&
+        (allowMultipleSessionsPerTable || Boolean(activeCustomerName));
+
+    async function handleSaveCustomerName() {
+        if (!customerDraft.trim()) return;
+        const ok = await renameActiveSession(customerDraft);
+        if (ok) {
+            setEditingCustomer(false);
+        }
+    }
 
     return (
         <div className="space-y-3 pb-14 animate-in fade-in duration-150 sm:space-y-4 sm:pb-16">
@@ -164,6 +194,31 @@ export default function WaiterTableDetail(props: WaiterTableDetailProps) {
                                     <h1 className="text-[16px] font-bold tracking-tight text-foreground sm:text-[20px]">
                                         {tCommon("table")} {tableNumber(table)}
                                     </h1>
+                                    {occupied && activeCustomerName ? (
+                                        <span className="inline-flex items-center gap-1 rounded-full border border-brand-border bg-brand-soft px-2 py-0.5 text-[11px] font-semibold text-brand">
+                                            <span>{activeCustomerName}</span>
+                                            {canRenameCustomer &&
+                                            !editingCustomer ? (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                        setCustomerDraft(
+                                                            activeCustomerName,
+                                                        );
+                                                        setEditingCustomer(
+                                                            true,
+                                                        );
+                                                    }}
+                                                    aria-label={tExtra(
+                                                        "editCustomerNameBtn",
+                                                    )}
+                                                    className="ml-0.5 rounded-full p-0.5 hover:bg-brand/15"
+                                                >
+                                                    <Pencil className="size-3" />
+                                                </button>
+                                            ) : null}
+                                        </span>
+                                    ) : null}
                                     <span
                                         className={cn(
                                             "inline-flex max-w-full items-center gap-1 truncate rounded-full border px-1.5 py-0.5 text-[10px] font-semibold sm:gap-1.5 sm:px-2.5 sm:text-xs",
@@ -233,6 +288,107 @@ export default function WaiterTableDetail(props: WaiterTableDetailProps) {
                         ) : null}
                     </div>
 
+                    {editingCustomer ? (
+                        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-hairline bg-secondary/40 p-2">
+                            <input
+                                type="text"
+                                value={customerDraft}
+                                maxLength={120}
+                                autoFocus
+                                placeholder={tExtra("customerNamePlaceholder")}
+                                onChange={e => setCustomerDraft(e.target.value)}
+                                onKeyDown={e => {
+                                    if (e.key === "Enter") {
+                                        void handleSaveCustomerName();
+                                    } else if (e.key === "Escape") {
+                                        setEditingCustomer(false);
+                                    }
+                                }}
+                                className="h-8 min-w-[160px] flex-1 rounded-lg border border-hairline bg-background px-2.5 text-[12.5px] text-foreground focus:border-brand focus:outline-none"
+                            />
+                            <Button
+                                type="button"
+                                size="sm"
+                                disabled={renaming || !customerDraft.trim()}
+                                onClick={() => void handleSaveCustomerName()}
+                                className="h-8 gap-1 rounded-lg px-3 text-xs"
+                            >
+                                <Check className="size-3.5" />
+                                <span>{tCommon("save")}</span>
+                            </Button>
+                            <Button
+                                type="button"
+                                size="sm"
+                                variant="ghost"
+                                disabled={renaming}
+                                onClick={() => setEditingCustomer(false)}
+                                className="h-8 gap-1 rounded-lg px-2 text-xs"
+                            >
+                                <X className="size-3.5" />
+                                <span>{tCommon("cancel")}</span>
+                            </Button>
+                        </div>
+                    ) : null}
+
+                    {occupied &&
+                    (allowMultipleSessionsPerTable ||
+                        openSessions.length > 1) ? (
+                        <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+                            {openSessions.map((sess, idx) => {
+                                const isSelected =
+                                    sess.tableSessionId === sessionId;
+                                const tabLabel =
+                                    sess.customerName?.trim() ||
+                                    tExtra("customerTabFallback", {
+                                        index: idx + 1,
+                                    });
+                                return (
+                                    <button
+                                        key={sess.tableSessionId}
+                                        type="button"
+                                        onClick={() => {
+                                            setEditingCustomer(false);
+                                            setSelectedSessionId(
+                                                sess.tableSessionId,
+                                            );
+                                        }}
+                                        className={cn(
+                                            "inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-[11.5px] font-semibold transition-all sm:text-[12px]",
+                                            isSelected
+                                                ? "border-foreground bg-foreground text-background shadow-2xs"
+                                                : "border-hairline bg-secondary/50 text-foreground hover:bg-secondary",
+                                        )}
+                                    >
+                                        <span>{tabLabel}</span>
+                                        {sess.readyItemCount > 0 ? (
+                                            <span className="size-1.5 rounded-full bg-emerald-500" />
+                                        ) : sess.cookingItemCount > 0 ? (
+                                            <span className="size-1.5 rounded-full bg-amber-500" />
+                                        ) : null}
+                                        {!sess.mine ? (
+                                            <span className="text-[10px] opacity-75">
+                                                · {sess.waiterName}
+                                            </span>
+                                        ) : null}
+                                    </button>
+                                );
+                            })}
+                            {allowMultipleSessionsPerTable && canWorkFloor ? (
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    disabled={starting}
+                                    onClick={() => void takeTable()}
+                                    className="h-7 shrink-0 gap-1 rounded-full border-dashed border-brand/50 px-2.5 text-[11px] font-semibold text-brand hover:bg-brand-soft"
+                                >
+                                    <Plus className="size-3" />
+                                    <span>{tExtra("newCustomerTabBtn")}</span>
+                                </Button>
+                            ) : null}
+                        </div>
+                    ) : null}
+
                     <div className="flex flex-wrap items-center gap-2 border-t border-hairline/60 pt-2.5 sm:gap-3">
                         {pendingKitchenCount > 0 && table.mine ? (
                             <Button
@@ -259,17 +415,15 @@ export default function WaiterTableDetail(props: WaiterTableDetailProps) {
                             </Button>
                         ) : null}
 
-                        {canOrder && table.tableSessionId ? (
-                            <ClaimMeatOrderButton
-                                tableSessionId={table.tableSessionId}
-                            />
+                        {canOrder && sessionId ? (
+                            <ClaimMeatOrderButton tableSessionId={sessionId} />
                         ) : null}
 
                         {!occupied && canWorkFloor ? (
                             <Button
                                 className="h-8 rounded-xl bg-primary px-4 text-[12px] font-semibold text-primary-foreground shadow-sm transition-all hover:bg-primary-deep active:scale-95 sm:h-10 sm:px-5 sm:text-[13px]"
                                 disabled={starting}
-                                onClick={takeTable}
+                                onClick={() => void takeTable()}
                             >
                                 {starting
                                     ? tCommon("loading")
@@ -294,7 +448,7 @@ export default function WaiterTableDetail(props: WaiterTableDetailProps) {
 
             {/* 2.5 BILL READY BANNER (Instant Visibility for Waiter) */}
             {bill &&
-            table.tableSessionId &&
+            sessionId &&
             bill.status !== "PAID" &&
             bill.status !== "CLOSED" ? (
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-[20px] border border-amber-500/40 bg-gradient-to-r from-amber-500/15 via-amber-500/5 to-transparent p-4.5 sm:p-5 shadow-xs">
@@ -351,7 +505,7 @@ export default function WaiterTableDetail(props: WaiterTableDetailProps) {
                                     </h3>
                                 </div>
                                 <span className="rounded-full border border-hairline/60 bg-secondary/80 px-2 py-0.5 text-[10px] font-semibold text-muted-foreground">
-                                    {tCommon("table")} {tableNumber(table)}
+                                    {tCommon("table")} {displayTableTitle}
                                 </span>
                             </div>
 
@@ -367,10 +521,6 @@ export default function WaiterTableDetail(props: WaiterTableDetailProps) {
                                     <span className="font-semibold text-foreground">
                                         {formatEtb(runningTotal)}
                                     </span>
-                                </div>
-                                <div className="flex justify-between text-[10.5px] text-muted-foreground/75 sm:text-[11px]">
-                                    <span>{tExtra("taxAndService")}</span>
-                                    <span>{tExtra("inclusiveVat")}</span>
                                 </div>
                             </div>
 
@@ -410,7 +560,7 @@ export default function WaiterTableDetail(props: WaiterTableDetailProps) {
                             ) : null}
 
                             {/* Bill generated details */}
-                            {bill && table.tableSessionId ? (
+                            {bill && sessionId ? (
                                 <div className="space-y-3 border-t border-hairline pt-3">
                                     <div className="rounded-[14px] bg-secondary/40 p-3 space-y-2">
                                         <div className="flex justify-between text-[12px] font-semibold text-slate-gray">
@@ -446,7 +596,7 @@ export default function WaiterTableDetail(props: WaiterTableDetailProps) {
                                     </div>
                                     <WaiterPaymentPanel
                                         bill={bill}
-                                        tableSessionId={table.tableSessionId}
+                                        tableSessionId={sessionId}
                                     />
                                 </div>
                             ) : null}
@@ -524,7 +674,7 @@ export default function WaiterTableDetail(props: WaiterTableDetailProps) {
                 </div>
             ) : null}
 
-            {sessionAction && table.tableSessionId ? (
+            {sessionAction && sessionId ? (
                 <WaiterSessionActionsSheet
                     open={Boolean(sessionAction)}
                     mode={sessionAction}
@@ -535,11 +685,11 @@ export default function WaiterTableDetail(props: WaiterTableDetailProps) {
             ) : null}
 
             {/* FULL SCREEN POS ORDERING SCREEN */}
-            {menuOpen && table.tableSessionId ? (
+            {menuOpen && sessionId ? (
                 <AddOrderMenu
-                    tableSessionId={table.tableSessionId}
+                    tableSessionId={sessionId}
                     expectedVersion={sessionVersion}
-                    tableLabel={`${tCommon("table")} ${tableNumber(table)}`}
+                    tableLabel={`${tCommon("table")} ${displayTableTitle}`}
                     onClose={() => setMenuOpen(false)}
                 />
             ) : null}
@@ -550,7 +700,7 @@ export default function WaiterTableDetail(props: WaiterTableDetailProps) {
                     open={receiptModalOpen}
                     onOpenChange={setReceiptModalOpen}
                     bill={bill}
-                    tableDisplayName={tableNumber(table)}
+                    tableDisplayName={displayTableTitle}
                     waiterName={table.waiterName || staff?.name || "Server"}
                     cashierName={bill.cashierName ?? undefined}
                     showSendToWaiter={false}

@@ -277,7 +277,17 @@ export default function ManagerTablesBoard() {
                     tables={filteredTables}
                     locations={locations}
                     renderTable={table => {
-                        const occupied = Boolean(table.tableSessionId);
+                        const openCount =
+                            table.openSessionCount ??
+                            (table.tableSessionId ? 1 : 0);
+                        const occupied =
+                            Boolean(table.tableSessionId) || openCount > 0;
+                        const multiCustomerSummary =
+                            openCount > 1
+                                ? t("customersCountFmt", {
+                                      count: openCount,
+                                  })
+                                : table.customerName?.trim() || null;
                         const footerLeft = !occupied
                             ? t("available")
                             : table.readyItemCount > 0
@@ -320,6 +330,7 @@ export default function ManagerTablesBoard() {
                                             })
                                           : t("noWaiterAssigned")
                                 }
+                                extraStatus={multiCustomerSummary}
                                 total={null}
                                 footerLeft={footerLeft}
                                 footerAction={tDetail("viewDetail")}

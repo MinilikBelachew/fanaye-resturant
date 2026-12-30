@@ -1,7 +1,7 @@
 "use client";
 
 import { usePollingOptions } from "@/domains/notifications/application/useRealtimePollMs";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import {
     ArrowLeft,
     BellRing,
@@ -101,8 +101,63 @@ export default function LiveTableDetail({
         undefined,
         polling,
     );
-    const table = data?.data.find(e => e.tableId === tableId);
-    const sessionId = table?.tableSessionId ?? "";
+    const rawTable = data?.data.find(e => e.tableId === tableId);
+    const openSessions = useMemo(() => {
+        if (!rawTable) return [];
+        if (rawTable.sessions && rawTable.sessions.length > 0) {
+            return rawTable.sessions;
+        }
+        if (rawTable.tableSessionId) {
+            return [
+                {
+                    tableSessionId: rawTable.tableSessionId,
+                    sessionStatus: rawTable.sessionStatus ?? "OPEN",
+                    customerName: rawTable.customerName ?? null,
+                    guestCount: rawTable.guestCount ?? null,
+                    openedAt:
+                        rawTable.visitStartedAt ?? new Date().toISOString(),
+                    primaryWaiterMembershipId:
+                        rawTable.primaryWaiterMembershipId ?? "",
+                    waiterName: rawTable.waiterName ?? "Server",
+                    mine: rawTable.mine,
+                    readyItemCount: rawTable.readyItemCount,
+                    cookingItemCount: rawTable.cookingItemCount,
+                    delayedItemCount: rawTable.delayedItemCount,
+                    itemCount: 0,
+                    version: rawTable.version,
+                },
+            ];
+        }
+        return [];
+    }, [rawTable]);
+
+    const [selectedSessionId, setSelectedSessionId] = useState<string | null>(
+        null,
+    );
+    const activeSession = useMemo(() => {
+        if (openSessions.length === 0) return null;
+        return (
+            openSessions.find(s => s.tableSessionId === selectedSessionId) ??
+            openSessions[0]
+        );
+    }, [openSessions, selectedSessionId]);
+
+    const table = useMemo(() => {
+        if (!rawTable) return undefined;
+        if (!activeSession) return rawTable;
+        return {
+            ...rawTable,
+            tableSessionId: activeSession.tableSessionId,
+            sessionStatus: activeSession.sessionStatus,
+            customerName: activeSession.customerName,
+            visitStartedAt: activeSession.openedAt,
+            guestCount: activeSession.guestCount,
+            primaryWaiterMembershipId: activeSession.primaryWaiterMembershipId,
+            waiterName: activeSession.waiterName,
+            version: activeSession.version,
+        };
+    }, [rawTable, activeSession]);
+    const sessionId = activeSession?.tableSessionId ?? "";
 
     const { data: orders, isFetching: ordersFetching } =
         useTableSessionOrdersQuery(sessionId, { skip: !sessionId, ...polling });
@@ -198,10 +253,15 @@ export default function LiveTableDetail({
                             </span>
                         </div>
                         <div>
-                            <div className="flex items-center gap-2">
+                            <div className="flex flex-wrap items-center gap-2">
                                 <h1 className="text-[22px] font-semibold tracking-tight text-foreground">
                                     {tCommon("table")} {tableNumber(table)}
                                 </h1>
+                                {activeSession?.customerName ? (
+                                    <span className="rounded-full border border-brand-border bg-brand-soft px-2.5 py-0.5 text-xs font-semibold text-brand">
+                                        {activeSession.customerName}
+                                    </span>
+                                ) : null}
                                 <StatusPill status={sessionStatus ?? ""} />
                             </div>
                             <p className="mt-1 flex items-center gap-1.5 text-[13px] text-slate-gray">
@@ -216,6 +276,37 @@ export default function LiveTableDetail({
                         </span>
                     )}
                 </div>
+
+                {/* Multi-customer session switcher */}
+                {openSessions.length > 1 ? (
+                    <div className="mt-4 flex flex-wrap items-center gap-1.5 border-t border-hairline pt-3">
+                        {openSessions.map((sess, idx) => {
+                            const selected = sess.tableSessionId === sessionId;
+                            return (
+                                <button
+                                    key={sess.tableSessionId}
+                                    type="button"
+                                    onClick={() =>
+                                        setSelectedSessionId(
+                                            sess.tableSessionId,
+                                        )
+                                    }
+                                    className={cn(
+                                        "rounded-full border px-3 py-1 text-xs font-semibold transition",
+                                        selected
+                                            ? "border-foreground bg-foreground text-background"
+                                            : "border-hairline bg-secondary/50 text-foreground hover:bg-secondary",
+                                    )}
+                                >
+                                    {sess.customerName || `Customer ${idx + 1}`}
+                                    {sess.waiterName
+                                        ? ` · ${sess.waiterName}`
+                                        : ""}
+                                </button>
+                            );
+                        })}
+                    </div>
+                ) : null}
 
                 {/* Meta row */}
                 <div className="mt-5 grid grid-cols-2 gap-3 border-t border-hairline pt-5 sm:grid-cols-4">

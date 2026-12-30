@@ -1737,7 +1737,8 @@
         "readyShort": "ready",
         "cookingShort": "cooking",
         "seatedStatus": "Seated",
-        "readyForSeating": "Ready for seating"
+        "readyForSeating": "Ready for seating",
+        "customersCountFmt": "{count} customers"
     },
     "managerVipPricing": {
         "title": "VIP Pricing",
@@ -9082,5 +9083,14 @@
             "toastRated": "Supplier rating saved",
             "errRate": "Could not save rating"
         }
+    },
+    "multiSessionTableSettings": {
+        "title": "Multiple Customers & Separate Bills per Table",
+        "description": "When ON, waiters can open multiple customer tabs (e.g. Customer 1, Customer 2) on the same table at once, each with its own orders and separate bill. When OFF (default), each table holds one session and one bill at a time.",
+        "statusOn": "Multi-tab ON",
+        "statusOff": "Single session (Default)",
+        "toastEnabled": "Multiple customer tabs per table enabled",
+        "toastDisabled": "Multiple customer tabs disabled (one session per table)",
+        "errUpdate": "Could not update multi-session table setting."
     }
 }

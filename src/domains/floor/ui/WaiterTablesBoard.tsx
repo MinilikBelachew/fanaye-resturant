@@ -55,7 +55,12 @@ export default function WaiterTablesBoard({
 
     const mine = useMemo(() => tables.filter(table => table.mine), [tables]);
     const freeTables = useMemo(
-        () => tables.filter(table => !table.tableSessionId),
+        () =>
+            tables.filter(
+                table =>
+                    !table.tableSessionId &&
+                    (table.openSessionCount ?? 0) === 0,
+            ),
         [tables],
     );
     const readyTables = useMemo(
@@ -309,7 +314,26 @@ export default function WaiterTablesBoard({
                     tables={visibleTables}
                     locations={locations}
                     renderTable={table => {
-                        const free = !table.tableSessionId;
+                        const openCount =
+                            table.openSessionCount ??
+                            (table.tableSessionId ? 1 : 0);
+                        const free = !table.tableSessionId && openCount === 0;
+                        const multiCustomerSummary =
+                            openCount > 1
+                                ? tWaiter("customersCountFmt", {
+                                      count: openCount,
+                                  })
+                                : table.customerName?.trim() || null;
+                        const sessionNamesLine =
+                            openCount > 1 && table.sessions?.length
+                                ? table.sessions
+                                      .map(
+                                          (s, idx) =>
+                                              s.customerName ||
+                                              `Customer ${idx + 1}`,
+                                      )
+                                      .join(", ")
+                                : null;
                         const badge = free
                             ? {
                                   label: tWaiter("vacant"),
@@ -347,6 +371,8 @@ export default function WaiterTablesBoard({
                                 location={table.locationName}
                                 badge={badge}
                                 waiter={free ? null : table.waiterName}
+                                note={sessionNamesLine}
+                                extraStatus={multiCustomerSummary}
                                 isVip={table.effectiveVip}
                                 showImage={showTableImages}
                                 footerLeft={footerLeft}

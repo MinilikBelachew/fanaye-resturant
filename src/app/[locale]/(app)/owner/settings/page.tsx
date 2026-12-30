@@ -35,6 +35,7 @@ import WaiterAppQrCard from "@/domains/floor/ui/WaiterAppQrCard";
 import ChefAssignmentSettingsCard from "@/domains/fulfillment/ui/ChefAssignmentSettingsCard";
 import StationInventorySettingsCard from "@/domains/fulfillment/ui/StationInventorySettingsCard";
 import ZeroStockOrderSettingsCard from "@/domains/fulfillment/ui/ZeroStockOrderSettingsCard";
+import MultiSessionTableSettingsCard from "@/domains/floor/ui/MultiSessionTableSettingsCard";
 import KitchenSoundSettingsCard from "@/domains/fulfillment/ui/KitchenSoundSettingsCard";
 import WaiterBillSettingsCard from "@/domains/payments/ui/WaiterBillSettingsCard";
 import RoleAccessSettingsPanel from "@/domains/identity/ui/permissions/RoleAccessSettingsPanel";
@@ -592,6 +593,7 @@ export default function OwnerSettingsPage() {
             {activeTab === "floor-kitchen" && (
                 <div className="mt-4 w-full max-w-7xl space-y-3">
                     <WaiterFloorModeSettingsCard />
+                    <MultiSessionTableSettingsCard />
                     <WaiterBillSettingsCard />
                     <FloorKioskSettingsCard />
                     <WaiterAppQrCard />
