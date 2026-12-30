@@ -192,7 +192,7 @@ export default function EditTenantSheet({
                 id: tenant.id,
                 body: {
                     name: payload.name.trim(),
-                    legalName: payload.legalName?.trim() || undefined,
+                    legalName: payload.legalName?.trim() ?? "",
                     concept: payload.concept.trim(),
                     planCode: payload.planCode,
                     city: payload.city.trim(),
@@ -312,6 +312,38 @@ export default function EditTenantSheet({
                                                     <Input
                                                         className={fieldClass}
                                                         {...field}
+                                                        onChange={e => {
+                                                            const prevBrand = (
+                                                                field.value ||
+                                                                ""
+                                                            )
+                                                                .trim()
+                                                                .toLowerCase();
+                                                            const nextBrand =
+                                                                e.target.value;
+                                                            field.onChange(e);
+                                                            const currentLegal =
+                                                                (
+                                                                    form.getValues(
+                                                                        "legalName",
+                                                                    ) || ""
+                                                                )
+                                                                    .trim()
+                                                                    .toLowerCase();
+                                                            if (
+                                                                !currentLegal ||
+                                                                currentLegal ===
+                                                                    prevBrand
+                                                            ) {
+                                                                form.setValue(
+                                                                    "legalName",
+                                                                    nextBrand,
+                                                                    {
+                                                                        shouldDirty: true,
+                                                                    },
+                                                                );
+                                                            }
+                                                        }}
                                                     />
                                                 </FormControl>
                                                 <FormMessage />

@@ -56,7 +56,8 @@ export function TenantDeleteModal({
                         type="button"
                         disabled={
                             d.isDeleting ||
-                            d.deleteConfirmName.trim() !== tenant.name
+                            d.deleteConfirmName.trim().toLowerCase() !==
+                                tenant.name.trim().toLowerCase()
                         }
                         onClick={() => void d.handleDeleteTenant()}
                         className="inline-flex h-8 min-w-[120px] items-center justify-center gap-1.5 rounded-full bg-destructive px-3.5 text-[12px] font-medium text-white hover:bg-destructive/90 disabled:opacity-50"
