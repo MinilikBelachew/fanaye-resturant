@@ -8,6 +8,7 @@ import {
     buildLatePrepInspect,
     buildLowStockInspect,
     buildPendingActionInspect,
+    buildPendingStationTransferInspect,
     buildReadyTooLongInspect,
     buildStaffOfflineInspect,
     buildStationBacklogInspect,
@@ -19,91 +20,21 @@ import {
     buildLatePrepTooltip,
     buildLowStockTooltip,
     buildPendingActionTooltip,
+    buildPendingStationTransferTooltip,
     buildReadyTooLongTooltip,
     buildStaffOfflineTooltip,
     buildStationBacklogTooltip,
     buildUnpaidBillTooltip,
 } from "./actNowTooltips";
 import {
+    ACT_NOW_CHEVRON_CLASS,
+    ACT_NOW_ROW_CLASS,
     TONE_CLASS,
     type ActNowKind,
     type ManagerHoverTooltipPayload,
     type ManagerInspectItem,
     type ManagerStatusItem,
 } from "./managerDashboardTypes";
-
-const ROW_CLASS_BY_KIND: Record<ActNowKind, string> = {
-    latePrep:
-        "group/dish flex w-full items-center justify-between gap-2 rounded-lg border border-destructive-border bg-destructive-soft px-2.5 py-1.5 text-left text-[11px] transition-all hover:bg-destructive-soft-hover hover:border-destructive-border cursor-pointer",
-    readyTooLong:
-        "group/dish flex w-full items-center justify-between gap-2 rounded-lg border border-amber-500/25 bg-amber-500/5 px-2.5 py-1.5 text-left text-[11px] transition-all hover:bg-amber-500/10 hover:border-amber-500/40 cursor-pointer",
-    needsAttention:
-        "group/req flex w-full items-center justify-between gap-2 rounded-lg border border-primary-border bg-primary-soft px-2.5 py-1.5 text-left text-[11px] transition-all hover:bg-primary-soft-hover hover:border-primary-border cursor-pointer",
-    stationBacklog:
-        "group/st flex w-full items-center justify-between gap-2 rounded-lg border border-border bg-muted/40 px-2.5 py-1.5 text-left text-[11px] transition-all hover:bg-muted/70 cursor-pointer",
-    staffOffline:
-        "group/staff flex w-full items-center justify-between gap-2 rounded-lg border border-destructive-border bg-destructive-soft px-2.5 py-1.5 text-left text-[11px] transition-all hover:bg-destructive-soft-hover hover:border-destructive-border cursor-pointer",
-    lowStock:
-        "group/ing flex w-full items-center justify-between gap-2 rounded-lg border border-amber-500/20 bg-amber-500/5 px-2.5 py-1.5 text-left text-[11px] transition-all hover:bg-amber-500/10 hover:border-amber-500/35 cursor-pointer",
-    unpaidToday:
-        "group/b flex w-full items-center justify-between gap-2 rounded-lg border border-primary-border bg-primary-soft px-2.5 py-1.5 text-left text-[11px] transition-all hover:bg-primary-soft-hover hover:border-primary-border cursor-pointer",
-};
-
-const CHEVRON_CLASS_BY_KIND: Record<ActNowKind, string> = {
-    latePrep:
-        "size-3 text-muted-foreground group-hover/dish:text-foreground transition-transform group-hover/dish:translate-x-0.5",
-    readyTooLong:
-        "size-3 text-muted-foreground group-hover/dish:text-foreground transition-transform group-hover/dish:translate-x-0.5",
-    needsAttention:
-        "size-3 text-muted-foreground group-hover/req:text-foreground transition-transform group-hover/req:translate-x-0.5",
-    stationBacklog:
-        "size-3 text-muted-foreground group-hover/st:text-foreground transition-transform group-hover/st:translate-x-0.5",
-    staffOffline:
-        "size-3 text-muted-foreground group-hover/staff:text-foreground transition-transform group-hover/staff:translate-x-0.5",
-    lowStock:
-        "size-3 text-muted-foreground group-hover/ing:text-foreground transition-transform group-hover/ing:translate-x-0.5",
-    unpaidToday:
-        "size-3 text-muted-foreground group-hover/b:text-foreground transition-transform group-hover/b:translate-x-0.5",
-};
-
-function ActNowActionButton({
-    kind,
-    inspectPayload,
-    tooltipPayload,
-    onInspect,
-    onShowTooltip,
-    onClearTooltip,
-    left,
-    right,
-}: {
-    kind: ActNowKind;
-    inspectPayload: ManagerInspectItem;
-    tooltipPayload: ManagerHoverTooltipPayload;
-    onInspect: (item: ManagerInspectItem) => void;
-    onShowTooltip: (
-        payload: ManagerHoverTooltipPayload,
-        element: HTMLElement,
-    ) => void;
-    onClearTooltip: () => void;
-    left: ReactNode;
-    right: ReactNode;
-}) {
-    return (
-        <button
-            type="button"
-            onClick={() => onInspect(inspectPayload)}
-            onMouseEnter={e => onShowTooltip(tooltipPayload, e.currentTarget)}
-            onMouseLeave={onClearTooltip}
-            className={ROW_CLASS_BY_KIND[kind]}
-        >
-            <div className="flex min-w-0 items-center gap-1.5">{left}</div>
-            <div className="flex shrink-0 items-center gap-1">
-                {right}
-                <ChevronRight className={CHEVRON_CLASS_BY_KIND[kind]} />
-            </div>
-        </button>
-    );
-}
 
 function ActNowList<T>({
     items,
@@ -133,19 +64,28 @@ function ActNowList<T>({
     return (
         <div className="mt-2.5 space-y-1.5 border-t border-border/60 pt-2">
             {items.map(row => {
-                const mapped = mapRow(row);
+                const m = mapRow(row);
                 return (
-                    <ActNowActionButton
-                        key={mapped.key}
-                        kind={kind}
-                        inspectPayload={mapped.inspectPayload}
-                        tooltipPayload={mapped.tooltipPayload}
-                        onInspect={onInspect}
-                        onShowTooltip={onShowTooltip}
-                        onClearTooltip={onClearTooltip}
-                        left={mapped.left}
-                        right={mapped.right}
-                    />
+                    <button
+                        key={m.key}
+                        type="button"
+                        onClick={() => onInspect(m.inspectPayload)}
+                        onMouseEnter={e =>
+                            onShowTooltip(m.tooltipPayload, e.currentTarget)
+                        }
+                        onMouseLeave={onClearTooltip}
+                        className={ACT_NOW_ROW_CLASS[kind]}
+                    >
+                        <div className="flex min-w-0 items-center gap-1.5">
+                            {m.left}
+                        </div>
+                        <div className="flex shrink-0 items-center gap-1">
+                            {m.right}
+                            <ChevronRight
+                                className={ACT_NOW_CHEVRON_CLASS[kind]}
+                            />
+                        </div>
+                    </button>
                 );
             })}
         </div>
@@ -346,18 +286,78 @@ function ActNowSectionItems({
                 {...shared}
                 kind="lowStock"
                 items={actNow?.lowStockItems}
-                mapRow={ing => ({
-                    key: ing.ingredientId,
-                    inspectPayload: buildLowStockInspect(ing, tManager),
-                    tooltipPayload: buildLowStockTooltip(ing, tManager),
+                mapRow={ing => {
+                    const isNeg = Boolean(ing.isNegative);
+                    return {
+                        key: ing.ingredientId,
+                        inspectPayload: buildLowStockInspect(ing, tManager),
+                        tooltipPayload: buildLowStockTooltip(ing, tManager),
+                        left: (
+                            <>
+                                {isNeg ? (
+                                    <span className="shrink-0 rounded bg-destructive-soft px-1.5 py-0.5 font-bold text-destructive text-[10px]">
+                                        {tManager("lowStockNegativeBadge")}
+                                    </span>
+                                ) : null}
+                                <span className="font-semibold text-foreground truncate">
+                                    {ing.ingredientName}
+                                </span>
+                                {isNeg && ing.locationName ? (
+                                    <span className="hidden sm:inline-block truncate text-[10px] text-muted-foreground">
+                                        · {ing.locationName}
+                                    </span>
+                                ) : null}
+                            </>
+                        ),
+                        right: (
+                            <span
+                                className={cn(
+                                    "rounded-full px-1.5 py-0.5 font-semibold text-[10px]",
+                                    isNeg
+                                        ? "bg-destructive-soft text-destructive"
+                                        : "bg-amber-500/15 text-amber-700 dark:text-amber-400",
+                                )}
+                            >
+                                {isNeg
+                                    ? `${ing.onHandQty} ${ing.unit}`
+                                    : `${ing.onHandQty}/${ing.parLevel} ${ing.unit}`}
+                            </span>
+                        ),
+                    };
+                }}
+            />
+        );
+    }
+
+    if (kind === "pendingStationTransfers") {
+        return (
+            <ActNowList
+                {...shared}
+                kind="pendingStationTransfers"
+                items={actNow?.pendingStationTransferItems}
+                mapRow={tr => ({
+                    key: tr.transferId,
+                    inspectPayload: buildPendingStationTransferInspect(
+                        tr,
+                        tManager,
+                    ),
+                    tooltipPayload: buildPendingStationTransferTooltip(
+                        tr,
+                        tManager,
+                    ),
                     left: (
-                        <span className="font-semibold text-foreground truncate">
-                            {ing.ingredientName}
-                        </span>
+                        <>
+                            <span className="font-semibold text-foreground truncate">
+                                {tr.toLocationName}
+                            </span>
+                            <span className="text-[10px] text-muted-foreground">
+                                · {tr.itemCount} {tManager("actTransferItems")}
+                            </span>
+                        </>
                     ),
                     right: (
                         <span className="rounded-full bg-amber-500/15 px-1.5 py-0.5 font-semibold text-amber-700 dark:text-amber-400 text-[10px]">
-                            {ing.onHandQty}/{ing.parLevel} {ing.unit}
+                            {tr.status}
                         </span>
                     ),
                 })}

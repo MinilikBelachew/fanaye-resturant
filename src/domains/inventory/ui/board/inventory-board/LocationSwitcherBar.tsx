@@ -26,6 +26,11 @@ type LocationSwitcherBarProps = {
     onDisableMainWarehouse: () => void;
 };
 
+const ACTIVE_PILL_CLASS =
+    "bg-zinc-200/80 text-foreground font-semibold shadow-2xs dark:bg-zinc-700/80";
+const INACTIVE_PILL_CLASS =
+    "font-medium text-foreground/75 hover:bg-secondary/70 hover:text-foreground";
+
 export function LocationSwitcherBar({
     network,
     locations,
@@ -46,79 +51,71 @@ export function LocationSwitcherBar({
 
     if (!network && locations.length === 0) return null;
 
+    const primaries = locations.filter(loc => loc.type !== "STATION_STORE");
+    const stations = locations.filter(loc => loc.type === "STATION_STORE");
+
     return (
-        <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-hairline bg-card/40 p-2">
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
             {isBranchScoped && singleLocation ? (
-                <div className="inline-flex items-center gap-2 rounded-lg border border-hairline bg-card px-3 py-1.5 text-[12px] shadow-2xs">
-                    <span className="size-2 rounded-full bg-emerald-500" />
-                    <span className="font-semibold text-foreground">
-                        {singleLocation.type === "STATION_STORE"
-                            ? (singleLocation.station?.name ??
-                              singleLocation.name)
-                            : (singleLocation.branch?.name ??
-                              singleLocation.name)}
-                    </span>
-                    <span className="text-[11px] text-slate-gray">
-                        {singleLocation.type === "STATION_STORE"
-                            ? t("storeCardStationBadge")
-                            : t("storeCardBranchBadge")}
-                    </span>
+                <div className="inline-flex items-center rounded-full border border-hairline bg-card p-1 shadow-subtle">
+                    <div
+                        className={cn(
+                            "inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-xs",
+                            ACTIVE_PILL_CLASS,
+                        )}
+                    >
+                        <span>
+                            {singleLocation.type === "STATION_STORE"
+                                ? (singleLocation.station?.name ??
+                                  singleLocation.name)
+                                : (singleLocation.branch?.name ??
+                                  singleLocation.name)}
+                        </span>
+                        <span className="rounded-full bg-zinc-300/60 px-2 py-0.5 text-[10.5px] font-semibold dark:bg-zinc-600/70">
+                            {singleLocation.type === "STATION_STORE"
+                                ? t("storeCardStationBadge")
+                                : t("storeCardBranchBadge")}
+                        </span>
+                    </div>
                 </div>
             ) : null}
 
             {!isBranchScoped ? (
-                <div className="-mx-0.5 flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto px-0.5 pb-0.5 [scrollbar-width:thin]">
-                    {locations.map(loc => {
+                <div className="inline-flex max-w-full flex-wrap items-center gap-1 rounded-full border border-hairline bg-card p-1.5 shadow-subtle">
+                    {primaries.map(loc => {
                         const active = locationId === loc.id;
                         const isMain = loc.type === "MAIN_WAREHOUSE";
-                        const isStation = loc.type === "STATION_STORE";
-                        const displayName = isStation
-                            ? (loc.station?.name ?? loc.name)
-                            : isMain
-                              ? loc.name
-                              : loc.branch?.name
-                                ? `${loc.name} · ${loc.branch.name}`
-                                : loc.name;
-                        const badgeLabel = isMain
-                            ? t("storeCardMainBadge")
-                            : isStation
-                              ? t("storeCardStationBadge")
-                              : t("storeCardBranchBadge");
+                        const displayName = isMain
+                            ? loc.name
+                            : loc.branch?.name
+                              ? `${loc.name} · ${loc.branch.name}`
+                              : loc.name;
 
                         return (
                             <div
                                 key={loc.id}
                                 className={cn(
-                                    "group inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-[12px] transition-all",
+                                    "group inline-flex shrink-0 items-center gap-1.5 rounded-full px-4 py-1.5 text-xs transition-colors",
                                     active
-                                        ? "border border-hairline bg-card text-foreground font-semibold shadow-xs ring-1 ring-black/5 dark:ring-white/10"
-                                        : "text-slate-gray hover:bg-card/60 hover:text-foreground",
+                                        ? ACTIVE_PILL_CLASS
+                                        : INACTIVE_PILL_CLASS,
                                 )}
                             >
                                 <button
                                     type="button"
-                                    className="inline-flex max-w-[11rem] items-center gap-1.5 sm:max-w-none"
+                                    aria-pressed={active}
+                                    className="inline-flex max-w-[13rem] cursor-pointer items-center truncate sm:max-w-none"
                                     onClick={() => onSelectLocation(loc.id)}
                                 >
                                     <span className="truncate">
                                         {displayName}
-                                    </span>
-                                    <span
-                                        className={cn(
-                                            "hidden shrink-0 rounded px-1.5 py-0.5 text-[10px] font-medium leading-tight sm:inline",
-                                            active
-                                                ? "bg-emerald-600/10 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-400"
-                                                : "bg-secondary text-slate-gray",
-                                        )}
-                                    >
-                                        {badgeLabel}
                                     </span>
                                 </button>
                                 {isMain && canManageLocations ? (
                                     <button
                                         type="button"
                                         aria-label={t("editStore")}
-                                        className="hidden text-slate-gray opacity-0 transition-opacity group-hover:opacity-100 hover:text-foreground sm:inline-flex"
+                                        className="hidden cursor-pointer text-current opacity-65 transition-opacity group-hover:opacity-100 hover:opacity-100 sm:inline-flex"
                                         onClick={() => onEditLocation(loc)}
                                     >
                                         <Pencil className="size-3" />
@@ -127,12 +124,51 @@ export function LocationSwitcherBar({
                             </div>
                         );
                     })}
+
+                    {primaries.length > 0 && stations.length > 0 ? (
+                        <span
+                            aria-hidden="true"
+                            className="mx-1 hidden h-4 w-px bg-hairline sm:inline-block"
+                        />
+                    ) : null}
+
+                    {stations.length > 0 ? (
+                        <div className="flex flex-wrap items-center gap-1">
+                            <span className="pl-1.5 pr-0.5 text-[11px] font-medium text-muted-foreground">
+                                {t("stationsGroupLabel")}
+                            </span>
+                            {stations.map(loc => {
+                                const active = locationId === loc.id;
+                                const displayName =
+                                    loc.station?.name ?? loc.name;
+
+                                return (
+                                    <button
+                                        key={loc.id}
+                                        type="button"
+                                        aria-pressed={active}
+                                        onClick={() => onSelectLocation(loc.id)}
+                                        className={cn(
+                                            "inline-flex shrink-0 cursor-pointer items-center rounded-full px-3.5 py-1.5 text-xs transition-colors",
+                                            active
+                                                ? ACTIVE_PILL_CLASS
+                                                : INACTIVE_PILL_CLASS,
+                                        )}
+                                    >
+                                        <span className="truncate">
+                                            {displayName}
+                                        </span>
+                                    </button>
+                                );
+                            })}
+                        </div>
+                    ) : null}
                 </div>
             ) : null}
 
             {network && canOperateCentral ? (
-                <div className="flex items-center gap-2 rounded-lg border border-hairline bg-card/60 px-2.5 py-1 text-[12px]">
-                    <span className="text-[11px] font-medium text-slate-gray">
+                <div className="flex shrink-0 items-center gap-2 rounded-full border border-hairline bg-card px-3 py-1.5 text-xs shadow-subtle">
+                    <span className="text-[11px] font-medium text-muted-foreground">
                         {t("mainInventoryLabel")}
                     </span>
                     <button
@@ -151,9 +187,9 @@ export function LocationSwitcherBar({
                             }
                         }}
                         className={cn(
-                            "relative h-5 w-9 shrink-0 rounded-full transition-colors disabled:opacity-60 cursor-pointer",
+                            "relative h-5 w-9 shrink-0 cursor-pointer rounded-full transition-colors disabled:opacity-60",
                             isNetwork
-                                ? "bg-emerald-600"
+                                ? "bg-brand"
                                 : "bg-slate-300 dark:bg-slate-700",
                         )}
                         title={

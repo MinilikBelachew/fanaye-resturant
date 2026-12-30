@@ -80,6 +80,9 @@ export default function InventoryBoard({
                 canCreateItem={board.canCreateItem}
                 lowStockOnly={board.lowStockOnly}
                 setLowStockOnly={board.setLowStockOnly}
+                negativeOnly={board.negativeOnly}
+                setNegativeOnly={board.setNegativeOnly}
+                negativeCount={board.negativeCount}
                 onOpenAddItemSheet={() => board.setAddItemSheetOpen(true)}
             />
 

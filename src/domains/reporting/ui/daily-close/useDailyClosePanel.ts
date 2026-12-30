@@ -370,10 +370,17 @@ export function useDailyClosePanel(mode: "manager" | "cashier") {
         }
     }
 
+    const isInventoryWarningCode = (code: string) =>
+        code === "NEGATIVE_INVENTORY_BALANCE" ||
+        code === "PENDING_STATION_TRANSFER";
+    const inventoryWarnings = blockers.filter(b =>
+        isInventoryWarningCode(b.code),
+    );
     const displayBlockers = blockers.filter(
         b =>
             b.code !== "CASHIER_RECONCILIATION_FLAGGED" &&
-            b.code !== "CASHIER_RECONCILIATION_MISSING",
+            b.code !== "CASHIER_RECONCILIATION_MISSING" &&
+            !isInventoryWarningCode(b.code),
     );
     const tableBlockers = displayBlockers.filter(
         b => b.code === "OPEN_TABLE_SESSION" || b.code === "OPEN_ROOM_SESSION",
@@ -431,6 +438,7 @@ export function useDailyClosePanel(mode: "manager" | "cashier") {
         waiters,
         recons,
         displayBlockers,
+        inventoryWarnings,
         tableBlockers,
         kitchenBlockers,
         otherBlockers,

@@ -3,6 +3,7 @@ import type {
     LowStockItemDetail,
     ManagerDashboardData,
     PendingActionItemDetail,
+    PendingStationTransferItemDetail,
     ReadyTooLongItemDetail,
     StaffOfflineItemDetail,
     StationBacklogItemDetail,
@@ -78,6 +79,17 @@ export function buildManagerStatusItems(
             meta: actNow?.lowStockHint ?? tManager("lowStockOk"),
             tone: (actNow?.lowStockCount ?? 0) > 0 ? "warn" : "ok",
             href: "/manager/inventory",
+        },
+        {
+            id: "pendingStationTransfers",
+            title: tManager("pendingStationTransfers"),
+            count: actNow?.pendingStationTransfersCount ?? 0,
+            meta:
+                actNow?.pendingStationTransfersHint ??
+                tManager("pendingStationTransfersOk"),
+            tone:
+                (actNow?.pendingStationTransfersCount ?? 0) > 0 ? "warn" : "ok",
+            href: "/manager/inventory/receiving?tab=station-issue",
         },
         {
             id: "unpaidToday",
@@ -316,16 +328,26 @@ export function buildLowStockInspect(
     ing: LowStockItemDetail,
     tManager: ManagerTranslateFn,
 ): ManagerInspectItem {
+    const isNeg = Boolean(ing.isNegative);
     return {
         kind: "lowStock",
         title: ing.ingredientName,
-        badge: tManager("lowStock"),
-        badgeTone: "warn",
+        badge: isNeg ? tManager("lowStockNegativeBadge") : tManager("lowStock"),
+        badgeTone: isNeg ? "bad" : "warn",
         details: [
             { label: tManager("actIngredient"), value: ing.ingredientName },
+            ...(ing.locationName
+                ? [
+                      {
+                          label: tManager("lowStockLocation"),
+                          value: ing.locationName,
+                      },
+                  ]
+                : []),
             {
                 label: tManager("actCurrentOnHand"),
                 value: `${ing.onHandQty} ${ing.unit}`,
+                highlight: isNeg,
             },
             {
                 label: tManager("actReorderPar"),
@@ -333,19 +355,56 @@ export function buildLowStockInspect(
             },
         ],
         alertBox: {
-            title: tManager("actAtBelowPar"),
+            title: isNeg
+                ? tManager("actNegativeStockBox")
+                : tManager("actAtBelowPar"),
             value: tManager("actRemainingUnit", {
                 qty: ing.onHandQty,
                 unit: ing.unit,
             }),
-            description: tManager("actParSuggestion", {
-                par: ing.parLevel,
-                unit: ing.unit,
-            }),
-            progressPercent: Math.min(
-                100,
-                Math.round((ing.onHandQty / Math.max(0.1, ing.parLevel)) * 100),
-            ),
+            description: ing.locationName
+                ? `${ing.locationName} · ${tManager("actParSuggestion", {
+                      par: ing.parLevel,
+                      unit: ing.unit,
+                  })}`
+                : tManager("actParSuggestion", {
+                      par: ing.parLevel,
+                      unit: ing.unit,
+                  }),
+            progressPercent: isNeg
+                ? 0
+                : Math.min(
+                      100,
+                      Math.round(
+                          (ing.onHandQty / Math.max(0.1, ing.parLevel)) * 100,
+                      ),
+                  ),
+        },
+    };
+}
+
+export function buildPendingStationTransferInspect(
+    tr: PendingStationTransferItemDetail,
+    tManager: ManagerTranslateFn,
+): ManagerInspectItem {
+    return {
+        kind: "pendingStationTransfers",
+        title: tr.toLocationName,
+        badge: tr.status,
+        badgeTone: "warn",
+        details: [
+            { label: tManager("hoverStation"), value: tr.toLocationName },
+            { label: tManager("actTransferStatus"), value: tr.status },
+            {
+                label: tManager("actTransferItems"),
+                value: String(tr.itemCount),
+            },
+            { label: tManager("hoverTime"), value: formatShortTime(tr.sentAt) },
+        ],
+        alertBox: {
+            title: tManager("pendingStationTransfers"),
+            value: `${tr.itemCount}`,
+            description: tManager("hoverPendingStationTransfer"),
         },
     };
 }

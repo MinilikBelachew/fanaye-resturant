@@ -195,7 +195,9 @@
         "hasSubPages": "ንዑስ ገጾች አሉት",
         "mainNavAria": "ዋና አሰሳ",
         "customers": "ደንበኞች",
-        "cashCustody": "የጥሬ ገንዘብ ርክክብ"
+        "cashCustody": "የጥሬ ገንዘብ ርክክብ",
+        "support": "ድጋፍ",
+        "helpVideos": "የእርዳታ ቪዲዮዎች"
     },
     "roleLabels": {
         "super_admin": "የመድረክ ዋና አስተዳዳሪ",
@@ -1566,7 +1568,8 @@
         "outsideOrders": "የውጪ",
         "frontDesk": "እንግዳ መቀበያ",
         "notifications": "ማንቂያዎች",
-        "settings": "ቅንብሮች"
+        "settings": "ቅንብሮች",
+        "helpVideos": "የእርዳታ ቪዲዮዎች"
     },
     "driverShell": {
         "portalTitle": "የአሽከርካሪ ገጽ",
@@ -2859,7 +2862,8 @@
             "VERIFY_PHONE_REQUIRED": "ለማረጋገጫ ስልክ ቁጥር ያስፈልጋል።",
             "VERIFY_SUFFIX_REQUIRED": "ለማረጋገጫ የሂሳብ ቁጥር መጨረሻ አሃዞች ያስፈልጋሉ።",
             "VERSION_CONFLICT": "መረጃው በሌላ ሰው ተቀይሯል። ገጹን አድሰው እንደገና ይሞክሩ።",
-            "WAITING_BUTCHER": "ሥጋው ገና ከሥጋ ቤት አልደረሰም፤ ዝግጁ እስኪሉት ይጠብቁ።"
+            "WAITING_BUTCHER": "ሥጋው ገና ከሥጋ ቤት አልደረሰም፤ ዝግጁ እስኪሉት ይጠብቁ።",
+            "INSUFFICIENT_INGREDIENT_STOCK": "ለአንዱ ምግብ የሚያስፈልግ ግብዓት በመጋዘኑ ውስጥ በቂ አይደለም።"
         },
         "statuses": {
             "OPEN": "ክፍት",
@@ -3047,7 +3051,8 @@
             "unknownUnitCatalog": "ያልታወቀ መለኪያ «{code}»። ከመለኪያ ዝርዝር ውስጥ ይምረጡ።",
             "transferShortfallDetailed": "በደረሰኙ {verified} ETB ተረጋግጧል፣ አስተናጋጁ ግን {claimed} ETB አስገብቷል። በ{shortfall} ETB ያንሳል። ሂሳቡ ላይ {due} ETB ቀርቷል።",
             "unitConversionIncompatible": "ከ{fromUnit} ወደ {toUnit} መለወጥ አልተቻለም። መለኪያዎቹ አንድ ዓይነት መሆን ወይም ብጁ ልወጣ ሊኖራቸው ይገባል።",
-            "invalidItemKind": "የዕቃው ዓይነት ከሚከተሉት አንዱ መሆን አለበት፡ {kinds}"
+            "invalidItemKind": "የዕቃው ዓይነት ከሚከተሉት አንዱ መሆን አለበት፡ {kinds}",
+            "notEnoughAtLocationForDish": "ለ«{dish}» በ{location} በቂ «{item}» የለም (ያለው {have}፣ የሚያስፈልገው {need})።"
         },
         "exact": {
             "billAlreadyExistsRevert": "ለዚህ ትዕዛዝ ሂሳብ ቀድሞ ወጥቷል። ከመመለስ ይልቅ አዲስ ዕቃ ይጨምሩ።",

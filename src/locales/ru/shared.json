@@ -122,7 +122,9 @@
         "outsideOrders": "Внешние заказы",
         "frontDesk": "Ресепшн",
         "stationStock": "Запас станции",
-        "counterPos": "Касса стойки"
+        "counterPos": "Касса стойки",
+        "support": "Support",
+        "helpVideos": "Help Videos"
     },
     "roleLabels": {
         "super_admin": "Platform Super Admin",
@@ -806,5 +808,13 @@
         "logoutTitle": "Выйти с этого устройства",
         "logoutHint": "Завершите сеанс в этом браузере или на терминале.",
         "logout": "Выйти"
+    },
+    "apiErrors": {
+        "codes": {
+            "INSUFFICIENT_INGREDIENT_STOCK": "Недостаточно ингредиента на целевом складе для одного из блюд."
+        },
+        "patterns": {
+            "notEnoughAtLocationForDish": "Недостаточно «{item}» на складе «{location}» для блюда «{dish}» (есть {have}, нужно {need})."
+        }
     }
 }

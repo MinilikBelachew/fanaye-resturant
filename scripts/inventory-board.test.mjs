@@ -111,7 +111,9 @@ function makeTranslations(namespace = "") {
     t.rich = (key, vars) => {
         const cleanVars = vars
             ? Object.fromEntries(
-                  Object.entries(vars).filter(([, v]) => typeof v !== "function"),
+                  Object.entries(vars).filter(
+                      ([, v]) => typeof v !== "function",
+                  ),
               )
             : undefined;
         const suffix =
@@ -133,7 +135,12 @@ function setInputValue(input, value) {
     input.dispatchEvent(new window.Event("change", { bubbles: true }));
 }
 
-function buildMocks({ calls, seenParams, routePath = "/manager/inventory", isNetwork = true }) {
+function buildMocks({
+    calls,
+    seenParams,
+    routePath = "/manager/inventory",
+    isNetwork = true,
+}) {
     const panelProps = {};
     const locationsData = [
         {
@@ -198,7 +205,12 @@ function buildMocks({ calls, seenParams, routePath = "/manager/inventory", isNet
             }),
         },
         "@/components/common/RestorchSpinner": { RestorchSpinner: noop },
-        "@/components/custom/molecules/UnderlineTabs": ({ tabs, value, onChange, endSlot }) =>
+        "@/components/custom/molecules/UnderlineTabs": ({
+            tabs,
+            value,
+            onChange,
+            endSlot,
+        }) =>
             h(
                 "div",
                 { "data-underline-tabs": value },
@@ -274,7 +286,11 @@ function buildMocks({ calls, seenParams, routePath = "/manager/inventory", isNet
             },
         },
         "@/lib/utils": { cn: (...xs) => xs.filter(Boolean).join(" ") },
-        "@/components/ui/popover": { Popover: noop, PopoverTrigger: noop, PopoverContent: noop },
+        "@/components/ui/popover": {
+            Popover: noop,
+            PopoverTrigger: noop,
+            PopoverContent: noop,
+        },
         "@/context/services/inventoryApi": {
             useListInventoryUnitsQuery: () => ({
                 data: { data: [{ code: "kg", name: "Kilogram" }] },
@@ -283,7 +299,9 @@ function buildMocks({ calls, seenParams, routePath = "/manager/inventory", isNet
                 data: { data: [] },
             }),
             useListInventoryCategoriesQuery: () => ({
-                data: { data: [{ id: "cat-1", name: "Spices", amharicName: null }] },
+                data: {
+                    data: [{ id: "cat-1", name: "Spices", amharicName: null }],
+                },
             }),
             useGetInventoryNetworkStatusQuery: () => ({
                 data: {
@@ -312,12 +330,20 @@ function buildMocks({ calls, seenParams, routePath = "/manager/inventory", isNet
                         data: [
                             {
                                 id: "bal-1",
-                                ingredient: { id: "ing-1", name: "Beef Cubes", unit: "kg" },
+                                ingredient: {
+                                    id: "ing-1",
+                                    name: "Beef Cubes",
+                                    unit: "kg",
+                                },
                                 onHandQty: 12,
                             },
                         ],
-                        meta: { page: params.page ?? 1, totalPages: 2, total: 30 },
-                        summary: { skuCount: 15 },
+                        meta: {
+                            page: params.page ?? 1,
+                            totalPages: 2,
+                            total: 30,
+                        },
+                        summary: { skuCount: 15, negativeCount: 3 },
                     },
                 };
             },
@@ -339,7 +365,11 @@ function buildMocks({ calls, seenParams, routePath = "/manager/inventory", isNet
                                 openingQty: 10,
                             },
                         ],
-                        meta: { page: params.page ?? 1, totalPages: 1, total: 1 },
+                        meta: {
+                            page: params.page ?? 1,
+                            totalPages: 1,
+                            total: 1,
+                        },
                     },
                 };
             },
@@ -362,18 +392,39 @@ function buildMocks({ calls, seenParams, routePath = "/manager/inventory", isNet
                 data: { data: [], meta: { page: 1, totalPages: 1, total: 0 } },
             }),
             useGetInventoryCountQuery: () => ({ data: undefined }),
-            useListYieldTestsQuery: () => ({ data: { data: [] }, isLoading: false }),
-            useListSupplyRequestsQuery: () => ({ data: { meta: { total: 2 } } }),
-            useListPurchaseHandoversQuery: () => ({ data: { meta: { pendingCount: 1 } } }),
+            useListYieldTestsQuery: () => ({
+                data: { data: [] },
+                isLoading: false,
+            }),
+            useListSupplyRequestsQuery: () => ({
+                data: { meta: { total: 2 } },
+            }),
+            useListPurchaseHandoversQuery: () => ({
+                data: { meta: { pendingCount: 1 } },
+            }),
             useGetStoreStationQueueQuery: () => ({
                 data: { data: { pendingRequests: [] } },
             }),
-            useCreateInventoryIngredientMutation: makeMutation(calls, "createIng"),
-            useUpdateInventoryIngredientMutation: makeMutation(calls, "updateIng"),
-            useDeleteInventoryIngredientMutation: makeMutation(calls, "deleteIng"),
-            useCreateMainWarehouseMutation: makeMutation(calls, "enableMain", { id: "loc-main" }),
+            useCreateInventoryIngredientMutation: makeMutation(
+                calls,
+                "createIng",
+            ),
+            useUpdateInventoryIngredientMutation: makeMutation(
+                calls,
+                "updateIng",
+            ),
+            useDeleteInventoryIngredientMutation: makeMutation(
+                calls,
+                "deleteIng",
+            ),
+            useCreateMainWarehouseMutation: makeMutation(calls, "enableMain", {
+                id: "loc-main",
+            }),
             useDisableMainWarehouseMutation: makeMutation(calls, "disableMain"),
-            useUpdateInventoryLocationMutation: makeMutation(calls, "updateLoc"),
+            useUpdateInventoryLocationMutation: makeMutation(
+                calls,
+                "updateLoc",
+            ),
             useWasteInventoryStockMutation: makeMutation(calls, "wasteStock"),
             usePostYieldTestMutation: makeMutation(calls, "postYield", {
                 yieldPercent: 80,
@@ -382,8 +433,13 @@ function buildMocks({ calls, seenParams, routePath = "/manager/inventory", isNet
             }),
             useUpdateYieldTestMutation: makeMutation(calls, "updateYield"),
             useDeleteYieldTestMutation: makeMutation(calls, "deleteYield"),
-            useStartInventoryCountMutation: makeMutation(calls, "startCount", { id: "cnt-1" }),
-            useUpdateInventoryCountLinesMutation: makeMutation(calls, "saveCountLines"),
+            useStartInventoryCountMutation: makeMutation(calls, "startCount", {
+                id: "cnt-1",
+            }),
+            useUpdateInventoryCountLinesMutation: makeMutation(
+                calls,
+                "saveCountLines",
+            ),
             usePostInventoryCountMutation: makeMutation(calls, "postCount"),
             useDeleteInventoryCountMutation: makeMutation(calls, "deleteCount"),
         },
@@ -407,23 +463,48 @@ test("InventoryBoard switches locations, filters stock, opens ledger filters, an
 
     await act(() => root.render(h(InventoryBoard)));
 
-    // Renders Stock tab and location switcher
+    // Renders Stock tab and Grouped Hierarchy Strip switcher (no repetitive store badges)
     assert.ok(el.querySelector('[data-panel="InventoryStockTab"]'));
     assert.ok(el.textContent.includes("Main Central Warehouse"));
+    assert.ok(el.textContent.includes("Bole Store · Bole"));
+    assert.ok(el.textContent.includes("inventory.stationsGroupLabel"));
     assert.ok(el.textContent.includes("Kitchen"));
+    assert.ok(!el.textContent.includes("inventory.storeCardStationBadge"));
+    assert.ok(!el.textContent.includes("inventory.storeCardBranchBadge"));
 
-    // Selecting Kitchen store switches itemScope to STATION_RECIPES
+    // Selecting Kitchen store switches itemScope to STATION_RECIPES and moves gray active state
     const kitchenBtn = [...el.querySelectorAll("button")].find(b =>
         b.textContent.includes("Kitchen"),
     );
     await act(async () => kitchenBtn.click());
+    assert.equal(kitchenBtn.getAttribute("aria-pressed"), "true");
+    assert.ok(kitchenBtn.className.includes("bg-zinc-200/80"));
     assert.equal(seenParams.balances.at(-1)?.locationId, "loc-kitchen");
     assert.equal(seenParams.balances.at(-1)?.itemScope, "STATION_RECIPES");
 
+    // Switching item scope via UnderlineTabs updates balances itemScope
+    const withStockScopeBtn = el.querySelector('button[data-tab="WITH_STOCK"]');
+    assert.ok(withStockScopeBtn);
+    await act(async () => withStockScopeBtn.click());
+    assert.equal(seenParams.balances.at(-1)?.itemScope, "WITH_STOCK");
+
     // Search passes q into balances query
-    const search = el.querySelector('input[placeholder="inventory.searchPlaceholder"]');
+    const search = el.querySelector(
+        'input[placeholder="inventory.searchPlaceholder"]',
+    );
     await act(async () => setInputValue(search, "beef"));
     assert.equal(seenParams.balances.at(-1)?.q, "beef");
+
+    // Negative filter pill shows negativeCount and toggles negativeOnly query param
+    const negBtn = el.querySelector('button[data-filter="negativeOnly"]');
+    assert.ok(negBtn);
+    assert.ok(negBtn.textContent.includes("inventory.negativeOnly"));
+    assert.ok(negBtn.textContent.includes("3"));
+    await act(async () => negBtn.click());
+    assert.equal(negBtn.getAttribute("aria-pressed"), "true");
+    assert.equal(seenParams.balances.at(-1)?.negativeOnly, "true");
+    await act(async () => negBtn.click());
+    assert.equal(seenParams.balances.at(-1)?.negativeOnly, undefined);
 
     // Switch to Ingredients tab -> opens Edit modal via callback
     const ingTabBtn = el.querySelector('button[data-tab="ingredients"]');
@@ -489,7 +570,9 @@ test("InventoryBoard renders disabled Branch Supply fallback when network mode i
 
     await act(() => root.render(h(InventoryBoard, { initialTab: "request" })));
 
-    assert.ok(el.textContent.includes("inventory.fallbacks.branchSupplyDisabled"));
+    assert.ok(
+        el.textContent.includes("inventory.fallbacks.branchSupplyDisabled"),
+    );
     const enableBtn = [...el.querySelectorAll("button")].find(b =>
         b.textContent.includes("inventory.fallbacks.enableMainBtn"),
     );

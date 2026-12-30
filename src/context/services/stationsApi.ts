@@ -57,6 +57,7 @@ export const stationsApi = api.injectEndpoints({
                 branchId: string;
                 chefAssignmentEnabled: boolean;
                 stationInventoryEnabled?: boolean;
+                blockOrdersOnZeroStock?: boolean;
                 waiterCanGenerateBill?: boolean;
                 dispatcherCanGenerateBill?: boolean;
                 waiterFloorMode?: "SHIFT" | "ROSTER";
@@ -112,6 +113,7 @@ export const stationsApi = api.injectEndpoints({
                 branchId: string;
                 chefAssignmentEnabled: boolean;
                 stationInventoryEnabled?: boolean;
+                blockOrdersOnZeroStock?: boolean;
                 waiterCanGenerateBill?: boolean;
                 dispatcherCanGenerateBill?: boolean;
                 waiterFloorMode?: "SHIFT" | "ROSTER";
@@ -125,6 +127,7 @@ export const stationsApi = api.injectEndpoints({
                 branchId?: string;
                 chefAssignmentEnabled?: boolean;
                 stationInventoryEnabled?: boolean;
+                blockOrdersOnZeroStock?: boolean;
                 waiterCanGenerateBill?: boolean;
                 dispatcherCanGenerateBill?: boolean;
                 waiterFloorMode?: "SHIFT" | "ROSTER";

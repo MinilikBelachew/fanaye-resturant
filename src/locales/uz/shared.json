@@ -122,7 +122,9 @@
         "outsideOrders": "Tashqi buyurtmalar",
         "frontDesk": "Qabulxona",
         "stationStock": "Stansiya zaxirasi",
-        "counterPos": "Peshtaxta POS"
+        "counterPos": "Peshtaxta POS",
+        "support": "Support",
+        "helpVideos": "Help Videos"
     },
     "roleLabels": {
         "super_admin": "Platform Super Admin",
@@ -806,5 +808,13 @@
         "logoutTitle": "Ushbu qurilmadan chiqish",
         "logoutHint": "Ushbu brauzer yoki terminaldagi sessiyani tugating.",
         "logout": "Chiqish"
+    },
+    "apiErrors": {
+        "codes": {
+            "INSUFFICIENT_INGREDIENT_STOCK": "Taomlardan biri uchun maqsadli omborda masalliq zaxirasi yetarli emas."
+        },
+        "patterns": {
+            "notEnoughAtLocationForDish": "«{dish}» uchun «{location}» omborida «{item}» yetarli emas (bor {have}, kerak {need})."
+        }
     }
 }

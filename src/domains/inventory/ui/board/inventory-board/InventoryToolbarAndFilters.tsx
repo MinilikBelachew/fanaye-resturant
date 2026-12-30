@@ -1,6 +1,7 @@
 "use client";
 
 import {
+    AlertTriangle,
     FilterX,
     Plus,
     Ruler,
@@ -16,6 +17,7 @@ import type {
     InventoryLocation,
 } from "@/context/services/inventoryApi";
 import { InventoryNiceSelect } from "@/domains/inventory/ui/board/InventoryFormControls";
+import { cn } from "@/lib/utils";
 import {
     LEDGER_FILTER_OPTIONS,
     type InventoryCategory,
@@ -54,6 +56,9 @@ type InventoryToolbarAndFiltersProps = {
     canCreateItem: boolean;
     lowStockOnly: boolean;
     setLowStockOnly: (checked: boolean) => void;
+    negativeOnly?: boolean;
+    setNegativeOnly?: (checked: boolean) => void;
+    negativeCount?: number;
     onOpenAddItemSheet: () => void;
 };
 
@@ -83,6 +88,9 @@ export function InventoryToolbarAndFilters({
     canCreateItem,
     lowStockOnly,
     setLowStockOnly,
+    negativeOnly = false,
+    setNegativeOnly,
+    negativeCount = 0,
     onOpenAddItemSheet,
 }: InventoryToolbarAndFiltersProps) {
     const t = useTranslations("inventory");
@@ -172,8 +180,16 @@ export function InventoryToolbarAndFilters({
 
             {(tab === "stock" || tab === "ingredients") && (
                 <div className="space-y-3">
-                    <div className="flex flex-wrap items-center gap-2">
-                        {(
+                    <UnderlineTabs<ItemScope>
+                        ariaLabel={t("locationFilter")}
+                        value={itemScope}
+                        onChange={scope => {
+                            setItemScope(scope);
+                            setPage(1);
+                        }}
+                        barClassName="!mx-0 px-0"
+                        className="gap-5 [&_button]:pb-2 [&_button]:pt-0.5 [&_button]:text-[13px]"
+                        tabs={(
                             [
                                 ...(selectedLocation?.type === "STATION_STORE"
                                     ? (["STATION_RECIPES"] as const)
@@ -181,24 +197,11 @@ export function InventoryToolbarAndFilters({
                                 "WITH_STOCK",
                                 "ALL",
                             ] as const
-                        ).map(scope => (
-                            <button
-                                key={scope}
-                                type="button"
-                                onClick={() => {
-                                    setItemScope(scope);
-                                    setPage(1);
-                                }}
-                                className={
-                                    itemScope === scope
-                                        ? "rounded-xl bg-brand px-3 py-2 text-[12px] font-semibold text-white"
-                                        : "rounded-xl border border-hairline px-3 py-2 text-[12px] font-medium text-foreground"
-                                }
-                            >
-                                {t(`countScope_${scope}`)}
-                            </button>
-                        ))}
-                    </div>
+                        ).map(scope => ({
+                            id: scope,
+                            label: t(`countScope_${scope}`),
+                        }))}
+                    />
                     <div className="flex flex-wrap items-center gap-3">
                         <input
                             value={q}
@@ -282,17 +285,53 @@ export function InventoryToolbarAndFilters({
                         ) : null}
 
                         {tab === "stock" ? (
-                            <label className="flex items-center gap-2 text-[13px]">
-                                <input
-                                    type="checkbox"
-                                    checked={lowStockOnly}
-                                    onChange={e => {
-                                        setLowStockOnly(e.target.checked);
-                                        setPage(1);
-                                    }}
-                                />
-                                {t("lowStockOnly")}
-                            </label>
+                            <div className="flex flex-wrap items-center gap-2.5">
+                                <label className="flex items-center gap-2 text-[13px]">
+                                    <input
+                                        type="checkbox"
+                                        checked={lowStockOnly}
+                                        onChange={e => {
+                                            setLowStockOnly(e.target.checked);
+                                            setPage(1);
+                                        }}
+                                    />
+                                    {t("lowStockOnly")}
+                                </label>
+                                {setNegativeOnly ? (
+                                    <button
+                                        type="button"
+                                        data-filter="negativeOnly"
+                                        aria-pressed={negativeOnly}
+                                        onClick={() => {
+                                            setNegativeOnly(!negativeOnly);
+                                            setPage(1);
+                                        }}
+                                        className={cn(
+                                            "inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-[12px] font-medium transition-colors",
+                                            negativeOnly
+                                                ? "border-rose-600 bg-rose-600 text-white"
+                                                : negativeCount > 0
+                                                  ? "border-rose-500/40 bg-rose-500/10 text-rose-700 hover:bg-rose-500/15 dark:text-rose-300"
+                                                  : "border-hairline bg-card text-slate-gray hover:bg-secondary",
+                                        )}
+                                    >
+                                        <AlertTriangle className="size-3.5" />
+                                        <span>{t("negativeOnly")}</span>
+                                        {negativeCount > 0 ? (
+                                            <span
+                                                className={cn(
+                                                    "inline-flex min-w-4 items-center justify-center rounded-full px-1.5 text-[10px] font-bold tabular-nums",
+                                                    negativeOnly
+                                                        ? "bg-white/20 text-white"
+                                                        : "bg-rose-600 text-white",
+                                                )}
+                                            >
+                                                {negativeCount}
+                                            </span>
+                                        ) : null}
+                                    </button>
+                                ) : null}
+                            </div>
                         ) : null}
                     </div>
                 </div>

@@ -34,6 +34,7 @@ import FloorKioskSettingsCard from "@/domains/floor/ui/FloorKioskSettingsCard";
 import WaiterAppQrCard from "@/domains/floor/ui/WaiterAppQrCard";
 import ChefAssignmentSettingsCard from "@/domains/fulfillment/ui/ChefAssignmentSettingsCard";
 import StationInventorySettingsCard from "@/domains/fulfillment/ui/StationInventorySettingsCard";
+import ZeroStockOrderSettingsCard from "@/domains/fulfillment/ui/ZeroStockOrderSettingsCard";
 import KitchenSoundSettingsCard from "@/domains/fulfillment/ui/KitchenSoundSettingsCard";
 import WaiterBillSettingsCard from "@/domains/payments/ui/WaiterBillSettingsCard";
 import RoleAccessSettingsPanel from "@/domains/identity/ui/permissions/RoleAccessSettingsPanel";
@@ -596,6 +597,7 @@ export default function OwnerSettingsPage() {
                     <WaiterAppQrCard />
                     <ChefAssignmentSettingsCard reportHref="/owner/reports/chefs" />
                     <StationInventorySettingsCard />
+                    <ZeroStockOrderSettingsCard />
                     <KitchenSoundSettingsCard />
                     <ButcherySettingsCard />
                 </div>

@@ -6,7 +6,9 @@ import { Window } from "happy-dom";
 import ts from "typescript";
 
 const require = createRequire(import.meta.url);
-const window = new Window({ url: "http://localhost:3003/en/super-admin/tenants" });
+const window = new Window({
+    url: "http://localhost:3003/en/super-admin/tenants",
+});
 Object.assign(globalThis, {
     window,
     document: window.document,
@@ -100,8 +102,49 @@ test("TenantActivityBoard renders KPIs, period presets, tables & movements tabs"
         },
         "@/components/custom/organisms/DataTable": {
             __esModule: true,
-            default: ({ data }) =>
-                h("div", { "data-daily-rows": String(data.length) }),
+            default: ({
+                data,
+                columns = [],
+                serverSide,
+                pagination,
+                searchQuery = "",
+                onSearchChange,
+                onServerSort,
+            }) =>
+                h(
+                    "div",
+                    {
+                        "data-daily-rows": String(data.length),
+                        "data-daily-cols": String(columns.length),
+                        "data-daily-col-ids": columns.map(c => c.id).join(","),
+                        "data-server-side": String(Boolean(serverSide)),
+                        "data-daily-total": String(pagination?.total ?? 0),
+                        "data-daily-page": String(pagination?.page ?? 1),
+                        "data-daily-pages": String(pagination?.totalPages ?? 1),
+                        "data-daily-search": searchQuery,
+                    },
+                    [
+                        h("input", {
+                            key: "search",
+                            "data-daily-search-input": "1",
+                            value: searchQuery,
+                            onChange: e => onSearchChange?.(e.target.value),
+                        }),
+                        h("button", {
+                            key: "sort",
+                            type: "button",
+                            "data-daily-sort-gmv": "1",
+                            onClick: () =>
+                                onServerSort?.({ id: "gmv", dir: "desc" }),
+                        }),
+                        h("button", {
+                            key: "next",
+                            type: "button",
+                            "data-daily-next-page": "1",
+                            onClick: () => pagination?.onPageChange(2),
+                        }),
+                    ],
+                ),
         },
         "@/domains/notifications/application/useRealtimePollMs": {
             usePollingOptions: () => ({}),
@@ -140,6 +183,19 @@ test("TenantActivityBoard renders KPIs, period presets, tables & movements tabs"
                             totalTablesCount: 2,
                             activeStaffShiftsCount: 4,
                             cashDropsVolume: 1000,
+                            dailyRowsCount: 24,
+                        },
+                        dailyPagination: {
+                            page: arg?.dailyPage ?? 1,
+                            limit: 10,
+                            total: 24,
+                            totalPages: 3,
+                        },
+                        tablePagination: {
+                            page: arg?.tablePage ?? 1,
+                            limit: 16,
+                            total: 35,
+                            totalPages: 3,
                         },
                         branches: [
                             {
@@ -200,7 +256,12 @@ test("TenantActivityBoard renders KPIs, period presets, tables & movements tabs"
                                 timestamp: new Date().toISOString(),
                             },
                         ],
-                        movementPagination: { total: 1, totalPages: 1 },
+                        movementPagination: {
+                            page: arg?.movementPage ?? 1,
+                            limit: 25,
+                            total: 42,
+                            totalPages: 2,
+                        },
                     },
                     isLoading: false,
                     isFetching: false,
@@ -226,6 +287,53 @@ test("TenantActivityBoard renders KPIs, period presets, tables & movements tabs"
     });
 
     await act(async () => {
+        root.render(h(TenantActivityBoard));
+    });
+    const selects = Array.from(container.querySelectorAll("select"));
+    assert.equal(selects.length, 2);
+    assert.ok(selects[1].textContent.includes("Bole Main · ETB 12500"));
+    assert.equal(
+        Array.from(container.querySelectorAll("button")).filter(b =>
+            b.textContent.includes("allBranches"),
+        ).length,
+        0,
+    );
+    const tableEl = container.querySelector('[data-daily-rows="1"]');
+    assert.ok(tableEl);
+    assert.equal(tableEl.getAttribute("data-daily-cols"), "7");
+    assert.equal(
+        tableEl.getAttribute("data-daily-col-ids"),
+        "date,branch,gmv,cashDigital,billsOrders,dropsExpenses,dailyClose",
+    );
+    assert.equal(tableEl.getAttribute("data-server-side"), "true");
+    assert.equal(tableEl.getAttribute("data-daily-total"), "24");
+    assert.equal(tableEl.getAttribute("data-daily-pages"), "3");
+
+    const nativeInputSetter = Object.getOwnPropertyDescriptor(
+        window.HTMLInputElement.prototype,
+        "value",
+    ).set;
+
+    await act(async () => {
+        container.querySelector('[data-daily-sort-gmv="1"]').click();
+        container.querySelector('[data-daily-next-page="1"]').click();
+        const dailySearchEl = container.querySelector(
+            '[data-daily-search-input="1"]',
+        );
+        nativeInputSetter.call(dailySearchEl, "Bole");
+        dailySearchEl.dispatchEvent(
+            new window.Event("input", { bubbles: true }),
+        );
+        dailySearchEl.dispatchEvent(
+            new window.Event("change", { bubbles: true }),
+        );
+        await new Promise(r => setTimeout(r, 340));
+    });
+    assert.equal(queryCalls.at(-1)?.dailySortBy, "gmv");
+    assert.equal(queryCalls.at(-1)?.dailySortDir, "desc");
+    assert.equal(queryCalls.at(-1)?.dailySearch, "Bole");
+
+    await act(async () => {
         root.render(h(TenantActivityBoard, { fixedTenantId: "t-1" }));
     });
     assert.ok(container.textContent.includes("ETB 12500"));
@@ -238,6 +346,22 @@ test("TenantActivityBoard renders KPIs, period presets, tables & movements tabs"
     });
     assert.ok(container.textContent.includes("T-01"));
     assert.ok(container.textContent.includes("Sara"));
+    assert.ok(container.textContent.includes('"total":35'));
+    const tableSearchInput = container.querySelector(
+        'input[placeholder="searchTablesPlaceholder"]',
+    );
+    assert.ok(tableSearchInput);
+    await act(async () => {
+        nativeInputSetter.call(tableSearchInput, "Sara");
+        tableSearchInput.dispatchEvent(
+            new window.Event("input", { bubbles: true }),
+        );
+        tableSearchInput.dispatchEvent(
+            new window.Event("change", { bubbles: true }),
+        );
+        await new Promise(r => setTimeout(r, 340));
+    });
+    assert.equal(queryCalls.at(-1)?.tableSearch, "Sara");
 
     await act(async () => {
         Array.from(container.querySelectorAll("button"))
@@ -245,6 +369,26 @@ test("TenantActivityBoard renders KPIs, period presets, tables & movements tabs"
             .click();
     });
     assert.ok(container.textContent.includes("Paid Bill #1"));
+    assert.ok(
+        Array.from(container.querySelectorAll("button"))
+            .find(b => b.textContent.includes("allMovementsTab"))
+            .textContent.includes('"count":42'),
+    );
+    const movementSearchInput = container.querySelector(
+        'input[placeholder="filterMovementsPlaceholder"]',
+    );
+    assert.ok(movementSearchInput);
+    await act(async () => {
+        nativeInputSetter.call(movementSearchInput, "Cashier");
+        movementSearchInput.dispatchEvent(
+            new window.Event("input", { bubbles: true }),
+        );
+        movementSearchInput.dispatchEvent(
+            new window.Event("change", { bubbles: true }),
+        );
+        await new Promise(r => setTimeout(r, 340));
+    });
+    assert.equal(queryCalls.at(-1)?.movementSearch, "Cashier");
 });
 
 test("TenantDetailView renders metrics, branches, feature toggles, desktop license, and delete dialog", async t => {
@@ -506,9 +650,7 @@ test("CreateTenantSheet renders company step and advances to location step", asy
     await act(async () => {
         nativeSetter.call(brandInput, "Fanaye Bistro");
         brandInput.dispatchEvent(new window.Event("input", { bubbles: true }));
-        brandInput.dispatchEvent(
-            new window.Event("change", { bubbles: true }),
-        );
+        brandInput.dispatchEvent(new window.Event("change", { bubbles: true }));
     });
 
     await act(async () => {
@@ -527,9 +669,18 @@ test("Tenancy split modules stay compact (< 500 lines each)", () => {
         new URL("../src/domains/tenancy/ui/tenant-detail/", import.meta.url),
     ];
     const files = [
-        new URL("../src/domains/tenancy/ui/CreateTenantSheet.tsx", import.meta.url),
-        new URL("../src/domains/tenancy/ui/TenantActivityBoard.tsx", import.meta.url),
-        new URL("../src/domains/tenancy/ui/TenantDetailView.tsx", import.meta.url),
+        new URL(
+            "../src/domains/tenancy/ui/CreateTenantSheet.tsx",
+            import.meta.url,
+        ),
+        new URL(
+            "../src/domains/tenancy/ui/TenantActivityBoard.tsx",
+            import.meta.url,
+        ),
+        new URL(
+            "../src/domains/tenancy/ui/TenantDetailView.tsx",
+            import.meta.url,
+        ),
         ...folders.flatMap(dir =>
             readdirSync(dir)
                 .filter(f => f.endsWith(".ts") || f.endsWith(".tsx"))

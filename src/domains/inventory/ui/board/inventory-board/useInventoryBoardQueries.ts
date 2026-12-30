@@ -125,6 +125,11 @@ export function useInventoryBoardQueries(initialTab?: Tab) {
             typeof window !== "undefined" &&
             new URLSearchParams(window.location.search).get("lowStock") === "1",
     );
+    const [negativeOnly, setNegativeOnly] = useState(
+        () =>
+            typeof window !== "undefined" &&
+            new URLSearchParams(window.location.search).get("negative") === "1",
+    );
     const [selectedCategoryId, setSelectedCategoryId] = useState("");
     const [itemScope, setItemScope] = useState<ItemScope>("ALL");
     const [ledgerType, setLedgerType] = useState("");
@@ -525,6 +530,9 @@ export function useInventoryBoardQueries(initialTab?: Tab) {
             q: q.trim() || undefined,
             ...(selectedCategoryId ? { categoryId: selectedCategoryId } : {}),
             ...(tab === "stock" && lowStockOnly ? { lowStock: "true" } : {}),
+            ...(tab === "stock" && negativeOnly
+                ? { negativeOnly: "true" }
+                : {}),
             ...(tab === "ledger" && ledgerType ? { type: ledgerType } : {}),
             ...(locationId ? { locationId } : {}),
             ...((tab === "stock" || tab === "ingredients") &&
@@ -537,6 +545,7 @@ export function useInventoryBoardQueries(initialTab?: Tab) {
             q,
             tab,
             lowStockOnly,
+            negativeOnly,
             ledgerType,
             locationId,
             selectedCategoryId,
@@ -652,6 +661,7 @@ export function useInventoryBoardQueries(initialTab?: Tab) {
     );
     const pendingStationRequestsCount =
         stationQueueQuery.data?.data?.pendingRequests?.length ?? 0;
+    const negativeCount = tabCounts.data?.summary?.negativeCount ?? 0;
 
     function getTabBadge(tabId: Tab): number | undefined {
         if (tabId === "stock") return tabCounts.data?.summary?.skuCount;
@@ -715,6 +725,9 @@ export function useInventoryBoardQueries(initialTab?: Tab) {
         setPage,
         lowStockOnly,
         setLowStockOnly,
+        negativeOnly,
+        setNegativeOnly,
+        negativeCount,
         selectedCategoryId,
         setSelectedCategoryId,
         itemScope,

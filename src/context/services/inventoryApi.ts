@@ -65,6 +65,7 @@ export interface InventoryIngredient {
     onHandQty: number;
     openingQty?: number;
     isLowStock: boolean;
+    isNegativeStock?: boolean;
     status: string;
     imageUrl?: string | null;
     categoryId?: string | null;
@@ -391,6 +392,7 @@ export interface InventoryBalanceRow {
     onHandQty: number;
     openingQty?: number;
     isLowStock: boolean;
+    isNegativeStock?: boolean;
     status: string;
     imageUrl?: string | null;
     categoryId?: string | null;
@@ -407,6 +409,7 @@ export interface InventoryMoneySummary {
     currencyCode: string;
     skuCount: number;
     lowStockCount: number;
+    negativeCount?: number;
     totalStockValue: number;
     lowStockValue: number;
 }
@@ -504,6 +507,7 @@ export interface InventoryListParams {
     q?: string;
     status?: string;
     lowStock?: string;
+    negativeOnly?: string;
     type?: string;
     from?: string;
     to?: string;
@@ -859,6 +863,7 @@ export interface StationStockItem {
     imageUrl?: string | null;
     categoryName?: string | null;
     onHandQty: number;
+    isNegativeStock?: boolean;
     usedAtStation: boolean;
 }
 

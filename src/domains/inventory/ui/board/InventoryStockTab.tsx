@@ -15,14 +15,25 @@ import { formatEtb, formatQty } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
 function StockStatus({
+    isNegative,
     isLow,
+    negativeLabel,
     lowLabel,
     okLabel,
 }: {
+    isNegative: boolean;
     isLow: boolean;
+    negativeLabel: string;
     lowLabel: string;
     okLabel: string;
 }) {
+    if (isNegative) {
+        return (
+            <span className="inline-flex items-center rounded-full border border-rose-500/35 bg-rose-500/12 px-2 py-0.5 text-[10px] font-semibold text-rose-700 dark:text-rose-300">
+                {negativeLabel}
+            </span>
+        );
+    }
     return (
         <span
             className={cn(
@@ -78,10 +89,16 @@ export default function InventoryStockTab({
                 {rows.map(row => {
                     const value =
                         row.stockValue ?? row.onHandQty * row.unitCost;
+                    const isNegative = row.isNegativeStock ?? row.onHandQty < 0;
                     return (
                         <article
                             key={row.ingredientId}
-                            className="rounded-2xl border border-hairline bg-card p-3 shadow-xs"
+                            className={cn(
+                                "rounded-2xl border bg-card p-3 shadow-xs",
+                                isNegative
+                                    ? "border-rose-500/40 bg-rose-500/[0.03]"
+                                    : "border-hairline",
+                            )}
                         >
                             <div className="flex items-start gap-3">
                                 <ItemThumbnail
@@ -102,7 +119,11 @@ export default function InventoryStockTab({
                                             ) : null}
                                         </div>
                                         <StockStatus
+                                            isNegative={isNegative}
                                             isLow={row.isLowStock}
+                                            negativeLabel={t(
+                                                "statusNegativeReconcile",
+                                            )}
                                             lowLabel={t("statusLow")}
                                             okLabel={t("statusOk")}
                                         />
@@ -112,7 +133,14 @@ export default function InventoryStockTab({
                                             <dt className="text-slate-gray">
                                                 {t("colOnHand")}
                                             </dt>
-                                            <dd className="truncate font-medium tabular-nums text-foreground">
+                                            <dd
+                                                className={cn(
+                                                    "truncate font-medium tabular-nums",
+                                                    isNegative
+                                                        ? "font-semibold text-rose-600 dark:text-rose-400"
+                                                        : "text-foreground",
+                                                )}
+                                            >
                                                 {formatStockWithConversion(
                                                     row.onHandQty,
                                                     row.unit,
@@ -194,67 +222,84 @@ export default function InventoryStockTab({
                             </tr>
                         </thead>
                         <tbody>
-                            {rows.map(row => (
-                                <tr
-                                    key={row.ingredientId}
-                                    className="border-t border-hairline"
-                                >
-                                    <td className="px-4 py-3 font-medium">
-                                        <div className="flex items-center gap-3">
-                                            <ItemThumbnail
-                                                src={row.imageUrl}
-                                                name={row.name}
-                                                className="size-9"
-                                            />
-                                            <div>
-                                                <span className="font-medium text-foreground">
-                                                    {row.name}
-                                                </span>
-                                                {row.category ? (
-                                                    <span className="block text-[11px] text-slate-gray">
-                                                        {row.category.name}
-                                                    </span>
-                                                ) : null}
-                                            </div>
-                                        </div>
-                                    </td>
-                                    <td className="px-4 py-3 tabular-nums">
-                                        {formatStockWithConversion(
-                                            row.onHandQty,
-                                            row.unit,
-                                            conversions,
+                            {rows.map(row => {
+                                const isNegative =
+                                    row.isNegativeStock ?? row.onHandQty < 0;
+                                return (
+                                    <tr
+                                        key={row.ingredientId}
+                                        className={cn(
+                                            "border-t border-hairline",
+                                            isNegative && "bg-rose-500/[0.03]",
                                         )}
-                                    </td>
-                                    <td className="px-4 py-3 tabular-nums">
-                                        {formatQty(row.parLevel)} {row.unit}
-                                    </td>
-                                    {showMoney ? (
-                                        <>
-                                            <td className="px-4 py-3 tabular-nums text-slate-gray">
-                                                {formatEtb(row.unitCost)}
-                                                <span className="text-[11px]">
-                                                    {" "}
-                                                    / {row.unit}
-                                                </span>
-                                            </td>
-                                            <td className="px-4 py-3 font-medium tabular-nums">
-                                                {formatEtb(
-                                                    row.stockValue ??
-                                                        row.onHandQty *
-                                                            row.unitCost,
+                                    >
+                                        <td className="px-4 py-3 font-medium">
+                                            <div className="flex items-center gap-3">
+                                                <ItemThumbnail
+                                                    src={row.imageUrl}
+                                                    name={row.name}
+                                                    className="size-9"
+                                                />
+                                                <div>
+                                                    <span className="font-medium text-foreground">
+                                                        {row.name}
+                                                    </span>
+                                                    {row.category ? (
+                                                        <span className="block text-[11px] text-slate-gray">
+                                                            {row.category.name}
+                                                        </span>
+                                                    ) : null}
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td
+                                            className={cn(
+                                                "px-4 py-3 tabular-nums",
+                                                isNegative &&
+                                                    "font-semibold text-rose-600 dark:text-rose-400",
+                                            )}
+                                        >
+                                            {formatStockWithConversion(
+                                                row.onHandQty,
+                                                row.unit,
+                                                conversions,
+                                            )}
+                                        </td>
+                                        <td className="px-4 py-3 tabular-nums">
+                                            {formatQty(row.parLevel)} {row.unit}
+                                        </td>
+                                        {showMoney ? (
+                                            <>
+                                                <td className="px-4 py-3 tabular-nums text-slate-gray">
+                                                    {formatEtb(row.unitCost)}
+                                                    <span className="text-[11px]">
+                                                        {" "}
+                                                        / {row.unit}
+                                                    </span>
+                                                </td>
+                                                <td className="px-4 py-3 font-medium tabular-nums">
+                                                    {formatEtb(
+                                                        row.stockValue ??
+                                                            row.onHandQty *
+                                                                row.unitCost,
+                                                    )}
+                                                </td>
+                                            </>
+                                        ) : null}
+                                        <td className="px-4 py-3">
+                                            <StockStatus
+                                                isNegative={isNegative}
+                                                isLow={row.isLowStock}
+                                                negativeLabel={t(
+                                                    "statusNegativeReconcile",
                                                 )}
-                                            </td>
-                                        </>
-                                    ) : null}
-                                    <td className="px-4 py-3">
-                                        <StockStatus
-                                            isLow={row.isLowStock}
-                                            lowLabel={t("statusLow")}
-                                            okLabel={t("statusOk")}
-                                        />
-                                    </td>
-                                </tr>
-                            ))}
+                                                lowLabel={t("statusLow")}
+                                                okLabel={t("statusOk")}
+                                            />
+                                        </td>
+                                    </tr>
+                                );
+                            })}
                         </tbody>
                     </table>
                 </div>

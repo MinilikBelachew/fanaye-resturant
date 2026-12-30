@@ -10,6 +10,7 @@ import {
     LogOut,
     Monitor,
     Moon,
+    PlayCircle,
     Settings,
     Sun,
     X,
@@ -238,6 +239,30 @@ export default function AccountMenu({
                             })}
                         </div>
                     </div>
+                    {staff.role !== "market_reporter" ? (
+                        <div className="border-t border-hairline p-1">
+                            <button
+                                type="button"
+                                role="menuitem"
+                                onClick={() => {
+                                    setOpen(false);
+                                    router.push(
+                                        staff.role === "super_admin"
+                                            ? "/super-admin/help-videos"
+                                            : "/help",
+                                    );
+                                }}
+                                className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-[13px] font-medium text-foreground transition-colors hover:bg-secondary"
+                            >
+                                <PlayCircle className="size-4 shrink-0 text-brand" />
+                                <span>
+                                    {tNav.has("helpVideos")
+                                        ? tNav("helpVideos")
+                                        : "Help Videos"}
+                                </span>
+                            </button>
+                        </div>
+                    ) : null}
                     {["owner", "manager", "store_manager"].includes(
                         staff.role,
                     ) ? (

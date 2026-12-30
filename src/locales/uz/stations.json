@@ -163,7 +163,9 @@
         "toastReqRejectedDesc": "Stansiya rad etilgani va sababini ko‘radi.",
         "errRejectReq": "Stansiya so‘rovini rad etib bo‘lmadi.",
         "rejectedRequestsTitle": "Omborchi tomonidan rad etilgan",
-        "rejectReasonLabel": "Sabab: {reason}"
+        "rejectReasonLabel": "Sabab: {reason}",
+        "negativeReconcileBadge": "Manfiy · Solishtirish",
+        "negativeOnlyFilter": "Faqat manfiy"
     },
     "stationInventorySettings": {
         "title": "Stansiya omborlari",
@@ -272,5 +274,14 @@
         "prepStarted": "Tayyorlash boshlandi",
         "readyToServe": "Berishga tayyor",
         "markedReady": "Tayyor deb belgilandi"
+    },
+    "zeroStockOrderSettings": {
+        "title": "Zaxira 0 bo‘lganda POS buyurtmalarini bloklash",
+        "description": "Yoqilganda, retseptdagi biror masalliq maqsadli omborda 0 yoki yetarli bo‘lmasa, ofitsiant POS, stansiya peshtaxtasi va QR menyu buyurtmalari bloklanadi (eslatma: xizmatdan oldin stansiya va asosiy ombor zaxiralari 100% yangilangan bo‘lishi shart). O‘chirilganda (standart), savdo davom etadi va zaxira kun yakunida solishtirish uchun manfiyga tushadi.",
+        "statusOn": "Qat’iy bloklash YOQILGAN",
+        "statusOff": "Manfiyga ruxsat (Standart)",
+        "toastEnabled": "Zaxira 0 da buyurtmani bloklash yoqildi",
+        "toastDisabled": "Zaxira 0 da buyurtmani bloklash o‘chirildi",
+        "errUpdate": "Zaxira 0 da buyurtma bloklash sozlamasini yangilab bo‘lmadi."
     }
 }

@@ -30,6 +30,7 @@ export const NAV_TITLE_KEYS: Record<string, string> = {
     Butchery: "butchery",
     "Granted access": "grantedAccess",
     Driver: "driver",
+    Support: "support",
 };
 
 export const NAV_LABEL_KEYS: Record<string, string> = {
@@ -150,4 +151,5 @@ export const NAV_LABEL_KEYS: Record<string, string> = {
     Reservations: "reservations",
     "Counts & Wastage": "countsWastage",
     Driver: "driver",
+    "Help Videos": "helpVideos",
 };

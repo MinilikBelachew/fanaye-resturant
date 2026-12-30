@@ -2,6 +2,7 @@ import { type MenuItem } from "@/domains/catalog/domain/menu";
 import { type SelectedModifier } from "@/domains/catalog/domain/modifiers";
 import { tRuntime } from "@/lib/i18nRuntime";
 import { createId } from "@/lib/ids";
+import { localizeApiError } from "@/lib/localizeApiError";
 import {
     type ServingGroupType,
     formatInstructionWithTray,
@@ -42,6 +43,7 @@ export function orderError(error: unknown) {
             error as {
                 data?: {
                     code?: string;
+                    message?: unknown;
                     errors?: { version?: string; session?: string };
                 };
             }
@@ -51,6 +53,17 @@ export function orderError(error: unknown) {
                 tRuntime("apiErrors", "staleOrderVersion") ??
                 "This order changed. Close the menu and try again."
             );
+        }
+        if (data?.code === "INSUFFICIENT_INGREDIENT_STOCK") {
+            return localizeApiError({
+                code: data.code,
+                message: data.message,
+                fallback:
+                    tRuntime(
+                        "apiErrors",
+                        "codes.INSUFFICIENT_INGREDIENT_STOCK",
+                    ) ?? "Not enough ingredient stock for one of the dishes.",
+            });
         }
         if (data?.code === "MENU_ITEM_SOLD_OUT") {
             return (

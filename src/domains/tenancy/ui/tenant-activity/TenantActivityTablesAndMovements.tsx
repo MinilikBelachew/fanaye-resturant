@@ -21,8 +21,8 @@ export function TenantActivityTablesTab({
     const { t } = a;
     return (
         <div className="space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="inline-flex items-center rounded-xl border border-hairline bg-card p-1">
+            <div className="flex flex-wrap items-center justify-between gap-2.5">
+                <div className="inline-flex items-center rounded-xl border border-hairline/70 bg-secondary/50 p-1">
                     {(
                         [
                             {
@@ -53,15 +53,28 @@ export function TenantActivityTablesTab({
                                 a.setTablesPage(1);
                             }}
                             className={cn(
-                                "rounded-lg px-3 py-1 text-[12px] font-medium transition-colors cursor-pointer",
+                                "cursor-pointer rounded-lg px-3 py-1 text-xs font-medium transition-all",
                                 a.tableFilter === f.id
-                                    ? "bg-foreground text-background"
-                                    : "text-slate-gray hover:text-foreground",
+                                    ? "border border-hairline/80 bg-card font-semibold text-foreground shadow-2xs"
+                                    : "border border-transparent text-muted-foreground hover:text-foreground",
                             )}
                         >
                             {f.label}
                         </button>
                     ))}
+                </div>
+
+                <div className="relative min-w-[240px]">
+                    <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
+                    <Input
+                        value={a.tableSearch}
+                        onChange={e => {
+                            a.setTableSearch(e.target.value);
+                            a.setTablesPage(1);
+                        }}
+                        placeholder={t("searchTablesPlaceholder")}
+                        className="h-8 rounded-lg pl-8 text-xs"
+                    />
                 </div>
             </div>
 
@@ -71,7 +84,13 @@ export function TenantActivityTablesTab({
                 </div>
             ) : (
                 <>
-                    <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                    <div
+                        className={cn(
+                            "grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4",
+                            a.isFetching &&
+                                "pointer-events-none opacity-60 transition-opacity",
+                        )}
+                    >
                         {a.paginatedTables.map(
                             (tblItem: TenantActivityTableItem) => (
                                 <div
@@ -171,7 +190,7 @@ export function TenantActivityTablesTab({
                         )}
                     </div>
 
-                    {a.totalTablePages > 1 ? (
+                    {a.filteredCount > 0 ? (
                         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-hairline bg-card px-4 py-3">
                             <span className="text-[12px] text-slate-gray">
                                 {t("showingTables", {
@@ -190,7 +209,7 @@ export function TenantActivityTablesTab({
                                     variant="outline"
                                     size="sm"
                                     className="h-8 px-2.5 text-[12px]"
-                                    disabled={a.tablesPage <= 1}
+                                    disabled={a.tablesPage <= 1 || a.isFetching}
                                     onClick={() =>
                                         a.setTablesPage(p => Math.max(1, p - 1))
                                     }
@@ -208,7 +227,10 @@ export function TenantActivityTablesTab({
                                     variant="outline"
                                     size="sm"
                                     className="h-8 px-2.5 text-[12px]"
-                                    disabled={a.tablesPage >= a.totalTablePages}
+                                    disabled={
+                                        a.tablesPage >= a.totalTablePages ||
+                                        a.isFetching
+                                    }
                                     onClick={() =>
                                         a.setTablesPage(p =>
                                             Math.min(a.totalTablePages, p + 1),
@@ -235,8 +257,8 @@ export function TenantActivityMovementsTab({
     const { t } = a;
     return (
         <div className="space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex flex-wrap items-center gap-1.5">
+            <div className="flex flex-wrap items-center justify-between gap-2.5">
+                <div className="flex flex-wrap items-center gap-1">
                     {MOVEMENT_CATEGORY_IDS.map(catId => (
                         <button
                             key={catId}
@@ -246,10 +268,10 @@ export function TenantActivityMovementsTab({
                                 a.setMovementPage(1);
                             }}
                             className={cn(
-                                "rounded-xl border px-3 py-1.5 text-[12px] font-medium transition-colors cursor-pointer",
+                                "cursor-pointer rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors",
                                 a.movementCategory === catId
-                                    ? "border-foreground bg-foreground text-background"
-                                    : "border-hairline bg-card text-slate-gray hover:text-foreground",
+                                    ? "border-brand/40 bg-brand/10 text-brand"
+                                    : "border-hairline bg-card text-muted-foreground hover:text-foreground",
                             )}
                         >
                             {t(
@@ -262,7 +284,7 @@ export function TenantActivityMovementsTab({
                 </div>
 
                 <div className="relative min-w-[240px]">
-                    <Search className="pointer-events-none absolute left-3 top-1/2 size-3.5 -translate-y-1/2 text-slate-gray" />
+                    <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
                     <Input
                         value={a.movementSearch}
                         onChange={e => {
@@ -270,7 +292,7 @@ export function TenantActivityMovementsTab({
                             a.setMovementPage(1);
                         }}
                         placeholder={t("filterMovementsPlaceholder")}
-                        className="h-9 rounded-xl pl-8 text-[12px]"
+                        className="h-8 rounded-lg pl-8 text-xs"
                     />
                 </div>
             </div>

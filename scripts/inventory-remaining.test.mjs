@@ -372,8 +372,26 @@ test("InventoryAnalyticsBoard filters items, changes range, switches tabs, and o
         ],
     };
 
+    let currentSearch = "";
+    let rootRef = null;
+    const commonMocks = makeCommonMocks(calls);
     const mocks = {
-        ...makeCommonMocks(calls),
+        ...commonMocks,
+        "next/navigation": {
+            useSearchParams: () => new URLSearchParams(currentSearch),
+        },
+        "@/i18n/navigation": {
+            ...commonMocks["@/i18n/navigation"],
+            useRouter: () => ({
+                replace: url => {
+                    calls.push(["router.replace", url]);
+                    const idx = String(url).indexOf("?");
+                    currentSearch = idx >= 0 ? String(url).slice(idx + 1) : "";
+                    if (rootRef) rootRef.render(h(InventoryAnalyticsBoard));
+                },
+            }),
+        },
+        "@/domains/inventory/ui/analytics/InventoryStoreSheetPanel": noop,
         "@/context/services/inventoryApi": {
             useGetBranchAnalyticsQuery: query => {
                 seenAnalyticsQueries.push(query);
@@ -394,6 +412,7 @@ test("InventoryAnalyticsBoard filters items, changes range, switches tabs, and o
     const el = document.createElement("div");
     document.body.append(el);
     const root = createRoot(el);
+    rootRef = root;
     t.after(async () => {
         await act(() => root.unmount());
         el.remove();
@@ -468,6 +487,8 @@ test("StoreStationQueuePanel dispatches requests, rejects with reason, and sends
 
     const mocks = {
         ...makeCommonMocks(calls),
+        "next/navigation": { useSearchParams: () => new URLSearchParams() },
+        "@/domains/inventory/ui/analytics/InventoryStoreSheetPanel": noop,
         "@/context/services/inventoryApi": {
             useGetStoreStationQueueQuery: () => ({
                 isLoading: false,
@@ -598,6 +619,8 @@ test("StoreKeeperDashboard renders KPIs, charts, pending activity, and switches 
 
     const mocks = {
         ...makeCommonMocks(calls),
+        "next/navigation": { useSearchParams: () => new URLSearchParams() },
+        "@/domains/inventory/ui/analytics/InventoryStoreSheetPanel": noop,
         "@/context/services/inventoryApi": {
             useGetInventoryNetworkStatusQuery: () => ({
                 isLoading: false,
@@ -873,4 +896,172 @@ test("ReceiveStockSheet creates inline vendor, computes totals, submits batch, a
     ]);
     assert.equal(succeeded, true);
     assert.equal(closed, true);
+});
+
+test("StationInventoryPage keeps negative stock visible under Station items filter and toggles Negative only", async t => {
+    const calls = [];
+    const mocks = {
+        ...makeCommonMocks(calls),
+        "@/domains/inventory/ui/materials/ItemImagePicker": {
+            ItemThumbnail: noop,
+        },
+        "@/domains/inventory/application/unitFormat": {
+            formatStockWithConversion: (q, u) => `${q} ${u}`,
+        },
+        "@/context/services/inventoryApi": {
+            useGetMyStationStockQuery: () => ({
+                isLoading: false,
+                isFetching: false,
+                refetch: noop,
+                data: {
+                    data: {
+                        stationInventoryEnabled: true,
+                        station: { id: "st-1", name: "Kitchen" },
+                        location: { id: "loc-kitchen", name: "Kitchen store" },
+                        items: [
+                            {
+                                ingredientId: "ing-butter",
+                                name: "Butter",
+                                unit: "kg",
+                                onHandQty: -2.5,
+                                isNegativeStock: true,
+                                usedAtStation: false,
+                            },
+                            {
+                                ingredientId: "ing-salt",
+                                name: "Salt",
+                                unit: "kg",
+                                onHandQty: 4,
+                                isNegativeStock: false,
+                                usedAtStation: true,
+                            },
+                            {
+                                ingredientId: "ing-zero",
+                                name: "Unused Sugar",
+                                unit: "kg",
+                                onHandQty: 0,
+                                isNegativeStock: false,
+                                usedAtStation: false,
+                            },
+                        ],
+                        pendingRequests: [],
+                        rejectedRequests: [],
+                        incomingTransfers: [],
+                        historyTransfers: [],
+                    },
+                },
+            }),
+            useListInventoryUnitConversionsQuery: () => ({ data: { data: [] } }),
+            useCreateStationRequestMutation: makeMutation(calls, "createReq"),
+            useAcceptStationTransferMutation: makeMutation(calls, "acceptTr"),
+            useRejectStationTransferMutation: makeMutation(calls, "rejectTr"),
+        },
+    };
+
+    const { default: StationInventoryPage } = loadModule(
+        "domains/inventory/ui/flow/StationInventoryPage.tsx",
+        mocks,
+    );
+    const el = document.createElement("div");
+    document.body.append(el);
+    const root = createRoot(el);
+    t.after(async () => {
+        await act(() => root.unmount());
+        el.remove();
+    });
+
+    await act(() => root.render(h(StationInventoryPage)));
+    assert.ok(el.textContent.includes("Butter"));
+    assert.ok(
+        el.textContent.includes("stationInventory.negativeReconcileBadge"),
+    );
+
+    // Turning on stationItemsOnly hides zero unused items but KEEPS negative balance items
+    const stationOnlyBtn = [...el.querySelectorAll("button")].find(b =>
+        b.textContent.includes("stationInventory.stationItemsOnly"),
+    );
+    await act(async () => stationOnlyBtn.click());
+    assert.ok(el.textContent.includes("Butter"));
+    assert.ok(el.textContent.includes("Salt"));
+    assert.ok(!el.textContent.includes("Unused Sugar"));
+
+    // Turning on negativeOnlyFilter isolates only negative items
+    const negFilterBtn = [...el.querySelectorAll("button")].find(b =>
+        b.textContent.includes("stationInventory.negativeOnlyFilter"),
+    );
+    await act(async () => negFilterBtn.click());
+    assert.ok(el.textContent.includes("Butter"));
+    assert.ok(!el.textContent.includes("Salt"));
+});
+
+test("ZeroStockOrderSettingsCard renders OFF default and toggles blockOrdersOnZeroStock", async t => {
+    const calls = [];
+    let currentEnabled = false;
+    const mocks = {
+        ...makeCommonMocks(calls),
+        "@/components/custom/molecules/SettingsToggle": {
+            __esModule: true,
+            default: ({ enabled, disabled, onToggle }) =>
+                h(
+                    "button",
+                    {
+                        type: "button",
+                        role: "switch",
+                        "aria-checked": String(enabled),
+                        disabled,
+                        onClick: onToggle,
+                    },
+                    enabled ? "ON" : "OFF",
+                ),
+        },
+        "@/context/services/stationsApi": {
+            useGetChefSettingsQuery: () => ({
+                isLoading: false,
+                data: { blockOrdersOnZeroStock: currentEnabled },
+            }),
+            useUpdateChefSettingsMutation: () => [
+                args => ({
+                    unwrap: async () => {
+                        calls.push(["updateChefSettings", args]);
+                        currentEnabled = Boolean(args.blockOrdersOnZeroStock);
+                        return {};
+                    },
+                }),
+                { isLoading: false },
+            ],
+        },
+    };
+
+    const { default: ZeroStockOrderSettingsCard } = loadModule(
+        "domains/fulfillment/ui/ZeroStockOrderSettingsCard.tsx",
+        mocks,
+    );
+    const el = document.createElement("div");
+    document.body.append(el);
+    const root = createRoot(el);
+    t.after(async () => {
+        await act(() => root.unmount());
+        el.remove();
+    });
+
+    await act(() =>
+        root.render(h(ZeroStockOrderSettingsCard, { branchId: "b-1" })),
+    );
+    assert.ok(el.textContent.includes("zeroStockOrderSettings.statusOff"));
+    const toggle = el.querySelector('button[role="switch"]');
+    await act(async () => toggle.click());
+    assert.deepEqual(
+        calls.find(c => c[0] === "updateChefSettings"),
+        [
+            "updateChefSettings",
+            { branchId: "b-1", blockOrdersOnZeroStock: true },
+        ],
+    );
+    assert.ok(
+        calls.some(
+            c =>
+                c[0] === "toast.success" &&
+                c[1] === "zeroStockOrderSettings.toastEnabled",
+        ),
+    );
 });

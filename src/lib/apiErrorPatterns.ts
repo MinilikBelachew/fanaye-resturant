@@ -262,6 +262,19 @@ const PATTERN_RULES: PatternRule[] = [
         }),
     },
     {
+        re: /^Not enough "([^"]+)" at (.+?) for "([^"]+)" \(have ([^,]+), need ([^)]+)\)\.?$/,
+        map: m => ({
+            key: "notEnoughAtLocationForDish",
+            vars: {
+                item: m[1],
+                location: m[2],
+                dish: m[3],
+                have: m[4],
+                need: m[5],
+            },
+        }),
+    },
+    {
         re: /^Not enough "([^"]+)" at (.+?) \(have ([^,]+), need ([^)]+)\)\.?$/,
         map: m => ({
             key: "notEnoughAtLocation",

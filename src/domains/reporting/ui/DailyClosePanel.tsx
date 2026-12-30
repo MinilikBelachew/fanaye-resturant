@@ -116,6 +116,7 @@ export default function DailyClosePanel({
                 isCashier={state.isCashier}
                 stepState={state.step2State}
                 displayBlockers={state.displayBlockers}
+                inventoryWarnings={state.inventoryWarnings}
                 tableBlockers={state.tableBlockers}
                 kitchenBlockers={state.kitchenBlockers}
                 otherBlockers={state.otherBlockers}

@@ -172,7 +172,9 @@
         "colActions": "Actions",
         "itemCount": "{count} items",
         "viewDetails": "Details",
-        "hideDetails": "Hide"
+        "hideDetails": "Hide",
+        "negativeReconcileBadge": "Negative · Reconcile",
+        "negativeOnlyFilter": "Negative only"
     },
     "stationInventorySettings": {
         "title": "Station Inventory Stores",
@@ -625,5 +627,14 @@
         "limitPlaceholder": "Limit (e.g. 5)",
         "setLimitBtn": "Set limit",
         "roleFooter": "Role context: {role}. Waiters are notified when you sell out or set a limit."
+    },
+    "zeroStockOrderSettings": {
+        "title": "Block POS Orders at Zero Stock",
+        "description": "When ON, orders on waiter POS, station counter, and guest QR menu are blocked if any recipe ingredient has 0 or insufficient stock in its target store (note: requires keeping station and back-store stock 100% up to date before service). When OFF (default), sales continue and stock goes negative for end-of-day reconciliation.",
+        "statusOn": "Strict block ON",
+        "statusOff": "Allow negative (Default)",
+        "toastEnabled": "Zero-stock order block enabled",
+        "toastDisabled": "Zero-stock order block disabled (negative stock allowed)",
+        "errUpdate": "Could not update zero-stock order setting."
     }
 }

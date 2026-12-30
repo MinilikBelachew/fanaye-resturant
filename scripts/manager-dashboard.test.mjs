@@ -207,8 +207,8 @@ function buildSampleDashboard(period = "today") {
                     minutesLate: 35,
                 },
             ],
-            lowStockCount: 1,
-            lowStockHint: "1 low stock",
+            lowStockCount: 2,
+            lowStockHint: "2 low stock",
             lowStockItems: [
                 {
                     ingredientId: "ing-1",
@@ -216,6 +216,26 @@ function buildSampleDashboard(period = "today") {
                     onHandQty: 2,
                     parLevel: 10,
                     unit: "kg",
+                },
+                {
+                    ingredientId: "ing-2",
+                    ingredientName: "Butter",
+                    onHandQty: -1.5,
+                    parLevel: 5,
+                    unit: "kg",
+                    isNegative: true,
+                    locationName: "Kitchen store",
+                },
+            ],
+            pendingStationTransfersCount: 1,
+            pendingStationTransfersHint: "1 pending",
+            pendingStationTransferItems: [
+                {
+                    transferId: "st-tr-1",
+                    toLocationName: "Kitchen store",
+                    status: "SENT",
+                    sentAt: "2026-12-23T15:00:00.000Z",
+                    itemCount: 2,
                 },
             ],
             unpaidBillsCount: 1,
@@ -482,12 +502,15 @@ test("ManagerPage & ManagerDashboardView preserve KPIs, period controls, all 7 A
             .click();
     });
 
-    // Verify remaining 5 Act Now row modals open & close cleanly
+    // Verify remaining 5 Act Now row modals open & close cleanly + negative stock & pending station transfer
+    assert.ok(container.textContent.includes("manager.lowStockNegativeBadge"));
     const rowChecks = [
         ["Table T-02 ready to settle", "manager.actActionRequired"],
         ["Tibs Platter", "manager.actFoodOnPass"],
         ["Abebe Bikila", "manager.hoverMinutesLate"],
         ["Berbere", "manager.actAtBelowPar"],
+        ["Butter", "manager.actNegativeStockBox"],
+        ["manager.actTransferItems", "manager.actTransferStatus"],
         ["T-11", "ETB 2,500"],
     ];
     for (const [needle, expected] of rowChecks) {
@@ -529,6 +552,7 @@ test("ManagerPage & ManagerDashboardView preserve KPIs, period controls, all 7 A
                 staffOfflineHint: "ok",
                 lowStockCount: 0,
                 lowStockHint: "ok",
+                pendingStationTransfersCount: 0,
                 unpaidBillsCount: 0,
                 unpaidGapValue: 0,
                 unpaidGapFormatted: "ETB 0",

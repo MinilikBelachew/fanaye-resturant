@@ -3,6 +3,7 @@
 import { usePollingOptions } from "@/domains/notifications/application/useRealtimePollMs";
 import { useMemo, useState } from "react";
 import {
+    AlertTriangle,
     Boxes,
     CheckCircle2,
     Clock,
@@ -57,6 +58,7 @@ export default function StationInventoryPage() {
     const [activeTab, setActiveTab] = useState<StationTab>("stock");
     const [searchQuery, setSearchQuery] = useState("");
     const [showOnlyStationItems, setShowOnlyStationItems] = useState(false);
+    const [showNegativeOnly, setShowNegativeOnly] = useState(false);
     const [sheetOpen, setSheetOpen] = useState(false);
     const [lines, setLines] = useState<RequestLine[]>([makeRequestLine()]);
     const [requestNote, setRequestNote] = useState("");
@@ -86,20 +88,31 @@ export default function StationInventoryPage() {
     const incomingTransfers = payload?.incomingTransfers ?? [];
     const historyTransfers = payload?.historyTransfers ?? [];
 
+    const negativeCount = useMemo(
+        () =>
+            items.filter(item => item.isNegativeStock ?? item.onHandQty < 0)
+                .length,
+        [items],
+    );
+
     const filteredItems = useMemo(() => {
         const q = searchQuery.trim().toLowerCase();
         return items.filter(item => {
+            const isNegative = item.isNegativeStock ?? item.onHandQty < 0;
+            if (showNegativeOnly && !isNegative) {
+                return false;
+            }
             if (
                 showOnlyStationItems &&
                 !item.usedAtStation &&
-                item.onHandQty <= 0
+                item.onHandQty === 0
             ) {
                 return false;
             }
             if (q && !item.name.toLowerCase().includes(q)) return false;
             return true;
         });
-    }, [items, searchQuery, showOnlyStationItems]);
+    }, [items, searchQuery, showOnlyStationItems, showNegativeOnly]);
 
     function openRequestSheet(presetItem?: StationStockItem) {
         setLines([makeRequestLine(presetItem)]);
@@ -615,6 +628,34 @@ export default function StationInventoryPage() {
                             >
                                 {t("stationItemsOnly")}
                             </button>
+                            <button
+                                type="button"
+                                aria-pressed={showNegativeOnly}
+                                onClick={() => setShowNegativeOnly(v => !v)}
+                                className={cn(
+                                    "inline-flex h-9 items-center justify-center gap-1.5 rounded-full border px-3.5 text-[12px] font-medium transition-colors",
+                                    showNegativeOnly
+                                        ? "border-rose-600 bg-rose-600 text-white font-semibold"
+                                        : negativeCount > 0
+                                          ? "border-rose-500/40 bg-rose-500/10 text-rose-700 hover:bg-rose-500/15 dark:text-rose-300"
+                                          : "border-hairline bg-card text-slate-gray hover:bg-secondary",
+                                )}
+                            >
+                                <AlertTriangle className="size-3.5" />
+                                <span>{t("negativeOnlyFilter")}</span>
+                                {negativeCount > 0 ? (
+                                    <span
+                                        className={cn(
+                                            "inline-flex min-w-4 items-center justify-center rounded-full px-1.5 text-[10px] font-bold tabular-nums",
+                                            showNegativeOnly
+                                                ? "bg-white/20 text-white"
+                                                : "bg-rose-600 text-white",
+                                        )}
+                                    >
+                                        {negativeCount}
+                                    </span>
+                                ) : null}
+                            </button>
                             <div className="relative w-full sm:w-56">
                                 <Search className="pointer-events-none absolute top-2.5 left-3 size-4 text-slate-gray" />
                                 <input
@@ -635,55 +676,77 @@ export default function StationInventoryPage() {
                         </div>
                     ) : (
                         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                            {filteredItems.map(item => (
-                                <div
-                                    key={item.ingredientId}
-                                    className="flex items-center justify-between gap-3 rounded-2xl border border-hairline bg-card p-3.5 shadow-2xs"
-                                >
-                                    <div className="flex items-center gap-3 min-w-0">
-                                        <ItemThumbnail
-                                            src={item.imageUrl}
-                                            name={item.name}
-                                            className="size-10 rounded-xl"
-                                        />
-                                        <div className="min-w-0">
-                                            <p className="truncate text-[13px] font-semibold text-foreground">
-                                                {item.name}
-                                            </p>
-                                            <div className="mt-0.5 flex items-center gap-2 text-[12px]">
-                                                <span
-                                                    className={cn(
-                                                        "font-bold tabular-nums",
-                                                        item.onHandQty > 0
-                                                            ? "text-emerald-600 dark:text-emerald-400"
-                                                            : "text-slate-gray",
-                                                    )}
-                                                >
-                                                    {formatStockWithConversion(
-                                                        item.onHandQty,
-                                                        item.unit,
-                                                        conversions,
-                                                    )}
-                                                </span>
-                                                {item.categoryName ? (
-                                                    <span className="truncate text-[11px] text-slate-gray">
-                                                        · {item.categoryName}
+                            {filteredItems.map(item => {
+                                const isNegative =
+                                    item.isNegativeStock ?? item.onHandQty < 0;
+                                return (
+                                    <div
+                                        key={item.ingredientId}
+                                        className={cn(
+                                            "flex items-center justify-between gap-3 rounded-2xl border p-3.5 shadow-2xs",
+                                            isNegative
+                                                ? "border-rose-500/40 bg-rose-500/[0.03]"
+                                                : "border-hairline bg-card",
+                                        )}
+                                    >
+                                        <div className="flex items-center gap-3 min-w-0">
+                                            <ItemThumbnail
+                                                src={item.imageUrl}
+                                                name={item.name}
+                                                className="size-10 rounded-xl"
+                                            />
+                                            <div className="min-w-0">
+                                                <p className="truncate text-[13px] font-semibold text-foreground">
+                                                    {item.name}
+                                                </p>
+                                                <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[12px]">
+                                                    <span
+                                                        className={cn(
+                                                            "font-bold tabular-nums",
+                                                            isNegative
+                                                                ? "text-rose-600 dark:text-rose-400"
+                                                                : item.onHandQty >
+                                                                    0
+                                                                  ? "text-emerald-600 dark:text-emerald-400"
+                                                                  : "text-slate-gray",
+                                                        )}
+                                                    >
+                                                        {formatStockWithConversion(
+                                                            item.onHandQty,
+                                                            item.unit,
+                                                            conversions,
+                                                        )}
                                                     </span>
-                                                ) : null}
+                                                    {isNegative ? (
+                                                        <span className="inline-flex items-center rounded-full border border-rose-500/35 bg-rose-500/12 px-2 py-0.5 text-[10px] font-semibold text-rose-700 dark:text-rose-300">
+                                                            {t(
+                                                                "negativeReconcileBadge",
+                                                            )}
+                                                        </span>
+                                                    ) : null}
+                                                    {item.categoryName ? (
+                                                        <span className="truncate text-[11px] text-slate-gray">
+                                                            ·{" "}
+                                                            {item.categoryName}
+                                                        </span>
+                                                    ) : null}
+                                                </div>
                                             </div>
                                         </div>
-                                    </div>
 
-                                    <button
-                                        type="button"
-                                        onClick={() => openRequestSheet(item)}
-                                        className="inline-flex h-8 shrink-0 items-center gap-1 rounded-xl bg-primary/10 px-2.5 text-[12px] font-semibold text-primary hover:bg-primary/20"
-                                    >
-                                        <Plus className="size-3.5" />
-                                        {t("askBtn")}
-                                    </button>
-                                </div>
-                            ))}
+                                        <button
+                                            type="button"
+                                            onClick={() =>
+                                                openRequestSheet(item)
+                                            }
+                                            className="inline-flex h-8 shrink-0 items-center gap-1 rounded-xl bg-primary/10 px-2.5 text-[12px] font-semibold text-primary hover:bg-primary/20"
+                                        >
+                                            <Plus className="size-3.5" />
+                                            {t("askBtn")}
+                                        </button>
+                                    </div>
+                                );
+                            })}
                         </div>
                     )}
                 </div>

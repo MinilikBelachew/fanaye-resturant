@@ -12,6 +12,7 @@ import {
 } from "@/context/services/qrMenuApi";
 import { useSubmitTableFeedbackMutation } from "@/context/services/feedbackApi";
 import { asApiError } from "@/lib/apiError";
+import { localizeApiError } from "@/lib/localizeApiError";
 import { toast } from "@/lib/toast";
 import type {
     GuestCartItem,
@@ -263,7 +264,14 @@ export function useGuestTableOrdering(slug: string, tableId: string) {
             );
             void refetch();
         } catch (err: unknown) {
-            toast.error(asApiError(err).data?.message || t("orderFailedError"));
+            const apiErr = asApiError(err);
+            toast.error(
+                localizeApiError({
+                    code: apiErr.data?.code,
+                    message: apiErr.data?.message,
+                    fallback: t("orderFailedError"),
+                }),
+            );
         }
     }
 

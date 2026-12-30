@@ -35,6 +35,7 @@ import {
     MessageSquareQuote,
     Package,
     Phone,
+    PlayCircle,
     QrCode,
     Radio,
     Receipt,
@@ -209,6 +210,11 @@ function navSectionsForRole(role: Role): NavSection[] {
                             icon: MessageSquareQuote,
                         },
                         {
+                            href: "/super-admin/help-videos",
+                            label: "Help Videos",
+                            icon: PlayCircle,
+                        },
+                        {
                             href: "/super-admin/staff",
                             label: "Staff Directory",
                             icon: Users,
@@ -260,6 +266,11 @@ function navSectionsForRole(role: Role): NavSection[] {
                             href: "/super-admin/testimonials",
                             label: "Testimonials",
                             icon: MessageSquareQuote,
+                        },
+                        {
+                            href: "/super-admin/help-videos",
+                            label: "Help Videos",
+                            icon: PlayCircle,
                         },
                         {
                             href: "/super-admin/account",
@@ -2188,27 +2199,49 @@ function navForRole(
         }))
         .filter(section => section.items.length > 0);
 
-    if (options.serviceMode !== "BAKERY") return sections;
+    const resultSections =
+        options.serviceMode !== "BAKERY"
+            ? sections
+            : sections
+                  .map(section => ({
+                      ...section,
+                      title:
+                          section.title === "Floor"
+                              ? "Counter POS"
+                              : section.title,
+                      items: section.items
+                          .map(item => {
+                              if (item.href === "/cashier/bills") {
+                                  return {
+                                      ...item,
+                                      href: "/cashier/sale",
+                                      label: "Bakery POS",
+                                      icon: Store,
+                                  };
+                              }
+                              return item;
+                          })
+                          .filter(item => !BAKERY_HIDDEN.has(item.href)),
+                  }))
+                  .filter(section => section.items.length > 0);
 
-    return sections
-        .map(section => ({
-            ...section,
-            title: section.title === "Floor" ? "Counter POS" : section.title,
-            items: section.items
-                .map(item => {
-                    if (item.href === "/cashier/bills") {
-                        return {
-                            ...item,
-                            href: "/cashier/sale",
-                            label: "Bakery POS",
-                            icon: Store,
-                        };
-                    }
-                    return item;
-                })
-                .filter(item => !BAKERY_HIDDEN.has(item.href)),
-        }))
-        .filter(section => section.items.length > 0);
+    if (role !== "super_admin" && role !== "market_reporter") {
+        return [
+            ...resultSections,
+            {
+                title: "Support",
+                items: [
+                    {
+                        href: "/help",
+                        label: "Help Videos",
+                        icon: PlayCircle,
+                    },
+                ],
+            },
+        ];
+    }
+
+    return resultSections;
 }
 
 export { navForRole };

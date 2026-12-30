@@ -195,7 +195,9 @@
         "hasSubPages": "Has sub-pages",
         "mainNavAria": "Main",
         "customers": "Customers",
-        "cashCustody": "Cash custody"
+        "cashCustody": "Cash custody",
+        "support": "Support",
+        "helpVideos": "Help Videos"
     },
     "roleLabels": {
         "super_admin": "Platform Super Admin",
@@ -1566,7 +1568,8 @@
         "outsideOrders": "Outside",
         "frontDesk": "Front desk",
         "notifications": "Alerts",
-        "settings": "Settings"
+        "settings": "Settings",
+        "helpVideos": "Help Videos"
     },
     "driverShell": {
         "portalTitle": "Driver Portal",
@@ -2859,7 +2862,8 @@
             "VERIFY_PHONE_REQUIRED": "Phone number is required for verification.",
             "VERIFY_SUFFIX_REQUIRED": "Account suffix digits are required for verification.",
             "VERSION_CONFLICT": "Record changed elsewhere. Refresh and try again.",
-            "WAITING_BUTCHER": "Meat is still with the butcher. Wait until they mark it ready."
+            "WAITING_BUTCHER": "Meat is still with the butcher. Wait until they mark it ready.",
+            "INSUFFICIENT_INGREDIENT_STOCK": "Not enough ingredient stock in the target store for one of the dishes."
         },
         "statuses": {
             "OPEN": "Open",
@@ -3047,7 +3051,8 @@
             "unknownUnitCatalog": "Unknown unit \"{code}\". Pick a unit from the inventory unit catalog.",
             "transferShortfallDetailed": "Verified {verified} ETB for this scan, but waiter entered {claimed} ETB. Short by {shortfall} ETB. Bill still has {due} ETB remaining.",
             "unitConversionIncompatible": "Cannot convert {fromUnit} to {toUnit}. Units must be in the same family or have a custom conversion configured.",
-            "invalidItemKind": "Item kind must be one of: {kinds}"
+            "invalidItemKind": "Item kind must be one of: {kinds}",
+            "notEnoughAtLocationForDish": "Not enough \"{item}\" at {location} for \"{dish}\" (have {have}, need {need})."
         },
         "exact": {
             "billAlreadyExistsRevert": "A bill already exists for this order. Add a new item instead of reverting.",

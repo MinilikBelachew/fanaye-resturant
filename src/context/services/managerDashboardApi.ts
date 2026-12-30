@@ -177,6 +177,16 @@ export interface LowStockItemDetail {
     onHandQty: number;
     parLevel: number;
     unit: string;
+    isNegative?: boolean;
+    locationName?: string | null;
+}
+
+export interface PendingStationTransferItemDetail {
+    transferId: string;
+    toLocationName: string;
+    status: string;
+    itemCount: number;
+    sentAt: string;
 }
 
 export interface UnpaidBillItemDetail {
@@ -219,6 +229,10 @@ export interface ActNowInsight {
     lowStockCount: number;
     lowStockHint: string;
     lowStockItems?: LowStockItemDetail[];
+    negativeStockCount?: number;
+    pendingStationTransfersCount?: number;
+    pendingStationTransfersHint?: string;
+    pendingStationTransferItems?: PendingStationTransferItemDetail[];
     unpaidBillsCount: number;
     unpaidGapValue: number;
     unpaidGapFormatted: string;

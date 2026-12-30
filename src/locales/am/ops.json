@@ -207,7 +207,15 @@
         "clickToInspect": "ዝርዝሩን ለማየት ይጫኑ",
         "notesDescriptionLabel": "ማስታወሻ / መግለጫ፡",
         "generalCategory": "አጠቃላይ",
-        "menuPagination": "ገጽ {page} ከ {totalPages} · በድምሩ {total}"
+        "menuPagination": "ገጽ {page} ከ {totalPages} · በድምሩ {total}",
+        "lowStockNegativeBadge": "አሉታዊ · ማስተካከል",
+        "lowStockLocation": "መደብር / መደርደሪያ",
+        "pendingStationTransfers": "ያልተቀበሉ የጣቢያ ዝውውሮች",
+        "pendingStationTransfersOk": "ሁሉም የጣቢያ ዝውውሮች ተቀብለዋል",
+        "hoverPendingStationTransfer": "የጣቢያውን ዝውውር ዝርዝር ለማየት ይንኩ",
+        "actTransferStatus": "የዝውውር ሁኔታ",
+        "actTransferItems": "ዕቃዎች",
+        "actNegativeStockBox": "አሉታዊ ክምችት — ማስተካከል ያስፈልጋል"
     },
     "managerApprovals": {
         "eyebrow": "ቁጥጥር እና ፈቃድ",
@@ -698,7 +706,9 @@
             "DISPUTED_CASH_DROP": "አለመግባባት ያለበት የገንዘብ ርክክብ",
             "CASHIER_RECONCILIATION_MISSING": "ያልተጠናቀቀ የሂሳብ ማስታረቂያ",
             "CASHIER_RECONCILIATION_FLAGGED": "ችግር የተገኘበት ማስታረቂያ",
-            "UNDROPPED_WAITER_CASH": "አስተናጋጅ ያልያስረከበው ገንዘብ"
+            "UNDROPPED_WAITER_CASH": "አስተናጋጅ ያልያስረከበው ገንዘብ",
+            "NEGATIVE_INVENTORY_BALANCE": "አሉታዊ ክምችት",
+            "PENDING_STATION_TRANSFER": "በመጠባበቅ ላይ ያለ የጣቢያ ዝውውር"
         },
         "grossOrderValue": "ጠቅላላ የትዕዛዝ ዋጋ",
         "cancelledItemsValue": "የተሰረዙ ትዕዛዞች",
@@ -731,7 +741,11 @@
                 "BILLED": "ሂሳብ ወጥቷል",
                 "BILL_REQUESTED": "ሂሳብ ተጠይቋል"
             }
-        }
+        },
+        "inventoryWarningsTitle": "የክምችት እና የጣቢያ ቁጥጥር ማስጠንቀቂያዎች",
+        "inventoryWarningsHint": "ለመረጃ ብቻ — የቀኑን መዝጊያ አይከለክሉም፣ ነገር ግን መስተካከል አለባቸው።",
+        "reconcileNegativeBtn": "አሉታዊ ክምችት ያስተካክሉ",
+        "reviewStationTransfersBtn": "የጣቢያ ዝውውሮችን ይመልከቱ"
     },
     "managerFloorConfig": {
         "tableNumber": "የጠረጴዛ ቁጥር",
@@ -2423,6 +2437,7 @@
         "storeCardMainHint": "ማዕከላዊ ክምችት · ከመላክ በፊት እዚህ ይቀበሉ",
         "storeCardBranchBadge": "የሬስቶራንት መደብር",
         "storeCardStationBadge": "የጣቢያ መደብር",
+        "stationsGroupLabel": "ጣቢያዎች:",
         "stationAsksBannerOne": "1 የጣቢያ አቅርቦት ጥያቄ መጋዘን ሰራተኛውን እየጠበቀ ነው።",
         "stationAsksBannerMany": "{count} የጣቢያ አቅርቦት ጥያቄዎች መጋዘን ሰራተኛውን እየጠበቁ ናቸው።",
         "reviewStationAsks": "ይመልከቱ እና ይላኩ",
@@ -3566,7 +3581,9 @@
         "storeSheetSignStorekeeper": "እስቶር ጠባቂ",
         "storeSheetSignApproved": "ያጸደቀው",
         "storeSheetResetToGlobal": "የገጹን ቀን ተጠቀም",
-        "storeSheetUsingGlobal": "የገጽ ቀን: {label}"
+        "storeSheetUsingGlobal": "የገጽ ቀን: {label}",
+        "statusNegativeReconcile": "አሉታዊ · ማስተካከል",
+        "negativeOnly": "አሉታዊ ብቻ"
     },
     "freshPrep": {
         "eyebrow": "የኩሽና አቅርቦት",
@@ -5723,7 +5740,31 @@
             "metricUnpaid": "{count} ያልተከፈሉ",
             "pageOf": "ገጽ {page} ከ {total}",
             "prev": "ቀዳሚ",
-            "next": "ቀጣይ"
+            "next": "ቀጣይ",
+            "kpiKdsLoad": "የወጥ ቤት እና ባር ሥራ",
+            "kpiSessionsSub": "{count} ክፍት ጠረጴዛዎች / ክፍሎች",
+            "preparingWord": "በዝግጅት ላይ",
+            "delayedCount": "{count} የዘገየ",
+            "readyCountHint": "{count} ለመውሰድ ዝግጁ",
+            "unpaidBillsCountHint": "{count} ያልተከፈሉ ሂሳቦች",
+            "kpiStaffOnShift": "በሥራ ላይ ያሉ ሠራተኞች",
+            "kpiStaffHint": "አሁን ፈረቃ የገቡ",
+            "kpiLiveNetwork": "ንቁ ሬስቶራንቶች / ቅርንጫፎች",
+            "kpiNetworkHint": "አሁን በሥራ ላይ ያሉ",
+            "searchPlaceholder": "ቅርንጫፍ ወይም ሬስቶራንት ይፈልጉ...",
+            "liveOnlyToggle": "ንቁ ብቻ",
+            "expandAll": "ሁሉንም ክፈት",
+            "collapseAll": "ሁሉንም ዝጋ",
+            "staffOnShiftCount": "{count} በሥራ ላይ",
+            "kdsInline": "ዝግጅት {prep} · ዝግጁ {ready}",
+            "unpaidWord": "ያልተከፈለ",
+            "expandBtn": "ትዕዛዞችን እይ",
+            "hideBtn": "ደብቅ",
+            "noOpenOrdersInBranch": "በአሁኑ ሰዓት ክፍት ትዕዛዝ የለም።",
+            "waiterLabel": "አስተናጋጅ",
+            "elapsedMins": "{mins}ደ",
+            "elapsedDelayed": "{mins}ደ የዘገየ",
+            "dueLabel": "ቀሪ {amt}"
         },
         "staff": {
             "errorLoadDirectory": "የሰራተኞች ማውጫ ከፕላትፎርም ማምጣት አልተቻለም።",
@@ -6303,6 +6344,7 @@
         "tableFilterAll": "ሁሉም ጠረጴዛዎች ({count})",
         "tableFilterOccupied": "የተያዙ / ንቁ ({count})",
         "tableFilterAvailable": "ክፍት ({count})",
+        "searchTablesPlaceholder": "ጠረጴዛዎችን፣ አስተናጋጆችን፣ ቅርንጫፎችን ፈልግ…",
         "noTablesMatch": "ከዚህ ማጣሪያ ጋር የሚዛመድ ጠረጴዛ የለም።",
         "waiter": "አስተናጋጅ",
         "unassigned": "ያልተመደበ",
@@ -7334,7 +7376,9 @@
         "colActions": "እርምጃዎች",
         "itemCount": "{count} እቃዎች",
         "viewDetails": "ዝርዝር",
-        "hideDetails": "ደብቅ"
+        "hideDetails": "ደብቅ",
+        "negativeReconcileBadge": "አሉታዊ · ማስተካከል",
+        "negativeOnlyFilter": "አሉታዊ ብቻ"
     },
     "floorModeSettings": {
         "floorModeTitle": "የአስተናጋጅ ወለል ሁነታ",
@@ -8825,5 +8869,79 @@
         "paidWord": "የተከፈለ",
         "unpaidWord": "ያልተከፈለ",
         "ordersTruncatedHint": "ከጠቅላላ {total} ትዕዛዞች ውስጥ የቅርብ ጊዜዎቹ {shown} ታይተዋል (ድምሮቹ ግን ሁሉንም {total} ያካትታሉ)። ሁሉንም ለማየት ቀን ወይም አስተናጋጅ ያጥብቡ።"
+    },
+    "helpVideos": {
+        "eyebrow": "ስልጠና እና ድጋፍ",
+        "pageTitle": "የእርዳታ ቪዲዮዎች እና መመሪያዎች",
+        "pageDescription": "በሥራ ሚናዎ መሠረት የተዘጋጁ ደረጃ-በ-ደረጃ የቪዲዮ መመሪያዎች።",
+        "loading": "የእርዳታ ቪዲዮዎች በመጫን ላይ...",
+        "loadError": "የእርዳታ ቪዲዮዎችን መጫን አልተቻለም።",
+        "retry": "እንደገና ሞክር",
+        "emptyTitle": "እስካሁን የተመደቡ ቪዲዮዎች የሉም",
+        "emptyDesc": "ለእርስዎ ሚና የታተሙ የስልጠና ቪዲዮዎች የሉም። እባክዎ ማኔጀርዎን ወይም ሱፐር አድሚንን ያነጋግሩ።",
+        "offlineNotice": "ኢንተርኔት ግንኙነት የለም። የYouTube የስልጠና ቪዲዮዎችን ለማጫወት ከኢንተርኔት ጋር ይገናኙ።",
+        "searchPlaceholder": "የቪዲዮ መመሪያዎችን ይፈልጉ...",
+        "allCategories": "ሁሉም",
+        "noMatches": "ከፍለጋዎ ጋር የሚዛመድ ቪዲዮ አልተገኘም።",
+        "visibleToLabel": "ለሚታዩላቸው ሚናዎች",
+        "playlistHeading": "የቪዲዮ ዝርዝር",
+        "categories": {
+            "OVERVIEW_REPORTS": "አጠቃላይ እና ሪፖርቶች",
+            "WAITER_FLOOR": "አስተናጋጅ እና አዳራሽ",
+            "CASHIER_CUSTODY": "ካሸር እና ገንዘብ ርክክብ",
+            "KITCHEN_BAR": "ወጥ ቤት እና ባር (KDS)",
+            "MENU_PRICING": "ሜኑ፣ ዋጋ እና QR",
+            "HR_SHIFTS": "ሠራተኛ፣ ፈረቃ እና እረፍት",
+            "INVENTORY_FLEET": "ክምችት እና አቅርቦት",
+            "SETTINGS_WEB": "ቅንብሮች እና ድረ-ገጽ"
+        },
+        "superAdmin": {
+            "eyebrow": "የስርዓት ይዘት",
+            "pageTitle": "የእርዳታ ቪዲዮዎች እና ሚና አስተዳደር",
+            "pageDescription": "የYouTube የስልጠና ቪዲዮዎችን ያክሉ፣ ያብሩ/ያጥፉ እና ለየትኛው ሚና መታየት እንዳለባቸው ይወስኑ።",
+            "totalCount": "ጠቅላላ {count}",
+            "activeCount": "{count} ንቁ",
+            "inactiveCount": "{count} የቆሙ",
+            "syncPlaylistBtn": "ነባሪ ዝርዝር አስገባ",
+            "addVideoBtn": "ቪዲዮ አክል",
+            "filterAllRoles": "ሁሉም ሚናዎች (ቅድመ-ዕይታ)",
+            "statusAll": "ሁሉም ሁኔታዎች",
+            "statusActive": "ንቁ (Active)",
+            "statusInactive": "የቆመ (Inactive)",
+            "previewBtn": "ቪዲዮውን ይመልከቱ",
+            "editBtn": "አስተካክል",
+            "addModalTitle": "አዲስ የእርዳታ ቪዲዮ አክል",
+            "editModalTitle": "የእርዳታ ቪዲዮ አስተካክል",
+            "youtubeUrlLabel": "የYouTube ሊንክ ወይም የቪዲዮ መለያ (ID)",
+            "thumbnailPreview": "የቪዲዮ ምስል እዚህ ይታያል",
+            "titleEnLabel": "ርዕስ (እንግሊዝኛ)",
+            "titleAmLabel": "ርዕስ (አማርኛ - አማራጭ)",
+            "categoryLabel": "ምድብ",
+            "durationLabel": "ርዝመት (ለምሳሌ 4:35)",
+            "sortOrderLabel": "ቅደም ተከተል #",
+            "descEnLabel": "መግለጫ (እንግሊዝኛ - አማራጭ)",
+            "descAmLabel": "መግለጫ (አማርኛ - አማራጭ)",
+            "targetRolesLabel": "የሚታይላቸው ሚናዎች (Target Roles)",
+            "activeCheckbox": "ንቁ (ለተመረጡት ሚናዎች ይታይ)",
+            "cancelBtn": "ይቅር",
+            "saveBtn": "ቪዲዮውን አስቀምጥ",
+            "invalidYoutubeUrl": "እባክዎ ትክክለኛ የYouTube ቪዲዮ ሊንክ ወይም 11-ፊደል ID ያስገቡ።",
+            "selectRoleError": "እባክዎ ቢያንስ አንድ ሚና ይምረጡ።",
+            "saveFailed": "ቪዲዮውን ማስቀመጥ አልተቻለም።",
+            "createdToast": "የእርዳታ ቪዲዮው ታክሏል።",
+            "updatedToast": "የእርዳታ ቪዲዮው ተዘምኗል።",
+            "deletedToast": "የእርዳታ ቪዲዮው ተሰርዟል።",
+            "seededToast": "{count} ነባሪ ቪዲዮዎች ገብተዋል።",
+            "deleteConfirm": "\"{title}\" ለመሰረዝ እርግጠኛ ነዎት?"
+        }
+    },
+    "zeroStockOrderSettings": {
+        "title": "ክምችት ዜሮ ሲሆን የPOS ትዕዛዝ መከልከል",
+        "description": "ሲበራ የምግብ አሰራሩ አንድ ግብዓት በመደብሩ ውስጥ 0 ወይም በቂ ካልሆነ የአስተናጋጅ POS፣ የጣቢያ ካውንተር እና የQR ትዕዛዝ ይከለከላል (ማሳሰቢያ፡ ከስራ በፊት የጣቢያና የዋና መጋዘን ክምችት 100% መዘመኑን ያረጋግጡ)። ሲጠፋ (ነባሪ) ሽያጭ ይቀጥላል፤ ክምችቱም በቀን መጨረሻ እንዲስተካከል ወደ አሉታዊ ይገባል።",
+        "statusOn": "ጥብቅ እገዳ በርቷል",
+        "statusOff": "አሉታዊ ይፈቀዳል (ነባሪ)",
+        "toastEnabled": "ክምችት ሲያልቅ ትዕዛዝ የመከልከል ቅንብር በርቷል",
+        "toastDisabled": "ክምችት ሲያልቅ ትዕዛዝ የመከልከል ቅንብር ጠፍቷል",
+        "errUpdate": "ክምችት ሲያልቅ ትዕዛዝ የመከልከል ቅንብርን ማዘመን አልተቻለም።"
     }
 }

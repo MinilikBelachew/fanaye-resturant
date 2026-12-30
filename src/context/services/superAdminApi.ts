@@ -31,6 +31,7 @@ export interface TenantActivitySummary {
     totalStaffShiftsCount: number;
     cashDropsVolume: number;
     expensesVolume: number;
+    dailyRowsCount?: number;
 }
 
 export interface TenantActivityBranchItem {
@@ -103,7 +104,19 @@ export interface TenantActivityResponse {
     summary: TenantActivitySummary;
     branches: TenantActivityBranchItem[];
     dailyBreakdown: TenantActivityDailyRow[];
+    dailyPagination?: {
+        page: number;
+        limit: number;
+        total: number;
+        totalPages: number;
+    };
     activeTables: TenantActivityTableItem[];
+    tablePagination?: {
+        page: number;
+        limit: number;
+        total: number;
+        totalPages: number;
+    };
     movements: TenantActivityMovementItem[];
     movementPagination?: {
         page: number;
@@ -118,10 +131,16 @@ export interface TenantActivityQuery {
     branchId?: string;
     startDate?: string;
     endDate?: string;
+    dailyPage?: number;
+    dailyLimit?: number;
+    dailySearch?: string;
+    dailySortBy?: string;
+    dailySortDir?: string;
     movementType?: string;
     tablePage?: number;
     tableFilter?: string;
     tableLimit?: number;
+    tableSearch?: string;
     movementPage?: number;
     movementLimit?: number;
     movementSearch?: string;
@@ -511,17 +530,57 @@ export interface PlatformAuditListResponse {
     summary?: PlatformAuditSummary;
 }
 
+export interface LiveOpsOrderItem {
+    id: string;
+    itemName: string;
+    quantity: number;
+    unitPrice: number;
+    stationName: string;
+    state: string;
+    elapsedMinutes: number;
+    isDelayed: boolean;
+    modifiers: string[];
+    specialInstruction?: string | null;
+}
+
+export interface LiveOpsOrder {
+    orderId: string;
+    confirmedAt: string;
+    elapsedMinutes: number;
+    delayed: boolean;
+    sourceType: "DINE_IN" | "CALL_PICKUP" | "ROOM" | "OUTSIDE";
+    sourceLabel: string;
+    waiterName: string;
+    billNumber?: string | null;
+    billStatus: string;
+    billTotal: number;
+    amountPaid: number;
+    items: LiveOpsOrderItem[];
+}
+
+export interface LiveOpsBranchKds {
+    queued: number;
+    preparing: number;
+    ready: number;
+    delayed: number;
+}
+
 export interface LiveOpsBranch {
     branchId: string;
     branchName: string;
     branchCode: string;
     tenantId: string;
     tenantName: string;
+    currencyCode?: string;
     status: string;
     openSessions: number;
     openOrders: number;
     unpaidBills: number;
+    unpaidAmount?: number;
     tableCount: number;
+    clockedInStaff?: number;
+    kds?: LiveOpsBranchKds;
+    activeOrders?: LiveOpsOrder[];
 }
 
 export interface LiveOpsResponse {
@@ -529,8 +588,14 @@ export interface LiveOpsResponse {
         openSessions: number;
         openOrders: number;
         unpaidBills: number;
+        unpaidBillsAmount?: number;
         activeBranches: number;
         liveTenants: number;
+        activeStaffClockedIn?: number;
+        preparingItems?: number;
+        readyItems?: number;
+        delayedItems?: number;
+        currencyCode?: string;
     };
     branches: LiveOpsBranch[];
     pagination?: PaginationMeta;
@@ -764,7 +829,12 @@ export const superAdminApi = api.injectEndpoints({
 
         getSuperAdminLiveOps: builder.query<
             LiveOpsResponse,
-            { page?: number; limit?: number } | void
+            {
+                page?: number;
+                limit?: number;
+                search?: string;
+                onlyLive?: string;
+            } | void
         >({
             query: params => ({
                 url: "/super-admin/live-ops",

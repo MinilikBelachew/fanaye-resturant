@@ -172,7 +172,9 @@
         "colActions": "እርምጃዎች",
         "itemCount": "{count} እቃዎች",
         "viewDetails": "ዝርዝር",
-        "hideDetails": "ደብቅ"
+        "hideDetails": "ደብቅ",
+        "negativeReconcileBadge": "አሉታዊ · ማስተካከል",
+        "negativeOnlyFilter": "አሉታዊ ብቻ"
     },
     "stationInventorySettings": {
         "title": "የጣቢያ ክምችት መደርደሪያዎች",
@@ -625,5 +627,14 @@
         "limitPlaceholder": "ገደብ (ለምሳሌ 5)",
         "setLimitBtn": "ገደብ ያስቀምጡ",
         "roleFooter": "ሚና: {role}። አልቋል ሲሉ ወይም ገደብ ሲያስቀምጡ ለአስተናጋጆች ማሳወቂያ ይደርሳል።"
+    },
+    "zeroStockOrderSettings": {
+        "title": "ክምችት ዜሮ ሲሆን የPOS ትዕዛዝ መከልከል",
+        "description": "ሲበራ የምግብ አሰራሩ አንድ ግብዓት በመደብሩ ውስጥ 0 ወይም በቂ ካልሆነ የአስተናጋጅ POS፣ የጣቢያ ካውንተር እና የQR ትዕዛዝ ይከለከላል (ማሳሰቢያ፡ ከስራ በፊት የጣቢያና የዋና መጋዘን ክምችት 100% መዘመኑን ያረጋግጡ)። ሲጠፋ (ነባሪ) ሽያጭ ይቀጥላል፤ ክምችቱም በቀን መጨረሻ እንዲስተካከል ወደ አሉታዊ ይገባል።",
+        "statusOn": "ጥብቅ እገዳ በርቷል",
+        "statusOff": "አሉታዊ ይፈቀዳል (ነባሪ)",
+        "toastEnabled": "ክምችት ሲያልቅ ትዕዛዝ የመከልከል ቅንብር በርቷል",
+        "toastDisabled": "ክምችት ሲያልቅ ትዕዛዝ የመከልከል ቅንብር ጠፍቷል",
+        "errUpdate": "ክምችት ሲያልቅ ትዕዛዝ የመከልከል ቅንብርን ማዘመን አልተቻለም።"
     }
 }

@@ -40,6 +40,7 @@ function loadTs(relPath, cache = new Map()) {
 const sharedCache = new Map();
 const { setI18nRuntime } = loadTs("lib/i18nRuntime.ts", sharedCache);
 const { localizeApiError } = loadTs("lib/localizeApiError.ts", sharedCache);
+const { orderError } = loadTs("domains/floor/ui/order-menu/basket.ts", sharedCache);
 const { localizeOpsNotification } = loadTs(
     "domains/notifications/application/localizeOpsNotification.ts",
     sharedCache,
@@ -63,6 +64,35 @@ test("localizeApiError translates exact codes, static strings, dynamic templates
     assert.ok(shortage.includes("2"));
     assert.ok(shortage.includes("5"));
     assert.ok(shortage.includes("በቂ"));
+
+    const zeroStockDish = localizeApiError({
+        code: "INSUFFICIENT_INGREDIENT_STOCK",
+        message:
+            'Not enough "Butter" at Kitchen store for "Special Tibs" (have 0 kg, need 0.5 kg).',
+    });
+    assert.ok(zeroStockDish.includes("Butter"));
+    assert.ok(zeroStockDish.includes("Kitchen store"));
+    assert.ok(zeroStockDish.includes("Special Tibs"));
+    assert.ok(zeroStockDish.includes("0 kg"));
+    assert.ok(zeroStockDish.includes("0.5 kg"));
+    assert.ok(zeroStockDish.includes("በቂ"));
+
+    const zeroStockOrderErr = orderError({
+        data: {
+            code: "INSUFFICIENT_INGREDIENT_STOCK",
+            message:
+                'Not enough "Butter" at Kitchen store for "Special Tibs" (have 0 kg, need 0.5 kg).',
+        },
+    });
+    assert.equal(zeroStockOrderErr, zeroStockDish);
+
+    const zeroStockCodeOnly = localizeApiError({
+        code: "INSUFFICIENT_INGREDIENT_STOCK",
+    });
+    assert.equal(
+        zeroStockCodeOnly,
+        sharedAm.apiErrors.codes.INSUFFICIENT_INGREDIENT_STOCK,
+    );
 
     const bankDue = localizeApiError({
         message:

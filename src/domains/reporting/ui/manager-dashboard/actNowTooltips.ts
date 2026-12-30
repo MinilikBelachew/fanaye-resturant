@@ -2,6 +2,7 @@ import type {
     LatePrepItemDetail,
     LowStockItemDetail,
     PendingActionItemDetail,
+    PendingStationTransferItemDetail,
     ReadyTooLongItemDetail,
     StaffOfflineItemDetail,
     StationBacklogItemDetail,
@@ -184,14 +185,24 @@ export function buildLowStockTooltip(
     ing: LowStockItemDetail,
     tManager: ManagerTranslateFn,
 ): ManagerHoverTooltipPayload {
+    const isNeg = Boolean(ing.isNegative);
     return {
-        title: `${tManager("lowStock")}: ${ing.ingredientName}`,
-        badge: tManager("lowStock"),
-        badgeTone: "warn",
+        title: `${isNeg ? tManager("lowStockNegativeBadge") : tManager("lowStock")}: ${ing.ingredientName}`,
+        badge: isNeg ? tManager("lowStockNegativeBadge") : tManager("lowStock"),
+        badgeTone: isNeg ? "bad" : "warn",
         rows: [
+            ...(ing.locationName
+                ? [
+                      {
+                          label: tManager("lowStockLocation"),
+                          value: ing.locationName,
+                      },
+                  ]
+                : []),
             {
                 label: tManager("hoverOnHand"),
                 value: `${ing.onHandQty} ${ing.unit}`,
+                highlight: isNeg,
             },
             {
                 label: tManager("hoverPar"),
@@ -199,6 +210,26 @@ export function buildLowStockTooltip(
             },
         ],
         hint: tManager("hoverInspectIngredient"),
+    };
+}
+
+export function buildPendingStationTransferTooltip(
+    tr: PendingStationTransferItemDetail,
+    tManager: ManagerTranslateFn,
+): ManagerHoverTooltipPayload {
+    return {
+        title: tr.toLocationName,
+        badge: tr.status,
+        badgeTone: "warn",
+        rows: [
+            { label: tManager("actTransferStatus"), value: tr.status },
+            {
+                label: tManager("actTransferItems"),
+                value: String(tr.itemCount),
+            },
+            { label: tManager("hoverTime"), value: formatShortTime(tr.sentAt) },
+        ],
+        hint: tManager("hoverPendingStationTransfer"),
     };
 }
 

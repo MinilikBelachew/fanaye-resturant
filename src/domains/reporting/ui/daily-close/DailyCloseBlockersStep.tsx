@@ -1,5 +1,6 @@
 "use client";
 
+import { AlertTriangle } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Badge } from "@/components/ui/badge";
 import type { DailyCloseBlocker } from "@/domains/reporting/domain/dailyCloseApi";
@@ -13,6 +14,7 @@ type DailyCloseBlockersStepProps = {
     isCashier: boolean;
     stepState: "done" | "action";
     displayBlockers: DailyCloseBlocker[];
+    inventoryWarnings?: DailyCloseBlocker[];
     tableBlockers: DailyCloseBlocker[];
     kitchenBlockers: DailyCloseBlocker[];
     otherBlockers: DailyCloseBlocker[];
@@ -27,6 +29,7 @@ export function DailyCloseBlockersStep({
     isCashier,
     stepState,
     displayBlockers,
+    inventoryWarnings = [],
     tableBlockers,
     kitchenBlockers,
     otherBlockers,
@@ -257,11 +260,94 @@ export function DailyCloseBlockersStep({
                         </div>
                     ) : null}
                 </div>
-            ) : (
+            ) : inventoryWarnings.length === 0 ? (
                 <p className="text-[13px] text-slate-gray">
                     {t("leftoverEmpty")}
                 </p>
-            )}
+            ) : null}
+
+            {inventoryWarnings.length > 0 ? (
+                <div
+                    className={cn(
+                        "overflow-hidden rounded-xl border border-amber-500/35 bg-amber-500/5",
+                        displayBlockers.length > 0 && "mt-3",
+                    )}
+                >
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-500/20 px-3 py-2">
+                        <div className="flex min-w-0 items-center gap-2">
+                            <AlertTriangle className="size-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
+                            <p className="text-[12px] font-semibold text-foreground">
+                                {t("inventoryWarningsTitle")}
+                            </p>
+                            <Badge variant="warning">
+                                {inventoryWarnings.length}
+                            </Badge>
+                        </div>
+                        {!isCashier ? (
+                            <div className="flex flex-wrap items-center gap-1.5">
+                                {inventoryWarnings.some(
+                                    w =>
+                                        w.code === "NEGATIVE_INVENTORY_BALANCE",
+                                ) ? (
+                                    <Link
+                                        href="/manager/inventory?negative=1"
+                                        className="inline-flex h-7 items-center rounded-full border border-rose-500/40 bg-rose-500/10 px-2.5 text-[11px] font-semibold text-rose-700 hover:bg-rose-500/15 dark:text-rose-300"
+                                    >
+                                        {t("reconcileNegativeBtn")}
+                                    </Link>
+                                ) : null}
+                                {inventoryWarnings.some(
+                                    w => w.code === "PENDING_STATION_TRANSFER",
+                                ) ? (
+                                    <Link
+                                        href="/manager/inventory/receiving?tab=station-issue"
+                                        className="inline-flex h-7 items-center rounded-full border border-amber-500/40 bg-amber-500/10 px-2.5 text-[11px] font-semibold text-amber-900 hover:bg-amber-500/15 dark:text-amber-200"
+                                    >
+                                        {t("reviewStationTransfersBtn")}
+                                    </Link>
+                                ) : null}
+                            </div>
+                        ) : null}
+                    </div>
+                    <p className="px-3 pt-2 text-[11px] text-slate-gray">
+                        {t("inventoryWarningsHint")}
+                    </p>
+                    <ul className="mt-2 divide-y divide-hairline">
+                        {inventoryWarnings.map(warning => {
+                            const isNeg =
+                                warning.code === "NEGATIVE_INVENTORY_BALANCE";
+                            return (
+                                <li
+                                    key={`${warning.code}-${warning.entityId ?? warning.message}`}
+                                    className="flex flex-wrap items-center justify-between gap-2 bg-card/70 px-3 py-2"
+                                >
+                                    <div className="min-w-0 flex-1">
+                                        <p className="text-[12px] font-semibold text-foreground">
+                                            {blockerTitle(warning.code, t)}
+                                        </p>
+                                        <p className="text-[11px] text-slate-gray">
+                                            {localizeApiError({
+                                                code: warning.code,
+                                                message: warning.message,
+                                            })}
+                                        </p>
+                                    </div>
+                                    <span
+                                        className={cn(
+                                            "inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-[10px] font-semibold",
+                                            isNeg
+                                                ? "border-rose-500/35 bg-rose-500/12 text-rose-700 dark:text-rose-300"
+                                                : "border-amber-500/35 bg-amber-500/12 text-amber-800 dark:text-amber-300",
+                                        )}
+                                    >
+                                        {blockerTitle(warning.code, t)}
+                                    </span>
+                                </li>
+                            );
+                        })}
+                    </ul>
+                </div>
+            ) : null}
         </FlowStep>
     );
 }

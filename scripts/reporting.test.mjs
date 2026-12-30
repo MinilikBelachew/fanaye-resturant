@@ -943,3 +943,150 @@ test("FbReportView handles loading and error states with retry callback", async 
     });
     assert.equal(retries, 1);
 });
+
+test("DailyClosePanel treats NEGATIVE_INVENTORY_BALANCE and PENDING_STATION_TRANSFER as non-blocking warnings", async t => {
+    const calls = [];
+    const mocks = {
+        "@/domains/reporting/ui/FinancialAudit": () =>
+            h("div", { "data-financial-audit": "1" }),
+        "@/i18n/navigation": {
+            Link: ({ href, children, ...props }) =>
+                h("a", { href, ...props }, children),
+        },
+        "@/components/custom/molecules/CalendarDateFilter": noop,
+        "@/components/ui/badge": {
+            Badge: ({ children }) => h("span", null, children),
+        },
+        "@/components/ui/dialog": {
+            Dialog: () => null,
+            DialogContent: noop,
+            DialogHeader: noop,
+            DialogTitle: noop,
+            DialogDescription: noop,
+            DialogFooter: noop,
+        },
+        "@/components/common/RestorchLoader": { RestorchLoader: noop },
+        "@/lib/ethiopian-calendar": {
+            getSavedCalendarMode: () => "ETHIOPIAN",
+            parseYmdToLocalDate: ymd => new Date(`${ymd}T00:00:00Z`),
+            getEthiopianDateDetails: () => ({
+                monthNameEn: "Tahsas",
+                monthNameAm: "ታኅሣሥ",
+                date: 13,
+                year: 2019,
+            }),
+        },
+        "@/lib/money": { formatEtb: v => `ETB ${Number(v).toFixed(2)}` },
+        "@/lib/i18nRuntime": { tRuntime: () => null },
+        "@/lib/localizeApiError": {
+            localizeApiError: v => String(v?.message ?? ""),
+        },
+        "@/lib/toast": { toast: { success: noop, error: noop } },
+        "@/lib/utils": { cn: (...xs) => xs.filter(Boolean).join(" ") },
+        "next-intl": { useTranslations: ns => makeTranslations(ns) },
+        "@/context/services/dailyCloseApi": {
+            useDailyClosePreviewQuery: () => ({
+                data: {
+                    data: {
+                        businessDate: "2026-12-23",
+                        currencyCode: "ETB",
+                        existingDailyCloseId: "dc-1",
+                        existingStatus: "DRAFT",
+                        existingVersion: 1,
+                        orderCount: 4,
+                        itemCount: 8,
+                        tableCount: 2,
+                        openTableCount: 0,
+                        readiness: {
+                            ready: true,
+                            blockers: [
+                                {
+                                    code: "NEGATIVE_INVENTORY_BALANCE",
+                                    message: "Butter at Kitchen store: -1.5 kg",
+                                    entityId: "bal-1",
+                                },
+                                {
+                                    code: "PENDING_STATION_TRANSFER",
+                                    message:
+                                        "Pending transfer to Kitchen store (2 items)",
+                                    entityId: "tr-1",
+                                },
+                            ],
+                        },
+                        summary: {
+                            grossOrderValue: "1000",
+                            cancelledValue: "0",
+                            netBilledSales: "1000",
+                            cashSales: "1000",
+                            verifiedTransferSales: "0",
+                            pendingTransferAmount: "0",
+                            suspiciousTransferAmount: "0",
+                            cashierExpectedCash: "1000",
+                            cashierCountedCash: "1000",
+                            cashierVariance: "0",
+                            undroppedWaiterCash: "0",
+                            kitchenTicketValue: "1000",
+                        },
+                        waiters: [],
+                        stations: [],
+                    },
+                },
+                isLoading: false,
+                isFetching: false,
+                refetch: noop,
+            }),
+            useCreateDailyCloseMutation: makeMutation(calls, "createClose"),
+            useRefreshDailyCloseMutation: makeMutation(calls, "refreshClose"),
+            useApproveDailyCloseMutation: makeMutation(calls, "approveClose"),
+            useLockDailyCloseMutation: makeMutation(calls, "lockClose"),
+        },
+        "@/context/services/reconciliationApi": {
+            usePendingReconciliationsQuery: () => ({ data: { data: [] } }),
+            useApproveReconciliationMutation: makeMutation(calls, "ar"),
+            useFlagReconciliationMutation: makeMutation(calls, "fr"),
+        },
+        "@/context/services/floorApi": {
+            useForceCloseTableSessionMutation: makeMutation(calls, "fct"),
+        },
+        "@/context/services/roomsApi": {
+            useForceCloseRoomSessionMutation: makeMutation(calls, "fcr"),
+        },
+        "@/context/services/ordersApi": {
+            useForceCancelOrderItemMutation: makeMutation(calls, "fcoi"),
+        },
+    };
+
+    const { default: DailyClosePanel } = loadReporting(
+        "DailyClosePanel",
+        mocks,
+    );
+    const el = document.createElement("div");
+    document.body.append(el);
+    const root = createRoot(el);
+    t.after(async () => {
+        await act(() => root.unmount());
+        el.remove();
+    });
+
+    await act(() => root.render(h(DailyClosePanel, { mode: "manager" })));
+
+    // Warnings never force Step 4 into blocking action state
+    assert.ok(el.textContent.includes("managerDailyClose.flowDone"));
+    assert.ok(!el.textContent.includes("managerDailyClose.flowNeedsAction"));
+    assert.ok(
+        el.textContent.includes("managerDailyClose.inventoryWarningsTitle"),
+    );
+    assert.ok(
+        el.textContent.includes("managerDailyClose.inventoryWarningsHint"),
+    );
+    assert.ok(el.textContent.includes("Butter at Kitchen store: -1.5 kg"));
+    assert.ok(
+        el.textContent.includes("Pending transfer to Kitchen store (2 items)"),
+    );
+    assert.ok(el.querySelector('a[href="/manager/inventory?negative=1"]'));
+    assert.ok(
+        el.querySelector(
+            'a[href="/manager/inventory/receiving?tab=station-issue"]',
+        ),
+    );
+});

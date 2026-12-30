@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
+import type { SortState } from "@/components/custom/organisms/DataTable";
 import {
     useGetSuperAdminTenantActivityQuery,
     useGetSuperAdminTenantOptionsQuery,
@@ -26,19 +27,44 @@ export function useTenantActivityBoard(fixedTenantId?: string) {
     const [activeSection, setActiveSection] = useState<
         "daily" | "tables" | "movements"
     >("daily");
+
+    const [dailySearch, setDailySearch] = useState<string>("");
+    const [debouncedDailySearch, setDebouncedDailySearch] =
+        useState<string>("");
+    const [dailySort, setDailySort] = useState<SortState>(null);
+    const [dailyPage, setDailyPage] = useState<number>(1);
+    const [dailyPageSize, setDailyPageSize] = useState<number>(10);
+
     const [tableFilter, setTableFilter] = useState<
         "all" | "occupied" | "available"
     >("all");
+    const [tableSearch, setTableSearch] = useState<string>("");
+    const [debouncedTableSearch, setDebouncedTableSearch] =
+        useState<string>("");
+    const [tablesPage, setTablesPage] = useState<number>(1);
+    const tablesPerPage = 16;
+
     const [movementCategory, setMovementCategory] = useState<string>("ALL");
     const [movementSearch, setMovementSearch] = useState<string>("");
     const [debouncedSearch, setDebouncedSearch] = useState<string>("");
-
-    const [dailyPage, setDailyPage] = useState<number>(1);
-    const dailyPageSize = 10;
-    const [tablesPage, setTablesPage] = useState<number>(1);
-    const tablesPerPage = 16;
     const [movementPage, setMovementPage] = useState<number>(1);
     const [movementPageSize, setMovementPageSize] = useState<number>(25);
+
+    useEffect(() => {
+        const handler = setTimeout(() => {
+            setDebouncedDailySearch(dailySearch);
+            setDailyPage(1);
+        }, 300);
+        return () => clearTimeout(handler);
+    }, [dailySearch]);
+
+    useEffect(() => {
+        const handler = setTimeout(() => {
+            setDebouncedTableSearch(tableSearch);
+            setTablesPage(1);
+        }, 300);
+        return () => clearTimeout(handler);
+    }, [tableSearch]);
 
     useEffect(() => {
         const handler = setTimeout(() => {
@@ -73,10 +99,16 @@ export function useTenantActivityBoard(fixedTenantId?: string) {
             branchId: selectedBranchId || undefined,
             startDate,
             endDate,
+            dailyPage,
+            dailyLimit: dailyPageSize,
+            dailySearch: debouncedDailySearch.trim() || undefined,
+            dailySortBy: dailySort?.id,
+            dailySortDir: dailySort?.dir,
             movementType: movementCategory,
             tablePage: tablesPage,
             tableLimit: tablesPerPage,
             tableFilter,
+            tableSearch: debouncedTableSearch.trim() || undefined,
             movementPage,
             movementLimit: movementPageSize,
             movementSearch: debouncedSearch.trim() || undefined,
@@ -118,30 +150,41 @@ export function useTenantActivityBoard(fixedTenantId?: string) {
         [activity?.movements],
     );
 
+    const totalDailyRows = activity?.dailyPagination?.total ?? dailyRows.length;
+    const totalDailyPages =
+        activity?.dailyPagination?.totalPages ??
+        Math.max(1, Math.ceil(totalDailyRows / dailyPageSize));
+    const resolvedDailyPage = activity
+        ? Math.min(dailyPage, totalDailyPages)
+        : dailyPage;
+    const unfilteredDailyRowsCount = summary?.dailyRowsCount ?? totalDailyRows;
+
     const totalTables = summary?.totalTablesCount ?? 0;
     const occupied = summary?.activeTablesCount ?? 0;
     const available = Math.max(0, totalTables - occupied);
-    const filteredCount =
+    const fallbackFilteredCount =
         tableFilter === "occupied"
             ? occupied
             : tableFilter === "available"
               ? available
               : totalTables;
-    const totalTablePages = Math.max(
-        1,
-        Math.ceil(filteredCount / tablesPerPage),
-    );
-    useEffect(() => {
-        if (summary && tablesPage > totalTablePages) {
-            setTablesPage(totalTablePages);
-        }
-    }, [summary, tablesPage, totalTablePages]);
+    const filteredCount =
+        activity?.tablePagination?.total ?? fallbackFilteredCount;
+    const totalTablePages =
+        activity?.tablePagination?.totalPages ??
+        Math.max(1, Math.ceil(filteredCount / tablesPerPage));
+    const resolvedTablePage = activity
+        ? Math.min(tablesPage, totalTablePages)
+        : tablesPage;
 
     const totalMovements =
         activity?.movementPagination?.total ?? movements.length;
     const totalMovementPages =
         activity?.movementPagination?.totalPages ??
         Math.max(1, Math.ceil(totalMovements / movementPageSize));
+    const resolvedMovementPage = activity
+        ? Math.min(movementPage, totalMovementPages)
+        : movementPage;
 
     const cashPct =
         summary && summary.cashVolume + summary.digitalVolume > 0
@@ -173,19 +216,29 @@ export function useTenantActivityBoard(fixedTenantId?: string) {
         applyPreset,
         activeSection,
         setActiveSection,
+        dailySearch,
+        setDailySearch,
+        dailySort,
+        setDailySort,
+        dailyPage: resolvedDailyPage,
+        setDailyPage,
+        dailyPageSize,
+        setDailyPageSize,
+        totalDailyRows,
+        totalDailyPages,
+        unfilteredDailyRowsCount,
         tableFilter,
         setTableFilter,
+        tableSearch,
+        setTableSearch,
         movementCategory,
         setMovementCategory,
         movementSearch,
         setMovementSearch,
-        dailyPage,
-        setDailyPage,
-        dailyPageSize,
-        tablesPage,
+        tablesPage: resolvedTablePage,
         setTablesPage,
         tablesPerPage,
-        movementPage,
+        movementPage: resolvedMovementPage,
         setMovementPage,
         movementPageSize,
         setMovementPageSize,

@@ -189,7 +189,9 @@ export function roleAllowsPath(
         rest.startsWith("/sign-up") ||
         rest.startsWith("/forgot-password") ||
         rest.startsWith("/r/") ||
-        rest.startsWith("/market-prices")
+        rest.startsWith("/market-prices") ||
+        rest === "/help" ||
+        rest.startsWith("/help/")
     ) {
         return true;
     }

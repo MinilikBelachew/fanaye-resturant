@@ -26,10 +26,19 @@ export default function TenantActivityBoard({
                     columns={dailyColumns}
                     data={a.dailyRows}
                     rowKey={row => `${row.date}-${row.branchId}`}
+                    loading={a.isLoading}
+                    serverSide
                     searchPlaceholder={a.t("searchDaily")}
-                    searchText={row =>
-                        `${row.date} ${row.tenantName} ${row.branchName} ${row.dailyCloseStatus}`
-                    }
+                    searchQuery={a.dailySearch}
+                    onSearchChange={q => {
+                        a.setDailySearch(q);
+                        a.setDailyPage(1);
+                    }}
+                    serverSort={a.dailySort}
+                    onServerSort={next => {
+                        a.setDailySort(next);
+                        a.setDailyPage(1);
+                    }}
                     empty={
                         a.isLoading
                             ? a.t("loadingDaily")
@@ -38,11 +47,8 @@ export default function TenantActivityBoard({
                     pagination={{
                         page: a.dailyPage,
                         limit: a.dailyPageSize,
-                        total: a.dailyRows.length,
-                        totalPages: Math.max(
-                            1,
-                            Math.ceil(a.dailyRows.length / a.dailyPageSize),
-                        ),
+                        total: a.totalDailyRows,
+                        totalPages: a.totalDailyPages,
                         onPageChange: a.setDailyPage,
                     }}
                 />
