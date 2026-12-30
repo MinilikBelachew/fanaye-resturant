@@ -109,6 +109,8 @@ export function useIngredientLookup(locationId?: string, skip = false) {
     }
     return {
         rows,
+        pageRows: currentData?.data ?? [],
+        isFetching,
         remember,
         controls: controls(currentData?.meta.totalPages, isFetching),
     };

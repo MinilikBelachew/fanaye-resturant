@@ -67,7 +67,7 @@ export function UnitPicker({
             <SelectTrigger
                 className={cn(
                     compact
-                        ? "h-9 w-24 rounded-lg px-2.5 text-[12px]"
+                        ? "h-9 w-24 sm:w-28 rounded-lg px-2.5 text-[12px]"
                         : "h-10 w-full rounded-xl border-hairline bg-background px-3 text-[13px]",
                     "shadow-none",
                     error && "border-rose-400 focus-visible:ring-rose-200",
@@ -79,7 +79,7 @@ export function UnitPicker({
             </SelectTrigger>
             <SelectContent
                 align="start"
-                className="max-h-72 rounded-xl border-hairline"
+                className="z-[70] max-h-72 rounded-xl border-hairline"
             >
                 {options.map(opt => (
                     <SelectPrimitive.Item

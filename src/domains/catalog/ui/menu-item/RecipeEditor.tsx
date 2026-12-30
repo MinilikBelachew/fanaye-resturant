@@ -13,8 +13,10 @@ export default function RecipeEditor({
     const {
         initialItem,
         t,
+        tCommon,
         ingredientOptions,
         ingredientControls,
+        searchingIngredients,
         recipeLines,
         setRecipeLines,
         recipePickerOpen,
@@ -59,7 +61,9 @@ export default function RecipeEditor({
                     <div className="max-h-56 overflow-y-auto p-1.5">
                         {filteredRecipeIngredients.length === 0 ? (
                             <p className="px-2 py-3 text-[12px] text-slate-gray">
-                                {t("noIngredientsMatch")}
+                                {searchingIngredients
+                                    ? tCommon("loading")
+                                    : t("noIngredientsMatch")}
                             </p>
                         ) : (
                             filteredRecipeIngredients.map(ing => {
@@ -75,6 +79,7 @@ export default function RecipeEditor({
                                             toggleRecipeIngredient(
                                                 ing.id,
                                                 ing.unit,
+                                                ing.name,
                                             )
                                         }
                                         onKeyDown={e => {
@@ -86,6 +91,7 @@ export default function RecipeEditor({
                                                 toggleRecipeIngredient(
                                                     ing.id,
                                                     ing.unit,
+                                                    ing.name,
                                                 );
                                             }
                                         }}
@@ -133,24 +139,44 @@ export default function RecipeEditor({
                         const ingredient = ingredientOptions.find(
                             i => i.id === line.ingredientId,
                         );
+                        const initialLine = initialItem?.recipeLines?.find(
+                            i => i.ingredientId === line.ingredientId,
+                        );
+                        const displayName =
+                            ingredient?.name ??
+                            line.ingredientName ??
+                            initialLine?.ingredientName ??
+                            t("recipeIngredientFallback");
+                        const resolvedBaseUnit =
+                            ingredient?.unit ||
+                            line.baseUnit ||
+                            initialLine?.ingredientUnit ||
+                            initialLine?.unit ||
+                            line.unit ||
+                            "";
+                        const activeUnit = line.unit || resolvedBaseUnit;
                         return (
                             <div
                                 key={line.ingredientId}
-                                className="flex flex-wrap items-center gap-2 rounded-lg border border-hairline bg-card px-2 py-1.5"
+                                className="flex flex-wrap items-center gap-2 rounded-lg border border-hairline bg-card px-2.5 py-1.5"
                             >
-                                <span className="min-w-[8rem] flex-1 truncate text-[12px] font-medium">
-                                    {ingredient?.name ??
-                                        initialItem?.recipeLines?.find(
-                                            i =>
-                                                i.ingredientId ===
-                                                line.ingredientId,
-                                        )?.ingredientName ??
-                                        t("recipeIngredientFallback")}
-                                </span>
+                                <div className="min-w-[8rem] flex-1">
+                                    <p className="truncate text-[12px] font-medium">
+                                        {displayName}
+                                    </p>
+                                    {resolvedBaseUnit &&
+                                    activeUnit &&
+                                    resolvedBaseUnit !== activeUnit ? (
+                                        <p className="text-[10px] text-slate-gray">
+                                            Stock: {resolvedBaseUnit}
+                                        </p>
+                                    ) : null}
+                                </div>
                                 <input
                                     type="number"
                                     min={0.0001}
                                     step="any"
+                                    aria-label={`${displayName} ${tCommon("qty")}`}
                                     value={line.quantityPerServing}
                                     onChange={e =>
                                         updateRecipeLine(index, {
@@ -161,8 +187,8 @@ export default function RecipeEditor({
                                 />
                                 <UnitPicker
                                     compact
-                                    baseUnit={ingredient?.unit ?? ""}
-                                    value={line.unit || ingredient?.unit || ""}
+                                    baseUnit={resolvedBaseUnit}
+                                    value={activeUnit}
                                     onChange={v =>
                                         updateRecipeLine(index, { unit: v })
                                     }

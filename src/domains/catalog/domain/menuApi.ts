@@ -19,6 +19,7 @@ export type AdminRecipeLine = {
     ingredientId: string;
     ingredientName?: string;
     unit?: string;
+    ingredientUnit?: string;
     quantityPerServing: number;
 };
 

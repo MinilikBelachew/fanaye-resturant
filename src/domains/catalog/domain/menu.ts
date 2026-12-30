@@ -27,6 +27,7 @@ export interface MenuItem {
         quantityPerServing: number;
         ingredientName?: string;
         unit?: string;
+        ingredientUnit?: string;
     }>;
     hasRecipe?: boolean;
 }

@@ -89,6 +89,8 @@ export function useMenuItemEditor({
 
     const {
         rows: ingredientOptions,
+        pageRows: ingredientSearchRows,
+        isFetching: searchingIngredients,
         controls: ingredientControls,
         remember,
     } = useIngredientLookup(undefined, !isOpen);
@@ -163,6 +165,8 @@ export function useMenuItemEditor({
     const [recipeLines, setRecipeLines] = useState<
         Array<{
             ingredientId: string;
+            ingredientName?: string;
+            baseUnit?: string;
             quantityPerServing: string;
             unit: string;
         }>
@@ -197,7 +201,7 @@ export function useMenuItemEditor({
         return categories;
     }, [categories, category]);
 
-    const filteredRecipeIngredients = ingredientOptions;
+    const filteredRecipeIngredients = ingredientSearchRows;
     useEffect(() => {
         if (!isOpen) return;
         const defaultStationId =
@@ -226,8 +230,10 @@ export function useMenuItemEditor({
             setRecipeLines(
                 (initialItem.recipeLines ?? []).map(line => ({
                     ingredientId: line.ingredientId,
+                    ingredientName: line.ingredientName,
+                    baseUnit: line.ingredientUnit ?? line.unit ?? "",
                     quantityPerServing: String(line.quantityPerServing),
-                    unit: line.unit ?? "",
+                    unit: line.unit ?? line.ingredientUnit ?? "",
                 })),
             );
         } else {
@@ -493,7 +499,11 @@ export function useMenuItemEditor({
         );
     }
 
-    function toggleRecipeIngredient(ingredientId: string, unit: string) {
+    function toggleRecipeIngredient(
+        ingredientId: string,
+        unit: string,
+        ingredientName?: string,
+    ) {
         remember(ingredientId);
         setRecipeLines(rows => {
             if (rows.some(r => r.ingredientId === ingredientId)) {
@@ -503,6 +513,8 @@ export function useMenuItemEditor({
                 ...rows,
                 {
                     ingredientId,
+                    ingredientName,
+                    baseUnit: unit ?? "",
                     quantityPerServing: "0.25",
                     unit: unit ?? "",
                 },
@@ -659,6 +671,7 @@ export function useMenuItemEditor({
         uploading,
         ingredientOptions,
         ingredientControls,
+        searchingIngredients,
         libraryGroups,
         stations,
         name,
