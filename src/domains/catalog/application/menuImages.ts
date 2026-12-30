@@ -22,7 +22,9 @@ export function filePublicUrl(
         path.startsWith("http://") ||
         path.startsWith("https://") ||
         path.startsWith("blob:") ||
-        path.startsWith("data:")
+        path.startsWith("data:") ||
+        path.startsWith("/images/") ||
+        path.startsWith("/media/")
     ) {
         return path;
     }

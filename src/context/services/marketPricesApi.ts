@@ -72,7 +72,37 @@ export interface MarketPriceHistoryEntry {
     recordedAt: string;
 }
 
+export interface MarketItemSupplierOffer {
+    id: string;
+    name: string;
+    photoUrl: string | null;
+    unitLabel: string;
+    price: number;
+    discountPercent: number | null;
+    effectivePrice: number;
+    hasDiscount: boolean;
+    isQuoteOnly?: boolean;
+    inStock: boolean;
+    deliveryIncluded: boolean;
+    minOrderNote: string | null;
+    supplier: {
+        id: string;
+        name: string;
+        slug: string;
+        logoUrl: string | null;
+        phone: string | null;
+        whatsapp: string | null;
+        city: string | null;
+        area: string | null;
+        deliveryNote: string | null;
+        averageRating: number;
+        ratingCount: number;
+        isVerified: boolean;
+    };
+}
+
 export interface MarketItemDetail extends MarketItem {
+    supplierOffers?: MarketItemSupplierOffer[];
     history: MarketPriceHistoryEntry[];
 }
 

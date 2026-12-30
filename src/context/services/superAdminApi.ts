@@ -1191,8 +1191,35 @@ export const superAdminApi = api.injectEndpoints({
             }),
             invalidatesTags: ["Auth"],
         }),
+        askSuperAdminAi: builder.mutation<
+            SuperAdminAiChatResponse,
+            SuperAdminAiChatRequest
+        >({
+            query: body => ({
+                url: "/super-admin/ai/chat",
+                method: "POST",
+                body,
+            }),
+        }),
     }),
 });
+
+export interface SuperAdminAiMessage {
+    role: "user" | "assistant";
+    content: string;
+}
+
+export interface SuperAdminAiChatRequest {
+    message: string;
+    history?: SuperAdminAiMessage[];
+    tenantId?: string;
+}
+
+export interface SuperAdminAiChatResponse {
+    reply: string;
+    toolsUsed?: string[];
+    toolRounds?: number;
+}
 
 export interface SystemMonitoringOverview {
     overallStatus: "HEALTHY" | "DEGRADED" | "CRITICAL";
@@ -1410,4 +1437,5 @@ export const {
     useBulkResolveSystemErrorsMutation,
     useGetSystemFailedQueueJobsQuery,
     useRetrySystemFailedQueueJobsMutation,
+    useAskSuperAdminAiMutation,
 } = superAdminApi;

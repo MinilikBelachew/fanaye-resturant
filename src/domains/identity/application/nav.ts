@@ -150,6 +150,11 @@ function navSectionsForRole(role: Role): NavSection[] {
                             icon: LayoutDashboard,
                         },
                         {
+                            href: "/super-admin/ai",
+                            label: "Platform AI",
+                            icon: Bot,
+                        },
+                        {
                             href: "/super-admin/live-ops",
                             label: "Live Ops",
                             icon: Radio,
@@ -203,6 +208,11 @@ function navSectionsForRole(role: Role): NavSection[] {
                             href: "/super-admin/market-prices",
                             label: "Market Prices",
                             icon: TrendingUp,
+                        },
+                        {
+                            href: "/super-admin/suppliers",
+                            label: "Suppliers",
+                            icon: ShoppingBag,
                         },
                         {
                             href: "/super-admin/testimonials",
@@ -547,6 +557,13 @@ function navSectionsForRole(role: Role): NavSection[] {
                                 },
                             ],
                         },
+                        /*
+                        {
+                            href: "/owner/suppliers",
+                            label: "Suppliers",
+                            icon: ShoppingBag,
+                        },
+                        */
                         {
                             href: "/owner/settings",
                             label: "Settings",
@@ -885,6 +902,13 @@ function navSectionsForRole(role: Role): NavSection[] {
                                 },
                             ],
                         },
+                        /*
+                        {
+                            href: "/manager/suppliers",
+                            label: "Suppliers",
+                            icon: ShoppingBag,
+                        },
+                        */
                         {
                             href: "/manager/tables",
                             label: "Tables",
@@ -1396,6 +1420,11 @@ function navSectionsForRole(role: Role): NavSection[] {
                                     icon: ChefHat,
                                 },
                             ],
+                        },
+                        {
+                            href: "/store/suppliers",
+                            label: "Suppliers",
+                            icon: ShoppingBag,
                         },
                         {
                             href: "/store/notifications",

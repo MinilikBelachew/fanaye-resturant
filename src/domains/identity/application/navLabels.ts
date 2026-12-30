@@ -152,4 +152,6 @@ export const NAV_LABEL_KEYS: Record<string, string> = {
     "Counts & Wastage": "countsWastage",
     Driver: "driver",
     "Help Videos": "helpVideos",
+    Suppliers: "suppliers",
+    "Platform AI": "platformAi",
 };

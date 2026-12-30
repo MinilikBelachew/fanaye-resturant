@@ -197,7 +197,8 @@
         "customers": "ደንበኞች",
         "cashCustody": "የጥሬ ገንዘብ ርክክብ",
         "support": "ድጋፍ",
-        "helpVideos": "የእርዳታ ቪዲዮዎች"
+        "helpVideos": "የእርዳታ ቪዲዮዎች",
+        "platformAi": "የፕላትፎርም AI"
     },
     "roleLabels": {
         "super_admin": "የመድረክ ዋና አስተዳዳሪ",
@@ -2032,7 +2033,11 @@
         "noTrendPoints": "ገና የዋጋ ለውጥ ታሪክ አልተመዘገበም።",
         "sparklineTooltip": "{market}: {price} ETB ({date})",
         "allMarketplacesFull": "ሁሉም ገበያዎች",
-        "allCategories": "ሁሉም ምድቦች"
+        "allCategories": "ሁሉም ምድቦች",
+        "suppliersSectionTitle": "ቅናሽ ያላቸው የተረጋገጡ አቅራቢዎች",
+        "deliveryIncluded": "ማድረስ ተካቷል",
+        "deliveryNotIncluded": "ማድረስ አልተካተተም",
+        "quoteOnRequest": "ዋጋ ለማወቅ ይደውሉ"
     },
     "talentExtra": {
         "roles": {
@@ -3942,5 +3947,8 @@
             "stationOrderRequestCollect": "{summary}። ዝግጁ ሲሆን ሂሳብ ጠይቀው ይሰብስቡ።",
             "statusChangedTo": "ሁኔታው ወደ {status} ተቀይሯል"
         }
+    },
+    "nav": {
+        "suppliers": "አቅራቢዎች"
     }
 }

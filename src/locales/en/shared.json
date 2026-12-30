@@ -197,7 +197,8 @@
         "customers": "Customers",
         "cashCustody": "Cash custody",
         "support": "Support",
-        "helpVideos": "Help Videos"
+        "helpVideos": "Help Videos",
+        "platformAi": "Platform AI"
     },
     "roleLabels": {
         "super_admin": "Platform Super Admin",
@@ -2032,7 +2033,11 @@
         "noTrendPoints": "No historical trend points recorded yet.",
         "sparklineTooltip": "{market}: {price} ETB ({date})",
         "allMarketplacesFull": "All Marketplaces (Gebeya)",
-        "allCategories": "All Categories"
+        "allCategories": "All Categories",
+        "suppliersSectionTitle": "Verified Suppliers with Offers",
+        "deliveryIncluded": "Delivery Included",
+        "deliveryNotIncluded": "Delivery Not Included",
+        "quoteOnRequest": "Call for Quote"
     },
     "talentExtra": {
         "roles": {
@@ -3942,5 +3947,8 @@
             "stationOrderRequestCollect": "{summary}. Request bill & collect when ready.",
             "statusChangedTo": "Status changed to {status}"
         }
+    },
+    "nav": {
+        "suppliers": "Suppliers"
     }
 }

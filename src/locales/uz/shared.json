@@ -124,7 +124,8 @@
         "stationStock": "Stansiya zaxirasi",
         "counterPos": "Peshtaxta POS",
         "support": "Support",
-        "helpVideos": "Help Videos"
+        "helpVideos": "Help Videos",
+        "platformAi": "Platforma AI"
     },
     "roleLabels": {
         "super_admin": "Platform Super Admin",
@@ -816,5 +817,14 @@
         "patterns": {
             "notEnoughAtLocationForDish": "«{dish}» uchun «{location}» omborida «{item}» yetarli emas (bor {have}, kerak {need})."
         }
+    },
+    "nav": {
+        "suppliers": "Ta'minotchilar"
+    },
+    "marketPricesPublic": {
+        "suppliersSectionTitle": "Takliflari bor tasdiqlangan ta'minotchilar",
+        "deliveryIncluded": "Yetkazib berish kiritilgan",
+        "deliveryNotIncluded": "Yetkazib berish kiritilmagan",
+        "quoteOnRequest": "Narxni bilish uchun qo‘ng‘iroq qiling"
     }
 }

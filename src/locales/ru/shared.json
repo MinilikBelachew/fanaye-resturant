@@ -124,7 +124,8 @@
         "stationStock": "Запас станции",
         "counterPos": "Касса стойки",
         "support": "Support",
-        "helpVideos": "Help Videos"
+        "helpVideos": "Help Videos",
+        "platformAi": "ИИ Платформы"
     },
     "roleLabels": {
         "super_admin": "Platform Super Admin",
@@ -816,5 +817,14 @@
         "patterns": {
             "notEnoughAtLocationForDish": "Недостаточно «{item}» на складе «{location}» для блюда «{dish}» (есть {have}, нужно {need})."
         }
+    },
+    "nav": {
+        "suppliers": "Поставщики"
+    },
+    "marketPricesPublic": {
+        "suppliersSectionTitle": "Проверенные поставщики с предложениями",
+        "deliveryIncluded": "Доставка включена",
+        "deliveryNotIncluded": "Доставка не включена",
+        "quoteOnRequest": "Цена по запросу"
     }
 }
