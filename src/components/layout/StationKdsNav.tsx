@@ -210,7 +210,7 @@ function StationKdsNavInner({
                             : "border-hairline bg-card text-slate-gray hover:text-foreground",
                     )}
                 >
-                    <Warehouse className="size-3.5 sm:size-4 text-emerald-600" />
+                    <Warehouse className="size-3.5 sm:size-4 text-primary" />
                     <span className="whitespace-nowrap">
                         {tNav("stationStock")}
                     </span>

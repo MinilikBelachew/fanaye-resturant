@@ -744,16 +744,18 @@ export default function ResponsiveDeskShell({
 
                 <AppTopBar className="hidden bg-white dark:bg-background xl:flex" />
 
-                <main
-                    className={cn(
-                        `app-scroll mx-auto w-full ${contentMaxClass} flex-1 bg-white p-3 sm:p-4 md:p-6 dark:bg-background xl:px-6 xl:pb-8 xl:pt-5`,
-                        showMobileMainBottomNav &&
-                            (activeNavParent?.children?.length
-                                ? "pb-36 md:pb-6 xl:pb-8"
-                                : "pb-24 md:pb-6 xl:pb-8"),
-                    )}
-                >
-                    {children}
+                <main className="app-scroll min-w-0 flex-1 bg-white dark:bg-background">
+                    <div
+                        className={cn(
+                            `mx-auto w-full ${contentMaxClass} min-w-0 p-3 sm:p-4 md:p-6 xl:px-6 xl:pb-8 xl:pt-5`,
+                            showMobileMainBottomNav &&
+                                (activeNavParent?.children?.length
+                                    ? "pb-36 md:pb-6 xl:pb-8"
+                                    : "pb-24 md:pb-6 xl:pb-8"),
+                        )}
+                    >
+                        {children}
+                    </div>
                 </main>
             </div>
 

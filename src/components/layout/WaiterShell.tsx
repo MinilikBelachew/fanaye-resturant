@@ -135,10 +135,12 @@ export default function WaiterShell({ children }: { children: ReactNode }) {
 
                 <AppTopBar className="hidden bg-white dark:bg-background lg:flex" />
 
-                <main
-                    className={`app-scroll mx-auto w-full ${APP_CONTENT_MAX_CLASS} flex-1 bg-white p-4 md:p-6 md:pb-8 dark:bg-background lg:p-8`}
-                >
-                    {children}
+                <main className="app-scroll min-w-0 flex-1 bg-white dark:bg-background">
+                    <div
+                        className={`mx-auto w-full ${APP_CONTENT_MAX_CLASS} min-w-0 p-4 md:p-6 md:pb-8 lg:p-8`}
+                    >
+                        {children}
+                    </div>
                 </main>
 
                 <div className="shrink-0 md:hidden">

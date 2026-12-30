@@ -194,13 +194,13 @@ function SidebarNavInner({
                                 className={cn(
                                     "relative flex size-10 items-center justify-center rounded-full border transition-colors",
                                     active
-                                        ? "border-border bg-background text-emerald-600 dark:text-emerald-400"
+                                        ? "border-primary/25 bg-background text-primary"
                                         : "border-transparent text-muted-foreground hover:bg-background/70 hover:text-foreground",
                                 )}
                             >
                                 <item.icon className="size-4" />
                                 {count > 0 ? (
-                                    <span className="absolute top-1 right-1 size-2 rounded-full bg-emerald-600" />
+                                    <span className="absolute top-1 right-1 size-2 rounded-full bg-primary" />
                                 ) : null}
                             </Link>
                             <span className="pointer-events-none absolute top-1/2 left-[calc(100%+12px)] z-50 -translate-y-1/2 rounded-lg border border-border/80 bg-popover px-2.5 py-1 text-[12px] font-medium whitespace-nowrap text-popover-foreground opacity-0 shadow-md transition-opacity group-hover:opacity-100">
@@ -279,7 +279,7 @@ function SidebarNavInner({
                                                 className={cn(
                                                     "size-4 shrink-0",
                                                     inSection
-                                                        ? "text-emerald-600 dark:text-emerald-400"
+                                                        ? "text-primary"
                                                         : "text-muted-foreground",
                                                 )}
                                             />
@@ -309,7 +309,7 @@ function SidebarNavInner({
                                                                 className={cn(
                                                                     "flex h-8 items-center gap-2.5 rounded-full px-3 text-[12px] transition-colors",
                                                                     childIsActive
-                                                                        ? "bg-background font-medium text-emerald-600 dark:text-emerald-400"
+                                                                        ? "bg-background font-medium text-primary"
                                                                         : "text-muted-foreground hover:bg-background/70 hover:text-foreground",
                                                                 )}
                                                             >
@@ -340,7 +340,7 @@ function SidebarNavInner({
                                         className={cn(
                                             "flex min-w-0 flex-1 items-center gap-3 rounded-full border text-[13px] transition-colors h-9 px-3",
                                             active
-                                                ? "border-border bg-background font-medium text-foreground"
+                                                ? "border-primary/25 bg-background font-medium text-primary"
                                                 : "border-transparent text-foreground/80 hover:bg-background/70 hover:text-foreground",
                                         )}
                                     >
@@ -348,7 +348,7 @@ function SidebarNavInner({
                                             className={cn(
                                                 "size-4 shrink-0",
                                                 active
-                                                    ? "text-emerald-600 dark:text-emerald-400"
+                                                    ? "text-primary"
                                                     : "text-muted-foreground",
                                             )}
                                         />
@@ -360,7 +360,7 @@ function SidebarNavInner({
                                                 className={cn(
                                                     "rounded-full px-1.5 py-0.5 text-[10px] font-semibold tabular-nums",
                                                     count > 0
-                                                        ? "bg-emerald-600 text-white"
+                                                        ? "bg-primary text-primary-foreground"
                                                         : "bg-background text-muted-foreground",
                                                 )}
                                             >

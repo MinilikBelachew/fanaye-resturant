@@ -181,10 +181,12 @@ export default function DispatcherShell({ children }: { children: ReactNode }) {
 
                 <AppTopBar className="hidden bg-transparent lg:flex" />
 
-                <main
-                    className={`app-scroll mx-auto w-full ${APP_CONTENT_MAX_CLASS} flex-1 p-4 md:p-6 lg:p-8`}
-                >
-                    {children}
+                <main className="app-scroll min-w-0 flex-1">
+                    <div
+                        className={`mx-auto w-full ${APP_CONTENT_MAX_CLASS} min-w-0 p-4 md:p-6 lg:p-8`}
+                    >
+                        {children}
+                    </div>
                 </main>
 
                 <div className="shrink-0 lg:hidden">
