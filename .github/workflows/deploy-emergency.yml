@@ -81,7 +81,7 @@ jobs:
       - name: Deploy to Emergency Server via SSH
         uses: appleboy/ssh-action@v1.0.3
         env:
-          EMERGENCY_ENV: ${{ secrets.EMERGENCY_ENV_FILE }}
+          EMERGENCY_ENV: ${{ secrets.EMERGENCY_ENV_FILE || secrets.PROD_ENV_FILE }}
           IMAGE_NAME: ${{ needs.build-and-push.outputs.image_name }}
           APP_URL: ${{ github.event.inputs.app_url }}
           GHCR_USER: ${{ github.actor }}
