@@ -15,12 +15,17 @@ import {
     Users,
 } from "lucide-react";
 import { useSessionBillQuery } from "@/context/services/billingApi";
+import { useAppSelector } from "@/context/hooks";
 import { useFloorTablesQuery } from "@/context/services/floorApi";
 import { useTableSessionOrdersQuery } from "@/context/services/ordersApi";
+import { selectCurrentStaff } from "@/domains/ordering/application/selectors";
 import { tableNumber } from "@/domains/floor/application/groupFloor";
 import { lineTotal } from "@/domains/ordering/application/mapWaiterMenu";
 import type { SessionOrderItem } from "@/domains/ordering/domain/waiterMenu";
 import { Link } from "@/i18n/navigation";
+import AdjustOrderItemModal, {
+    type AdjustableOrderItem,
+} from "@/domains/orders/ui/AdjustOrderItemModal";
 import { formatEtb } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import { useTranslations } from "next-intl";
@@ -95,6 +100,12 @@ export default function LiveTableDetail({
     const tWaiter = useTranslations("waiter");
     const tCommon = useTranslations("common");
     const tLive = useTranslations("liveTable");
+    const staff = useAppSelector(selectCurrentStaff);
+    const canRefundOrVoid =
+        staff?.role === "manager" || staff?.role === "owner";
+    const [adjustItem, setAdjustItem] = useState<AdjustableOrderItem | null>(
+        null,
+    );
 
     const polling = usePollingOptions("live");
     const { data, isLoading, isError } = useFloorTablesQuery(
@@ -185,6 +196,12 @@ export default function LiveTableDetail({
     const bill = billing?.bill ?? null;
     const billRequest = billing?.billRequest ?? null;
     const payments = billing?.payments ?? [];
+    const canAdjustItems =
+        !bill ||
+        bill.status === "GENERATED" ||
+        bill.status === "PAYMENT_PENDING" ||
+        (canRefundOrVoid &&
+            ["PAID", "CLOSED", "REOPENED"].includes(bill.status));
 
     const runningTotal = useMemo(() => {
         if (bill?.total) return Number(bill.total);
@@ -369,18 +386,24 @@ export default function LiveTableDetail({
                                 items={readyItems}
                                 tWaiter={tWaiter}
                                 accent="emerald"
+                                canAdjust={canAdjustItems}
+                                onAdjust={setAdjustItem}
                             />
                             <ItemGroup
                                 title={tLive("cookingGroup")}
                                 items={cookingItems}
                                 tWaiter={tWaiter}
                                 accent="amber"
+                                canAdjust={canAdjustItems}
+                                onAdjust={setAdjustItem}
                             />
                             <ItemGroup
                                 title={tLive("servedGroup")}
                                 items={servedItems}
                                 tWaiter={tWaiter}
                                 accent="neutral"
+                                canAdjust={canAdjustItems}
+                                onAdjust={setAdjustItem}
                             />
                             <ItemGroup
                                 title={tLive("otherGroup")}
@@ -501,6 +524,22 @@ export default function LiveTableDetail({
                     </div>
                 </section>
             </div>
+
+            <AdjustOrderItemModal
+                item={adjustItem}
+                billContext={
+                    bill
+                        ? {
+                              status: bill.status,
+                              total: bill.total,
+                              amountPaid: bill.amountPaid,
+                              canRefundOrVoid,
+                              payments,
+                          }
+                        : null
+                }
+                onClose={() => setAdjustItem(null)}
+            />
         </div>
     );
 }
@@ -566,11 +605,15 @@ function ItemGroup({
     items,
     tWaiter,
     accent,
+    canAdjust = false,
+    onAdjust,
 }: {
     title: string;
     items: SessionOrderItem[];
     tWaiter: (key: string) => string;
     accent: "emerald" | "amber" | "neutral";
+    canAdjust?: boolean;
+    onAdjust?: (item: AdjustableOrderItem) => void;
 }) {
     if (items.length === 0) return null;
 
@@ -637,6 +680,31 @@ function ItemGroup({
                                         ),
                                     )}
                                 </span>
+                                {canAdjust &&
+                                onAdjust &&
+                                ![
+                                    "CANCELLED",
+                                    "VOIDED",
+                                    "CANNOT_PREPARE",
+                                    "CANCELLATION_REQUESTED",
+                                    "CHANGE_REQUESTED",
+                                ].includes(item.state) ? (
+                                    <button
+                                        type="button"
+                                        onClick={() =>
+                                            onAdjust({
+                                                orderItemId: item.orderItemId,
+                                                itemName: item.itemName,
+                                                quantity: item.quantity,
+                                                unitPrice: item.unitPrice,
+                                                version: item.version,
+                                            })
+                                        }
+                                        className="rounded-full border border-hairline px-2.5 py-0.5 text-[11px] font-medium text-foreground hover:border-primary hover:text-primary transition-colors"
+                                    >
+                                        Adjust
+                                    </button>
+                                ) : null}
                             </div>
                         </li>
                     );

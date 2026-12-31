@@ -17,6 +17,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import {
+    type OrderAdjustmentDisposition,
     useApprovalDetailQuery,
     useApproveCancellationRequestMutation,
     useApproveChangeRequestMutation,
@@ -26,6 +27,7 @@ import {
 } from "@/context/services/ordersApi";
 import { formatEtb } from "@/lib/money";
 import { toast } from "@/lib/toast";
+import { cn } from "@/lib/utils";
 
 function formatChangeValue(value: unknown): string {
     if (value == null || value === "") return "—";
@@ -73,6 +75,8 @@ export default function ApprovalDetailSideSheet({
     const t = useTranslations("managerApprovals");
     const [busy, setBusy] = useState<"approve" | "reject" | null>(null);
     const [decisionNote, setDecisionNote] = useState("");
+    const [disposition, setDisposition] =
+        useState<OrderAdjustmentDisposition>("NOT_COOKED");
 
     const { data, isFetching, refetch } = useApprovalDetailQuery(
         {
@@ -89,6 +93,7 @@ export default function ApprovalDetailSideSheet({
 
     useEffect(() => {
         setDecisionNote("");
+        setDisposition("NOT_COOKED");
         setBusy(null);
     }, [item?.requestId]);
 
@@ -107,6 +112,10 @@ export default function ApprovalDetailSideSheet({
 
     const detail = data?.data ?? item;
     const isPending = detail.status === "PENDING";
+    const isQtyReduction = Boolean(
+        detail.requestedChange && "newQuantity" in detail.requestedChange,
+    );
+    const needsDisposition = detail.type === "CANCELLATION" || isQtyReduction;
     const changeEntries = detail.requestedChange
         ? Object.entries(detail.requestedChange).filter(
               ([, value]) => value != null && value !== "",
@@ -129,6 +138,7 @@ export default function ApprovalDetailSideSheet({
                     await approveCancel({
                         requestId: detail.requestId,
                         expectedOrderItemVersion: detail.itemVersion,
+                        disposition,
                         ...(trimmedNote ? { decisionReason: trimmedNote } : {}),
                     }).unwrap();
                 } else {
@@ -142,6 +152,7 @@ export default function ApprovalDetailSideSheet({
                 await approveChange({
                     requestId: detail.requestId,
                     expectedOrderItemVersion: detail.itemVersion,
+                    ...(isQtyReduction ? { disposition } : {}),
                     ...(trimmedNote ? { decisionReason: trimmedNote } : {}),
                 }).unwrap();
             } else {
@@ -393,7 +404,63 @@ export default function ApprovalDetailSideSheet({
                             {t("sectionDecision")}
                         </h3>
                         {isPending ? (
-                            <div className="space-y-2.5">
+                            <div className="space-y-3">
+                                {needsDisposition ? (
+                                    <div className="space-y-1.5">
+                                        <p className="text-[11px] font-medium text-foreground">
+                                            Kitchen &amp; Inventory Handling
+                                        </p>
+                                        <div className="grid grid-cols-1 gap-2">
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    setDisposition("NOT_COOKED")
+                                                }
+                                                className={cn(
+                                                    "rounded-xl border p-2.5 text-left transition-colors",
+                                                    disposition === "NOT_COOKED"
+                                                        ? "border-primary bg-primary/10"
+                                                        : "border-hairline bg-background hover:bg-secondary/40",
+                                                )}
+                                            >
+                                                <p className="text-xs font-semibold text-foreground">
+                                                    Human / Key-in Error (Not
+                                                    Cooked)
+                                                </p>
+                                                <p className="mt-0.5 text-[11px] text-muted-foreground">
+                                                    Reduces bill, payment &amp;
+                                                    F&amp;B sold, and returns
+                                                    ingredients to stock.
+                                                </p>
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    setDisposition(
+                                                        "COOKED_WASTE",
+                                                    )
+                                                }
+                                                className={cn(
+                                                    "rounded-xl border p-2.5 text-left transition-colors",
+                                                    disposition ===
+                                                        "COOKED_WASTE"
+                                                        ? "border-amber-500 bg-amber-500/10"
+                                                        : "border-hairline bg-background hover:bg-secondary/40",
+                                                )}
+                                            >
+                                                <p className="text-xs font-semibold text-foreground">
+                                                    Actually Cooked by Mistake
+                                                    (Waste)
+                                                </p>
+                                                <p className="mt-0.5 text-[11px] text-muted-foreground">
+                                                    Reduces customer bill, keeps
+                                                    inventory depleted, and logs
+                                                    F&amp;B waste.
+                                                </p>
+                                            </button>
+                                        </div>
+                                    </div>
+                                ) : null}
                                 <p className="text-xs text-slate-gray leading-relaxed">
                                     {t("pendingHint")}
                                 </p>

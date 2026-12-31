@@ -266,6 +266,12 @@ export default function TableTickets({
                                                     tableSessionId={
                                                         table.tableSessionId
                                                     }
+                                                    billPaid={
+                                                        session.bill?.status ===
+                                                            "PAID" ||
+                                                        session.bill?.status ===
+                                                            "CLOSED"
+                                                    }
                                                     className="pt-0.5"
                                                 />
                                             ) : null}

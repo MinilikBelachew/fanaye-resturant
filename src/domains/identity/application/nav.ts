@@ -514,6 +514,11 @@ function navSectionsForRole(role: Role): NavSection[] {
                                     icon: ClipboardCheck,
                                 },
                                 {
+                                    href: "/owner/finance/closed-bills",
+                                    label: "Closed Bills",
+                                    icon: Receipt,
+                                },
+                                {
                                     href: "/owner/finance/payroll",
                                     label: "Payroll",
                                     icon: HandCoins,
@@ -725,6 +730,11 @@ function navSectionsForRole(role: Role): NavSection[] {
                                     href: "/manager/finance/closes",
                                     label: "Closes",
                                     icon: ClipboardCheck,
+                                },
+                                {
+                                    href: "/manager/finance/closed-bills",
+                                    label: "Closed Bills",
+                                    icon: Receipt,
                                 },
                                 {
                                     href: "/manager/finance/payroll",
@@ -1002,6 +1012,11 @@ function navSectionsForRole(role: Role): NavSection[] {
                                     href: "/manager/finance/closes",
                                     label: "Closes",
                                     icon: ClipboardCheck,
+                                },
+                                {
+                                    href: "/manager/finance/closed-bills",
+                                    label: "Closed Bills",
+                                    icon: Receipt,
                                 },
                                 {
                                     href: "/manager/finance/payroll",

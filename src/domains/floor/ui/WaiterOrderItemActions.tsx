@@ -27,20 +27,27 @@ const DIRECT_CHANGE = new Set(["QUEUED", "ACKNOWLEDGED"]);
 type Props = {
     item: SessionOrderItem;
     tableSessionId: string;
+    billPaid?: boolean;
     className?: string;
 };
 
 export default function WaiterOrderItemActions({
     item,
     tableSessionId,
+    billPaid = false,
     className,
 }: Props) {
     const t = useTranslations("waiter");
     const tCommon = useTranslations("common");
-    const [mode, setMode] = useState<"idle" | "cancel" | "change">("idle");
+    const [mode, setMode] = useState<"idle" | "cancel" | "change" | "reduce">(
+        "idle",
+    );
     const [reason, setReason] = useState("");
     const [menuItemId, setMenuItemId] = useState("");
     const [note, setNote] = useState("");
+    const [newQuantity, setNewQuantity] = useState(
+        Math.max(1, item.quantity - 1),
+    );
     const [error, setError] = useState("");
     const [ok, setOk] = useState("");
 
@@ -65,14 +72,17 @@ export default function WaiterOrderItemActions({
         setReason("");
         setMenuItemId("");
         setNote("");
+        setNewQuantity(Math.max(1, item.quantity - 1));
         setError("");
     }
 
     if (
         item.state === "CANCELLED" ||
-        item.state === "SERVED" ||
+        item.state === "VOIDED" ||
+        item.state === "CANNOT_PREPARE" ||
         item.state === "CANCELLATION_REQUESTED" ||
-        item.state === "CHANGE_REQUESTED"
+        item.state === "CHANGE_REQUESTED" ||
+        (item.state === "SERVED" && billPaid)
     ) {
         return (
             <p className={cn("text-[12px] text-slate-gray", className)}>
@@ -80,6 +90,14 @@ export default function WaiterOrderItemActions({
             </p>
         );
     }
+
+    const canRequestCancel =
+        DIRECT_CANCEL.has(item.state) ||
+        PROTECTED_CANCEL.has(item.state) ||
+        (item.state === "SERVED" && !billPaid);
+    const canReduceQty =
+        item.quantity > 1 &&
+        (CHANGEABLE.has(item.state) || (item.state === "SERVED" && !billPaid));
 
     async function onCancel() {
         setError("");
@@ -97,7 +115,10 @@ export default function WaiterOrderItemActions({
                     tableSessionId,
                 }).unwrap();
                 setOk(t("cancelledOk"));
-            } else if (PROTECTED_CANCEL.has(item.state)) {
+            } else if (
+                PROTECTED_CANCEL.has(item.state) ||
+                item.state === "SERVED"
+            ) {
                 await requestCancel({
                     orderItemId: item.orderItemId,
                     expectedVersion: item.version,
@@ -150,7 +171,35 @@ export default function WaiterOrderItemActions({
         }
     }
 
-    const editing = mode === "cancel" || mode === "change";
+    async function onReduceQty() {
+        setError("");
+        setOk("");
+        if (!reason.trim()) {
+            setError(t("addShortReason"));
+            return;
+        }
+        try {
+            const result = await requestChange({
+                orderItemId: item.orderItemId,
+                expectedVersion: item.version,
+                reason: reason.trim(),
+                requestedChange: {
+                    newQuantity,
+                },
+                tableSessionId,
+            }).unwrap();
+            setOk(
+                result.data.applied
+                    ? `Quantity updated to ${newQuantity}×.`
+                    : "Quantity reduction sent for manager/cashier approval.",
+            );
+            resetForm();
+        } catch {
+            setError(t("couldNotChange"));
+        }
+    }
+
+    const editing = mode === "cancel" || mode === "change" || mode === "reduce";
 
     return (
         <div
@@ -162,32 +211,55 @@ export default function WaiterOrderItemActions({
         >
             {mode === "idle" ? (
                 <div className="flex flex-col items-end gap-0.5">
-                    {CHANGEABLE.has(item.state) ? (
+                    {CHANGEABLE.has(item.state) ||
+                    canReduceQty ||
+                    canRequestCancel ? (
                         <div className="flex flex-wrap justify-end gap-1">
-                            <Button
-                                size="sm"
-                                variant="outline"
-                                className="h-7 px-2.5 text-[11px]"
-                                onClick={() => {
-                                    setError("");
-                                    setOk("");
-                                    setMode("change");
-                                }}
-                            >
-                                {t("change")}
-                            </Button>
-                            <Button
-                                size="sm"
-                                variant="outline"
-                                className="h-7 px-2.5 text-[11px]"
-                                onClick={() => {
-                                    setError("");
-                                    setOk("");
-                                    setMode("cancel");
-                                }}
-                            >
-                                {t("cancelItem")}
-                            </Button>
+                            {CHANGEABLE.has(item.state) ? (
+                                <Button
+                                    size="sm"
+                                    variant="outline"
+                                    className="h-7 px-2.5 text-[11px]"
+                                    onClick={() => {
+                                        setError("");
+                                        setOk("");
+                                        setMode("change");
+                                    }}
+                                >
+                                    {t("change")}
+                                </Button>
+                            ) : null}
+                            {canReduceQty ? (
+                                <Button
+                                    size="sm"
+                                    variant="outline"
+                                    className="h-7 px-2.5 text-[11px]"
+                                    onClick={() => {
+                                        setError("");
+                                        setOk("");
+                                        setNewQuantity(
+                                            Math.max(1, item.quantity - 1),
+                                        );
+                                        setMode("reduce");
+                                    }}
+                                >
+                                    Reduce qty
+                                </Button>
+                            ) : null}
+                            {canRequestCancel ? (
+                                <Button
+                                    size="sm"
+                                    variant="outline"
+                                    className="h-7 px-2.5 text-[11px]"
+                                    onClick={() => {
+                                        setError("");
+                                        setOk("");
+                                        setMode("cancel");
+                                    }}
+                                >
+                                    {t("cancelItem")}
+                                </Button>
+                            ) : null}
                         </div>
                     ) : null}
                     {ok ? (
@@ -228,6 +300,71 @@ export default function WaiterOrderItemActions({
                                 ? t("saving")
                                 : DIRECT_CANCEL.has(item.state)
                                   ? t("cancelNow")
+                                  : t("askManager")}
+                        </Button>
+                        <Button size="sm" variant="outline" onClick={resetForm}>
+                            {tCommon("back")}
+                        </Button>
+                    </div>
+                    {error ? (
+                        <p className="text-[12px] text-red-600">{error}</p>
+                    ) : null}
+                </div>
+            ) : null}
+
+            {mode === "reduce" ? (
+                <div className="w-full space-y-3 rounded-[16px] border border-hairline bg-secondary/30 p-3.5">
+                    <div>
+                        <p className="text-[13px] font-semibold text-foreground">
+                            Reduce quantity · {item.itemName} (was{" "}
+                            {item.quantity}×)
+                        </p>
+                        <p className="mt-0.5 text-[12px] text-slate-gray">
+                            {DIRECT_CHANGE.has(item.state)
+                                ? "Station has not started yet — updates ticket & stock directly."
+                                : "Requires manager or cashier approval (handles cooked vs not-cooked)."}
+                        </p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                        <span className="text-xs font-medium text-slate-gray">
+                            Keep qty:
+                        </span>
+                        <div className="flex items-center gap-1">
+                            {Array.from(
+                                { length: Math.max(0, item.quantity - 1) },
+                                (_, idx) => idx + 1,
+                            ).map(qtyOpt => (
+                                <button
+                                    key={qtyOpt}
+                                    type="button"
+                                    onClick={() => setNewQuantity(qtyOpt)}
+                                    className={cn(
+                                        "rounded-full border px-3 py-1 text-xs font-semibold transition-colors",
+                                        newQuantity === qtyOpt
+                                            ? "border-primary bg-primary text-primary-foreground"
+                                            : "border-hairline bg-card text-foreground hover:bg-secondary",
+                                    )}
+                                >
+                                    {qtyOpt}×
+                                </button>
+                            ))}
+                        </div>
+                    </div>
+                    <Input
+                        value={reason}
+                        onChange={event => setReason(event.target.value)}
+                        placeholder="e.g. Ordered 2 by mistake, guest only wanted 1"
+                    />
+                    <div className="flex flex-wrap gap-2">
+                        <Button
+                            size="sm"
+                            disabled={changing}
+                            onClick={onReduceQty}
+                        >
+                            {changing
+                                ? t("saving")
+                                : DIRECT_CHANGE.has(item.state)
+                                  ? `Update to ${newQuantity}×`
                                   : t("askManager")}
                         </Button>
                         <Button size="sm" variant="outline" onClick={resetForm}>

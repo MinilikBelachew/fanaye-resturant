@@ -1,6 +1,7 @@
 export type BillLine = {
     billLineId: string;
     orderItemId: string | null;
+    orderItemVersion?: number | null;
     itemName: string;
     quantity: number;
     unitPrice: string;
@@ -187,4 +188,102 @@ export type CashierLiveTablesResponse = {
         unbilledCount: number;
     };
     data: CashierLiveTable[];
+};
+
+export type SettledBillPaymentItem = {
+    paymentId: string;
+    method: string;
+    transferChannel?: string | null;
+    bankProvider?: string | null;
+    status: string;
+    amount: string;
+    settledAt?: string | null;
+    cancelledAt?: string | null;
+    collectorName?: string | null;
+};
+
+export type SettledBillSummary = {
+    billId: string;
+    billNumber: string;
+    businessDate: string;
+    status: string;
+    sessionStatus: string;
+    seatingKind: "table" | "room" | "outside";
+    tableId: string | null;
+    tableDisplayName: string;
+    customerName?: string | null;
+    waiterName: string;
+    subtotal: string;
+    cancelledAmount: string;
+    total: string;
+    amountPaid: string;
+    generatedAt: string;
+    paidAt: string | null;
+    closedAt: string | null;
+    reopenedAt: string | null;
+    version: number;
+    dailyCloseLocked: boolean;
+    roomFolioPosted: boolean;
+    payments: SettledBillPaymentItem[];
+};
+
+export type SettledBillsTableFilterOption = {
+    tableId: string;
+    displayNumber: string | null;
+    displayName: string;
+    locationName: string;
+};
+
+export type SettledBillsHistoryResponse = {
+    data: SettledBillSummary[];
+    tables: SettledBillsTableFilterOption[];
+    range: { from: string; to: string };
+    meta: {
+        total: number;
+        page: number;
+        limit: number;
+        totalPages: number;
+    };
+};
+
+export type BillAdjustmentOrderItem = {
+    orderItemId: string;
+    itemName: string;
+    quantity: number;
+    unitPrice: string;
+    modifierTotal: string;
+    unitWithModifiers: string;
+    lineTotal: string;
+    state: string;
+    version: number;
+    cancelledAt: string | null;
+    cancellationReason: string | null;
+    modifiers: Array<{ optionName: string; priceDelta: string }>;
+};
+
+export type BillAdjustmentAuditEvent = {
+    id: string;
+    entityType: string;
+    action: string;
+    reason: string | null;
+    actorName: string;
+    occurredAt: string;
+    metadata: Record<string, unknown> | null;
+};
+
+export type BillAdjustmentDetailResponse = {
+    bill: Bill;
+    businessDate: string;
+    cancelledAmount: string;
+    closedAt: string | null;
+    reopenedAt: string | null;
+    sessionStatus: string;
+    tableDisplayName: string;
+    customerName?: string | null;
+    waiterName: string;
+    dailyCloseLocked: boolean;
+    roomFolioPosted: boolean;
+    orderItems: BillAdjustmentOrderItem[];
+    payments: SettledBillPaymentItem[];
+    auditEvents: BillAdjustmentAuditEvent[];
 };

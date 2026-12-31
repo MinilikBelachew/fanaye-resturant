@@ -20,6 +20,12 @@ export type ServedOrderItemResponse = {
     version: number;
 };
 
+export type OrderAdjustmentDisposition = "NOT_COOKED" | "COOKED_WASTE";
+export type OrderAdjustmentSettlementAction =
+    | "NONE"
+    | "REFUND_EXCESS"
+    | "VOID_AND_REOPEN";
+export type OrderAdjustmentRefundMethod = "CASH" | "TRANSFER";
 export type ApprovalRequestType = "CANCELLATION" | "CHANGE";
 export type ApprovalPeriod = "day" | "week" | "month";
 
@@ -227,6 +233,7 @@ export const ordersApi = api.injectEndpoints({
                 "Floor",
                 "Station",
                 "Approvals",
+                "Bill",
                 { type: "Order", id: arg.tableSessionId },
             ],
         }),
@@ -237,6 +244,7 @@ export const ordersApi = api.injectEndpoints({
                     state: string;
                     version: number;
                     itemName?: string;
+                    quantity?: number;
                     applied?: boolean;
                     changeRequestId?: string | null;
                     status?: string;
@@ -249,6 +257,7 @@ export const ordersApi = api.injectEndpoints({
                 requestedChange: {
                     menuItemId?: string;
                     specialInstruction?: string | null;
+                    newQuantity?: number;
                 };
                 tableSessionId: string;
             }
@@ -268,7 +277,49 @@ export const ordersApi = api.injectEndpoints({
                 "Station",
                 "Menu",
                 "Approvals",
+                "Bill",
+                "Inventory",
                 { type: "Order", id: arg.tableSessionId },
+            ],
+        }),
+        adjustOrderItemQuantity: builder.mutation<
+            {
+                data: {
+                    orderItemId: string;
+                    state: string;
+                    version: number;
+                    itemName?: string;
+                    quantity?: number;
+                    applied?: boolean;
+                };
+            },
+            {
+                orderItemId: string;
+                newQuantity: number;
+                disposition: OrderAdjustmentDisposition;
+                reason: string;
+                expectedVersion: number;
+                settlementAction?: OrderAdjustmentSettlementAction;
+                refundMethod?: OrderAdjustmentRefundMethod;
+            }
+        >({
+            query: ({ orderItemId, ...body }) => ({
+                url: `/order-items/${orderItemId}/adjust-quantity`,
+                method: "POST",
+                body,
+            }),
+            invalidatesTags: [
+                "Approvals",
+                "Floor",
+                "Station",
+                "Order",
+                "Bill",
+                "Inventory",
+                "DailyClose",
+                "Cash",
+                "Reconciliation",
+                "Audit",
+                "Finance",
             ],
         }),
         orderMutationApprovals: builder.query<ApprovalQueueResponse, void>({
@@ -319,6 +370,7 @@ export const ordersApi = api.injectEndpoints({
                 requestId: string;
                 expectedOrderItemVersion: number;
                 decisionReason?: string;
+                disposition?: OrderAdjustmentDisposition;
             }
         >({
             query: ({ requestId, ...body }) => ({
@@ -326,7 +378,14 @@ export const ordersApi = api.injectEndpoints({
                 method: "POST",
                 body,
             }),
-            invalidatesTags: ["Approvals", "Floor", "Station", "Order"],
+            invalidatesTags: [
+                "Approvals",
+                "Floor",
+                "Station",
+                "Order",
+                "Bill",
+                "Inventory",
+            ],
         }),
         rejectCancellationRequest: builder.mutation<
             unknown,
@@ -349,6 +408,7 @@ export const ordersApi = api.injectEndpoints({
                 requestId: string;
                 expectedOrderItemVersion: number;
                 decisionReason?: string;
+                disposition?: OrderAdjustmentDisposition;
             }
         >({
             query: ({ requestId, ...body }) => ({
@@ -356,7 +416,14 @@ export const ordersApi = api.injectEndpoints({
                 method: "POST",
                 body,
             }),
-            invalidatesTags: ["Approvals", "Floor", "Station", "Order"],
+            invalidatesTags: [
+                "Approvals",
+                "Floor",
+                "Station",
+                "Order",
+                "Bill",
+                "Inventory",
+            ],
         }),
         rejectChangeRequest: builder.mutation<
             unknown,
@@ -408,6 +475,8 @@ export const useRequestOrderCancellationMutation =
     ordersApi.endpoints.requestOrderCancellation.useMutation;
 export const useRequestOrderChangeMutation =
     ordersApi.endpoints.requestOrderChange.useMutation;
+export const useAdjustOrderItemQuantityMutation =
+    ordersApi.endpoints.adjustOrderItemQuantity.useMutation;
 export const useOrderMutationApprovalsQuery =
     ordersApi.endpoints.orderMutationApprovals.useQuery;
 export const useApprovalDetailQuery =

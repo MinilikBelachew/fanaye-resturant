@@ -20,6 +20,7 @@ import PageHeader from "@/components/custom/organisms/PageHeader";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
+    type OrderAdjustmentDisposition,
     useApprovalHistoryQuery,
     useApproveCancellationRequestMutation,
     useApproveChangeRequestMutation,
@@ -108,6 +109,9 @@ export default function ManagerApprovalsPage() {
     const [busyId, setBusyId] = useState<string | null>(null);
     const [selectedSheetItem, setSelectedSheetItem] =
         useState<ApprovalQueueItem | null>(null);
+    const [dispositionByKey, setDispositionByKey] = useState<
+        Record<string, OrderAdjustmentDisposition>
+    >({});
     const limit = 20;
 
     const pollMs = useRealtimePollMs(10_000);
@@ -162,13 +166,20 @@ export default function ManagerApprovalsPage() {
         row: ApprovalQueueItem,
         decision: "approve" | "reject",
     ) {
-        setBusyId(`${row.type}-${row.requestId}-${decision}`);
+        const key = `${row.type}-${row.requestId}`;
+        const isQtyChange = Boolean(
+            row.requestedChange && "newQuantity" in row.requestedChange,
+        );
+        const rowDisposition: OrderAdjustmentDisposition =
+            dispositionByKey[key] ?? "NOT_COOKED";
+        setBusyId(`${key}-${decision}`);
         try {
             if (row.type === "CANCELLATION") {
                 if (decision === "approve") {
                     await approveCancel({
                         requestId: row.requestId,
                         expectedOrderItemVersion: row.itemVersion,
+                        disposition: rowDisposition,
                     }).unwrap();
                 } else {
                     await rejectCancel({
@@ -181,6 +192,7 @@ export default function ManagerApprovalsPage() {
                 await approveChange({
                     requestId: row.requestId,
                     expectedOrderItemVersion: row.itemVersion,
+                    ...(isQtyChange ? { disposition: rowDisposition } : {}),
                 }).unwrap();
             } else {
                 await rejectChange({
@@ -463,24 +475,31 @@ export default function ManagerApprovalsPage() {
 
                     <div className="space-y-3">
                         {pendingFiltered.map(row => {
+                            const rowKey = `${row.type}-${row.requestId}`;
+                            const isQtyChange = Boolean(
+                                row.requestedChange &&
+                                    "newQuantity" in row.requestedChange,
+                            );
+                            const needsDisposition =
+                                row.type === "CANCELLATION" || isQtyChange;
+                            const rowDisposition =
+                                dispositionByKey[rowKey] ?? "NOT_COOKED";
                             const changeSummary = row.requestedChange
-                                ? Object.entries(row.requestedChange)
-                                      .filter(
-                                          ([, value]) =>
-                                              value != null && value !== "",
-                                      )
-                                      .map(
-                                          ([key, value]) =>
-                                              `${key}: ${formatChangeValue(value)}`,
-                                      )
-                                      .join(" · ")
+                                ? isQtyChange
+                                    ? `Reduce quantity: ${row.quantity}× → ${String(row.requestedChange.newQuantity)}×`
+                                    : Object.entries(row.requestedChange)
+                                          .filter(
+                                              ([, value]) =>
+                                                  value != null && value !== "",
+                                          )
+                                          .map(
+                                              ([key, value]) =>
+                                                  `${key}: ${formatChangeValue(value)}`,
+                                          )
+                                          .join(" · ")
                                 : null;
-                            const approveBusy =
-                                busyId ===
-                                `${row.type}-${row.requestId}-approve`;
-                            const rejectBusy =
-                                busyId ===
-                                `${row.type}-${row.requestId}-reject`;
+                            const approveBusy = busyId === `${rowKey}-approve`;
+                            const rejectBusy = busyId === `${rowKey}-reject`;
 
                             return (
                                 <article
@@ -548,12 +567,55 @@ export default function ManagerApprovalsPage() {
                                                 </p>
                                             ) : null}
                                             {changeSummary ? (
-                                                <p className="mt-1 text-[12px] text-slate-gray">
+                                                <p className="mt-1 text-[12px] font-medium text-primary">
                                                     {changeSummary}
                                                 </p>
                                             ) : null}
                                         </div>
                                     </div>
+                                    {needsDisposition ? (
+                                        <div className="mt-3 flex flex-wrap items-center gap-2">
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    setDispositionByKey(p => ({
+                                                        ...p,
+                                                        [rowKey]: "NOT_COOKED",
+                                                    }))
+                                                }
+                                                className={cn(
+                                                    "rounded-full border px-3 py-1 text-[11px] font-medium transition-colors",
+                                                    rowDisposition ===
+                                                        "NOT_COOKED"
+                                                        ? "border-primary bg-primary/10 text-primary"
+                                                        : "border-hairline text-slate-gray hover:text-foreground",
+                                                )}
+                                            >
+                                                Human Error (Not Cooked ·
+                                                Restock)
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    setDispositionByKey(p => ({
+                                                        ...p,
+                                                        [rowKey]:
+                                                            "COOKED_WASTE",
+                                                    }))
+                                                }
+                                                className={cn(
+                                                    "rounded-full border px-3 py-1 text-[11px] font-medium transition-colors",
+                                                    rowDisposition ===
+                                                        "COOKED_WASTE"
+                                                        ? "border-amber-500 bg-amber-500/10 text-amber-700 dark:text-amber-300"
+                                                        : "border-hairline text-slate-gray hover:text-foreground",
+                                                )}
+                                            >
+                                                Cooked by Mistake (Keep Stock −
+                                                Waste)
+                                            </button>
+                                        </div>
+                                    ) : null}
                                     <div className="mt-4 flex flex-wrap items-center gap-2">
                                         <Button
                                             type="button"

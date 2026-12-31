@@ -6,7 +6,14 @@ import { Check, FileDown, Lightbulb, Printer, Send, X } from "lucide-react";
 import { useTranslations, useLocale } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Bill } from "@/domains/billing/domain/billingApi";
-import { useSendBillToWaiterMutation } from "@/context/services/billingApi";
+import {
+    useGetBillQuery,
+    useSendBillToWaiterMutation,
+} from "@/context/services/billingApi";
+import { useGetChefSettingsQuery } from "@/context/services/stationsApi";
+import AdjustOrderItemModal, {
+    type AdjustableOrderItem,
+} from "@/domains/orders/ui/AdjustOrderItemModal";
 import { exportElementToPdf } from "@/lib/pdfExport";
 import { formatEtb } from "@/lib/money";
 import { toast } from "@/lib/toast";
@@ -51,30 +58,50 @@ export const CashierReceiptModal: React.FC<CashierReceiptModalProps> = ({
     const [paperWidth, setPaperWidth] = useState<"58mm" | "80mm">("58mm");
     const [isExportingPdf, setIsExportingPdf] = useState(false);
     const [sentSuccess, setSentSuccess] = useState(false);
+    const [adjustItem, setAdjustItem] = useState<AdjustableOrderItem | null>(
+        null,
+    );
     const [sendBillToWaiter, { isLoading: isSending }] =
         useSendBillToWaiterMutation();
+    const { data: liveBill, refetch: refetchLiveBill } = useGetBillQuery(
+        bill?.billId ?? "",
+        { skip: !open || !bill?.billId },
+    );
+    const { data: branchSettings } = useGetChefSettingsQuery(undefined, {
+        skip: !open,
+    });
+    const activeBill = liveBill ?? bill;
     const session = useAppSelector(state => state.identity.session);
     const staff = useAppSelector(selectCurrentStaff);
     const sessionBranchName = session?.branchName;
+    const roleUpper = (session?.roleCode ?? "").toUpperCase();
+    const canAdjustBill = Boolean(
+        activeBill &&
+            !hideTable &&
+            ["GENERATED", "PAYMENT_PENDING"].includes(activeBill.status) &&
+            (["MANAGER", "OWNER_ADMIN", "FNB_MANAGER"].includes(roleUpper) ||
+                branchSettings?.cashierMayDecideBillCancellations),
+    );
     const effectiveBranchName =
-        bill?.branchName ||
+        activeBill?.branchName ||
         (branchName && branchName !== "Bole Medhanialem Branch"
             ? branchName
             : null) ||
         sessionBranchName ||
         tExtra("mainBranchFallback");
     const effectiveRestaurantName =
-        bill?.restaurantName ||
+        activeBill?.restaurantName ||
         (restaurantName && restaurantName !== "Restaurant & Lounge"
             ? restaurantName
             : null) ||
         tExtra("restaurantFallback");
-    const effectiveAddress = bill?.address || null;
-    const effectivePhone = bill?.phone || null;
+    const effectiveAddress = activeBill?.address || null;
+    const effectivePhone = activeBill?.phone || null;
 
-    if (!open || !bill) return null;
+    if (!open || !activeBill) return null;
 
-    const total = Number(bill.total || bill.subtotal || 0);
+    const currentBill = activeBill;
+    const total = Number(currentBill.total || currentBill.subtotal || 0);
 
     const displayTable = tableDisplayName || tCashier("diningTableFallback");
     const displayWaiter = waiterName || tCashier("floorServerFallback");
@@ -83,10 +110,10 @@ export const CashierReceiptModal: React.FC<CashierReceiptModalProps> = ({
         (staff?.role === "cashier" ? staff.name : null) ||
         session?.displayName ||
         staff?.name ||
-        bill.cashierName ||
+        currentBill.cashierName ||
         tReceipt("cashier");
-    const generatedTime = bill.generatedAt
-        ? new Date(bill.generatedAt).toLocaleString([], {
+    const generatedTime = currentBill.generatedAt
+        ? new Date(currentBill.generatedAt).toLocaleString([], {
               timeZone: "Africa/Addis_Ababa",
               year: "numeric",
               month: "short",
@@ -108,7 +135,7 @@ export const CashierReceiptModal: React.FC<CashierReceiptModalProps> = ({
         setIsExportingPdf(true);
         try {
             await exportElementToPdf(receiptRef.current, {
-                filename: `receipt-${bill?.billNumber || "bill"}.pdf`,
+                filename: `receipt-${currentBill.billNumber || "bill"}.pdf`,
                 scale: 3,
                 orientation: "portrait",
                 isReceipt: true,
@@ -266,9 +293,8 @@ export const CashierReceiptModal: React.FC<CashierReceiptModalProps> = ({
     }
 
     async function handleSendToWaiter() {
-        if (!bill) return;
         try {
-            await sendBillToWaiter(bill.billId).unwrap();
+            await sendBillToWaiter(currentBill.billId).unwrap();
             setSentSuccess(true);
             toast.success(
                 tCashier("billSentTitle"),
@@ -287,8 +313,8 @@ export const CashierReceiptModal: React.FC<CashierReceiptModalProps> = ({
 
     const _receiptVerifyUrl =
         typeof window !== "undefined"
-            ? `${window.location.origin}/${locale}/receipt/${bill.billId}`
-            : `https://example.com/${locale}/receipt/${bill.billId}`;
+            ? `${window.location.origin}/${locale}/receipt/${currentBill.billId}`
+            : `https://example.com/${locale}/receipt/${currentBill.billId}`;
 
     return (
         <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/65 backdrop-blur-xs p-3 sm:items-center sm:p-6 animate-in fade-in duration-200">
@@ -429,7 +455,7 @@ export const CashierReceiptModal: React.FC<CashierReceiptModalProps> = ({
                                 </Button>
 
                                 <DirectBluetoothPrintButton
-                                    bill={bill}
+                                    bill={currentBill}
                                     paperWidth={paperWidth}
                                     tableDisplayName={displayTable}
                                     waiterName={displayWaiter}
@@ -475,7 +501,54 @@ export const CashierReceiptModal: React.FC<CashierReceiptModalProps> = ({
                 </div>
 
                 {/* Scrollable Receipt Preview Viewport */}
-                <div className="flex-1 overflow-y-auto bg-slate-200/60 p-6 flex justify-center items-start">
+                <div className="flex-1 overflow-y-auto bg-slate-200/60 p-6 flex flex-col items-center gap-4">
+                    {canAdjustBill ? (
+                        <div className="no-print w-full max-w-md rounded-2xl border border-amber-200 bg-white p-3.5 shadow-xs space-y-2">
+                            <p className="text-[11px] font-semibold uppercase tracking-wider text-amber-700">
+                                Adjust Unpaid Bill Items (Mistake / Waste)
+                            </p>
+                            <div className="divide-y divide-slate-100">
+                                {currentBill.lines
+                                    .filter(
+                                        l =>
+                                            l.orderItemId &&
+                                            l.chargeStatus === "CHARGED",
+                                    )
+                                    .map(line => (
+                                        <div
+                                            key={line.billLineId}
+                                            className="flex items-center justify-between gap-2 py-1.5 text-xs"
+                                        >
+                                            <span className="font-medium text-slate-900 truncate">
+                                                {line.quantity}× {line.itemName}
+                                            </span>
+                                            <Button
+                                                type="button"
+                                                size="sm"
+                                                variant="outline"
+                                                className="h-6 rounded-full px-2.5 text-[11px] shrink-0"
+                                                onClick={() =>
+                                                    setAdjustItem({
+                                                        orderItemId:
+                                                            line.orderItemId!,
+                                                        itemName: line.itemName,
+                                                        quantity: line.quantity,
+                                                        unitPrice:
+                                                            line.unitPrice,
+                                                        version:
+                                                            line.orderItemVersion ??
+                                                            1,
+                                                    })
+                                                }
+                                            >
+                                                Adjust
+                                            </Button>
+                                        </div>
+                                    ))}
+                            </div>
+                        </div>
+                    ) : null}
+
                     {/* Authentic POS Thermal Slip Container */}
                     <div
                         id="pos-thermal-receipt"
@@ -514,8 +587,8 @@ export const CashierReceiptModal: React.FC<CashierReceiptModalProps> = ({
                                     {tReceipt("receiptNo")}:
                                 </span>
                                 <strong className="text-slate-900 font-bold">
-                                    {bill.billNumber}
-                                    {bill.isVip ? " · VIP" : ""}
+                                    {currentBill.billNumber}
+                                    {currentBill.isVip ? " · VIP" : ""}
                                 </strong>
                             </div>
                             <div className="flex justify-between">
@@ -560,8 +633,9 @@ export const CashierReceiptModal: React.FC<CashierReceiptModalProps> = ({
                             </div>
 
                             <div className="mt-2 space-y-2">
-                                {bill.lines && bill.lines.length > 0 ? (
-                                    bill.lines.map((line, idx) => (
+                                {currentBill.lines &&
+                                currentBill.lines.length > 0 ? (
+                                    currentBill.lines.map((line, idx) => (
                                         <div key={line.billLineId || idx}>
                                             <div className="flex items-baseline justify-between">
                                                 <span className="font-semibold text-slate-900">
@@ -608,7 +682,7 @@ export const CashierReceiptModal: React.FC<CashierReceiptModalProps> = ({
                             <div className="flex justify-between text-[9.5px] text-slate-500 pt-0.5">
                                 <span>{tCommon("status")}:</span>
                                 <span className="font-bold text-amber-700 uppercase">
-                                    {bill.status || "UNPAID"}
+                                    {currentBill.status || "UNPAID"}
                                 </span>
                             </div>
                         </div>
@@ -668,6 +742,12 @@ export const CashierReceiptModal: React.FC<CashierReceiptModalProps> = ({
                     </Button>
                 </div>
             </div>
+
+            <AdjustOrderItemModal
+                item={adjustItem}
+                onClose={() => setAdjustItem(null)}
+                onAdjusted={() => void refetchLiveBill()}
+            />
         </div>
     );
 };

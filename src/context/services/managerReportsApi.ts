@@ -85,6 +85,8 @@ export type FbReportSoldItem = {
     categoryName: string;
     station: string;
     quantitySold: number;
+    quantityWastedMistake?: number;
+    totalPrepared?: number;
     unitPrice: string;
     revenue: string;
     cost: string;

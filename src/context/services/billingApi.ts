@@ -1,5 +1,6 @@
 import type {
     Bill,
+    BillAdjustmentDetailResponse,
     BillRequestCreated,
     CashierActiveBill,
     CashierBillRequest,
@@ -9,6 +10,7 @@ import type {
     OutsideOrderBillRequestCreated,
     OutsideOrderBillResponse,
     SessionBillResponse,
+    SettledBillsHistoryResponse,
 } from "@/domains/billing/domain/billingApi";
 import { api } from "./index";
 
@@ -586,6 +588,74 @@ export const billingApi = api.injectEndpoints({
             }),
             providesTags: ["Bill", "Floor"],
         }),
+        settledBillsHistory: builder.query<
+            SettledBillsHistoryResponse,
+            {
+                from?: string;
+                to?: string;
+                tableId?: string;
+                status?: string;
+                q?: string;
+                page?: number;
+                limit?: number;
+            } | void
+        >({
+            query: arg => ({
+                url: "/bills/settled-history",
+                method: "GET",
+                params: arg || undefined,
+            }),
+            providesTags: ["Bill", "Order", "Cash", "Audit"],
+        }),
+        billAdjustmentDetail: builder.query<
+            BillAdjustmentDetailResponse,
+            string
+        >({
+            query: billId => ({
+                url: `/bills/${billId}/adjustment-detail`,
+                method: "GET",
+            }),
+            providesTags: (_result, _error, id) => [
+                { type: "Bill", id },
+                "Bill",
+                "Order",
+                "Audit",
+            ],
+        }),
+        voidBillPayments: builder.mutation<
+            {
+                data: {
+                    billId: string;
+                    status: string;
+                    refundedAmount: string;
+                    affectedPaymentsCount: number;
+                };
+            },
+            {
+                billId: string;
+                reason: string;
+                refundMethod?: "CASH" | "TRANSFER";
+            }
+        >({
+            query: ({ billId, reason, refundMethod }) => ({
+                url: `/bills/${billId}/void-payments`,
+                method: "POST",
+                body: { reason, ...(refundMethod ? { refundMethod } : {}) },
+            }),
+            invalidatesTags: [
+                "Approvals",
+                "Floor",
+                "Station",
+                "Order",
+                "Bill",
+                "Inventory",
+                "DailyClose",
+                "Cash",
+                "Reconciliation",
+                "Audit",
+                "Finance",
+            ],
+        }),
     }),
 });
 
@@ -598,6 +668,9 @@ export const {
     useLazyCashierActiveBillsQuery,
     useCashierBillRequestsQuery,
     useCashierLiveTablesQuery,
+    useSettledBillsHistoryQuery,
+    useBillAdjustmentDetailQuery,
+    useVoidBillPaymentsMutation,
     useGenerateBillMutation,
     usePayCashMutation,
     usePayTransferMutation,

@@ -232,9 +232,20 @@ export function buildSoldItemsColumns(
             className: "text-right",
             headerClassName: "text-right",
             cell: row => (
-                <span className="font-mono text-[13px] font-semibold text-foreground">
-                    {t("columns.soldCount", { count: row.quantitySold })}
-                </span>
+                <div className="text-right">
+                    <span className="font-mono text-[13px] font-semibold text-foreground">
+                        {t("columns.soldCount", { count: row.quantitySold })}
+                    </span>
+                    {(row.quantityWastedMistake ?? 0) > 0 ? (
+                        <p className="font-mono text-[10.5px] font-medium text-amber-600 dark:text-amber-400">
+                            +{row.quantityWastedMistake} mistake (
+                            {row.totalPrepared ??
+                                row.quantitySold +
+                                    (row.quantityWastedMistake ?? 0)}{" "}
+                            cooked)
+                        </p>
+                    ) : null}
+                </div>
             ),
         },
         {

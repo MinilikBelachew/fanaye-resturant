@@ -36,9 +36,11 @@ export default function LiveFloorBoard() {
     const tLive = useTranslations("liveOps");
     const tFloor = useTranslations("floorUi");
     const pathname = usePathname();
-    const basePath = pathname.startsWith("/owner/")
-        ? "/owner/live"
-        : "/manager/live";
+    const isOwner = pathname.startsWith("/owner/");
+    const basePath = isOwner ? "/owner/live" : "/manager/live";
+    const closedBillsHref = isOwner
+        ? "/owner/finance/closed-bills"
+        : "/manager/finance/closed-bills";
 
     const [view, setView] = useState<LiveView>("cards");
     const polling = usePollingOptions("live");
@@ -115,33 +117,41 @@ export default function LiveFloorBoard() {
                     />
                 </div>
                 {/* Toggle — right side on desktop, full-width on mobile */}
-                <div className="inline-flex self-start rounded-xl border border-hairline bg-card p-0.5 sm:self-auto">
-                    <button
-                        type="button"
-                        onClick={() => setView("cards")}
-                        className={cn(
-                            "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[12px] font-medium transition-colors",
-                            view === "cards"
-                                ? "bg-foreground text-background"
-                                : "text-slate-gray hover:text-foreground",
-                        )}
+                <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+                    <Link
+                        href={closedBillsHref}
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-hairline bg-card px-3 py-1.5 text-[12px] font-medium text-foreground transition-colors hover:bg-secondary/60"
                     >
-                        <LayoutGrid className="size-3.5" />
-                        {tLive("viewCards")}
-                    </button>
-                    <button
-                        type="button"
-                        onClick={() => setView("map")}
-                        className={cn(
-                            "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[12px] font-medium transition-colors",
-                            view === "map"
-                                ? "bg-foreground text-background"
-                                : "text-slate-gray hover:text-foreground",
-                        )}
-                    >
-                        <Map className="size-3.5" />
-                        {tLive("viewMap")}
-                    </button>
+                        Closed Bills &amp; Refunds
+                    </Link>
+                    <div className="inline-flex rounded-xl border border-hairline bg-card p-0.5">
+                        <button
+                            type="button"
+                            onClick={() => setView("cards")}
+                            className={cn(
+                                "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[12px] font-medium transition-colors",
+                                view === "cards"
+                                    ? "bg-foreground text-background"
+                                    : "text-slate-gray hover:text-foreground",
+                            )}
+                        >
+                            <LayoutGrid className="size-3.5" />
+                            {tLive("viewCards")}
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => setView("map")}
+                            className={cn(
+                                "inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[12px] font-medium transition-colors",
+                                view === "map"
+                                    ? "bg-foreground text-background"
+                                    : "text-slate-gray hover:text-foreground",
+                            )}
+                        >
+                            <Map className="size-3.5" />
+                            {tLive("viewMap")}
+                        </button>
+                    </div>
                 </div>
             </div>
 
