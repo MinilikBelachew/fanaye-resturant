@@ -11,6 +11,8 @@
         "startSession": "Stolni ochish",
         "closeSession": "Stolni yopish",
         "addOrder": "Buyurtma qo'shish",
+        "allItems": "Barcha taomlar",
+        "inOrder": "Buyurtmada",
         "attachButcherOrder": "Attach butcher order",
         "attachButcherTitle": "Open butcher orders",
         "attachButcherLoading": "Loading butcher orders…",

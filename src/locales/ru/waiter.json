@@ -11,6 +11,8 @@
         "startSession": "Открыть стол",
         "closeSession": "Закрыть стол",
         "addOrder": "Добавить заказ",
+        "allItems": "Все блюда",
+        "inOrder": "В заказе",
         "attachButcherOrder": "Прикрепить заказ мясника",
         "attachButcherTitle": "Открытые заказы мясника",
         "attachButcherLoading": "Загрузка заказов мясника…",

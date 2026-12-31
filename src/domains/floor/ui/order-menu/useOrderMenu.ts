@@ -1,4 +1,4 @@
-import { useMemo, useState, useRef, useCallback, useEffect } from "react";
+import { useMemo, useState } from "react";
 import {
     useConfirmOrderMutation,
     useWaiterMenuQuery,
@@ -79,39 +79,6 @@ export function useOrderMenu({
                 /* ignore */
             }
             return next;
-        });
-    }
-
-    const categoryNavRef = useRef<HTMLDivElement>(null);
-    const [canScrollLeft, setCanScrollLeft] = useState(false);
-    const [canScrollRight, setCanScrollRight] = useState(false);
-
-    const updateScrollButtons = useCallback(() => {
-        const el = categoryNavRef.current;
-        if (!el) return;
-        setCanScrollLeft(el.scrollLeft > 6);
-        setCanScrollRight(el.scrollLeft < el.scrollWidth - el.clientWidth - 6);
-    }, []);
-
-    useEffect(() => {
-        const el = categoryNavRef.current;
-        if (!el) return;
-        updateScrollButtons();
-        el.addEventListener("scroll", updateScrollButtons, { passive: true });
-        window.addEventListener("resize", updateScrollButtons);
-        return () => {
-            el.removeEventListener("scroll", updateScrollButtons);
-            window.removeEventListener("resize", updateScrollButtons);
-        };
-    }, [updateScrollButtons]);
-
-    function scrollCategories(direction: "left" | "right") {
-        const el = categoryNavRef.current;
-        if (!el) return;
-        const distance = 260;
-        el.scrollBy({
-            left: direction === "left" ? -distance : distance,
-            behavior: "smooth",
         });
     }
 
@@ -404,10 +371,6 @@ export function useOrderMenu({
         setMobileTicketOpen,
         hideImages,
         toggleHideImages,
-        categoryNavRef,
-        canScrollLeft,
-        canScrollRight,
-        scrollCategories,
         editing,
         editingItem,
         counts,
