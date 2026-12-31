@@ -9,6 +9,7 @@ import { type StationTicket } from "@/domains/fulfillment/domain/stationTicket";
 import { parseServingGroup } from "@/domains/fulfillment/application/servingGroup";
 import { imageForDish } from "@/domains/catalog/application/menuImages";
 import StationTicketActions from "@/domains/fulfillment/ui/StationTicketActions";
+import StationStatusSelect from "@/domains/fulfillment/ui/StationStatusSelect";
 import { cn } from "@/lib/utils";
 
 export interface TableGroupData {
@@ -58,7 +59,7 @@ function DishRow({
             )}
         >
             <div className="flex flex-col gap-2.5">
-                <div className="flex items-center gap-3 min-w-0">
+                <div className="flex items-start gap-3 min-w-0">
                     {dishImage ? (
                         <div className="size-9 rounded-full overflow-hidden border border-hairline shrink-0 bg-muted/40 shadow-2xs">
                             <img
@@ -114,6 +115,14 @@ function DishRow({
                                 {ticket.exceptionReason}
                             </p>
                         ) : null}
+                    </div>
+
+                    <div className="shrink-0 -mr-1 -mt-0.5">
+                        <StationStatusSelect
+                            ticket={ticket}
+                            workflowMode={workflowMode}
+                            variant="menu"
+                        />
                     </div>
                 </div>
 

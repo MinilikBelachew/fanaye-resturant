@@ -111,6 +111,7 @@ export const NAV_LABEL_KEYS: Record<string, string> = {
     "Returnable Materials": "returnableMaterials",
     "Branch Supply": "branchSupply",
     "Receiving & Audit": "receivingAudit",
+    "Food log": "foodLog",
     "Central Prep": "centralPrep",
     Prep: "centralPrep",
     Analytics: "analytics",

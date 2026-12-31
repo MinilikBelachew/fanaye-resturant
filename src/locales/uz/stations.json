@@ -267,6 +267,7 @@
         "revertError": "Tayyorlashga qaytarib bo'lmadi.",
         "cancel": "Bekor qilish",
         "statusLabel": "Holat",
+        "moreActions": "Boshqa amallar",
         "statusChangeNotAllowed": "Bu holat o'zgarishiga ruxsat berilmaydi.",
         "markInProgressBeforeReady": "Tayyor deb belgilashdan oldin jarayonda deb belgilang.",
         "statusUpdateError": "Holatni yangilab bo'lmadi.",

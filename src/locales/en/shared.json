@@ -124,6 +124,7 @@
         "stockItems": "Stock & Items",
         "branchSupply": "Branch Supply",
         "receivingAudit": "Receiving & Audit",
+        "foodLog": "Food log",
         "centralPrep": "Central Prep",
         "finance": "Finance",
         "closes": "Closes",

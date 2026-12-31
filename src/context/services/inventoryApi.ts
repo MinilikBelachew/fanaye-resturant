@@ -1446,6 +1446,89 @@ export const inventoryApi = api.injectEndpoints({
             }),
             invalidatesTags: ["Inventory"],
         }),
+        listInventoryFoodLogMenu: builder.query<
+            {
+                data: {
+                    menuId: string;
+                    categories: Array<{
+                        id: string;
+                        name: string;
+                        count: number;
+                    }>;
+                    items: Array<{
+                        id: string;
+                        name: string;
+                        categoryId: string | null;
+                        categoryName: string | null;
+                        canDeplete: boolean;
+                        imageKey: string | null;
+                        imageUrl: string | null;
+                    }>;
+                };
+            },
+            void
+        >({
+            query: () => ({ url: "/inventory/food-log/menu" }),
+            providesTags: ["Inventory"],
+        }),
+        listInventoryFoodLogWorkers: builder.query<
+            {
+                data: Array<{
+                    id: string;
+                    name: string;
+                    jobTitle: string | null;
+                }>;
+            },
+            void
+        >({
+            query: () => ({ url: "/inventory/food-log/workers" }),
+            providesTags: ["Inventory"],
+        }),
+        listInventoryFoodLogs: builder.query<
+            {
+                data: Array<{
+                    id: string;
+                    menuItemId: string | null;
+                    menuItemName: string;
+                    quantity: number;
+                    reason: string;
+                    note: string | null;
+                    workerName: string | null;
+                    loggedByName: string | null;
+                    createdAt: string;
+                }>;
+            },
+            { limit?: number; q?: string } | void
+        >({
+            query: params => ({
+                url: "/inventory/food-log",
+                params: params ?? undefined,
+            }),
+            providesTags: ["Inventory"],
+        }),
+        createInventoryFoodLog: builder.mutation<
+            {
+                data: {
+                    id: string;
+                    menuItemName: string;
+                    quantity: number;
+                };
+            },
+            {
+                menuItemId: string;
+                quantity: number;
+                workerMembershipId?: string;
+                reason?: "STAFF_MEAL" | "MISSING";
+                note?: string;
+            }
+        >({
+            query: body => ({
+                url: "/inventory/food-log",
+                method: "POST",
+                body,
+            }),
+            invalidatesTags: ["Inventory"],
+        }),
         listYieldTests: builder.query<
             { data: InventoryYieldTest[]; meta: InventoryPageMeta },
             InventoryListParams | void
@@ -2070,4 +2153,8 @@ export const {
     useSendToStationStoreMutation,
     useAcceptStationTransferMutation,
     useRejectStationTransferMutation,
+    useListInventoryFoodLogMenuQuery,
+    useListInventoryFoodLogWorkersQuery,
+    useListInventoryFoodLogsQuery,
+    useCreateInventoryFoodLogMutation,
 } = inventoryApi;

@@ -267,6 +267,7 @@
         "revertError": "Не удалось вернуть позицию в приготовление.",
         "cancel": "Отмена",
         "statusLabel": "Статус",
+        "moreActions": "Другие действия",
         "statusChangeNotAllowed": "Такое изменение статуса недопустимо.",
         "markInProgressBeforeReady": "Сначала отметьте «Готовится», прежде чем «Готово».",
         "statusUpdateError": "Не удалось обновить статус.",

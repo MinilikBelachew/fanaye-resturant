@@ -41,6 +41,9 @@ export function useStaffForm() {
     const dayShiftByDay = form.watch("dayShiftByDay");
     const coverageShiftId = form.watch("coverageShiftId") || "";
     const nameValue = form.watch("name");
+    // Daily table roster is waiter-only. Cashiers and other clock-in roles
+    // keep per-day shift windows even when the branch uses roster mode.
+    const waiterRosterMode = rosterMode && role === "waiter";
 
     const [coverageDayCode, setCoverageDayCode] = useState<string>("Mon");
     const [tablesByShiftDay, setTablesByShiftDay] = useState<
@@ -56,12 +59,12 @@ export function useStaffForm() {
         ];
     }, [dayShiftByDay]);
 
-    const floorShiftId = rosterMode
+    const floorShiftId = waiterRosterMode
         ? primaryShiftId || coverageShiftId
         : coverageShiftId;
 
     const assignedTableIds = useMemo(() => {
-        if (rosterMode) {
+        if (waiterRosterMode) {
             return tablesForRosterDay(
                 tablesByShiftDay,
                 coverageDayCode,
@@ -74,7 +77,7 @@ export function useStaffForm() {
         tablesByShiftDay,
         coverageShiftId,
         coverageDayCode,
-        rosterMode,
+        waiterRosterMode,
         primaryShiftId,
     ]);
 
@@ -192,7 +195,7 @@ export function useStaffForm() {
                 member?.shiftCoverages?.[0]?.shiftDefinitionId ||
                 "";
 
-            if (rosterMode && shifts[0]?.id) {
+            if (selectedRole === "waiter" && rosterMode && shifts[0]?.id) {
                 const primary = shifts[0].id;
                 const collapsed: Record<string, Record<string, string[]>> = {
                     [primary]: {
@@ -290,7 +293,7 @@ export function useStaffForm() {
     // Keep coverageShiftId in sync with current day's assigned shift
     useEffect(() => {
         if (!isOpen || role !== "waiter") return;
-        if (rosterMode) {
+        if (waiterRosterMode) {
             if (primaryShiftId && coverageShiftId !== primaryShiftId) {
                 form.setValue("coverageShiftId", primaryShiftId);
             }
@@ -310,7 +313,7 @@ export function useStaffForm() {
         coverageShiftId,
         usedShiftIds,
         form,
-        rosterMode,
+        waiterRosterMode,
         primaryShiftId,
     ]);
 
@@ -371,5 +374,6 @@ export function useStaffForm() {
         dayIsOn,
         editingMembershipId,
         syncAssignedTablesForm,
+        rosterMode: waiterRosterMode,
     };
 }

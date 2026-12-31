@@ -9,6 +9,7 @@ import {
     useStationQueueQuery,
 } from "@/context/services/stationsApi";
 import StationTicketActions from "@/domains/fulfillment/ui/StationTicketActions";
+import StationStatusSelect from "@/domains/fulfillment/ui/StationStatusSelect";
 import TicketExtras from "@/domains/fulfillment/ui/TicketExtras";
 import IssueMaterialsModal from "@/domains/outside-orders/ui/IssueMaterialsModal";
 import { homePathForRole } from "@/domains/identity/application/homePath";
@@ -202,10 +203,15 @@ export default function StationTicketDetail({
                     </div>
                 )}
 
-                <div className="mt-6">
+                <div className="mt-6 flex flex-wrap items-center gap-2">
                     <StationTicketActions
                         ticket={ticket}
                         workflowMode={workflowMode}
+                    />
+                    <StationStatusSelect
+                        ticket={ticket}
+                        workflowMode={workflowMode}
+                        variant="menu"
                     />
                 </div>
             </article>

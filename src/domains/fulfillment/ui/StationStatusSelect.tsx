@@ -33,6 +33,7 @@ import {
 } from "@/components/ui/select";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
+import { MoreHorizontal } from "lucide-react";
 
 const SETTABLE = [
     "QUEUED",
@@ -61,9 +62,11 @@ function tone(ticket: StationTicket) {
 export default function StationStatusSelect({
     ticket,
     workflowMode,
+    variant = "select",
 }: {
     ticket: StationTicket;
     workflowMode?: string | null;
+    variant?: "select" | "menu";
 }) {
     const tQ = useTranslations("stationQueue");
     const tState = useTranslations("stationStates");
@@ -83,6 +86,7 @@ export default function StationStatusSelect({
     const quickServe = isQuickServeWorkflow(workflowMode);
 
     if (!current) {
+        if (variant === "menu") return null;
         return (
             <Badge
                 variant={
@@ -191,24 +195,53 @@ export default function StationStatusSelect({
         }
     }
 
+    const menuStates = SETTABLE.filter(
+        state => canSelect(state) && state !== ticket.state,
+    );
+    if (variant === "menu" && menuStates.length === 0) return null;
+
     return (
         <>
-            <Select value={current} onValueChange={value => void apply(value)}>
-                <SelectTrigger
-                    size="sm"
-                    aria-label={t("statusLabel")}
-                    className={cn(
-                        "h-7 min-w-[8.5rem] rounded-full border-0 px-2.5 text-[12px] font-medium shadow-none focus-visible:ring-1",
-                        tone(ticket),
-                    )}
-                >
-                    <SelectValue>
-                        {stationStateLabel(ticket.state, tState)}
-                    </SelectValue>
-                </SelectTrigger>
-                <SelectContent align="start">
-                    {SETTABLE.filter(state => canSelect(state)).map(state => (
-                        <SelectItem key={state} value={state}>
+            <Select
+                {...(variant === "menu" ? {} : { value: current })}
+                onValueChange={value => void apply(value)}
+            >
+                {variant === "menu" ? (
+                    <SelectTrigger
+                        size="sm"
+                        aria-label={t("moreActions")}
+                        className="size-8 shrink-0 rounded-none border-0 bg-transparent px-0 text-muted-foreground shadow-none hover:bg-transparent dark:bg-transparent dark:hover:bg-transparent focus-visible:ring-0 [&>svg.opacity-50]:hidden"
+                    >
+                        <MoreHorizontal className="size-4" />
+                    </SelectTrigger>
+                ) : (
+                    <SelectTrigger
+                        size="sm"
+                        aria-label={t("statusLabel")}
+                        className={cn(
+                            "h-7 min-w-[8.5rem] rounded-full border-0 px-2.5 text-[12px] font-medium shadow-none focus-visible:ring-1",
+                            tone(ticket),
+                        )}
+                    >
+                        <SelectValue>
+                            {stationStateLabel(ticket.state, tState)}
+                        </SelectValue>
+                    </SelectTrigger>
+                )}
+                <SelectContent align={variant === "menu" ? "end" : "start"}>
+                    {(variant === "menu"
+                        ? menuStates
+                        : SETTABLE.filter(state => canSelect(state))
+                    ).map(state => (
+                        <SelectItem
+                            key={state}
+                            value={state}
+                            className={
+                                state === "CANNOT_PREPARE"
+                                    ? "text-destructive focus:text-destructive"
+                                    : undefined
+                            }
+                        >
                             {stationStateLabel(state, tState)}
                         </SelectItem>
                     ))}

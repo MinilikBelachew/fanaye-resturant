@@ -383,6 +383,7 @@
         "revertError": "ምግቡን ወደ ዝግጅት መመለስ አልተቻለም።",
         "cancel": "ይሰርዙ",
         "statusLabel": "ሁኔታ",
+        "moreActions": "ተጨማሪ እርምጃዎች",
         "statusChangeNotAllowed": "ይህ የሁኔታ ለውጥ አይፈቀድም።",
         "markInProgressBeforeReady": "በዚህ ጣቢያ 'ዝግጁ' ከማለትዎ በፊት 'በዝግጅት ላይ' ይበሉ።",
         "statusUpdateError": "ሁኔታውን ማዘመን አልተቻለም።",

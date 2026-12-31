@@ -383,6 +383,7 @@
         "revertError": "Could not revert item to preparation.",
         "cancel": "Cancel",
         "statusLabel": "Status",
+        "moreActions": "More actions",
         "statusChangeNotAllowed": "That status change is not allowed.",
         "markInProgressBeforeReady": "Mark in progress before ready on this station.",
         "statusUpdateError": "Could not update status.",

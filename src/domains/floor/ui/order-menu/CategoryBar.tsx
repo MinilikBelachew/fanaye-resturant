@@ -31,7 +31,12 @@ export default function CategoryBar({ order }: { order: OrderMenuState }) {
                         item.category.toLowerCase() === cat.name.toLowerCase(),
                 ).length,
             }))
-            .filter(cat => cat.count > 0);
+            .filter(cat => cat.count > 0)
+            .sort((a, b) =>
+                a.name.localeCompare(b.name, undefined, {
+                    sensitivity: "base",
+                }),
+            );
     }, [categories, menuItems]);
 
     useEffect(() => {

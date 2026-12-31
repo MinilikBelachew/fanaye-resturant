@@ -10,6 +10,7 @@ export const LEDGER_FILTER_OPTIONS = [
     { value: "WASTE" },
     { value: "YIELD_TRIM" },
     { value: "SALE_DEPLETE" },
+    { value: "FOOD_LOG" },
     { value: "COUNT_ADJUST" },
     { value: "PRODUCE_CONSUME" },
     { value: "PRODUCE_OUTPUT" },

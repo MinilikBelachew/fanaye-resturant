@@ -143,6 +143,24 @@ function StationKdsNavInner({
                 );
             })}
 
+            {/* Station Direct Counter POS link (only when station directOrderEnabled is ON) */}
+            {directOrderEnabled && (
+                <Link
+                    href={`${home}/counter`}
+                    className={cn(
+                        "flex shrink-0 items-center gap-1.5 rounded-[12px] border px-2.5 py-1.5 text-[12px] font-medium sm:gap-2 sm:rounded-[16px] sm:px-3 sm:py-2 sm:text-[13px]",
+                        pathname === `${home}/counter`
+                            ? "border-transparent bg-accent text-accent-foreground"
+                            : "border-hairline bg-card text-slate-gray hover:text-foreground",
+                    )}
+                >
+                    <ShoppingBag className="size-3.5 sm:size-4 text-primary" />
+                    <span className="whitespace-nowrap">
+                        {tNav("counterPos")}
+                    </span>
+                </Link>
+            )}
+
             {/* Divider between Queue tabs and Station tools */}
             <div className="h-6 w-px bg-border my-auto shrink-0 mx-0.5" />
 
@@ -181,24 +199,6 @@ function StationKdsNavInner({
                         : "Menu"}
                 </span>
             </Link>
-
-            {/* Station Direct Counter POS link (only when station directOrderEnabled is ON) */}
-            {directOrderEnabled && (
-                <Link
-                    href={`${home}/counter`}
-                    className={cn(
-                        "flex shrink-0 items-center gap-1.5 rounded-[12px] border px-2.5 py-1.5 text-[12px] font-medium sm:gap-2 sm:rounded-[16px] sm:px-3 sm:py-2 sm:text-[13px]",
-                        pathname === `${home}/counter`
-                            ? "border-transparent bg-accent text-accent-foreground"
-                            : "border-hairline bg-card text-slate-gray hover:text-foreground",
-                    )}
-                >
-                    <ShoppingBag className="size-3.5 sm:size-4 text-primary" />
-                    <span className="whitespace-nowrap">
-                        {tNav("counterPos")}
-                    </span>
-                </Link>
-            )}
 
             {chefSettings?.stationInventoryEnabled === true && (
                 <Link

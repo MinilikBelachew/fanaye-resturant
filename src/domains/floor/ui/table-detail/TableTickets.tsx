@@ -14,10 +14,12 @@ export default function TableTickets({
     session,
     table,
     canOrder,
+    accentClassName,
 }: {
     session: TableSessionState;
     table: NonNullable<TableSessionState["table"]>;
     canOrder: boolean;
+    accentClassName?: string;
 }) {
     const tFloor = useTranslations("floorUi");
     const {
@@ -30,7 +32,17 @@ export default function TableTickets({
         onSendToKitchen,
     } = session;
     return (
-        <div className="space-y-2.5 sm:space-y-4 md:col-span-7 lg:col-span-7 xl:col-span-8">
+        <div
+            className={cn(
+                "space-y-2.5 sm:space-y-4 md:col-span-7 lg:col-span-7 xl:col-span-8",
+                accentClassName
+                    ? cn(
+                          "rounded-[16px] border p-2.5 sm:rounded-[20px] sm:p-3",
+                          accentClassName,
+                      )
+                    : null,
+            )}
+        >
             <div className="flex items-center justify-between gap-2">
                 <div className="min-w-0">
                     <h2 className="text-[13px] font-bold text-foreground sm:text-[15px]">

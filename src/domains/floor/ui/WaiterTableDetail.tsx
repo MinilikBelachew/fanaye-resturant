@@ -18,6 +18,7 @@ import {
     X,
 } from "lucide-react";
 import { useState } from "react";
+import { customerTabTone } from "@/domains/floor/application/customerTabColors";
 import { tableNumber } from "@/domains/floor/application/groupFloor";
 import AddOrderMenu from "@/domains/floor/ui/AddOrderMenu";
 import ClaimMeatOrderButton from "@/domains/butchery/ui/ClaimMeatOrderButton";
@@ -112,6 +113,14 @@ export default function WaiterTableDetail(props: WaiterTableDetailProps) {
     }
 
     const occupied = Boolean(sessionId);
+    const multiCustomer = openSessions.length > 1;
+    const activeCustomerIndex = Math.max(
+        0,
+        openSessions.findIndex(sess => sess.tableSessionId === sessionId),
+    );
+    const activeCustomerTone = multiCustomer
+        ? customerTabTone(activeCustomerName, activeCustomerIndex)
+        : null;
     const displayTableTitle = activeCustomerName
         ? `${tableNumber(table)} · ${activeCustomerName}`
         : tableNumber(table);
@@ -178,8 +187,20 @@ export default function WaiterTableDetail(props: WaiterTableDetailProps) {
             </div>
 
             {/* 2. TABLE HEADER — compact on phone */}
-            <div className="relative overflow-hidden rounded-[16px] border border-hairline bg-card p-3 shadow-xs sm:rounded-[24px] sm:p-5">
-                <div className="pointer-events-none absolute -top-12 -right-12 hidden size-56 rounded-full bg-primary-soft blur-3xl sm:block" />
+            <div
+                className={cn(
+                    "relative overflow-hidden rounded-[16px] border p-3 shadow-xs sm:rounded-[24px] sm:p-5",
+                    activeCustomerTone
+                        ? cn(activeCustomerTone.page, activeCustomerTone.card)
+                        : "border-hairline bg-card",
+                )}
+            >
+                <div
+                    className={cn(
+                        "pointer-events-none absolute -top-12 -right-12 hidden size-56 rounded-full blur-3xl sm:block",
+                        activeCustomerTone?.glow ?? "bg-primary-soft",
+                    )}
+                />
 
                 <div className="relative flex flex-col gap-2.5 sm:gap-3">
                     {/* Top row: identity left · running tab right */}
@@ -195,7 +216,21 @@ export default function WaiterTableDetail(props: WaiterTableDetailProps) {
                                         {tCommon("table")} {tableNumber(table)}
                                     </h1>
                                     {occupied && activeCustomerName ? (
-                                        <span className="inline-flex items-center gap-1 rounded-full border border-brand-border bg-brand-soft px-2 py-0.5 text-[11px] font-semibold text-brand">
+                                        <span
+                                            className={cn(
+                                                "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold",
+                                                activeCustomerTone?.badge ??
+                                                    "border-brand-border bg-brand-soft text-brand",
+                                            )}
+                                        >
+                                            {activeCustomerTone ? (
+                                                <span
+                                                    className={cn(
+                                                        "size-1.5 rounded-full",
+                                                        activeCustomerTone.dot,
+                                                    )}
+                                                />
+                                            ) : null}
                                             <span>{activeCustomerName}</span>
                                             {canRenameCustomer &&
                                             !editingCustomer ? (
@@ -212,7 +247,12 @@ export default function WaiterTableDetail(props: WaiterTableDetailProps) {
                                                     aria-label={tExtra(
                                                         "editCustomerNameBtn",
                                                     )}
-                                                    className="ml-0.5 rounded-full p-0.5 hover:bg-brand/15"
+                                                    className={cn(
+                                                        "ml-0.5 rounded-full p-0.5",
+                                                        activeCustomerTone
+                                                            ? "hover:bg-black/10 dark:hover:bg-white/10"
+                                                            : "hover:bg-brand/15",
+                                                    )}
                                                 >
                                                     <Pencil className="size-3" />
                                                 </button>
@@ -342,6 +382,9 @@ export default function WaiterTableDetail(props: WaiterTableDetailProps) {
                                     tExtra("customerTabFallback", {
                                         index: idx + 1,
                                     });
+                                const tone = multiCustomer
+                                    ? customerTabTone(tabLabel, idx)
+                                    : null;
                                 return (
                                     <button
                                         key={sess.tableSessionId}
@@ -354,11 +397,25 @@ export default function WaiterTableDetail(props: WaiterTableDetailProps) {
                                         }}
                                         className={cn(
                                             "inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-[11.5px] font-semibold transition-all sm:text-[12px]",
-                                            isSelected
-                                                ? "border-foreground bg-foreground text-background shadow-2xs"
-                                                : "border-hairline bg-secondary/50 text-foreground hover:bg-secondary",
+                                            tone
+                                                ? isSelected
+                                                    ? tone.selected
+                                                    : tone.idle
+                                                : isSelected
+                                                  ? "border-foreground bg-foreground text-background shadow-2xs"
+                                                  : "border-hairline bg-secondary/50 text-foreground hover:bg-secondary",
                                         )}
                                     >
+                                        {tone ? (
+                                            <span
+                                                className={cn(
+                                                    "size-1.5 rounded-full",
+                                                    isSelected
+                                                        ? "bg-white"
+                                                        : tone.dot,
+                                                )}
+                                            />
+                                        ) : null}
                                         <span>{tabLabel}</span>
                                         {sess.readyItemCount > 0 ? (
                                             <span className="size-1.5 rounded-full bg-emerald-500" />
@@ -491,12 +548,23 @@ export default function WaiterTableDetail(props: WaiterTableDetailProps) {
                         session={session}
                         table={table}
                         canOrder={canOrder}
+                        accentClassName={activeCustomerTone?.tickets}
                     />
 
                     {/* RIGHT COLUMN: TABLE TAB & ACTIONS (5 or 4 cols on desktop) */}
                     <div className="space-y-2.5 sm:space-y-4 md:col-span-5 lg:col-span-5 xl:col-span-4">
                         {/* Tab & Bill Summary Card */}
-                        <div className="space-y-2 rounded-[14px] border border-hairline bg-card p-2.5 shadow-xs sm:space-y-3 sm:rounded-[18px] sm:p-4">
+                        <div
+                            className={cn(
+                                "space-y-2 rounded-[14px] border p-2.5 shadow-xs sm:space-y-3 sm:rounded-[18px] sm:p-4",
+                                activeCustomerTone
+                                    ? cn(
+                                          activeCustomerTone.tickets,
+                                          activeCustomerTone.card,
+                                      )
+                                    : "border-hairline bg-card",
+                            )}
+                        >
                             <div className="flex items-center justify-between border-b border-hairline pb-1.5 sm:pb-2">
                                 <div className="flex items-center gap-1.5 sm:gap-2">
                                     <Receipt className="size-3.5 text-primary" />

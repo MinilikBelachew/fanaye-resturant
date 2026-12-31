@@ -556,6 +556,11 @@ function navSectionsForRole(role: Role): NavSection[] {
                                     icon: ClipboardCheck,
                                 },
                                 {
+                                    href: "/owner/inventory/food-log",
+                                    label: "Food log",
+                                    icon: ScrollText,
+                                },
+                                {
                                     href: "/owner/inventory/prep",
                                     label: "Central Prep",
                                     icon: ChefHat,
@@ -703,6 +708,11 @@ function navSectionsForRole(role: Role): NavSection[] {
                                     href: "/manager/inventory/receiving",
                                     label: "Receiving & Audit",
                                     icon: ClipboardCheck,
+                                },
+                                {
+                                    href: "/manager/inventory/food-log",
+                                    label: "Food log",
+                                    icon: ScrollText,
                                 },
                                 {
                                     href: "/manager/inventory/prep",
@@ -904,6 +914,11 @@ function navSectionsForRole(role: Role): NavSection[] {
                                     href: "/manager/inventory/receiving",
                                     label: "Receiving & Audit",
                                     icon: ClipboardCheck,
+                                },
+                                {
+                                    href: "/manager/inventory/food-log",
+                                    label: "Food log",
+                                    icon: ScrollText,
                                 },
                                 {
                                     href: "/manager/inventory/prep",
@@ -1164,6 +1179,11 @@ function navSectionsForRole(role: Role): NavSection[] {
                                     href: "/manager/inventory/receiving",
                                     label: "Receiving & Audit",
                                     icon: ClipboardCheck,
+                                },
+                                {
+                                    href: "/manager/inventory/food-log",
+                                    label: "Food log",
+                                    icon: ScrollText,
                                 },
                             ],
                         },
@@ -1719,6 +1739,11 @@ const CASHIER_EXTRA_NAV_ITEMS: {
                 href: "/manager/inventory/receiving",
                 label: "Receiving & Audit",
                 icon: ClipboardCheck,
+            },
+            {
+                href: "/manager/inventory/food-log",
+                label: "Food log",
+                icon: ScrollText,
             },
             {
                 href: "/manager/inventory/prep",

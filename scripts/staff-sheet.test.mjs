@@ -327,6 +327,32 @@ test("waiter ownership confirmation, selection and coverage writes", async t => 
     );
     assert.ok(changes.every(c => c.membershipId === memberId));
 });
+test("roster mode keeps cashier shift windows", async t => {
+    const m = await mount(t, {
+        role: "cashier",
+        session: { waiterFloorMode: "ROSTER" },
+    });
+    const labels = [...m.el.querySelectorAll("button")].map(b =>
+        b.textContent.trim(),
+    );
+    assert.ok(labels.includes("newShift"));
+    assert.ok(!labels.includes("workThisDay"));
+    assert.ok(!labels.includes("markDayOff"));
+    assert.ok(labels.some(text => text.includes("am")));
+});
+test("roster mode still uses waiter day on/off", async t => {
+    const m = await mount(t, {
+        role: "waiter",
+        session: { waiterFloorMode: "ROSTER" },
+    });
+    const labels = [...m.el.querySelectorAll("button")].map(b =>
+        b.textContent.trim(),
+    );
+    assert.ok(
+        labels.includes("workThisDay") || labels.includes("markDayOff"),
+    );
+    assert.ok(!labels.includes("newShift"));
+});
 test("roster mirrors table assignments across shift templates", async t => {
     const m = await mount(t, {
         role: "waiter",
