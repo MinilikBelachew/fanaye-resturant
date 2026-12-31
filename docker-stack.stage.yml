@@ -1,0 +1,58 @@
+version: '3.8'
+
+services:
+  frontend:
+    image: ${DOCKER_IMAGE:-ghcr.io/minilikbelachew/fanaye-resturant:staging}
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: production
+      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-/backend/v1}
+      NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-https://restaurant-stage.learnica.net}
+      NEXT_PUBLIC_SOCKET_URL: ${NEXT_PUBLIC_SOCKET_URL:-https://restaurant-stage.learnica.net}
+    ports:
+      - target: 3000
+        published: 3085
+        protocol: tcp
+        mode: ingress
+    healthcheck:
+      test:
+        [
+          'CMD-SHELL',
+          'node -e "fetch(\"http://127.0.0.1:3000\").then(r=>process.exit(r.status<500?0:1)).catch(()=>process.exit(1))"',
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    networks:
+      - restaurant-stage-frontend-net
+    deploy:
+      replicas: 2
+      placement:
+        constraints:
+          - node.labels.restaurant_app == true
+      update_config:
+        parallelism: 1
+        order: start-first
+        failure_action: rollback
+        monitor: 30s
+      restart_policy:
+        condition: on-failure
+        delay: 5s
+      resources:
+        limits:
+          cpus: '0.75'
+          memory: 512M
+        reservations:
+          cpus: '0.15'
+          memory: 128M
+      labels:
+        - io.portainer.accesscontrol.teams=restaurant
+
+networks:
+  restaurant-stage-frontend-net:
+    driver: overlay
+    attachable: true
+    driver_opts:
+      com.docker.network.driver.mtu: '1350'
