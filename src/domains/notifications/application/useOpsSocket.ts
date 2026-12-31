@@ -185,7 +185,7 @@ export function useOpsSocket() {
         const base = (SOCKET_BASE_URL || "").replace(/\/+$/, "");
         const socket = io(`${base}/ops`, {
             auth: { token: accessToken },
-            transports: ["websocket", "polling"],
+            transports: ["websocket"],
             reconnection: true,
             reconnectionDelay: 1200,
             reconnectionDelayMax: 10_000,

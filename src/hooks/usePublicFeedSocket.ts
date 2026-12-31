@@ -12,7 +12,7 @@ export function usePublicFeedSocket() {
     useEffect(() => {
         const base = SOCKET_BASE_URL.replace(/\/$/, "");
         const socket = io(`${base}/public`, {
-            transports: ["websocket", "polling"],
+            transports: ["websocket"],
             withCredentials: true,
         });
 
