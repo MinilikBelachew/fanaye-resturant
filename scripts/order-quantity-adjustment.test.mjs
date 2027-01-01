@@ -689,6 +689,40 @@ test("ClosedBillsAdjustmentBoard filters by table, loads settled bill items, and
                 }),
                 { isLoading: false },
             ],
+            useUploadReceiptMutation: () => [
+                async () => ({
+                    unwrap: async () => ({ file: { id: "f1", path: "/f1" } }),
+                }),
+                { isLoading: false },
+            ],
+            useCorrectPaymentChannelMutation: () => [
+                async () => ({ unwrap: async () => ({ data: {} }) }),
+                { isLoading: false },
+            ],
+        },
+        "@/context/services/paymentBanksApi": {
+            useGetEnabledPaymentBanksQuery: () => ({
+                data: {
+                    data: {
+                        banks: [
+                            {
+                                key: "cbe",
+                                label: "CBE",
+                                transferChannelHint: "BANK",
+                            },
+                            {
+                                key: "telebirr",
+                                label: "Telebirr",
+                                transferChannelHint: "TELEBIRR",
+                            },
+                        ],
+                    },
+                },
+            }),
+        },
+        "@/context/hooks": {
+            useAppSelector: sel =>
+                sel({ identity: { session: { branchId: "b1" } } }),
         },
         "@/context/services/ordersApi": {
             useAdjustOrderItemQuantityMutation: () => [
@@ -766,4 +800,277 @@ test("ClosedBillsAdjustmentBoard filters by table, loads settled bill items, and
 
     await act(async () => root.unmount());
     host.remove();
+});
+
+test("CorrectPaymentChannelModal switches Cash -> branch lookup bank (CBE) without requiring image upload", async () => {
+    const channelCalls = [];
+    const mocks = makeUiMocks({
+        "@/context/hooks": {
+            useAppSelector: sel =>
+                sel({ identity: { session: { branchId: "b1" } } }),
+        },
+        "@/context/services/paymentBanksApi": {
+            useGetEnabledPaymentBanksQuery: () => ({
+                data: {
+                    data: {
+                        banks: [
+                            {
+                                key: "cbe",
+                                label: "CBE",
+                                transferChannelHint: "BANK",
+                            },
+                            {
+                                key: "awash",
+                                label: "Awash",
+                                transferChannelHint: "BANK",
+                            },
+                            {
+                                key: "telebirr",
+                                label: "Telebirr",
+                                transferChannelHint: "TELEBIRR",
+                            },
+                        ],
+                    },
+                },
+            }),
+        },
+        "@/context/services/billingApi": {
+            useUploadReceiptMutation: () => [
+                () => ({
+                    unwrap: async () => {
+                        throw new Error(
+                            "Should not upload when no image picked",
+                        );
+                    },
+                }),
+                { isLoading: false },
+            ],
+            useCorrectPaymentChannelMutation: () => [
+                arg => ({
+                    unwrap: async () => {
+                        channelCalls.push(arg);
+                        return { data: arg };
+                    },
+                }),
+                { isLoading: false },
+            ],
+        },
+        "@/lib/paymentBanks": {
+            FALLBACK_PAYMENT_BANK_KEYS: ["cbe", "telebirr"],
+            paymentBankLabel: k => k,
+        },
+    });
+
+    const CorrectPaymentChannelModal = loadTsModule(
+        "src/domains/payments/ui/CorrectPaymentChannelModal.tsx",
+        mocks,
+    ).default;
+
+    const host = document.createElement("div");
+    document.body.appendChild(host);
+    const root = createRoot(host);
+
+    await act(async () => {
+        root.render(
+            h(CorrectPaymentChannelModal, {
+                payment: {
+                    paymentId: "pay-cash-10",
+                    billNumber: "C1-20270101-0010",
+                    waiterName: "Agegew",
+                    tableName: "Table 12",
+                    amount: "2030.00",
+                    method: "CASH",
+                    channelLabel: "Cash",
+                },
+                onClose: () => {},
+            }),
+        );
+    });
+
+    const selectEl = host.querySelector("#correct-payment-bank-select");
+    assert.ok(selectEl);
+    assert.ok(selectEl.textContent.includes("CBE"));
+    assert.ok(selectEl.textContent.includes("Awash"));
+    assert.ok(selectEl.textContent.includes("Telebirr"));
+
+    await act(async () => {
+        selectEl.value = "awash";
+        selectEl.dispatchEvent(new window.Event("change", { bubbles: true }));
+    });
+
+    const reasonInput = [...host.querySelectorAll("input")].find(el =>
+        (el.getAttribute("placeholder") || "").includes("Cash by mistake"),
+    );
+    assert.ok(reasonInput);
+    await act(async () => {
+        const setter = Object.getOwnPropertyDescriptor(
+            window.HTMLInputElement.prototype,
+            "value",
+        ).set;
+        setter.call(reasonInput, "Guest paid via Awash instead of Cash");
+        reasonInput.dispatchEvent(new window.Event("input", { bubbles: true }));
+    });
+
+    const saveBtn = [...host.querySelectorAll("button")].find(b =>
+        b.textContent.includes("Save Channel"),
+    );
+    assert.ok(saveBtn);
+    await act(async () => {
+        saveBtn.click();
+    });
+
+    assert.equal(channelCalls.length, 1);
+    assert.deepEqual(channelCalls[0], {
+        paymentId: "pay-cash-10",
+        method: "TRANSFER",
+        bankProvider: "awash",
+        transferChannel: "BANK",
+        reason: "Guest paid via Awash instead of Cash",
+    });
+
+    await act(async () => root.unmount());
+    host.remove();
+});
+
+test("CashPaymentDetailsReport shows Change button for Manager/Owner, hides it for Cashier, and disables when locked", async () => {
+    function renderForRole(role, dailyCloseLocked = false) {
+        const mocks = makeUiMocks({
+            "next-intl": { useTranslations: () => k => k },
+            "@/context/hooks": {
+                useAppSelector: sel =>
+                    sel({
+                        identity: {
+                            session: {
+                                roleCode: role.toUpperCase(),
+                                branchId: "b1",
+                            },
+                            staff: { role },
+                        },
+                    }),
+            },
+            "@/domains/ordering/application/selectors": {
+                selectCurrentStaff: s => s.identity?.staff ?? null,
+            },
+            "@/context/services/managerReportsApi": {
+                usePaymentDetailsQuery: () => ({
+                    data: {
+                        data: {
+                            channel: "all",
+                            from: "2027-01-01",
+                            to: "2027-01-01",
+                            totalAmount: "3100.00",
+                            totalExtraGap: "0.00",
+                            totalCount: 1,
+                            waiterSummary: [],
+                            items: [
+                                {
+                                    id: "pay-r-1",
+                                    billNumber: "C1-20270101-0001",
+                                    paidAt: "2027-01-01T10:00:00.000Z",
+                                    waiterName: "Mastewal",
+                                    tableName: "Table 72",
+                                    method: "CASH",
+                                    channel: "cash",
+                                    channelLabel: "Cash",
+                                    amount: "1000.00",
+                                    verifiedAmount: null,
+                                    extraGap: "0.00",
+                                    reference: null,
+                                    receiptImagePath: null,
+                                    status: "SETTLED",
+                                    dailyCloseLocked,
+                                },
+                            ],
+                            pagination: {
+                                page: 1,
+                                limit: 15,
+                                total: 1,
+                                totalPages: 1,
+                            },
+                        },
+                    },
+                    isFetching: false,
+                    refetch: async () => ({}),
+                }),
+            },
+            "@/context/services/paymentBanksApi": {
+                useGetEnabledPaymentBanksQuery: () => ({
+                    data: { data: { banks: [] } },
+                }),
+            },
+            "@/context/services/billingApi": {
+                useUploadReceiptMutation: () => [
+                    async () => ({ unwrap: async () => ({}) }),
+                    { isLoading: false },
+                ],
+                useCorrectPaymentChannelMutation: () => [
+                    async () => ({ unwrap: async () => ({}) }),
+                    { isLoading: false },
+                ],
+            },
+            "@/lib/paymentBanks": {
+                FALLBACK_PAYMENT_BANK_KEYS: ["cbe", "telebirr"],
+                paymentBankLabel: k => k,
+            },
+            "@/domains/payments/ui/PaymentReceiptPreview": {
+                __esModule: true,
+                default: ({ label }) => h("span", null, label),
+            },
+        });
+
+        const { CashReport } = loadTsModule(
+            "src/domains/reporting/ui/manager-reports/CashPaymentDetailsReport.tsx",
+            mocks,
+        );
+
+        const host = document.createElement("div");
+        document.body.appendChild(host);
+        const root = createRoot(host);
+        act(() => {
+            root.render(
+                h(CashReport, {
+                    data: {
+                        dropCount: 0,
+                        cashDropped: "0",
+                        cashReceived: "0",
+                        pendingDropAmount: "0",
+                        disputedAmount: "0",
+                        varianceTotal: "0",
+                        undroppedCashTotal: "0",
+                        collectionsByChannel: [
+                            {
+                                channel: "cash",
+                                label: "CASH",
+                                amount: "1000.00",
+                                count: 1,
+                            },
+                        ],
+                        byWaiter: [],
+                    },
+                }),
+            );
+        });
+        const changeBtn = [...host.querySelectorAll("button")].find(b =>
+            b.textContent.includes("Change"),
+        );
+        const cleanup = () => {
+            act(() => root.unmount());
+            host.remove();
+        };
+        return { changeBtn, cleanup };
+    }
+
+    const mgr = renderForRole("manager", false);
+    assert.ok(mgr.changeBtn);
+    assert.equal(mgr.changeBtn.disabled, false);
+    mgr.cleanup();
+
+    const lockedMgr = renderForRole("manager", true);
+    assert.ok(lockedMgr.changeBtn);
+    assert.equal(lockedMgr.changeBtn.disabled, true);
+    lockedMgr.cleanup();
+
+    const cashier = renderForRole("cashier", false);
+    assert.equal(cashier.changeBtn, undefined);
+    cashier.cleanup();
 });

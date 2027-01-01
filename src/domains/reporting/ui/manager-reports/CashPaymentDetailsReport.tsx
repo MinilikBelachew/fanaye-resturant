@@ -2,9 +2,11 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { Search } from "lucide-react";
+import { ArrowLeftRight, Search } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { useAppSelector } from "@/context/hooks";
+import { selectCurrentStaff } from "@/domains/ordering/application/selectors";
 import {
     usePaymentDetailsQuery,
     type ManagerReportsData,
@@ -12,6 +14,10 @@ import {
 } from "@/context/services/managerReportsApi";
 import { formatEtb } from "@/lib/money";
 import { cn } from "@/lib/utils";
+import CorrectPaymentChannelModal, {
+    type CorrectablePayment,
+} from "@/domains/payments/ui/CorrectPaymentChannelModal";
+import PaymentReceiptPreview from "@/domains/payments/ui/PaymentReceiptPreview";
 
 export function CashReport({
     data,
@@ -25,24 +31,32 @@ export function CashReport({
     to?: string;
 }) {
     const t = useTranslations("managerReports");
+    const staff = useAppSelector(selectCurrentStaff);
+    const canCorrectChannel =
+        staff?.role === "manager" || staff?.role === "owner";
     const [selectedChannel, setSelectedChannel] = useState<string>("all");
     const [selectedWaiterId, setSelectedWaiterId] = useState<string>("");
     const [onlyExtra, setOnlyExtra] = useState<boolean>(false);
     const [search, setSearch] = useState<string>("");
     const [page, setPage] = useState<number>(1);
+    const [editingPayment, setEditingPayment] =
+        useState<CorrectablePayment | null>(null);
 
-    const { data: detailsRes, isFetching: loadingDetails } =
-        usePaymentDetailsQuery({
-            period,
-            from,
-            to,
-            channel: selectedChannel,
-            waiterId: selectedWaiterId || undefined,
-            onlyExtra,
-            search: search.trim() || undefined,
-            page,
-            limit: 15,
-        });
+    const {
+        data: detailsRes,
+        isFetching: loadingDetails,
+        refetch: refetchDetails,
+    } = usePaymentDetailsQuery({
+        period,
+        from,
+        to,
+        channel: selectedChannel,
+        waiterId: selectedWaiterId || undefined,
+        onlyExtra,
+        search: search.trim() || undefined,
+        page,
+        limit: 15,
+    });
 
     const details = detailsRes?.data;
 
@@ -333,6 +347,11 @@ export function CashReport({
                                         <th className="px-4 py-2.5 text-right">
                                             {t("cashDetails.colExtraGap")}
                                         </th>
+                                        {canCorrectChannel ? (
+                                            <th className="px-4 py-2.5 text-right">
+                                                Action
+                                            </th>
+                                        ) : null}
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-hairline">
@@ -363,7 +382,15 @@ export function CashReport({
                                                     </Badge>
                                                 </td>
                                                 <td className="px-4 py-2.5 font-mono text-[12px] text-slate-gray">
-                                                    {item.reference || "—"}
+                                                    <PaymentReceiptPreview
+                                                        path={
+                                                            item.receiptImagePath
+                                                        }
+                                                        label={
+                                                            item.reference ||
+                                                            "—"
+                                                        }
+                                                    />
                                                 </td>
                                                 <td className="whitespace-nowrap px-4 py-2.5 text-right font-semibold tabular-nums">
                                                     {formatEtb(
@@ -390,6 +417,67 @@ export function CashReport({
                                                         </span>
                                                     )}
                                                 </td>
+                                                {canCorrectChannel ? (
+                                                    <td className="whitespace-nowrap px-4 py-2.5 text-right">
+                                                        <Button
+                                                            type="button"
+                                                            size="sm"
+                                                            variant="outline"
+                                                            disabled={Boolean(
+                                                                item.dailyCloseLocked,
+                                                            )}
+                                                            title={
+                                                                item.dailyCloseLocked
+                                                                    ? "Daily close is locked for this date"
+                                                                    : "Change payment channel"
+                                                            }
+                                                            onClick={() =>
+                                                                setEditingPayment(
+                                                                    {
+                                                                        paymentId:
+                                                                            item.id,
+                                                                        billNumber:
+                                                                            item.billNumber,
+                                                                        waiterName:
+                                                                            item.waiterName,
+                                                                        tableName:
+                                                                            item.tableName,
+                                                                        amount: item.amount,
+                                                                        method:
+                                                                            item.method ??
+                                                                            (item.channel ===
+                                                                            "cash"
+                                                                                ? "CASH"
+                                                                                : "TRANSFER"),
+                                                                        bankProvider:
+                                                                            item.bankProvider ??
+                                                                            (item.channel !==
+                                                                            "cash"
+                                                                                ? item.channel
+                                                                                : null),
+                                                                        transferChannel:
+                                                                            item.transferChannel ??
+                                                                            null,
+                                                                        channelLabel:
+                                                                            item.channelLabel,
+                                                                        reference:
+                                                                            item.reference,
+                                                                        verifiedAmount:
+                                                                            item.verifiedAmount ??
+                                                                            null,
+                                                                        receiptImagePath:
+                                                                            item.receiptImagePath ??
+                                                                            null,
+                                                                    },
+                                                                )
+                                                            }
+                                                            className="h-7 gap-1 px-2 text-[11px]"
+                                                        >
+                                                            <ArrowLeftRight className="size-3" />
+                                                            Change
+                                                        </Button>
+                                                    </td>
+                                                ) : null}
                                             </tr>
                                         );
                                     })}
@@ -435,6 +523,13 @@ export function CashReport({
                     </>
                 )}
             </section>
+            <CorrectPaymentChannelModal
+                payment={editingPayment}
+                onClose={() => setEditingPayment(null)}
+                onCorrected={() => {
+                    void refetchDetails();
+                }}
+            />
         </>
     );
 }

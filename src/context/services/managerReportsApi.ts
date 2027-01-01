@@ -300,16 +300,23 @@ export interface PaymentChannelDetailsData {
     }>;
     items: Array<{
         id: string;
+        billId?: string;
+        businessDate?: string;
+        dailyCloseLocked?: boolean;
         paidAt: string;
         waiterName: string;
         tableName: string;
         billNumber: string;
+        method?: string;
+        transferChannel?: string | null;
+        bankProvider?: string | null;
         channel: string;
         channelLabel: string;
         amount: string;
         verifiedAmount?: string | null;
         extraGap?: string;
         reference: string | null;
+        receiptImagePath?: string | null;
         status: string;
     }>;
     pagination: {
@@ -342,7 +349,14 @@ export const managerReportsApi = api.injectEndpoints({
                     ...(to ? { to } : {}),
                 },
             }),
-            providesTags: ["Approvals", "Floor", "Station", "Inventory"],
+            providesTags: [
+                "Approvals",
+                "Floor",
+                "Station",
+                "Inventory",
+                "Cash",
+                "Bill",
+            ],
         }),
         fbReport: builder.query<
             { data: FbReportData },
@@ -398,7 +412,7 @@ export const managerReportsApi = api.injectEndpoints({
                     ...(search ? { search } : {}),
                 },
             }),
-            providesTags: ["Floor", "Approvals"],
+            providesTags: ["Floor", "Approvals", "Cash", "Bill"],
         }),
     }),
 });

@@ -200,6 +200,7 @@ export type SettledBillPaymentItem = {
     settledAt?: string | null;
     cancelledAt?: string | null;
     collectorName?: string | null;
+    receiptImagePath?: string | null;
 };
 
 export type SettledBillSummary = {

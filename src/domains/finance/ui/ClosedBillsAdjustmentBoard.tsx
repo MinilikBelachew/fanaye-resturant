@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import {
     AlertTriangle,
+    ArrowLeftRight,
     Calendar,
     CheckCircle2,
     History,
@@ -29,6 +30,9 @@ import type {
 import AdjustOrderItemModal, {
     type AdjustableOrderItem,
 } from "@/domains/orders/ui/AdjustOrderItemModal";
+import CorrectPaymentChannelModal, {
+    type CorrectablePayment,
+} from "@/domains/payments/ui/CorrectPaymentChannelModal";
 import { formatEtb } from "@/lib/money";
 import { paymentBankLabel } from "@/lib/paymentBanks";
 import { toast } from "@/lib/toast";
@@ -76,6 +80,8 @@ export default function ClosedBillsAdjustmentBoard() {
     const [adjustItem, setAdjustItem] = useState<AdjustableOrderItem | null>(
         null,
     );
+    const [correctingPayment, setCorrectingPayment] =
+        useState<CorrectablePayment | null>(null);
     const [voidPanelOpen, setVoidPanelOpen] = useState(false);
     const [voidReason, setVoidReason] = useState("");
     const [voidMethod, setVoidMethod] = useState<"CASH" | "TRANSFER">("CASH");
@@ -724,18 +730,68 @@ export default function ClosedBillsAdjustmentBoard() {
                                                         </span>
                                                     ) : null}
                                                 </div>
-                                                <span
-                                                    className={cn(
-                                                        "font-semibold tabular-nums",
-                                                        p.status ===
-                                                            "CANCELLED" &&
-                                                            "line-through text-slate-gray",
-                                                    )}
-                                                >
-                                                    {formatEtb(
-                                                        Number(p.amount),
-                                                    )}
-                                                </span>
+                                                <div className="flex items-center gap-2">
+                                                    <span
+                                                        className={cn(
+                                                            "font-semibold tabular-nums",
+                                                            p.status ===
+                                                                "CANCELLED" &&
+                                                                "line-through text-slate-gray",
+                                                        )}
+                                                    >
+                                                        {formatEtb(
+                                                            Number(p.amount),
+                                                        )}
+                                                    </span>
+                                                    {!detail.dailyCloseLocked &&
+                                                    [
+                                                        "SETTLED",
+                                                        "VERIFIED",
+                                                        "COLLECTED",
+                                                    ].includes(p.status) ? (
+                                                        <Button
+                                                            type="button"
+                                                            size="sm"
+                                                            variant="outline"
+                                                            className="h-6 gap-1 px-2 text-[11px]"
+                                                            onClick={() =>
+                                                                setCorrectingPayment(
+                                                                    {
+                                                                        paymentId:
+                                                                            p.paymentId,
+                                                                        billNumber:
+                                                                            detail
+                                                                                .bill
+                                                                                .billNumber,
+                                                                        waiterName:
+                                                                            p.collectorName ??
+                                                                            detail.waiterName,
+                                                                        tableName:
+                                                                            detail.tableDisplayName,
+                                                                        amount: p.amount,
+                                                                        method: p.method,
+                                                                        bankProvider:
+                                                                            p.bankProvider ??
+                                                                            null,
+                                                                        transferChannel:
+                                                                            p.transferChannel ??
+                                                                            null,
+                                                                        channelLabel:
+                                                                            formatPaymentChannelLabel(
+                                                                                p,
+                                                                            ),
+                                                                        receiptImagePath:
+                                                                            p.receiptImagePath ??
+                                                                            null,
+                                                                    },
+                                                                )
+                                                            }
+                                                        >
+                                                            <ArrowLeftRight className="size-3" />
+                                                            Change
+                                                        </Button>
+                                                    ) : null}
+                                                </div>
                                             </div>
                                         ))}
                                     </div>
@@ -889,6 +945,15 @@ export default function ClosedBillsAdjustmentBoard() {
                 }
                 onClose={() => setAdjustItem(null)}
                 onAdjusted={() => {
+                    void refetchList();
+                    if (selectedBillId) void refetchDetail();
+                }}
+            />
+
+            <CorrectPaymentChannelModal
+                payment={correctingPayment}
+                onClose={() => setCorrectingPayment(null)}
+                onCorrected={() => {
                     void refetchList();
                     if (selectedBillId) void refetchDetail();
                 }}

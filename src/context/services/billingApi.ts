@@ -656,6 +656,50 @@ export const billingApi = api.injectEndpoints({
                 "Finance",
             ],
         }),
+        correctPaymentChannel: builder.mutation<
+            {
+                data: {
+                    paymentId: string;
+                    billId: string;
+                    billNumber: string;
+                    method: string;
+                    transferChannel: string | null;
+                    bankProvider: string | null;
+                    verifiedAmount: string | null;
+                    extraGap: string;
+                    receiptImagePath: string | null;
+                };
+            },
+            {
+                paymentId: string;
+                method: "CASH" | "TRANSFER";
+                bankProvider?: string;
+                transferChannel?: "TELEBIRR" | "BANK";
+                fileId?: string;
+                reference?: string;
+                verifiedAmount?: string;
+                reason: string;
+            }
+        >({
+            query: ({ paymentId, ...body }) => ({
+                url: `/payments/${paymentId}/channel`,
+                method: "PATCH",
+                body,
+            }),
+            invalidatesTags: [
+                "Approvals",
+                "Floor",
+                "Station",
+                "Order",
+                "Bill",
+                "Inventory",
+                "DailyClose",
+                "Cash",
+                "Reconciliation",
+                "Audit",
+                "Finance",
+            ],
+        }),
     }),
 });
 
@@ -671,6 +715,7 @@ export const {
     useSettledBillsHistoryQuery,
     useBillAdjustmentDetailQuery,
     useVoidBillPaymentsMutation,
+    useCorrectPaymentChannelMutation,
     useGenerateBillMutation,
     usePayCashMutation,
     usePayTransferMutation,
