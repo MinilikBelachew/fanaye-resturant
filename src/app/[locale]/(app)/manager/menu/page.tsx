@@ -49,6 +49,7 @@ function resolveStationName(
     stationId: string,
     stationsList: Array<{ id: string; name: string }>,
     tStations: ReturnType<typeof useTranslations<"stationDefaults">>,
+    packagingLabel: string,
 ): string {
     const fromMeta = stationsList.find(s => s.id === stationId);
     if (fromMeta) return fromMeta.name;
@@ -68,6 +69,7 @@ function resolveStationName(
         s => s.id === stationId || s.code === stationId,
     );
     if (fromDefault) return fromDefault.name;
+    if (!stationId) return packagingLabel;
     return stationId || tStations("kitchenName");
 }
 
@@ -252,13 +254,23 @@ export default function ManagerMenuPage() {
                 id: "station",
                 header: t("colStation"),
                 sortValue: row =>
-                    resolveStationName(row.stationId, stations, tStations),
+                    resolveStationName(
+                        row.stationId,
+                        stations,
+                        tStations,
+                        t("packagingStation"),
+                    ),
                 cell: row => (
                     <Badge
                         variant="secondary"
                         className="bg-secondary/80 font-medium text-[11px] text-foreground"
                     >
-                        {resolveStationName(row.stationId, stations, tStations)}
+                        {resolveStationName(
+                            row.stationId,
+                            stations,
+                            tStations,
+                            t("packagingStation"),
+                        )}
                     </Badge>
                 ),
             },

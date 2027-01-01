@@ -34,7 +34,8 @@ export type WaiterMenuItem = {
     remainingQty?: number | null;
     categoryId: string | null;
     categoryName: string;
-    station: { id: string; name: string };
+    requiresPreparation?: boolean;
+    station: { id: string; name: string } | null;
     expectedPrepMinutes: number | null;
     imageKey?: string | null;
     imageFileId?: string | null;

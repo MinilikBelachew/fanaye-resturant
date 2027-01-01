@@ -34,7 +34,8 @@ export type AdminMenuItem = {
     available: boolean;
     categoryId: string | null;
     categoryName: string;
-    preparationStationId: string;
+    requiresPreparation: boolean;
+    preparationStationId: string | null;
     stationName: string;
     expectedPrepMinutes: number | null;
     status: string;
@@ -97,7 +98,8 @@ export type CreateAdminMenuItemBody = {
     name: string;
     description?: string;
     price: string;
-    preparationStationId: string;
+    requiresPreparation?: boolean;
+    preparationStationId?: string | null;
     categoryName?: string;
     categoryId?: string;
     expectedPrepMinutes?: number;

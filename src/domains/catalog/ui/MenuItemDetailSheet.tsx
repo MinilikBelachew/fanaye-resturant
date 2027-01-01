@@ -95,10 +95,12 @@ export default function MenuItemDetailSheet({
     const matchingStation = stations.find(s => s.id === item.stationId);
     const stationMeta = STATION_META[item.stationId];
     const stationLabel =
-        matchingStation?.name ||
-        (stationMeta ? tStations(stationMeta.labelKey) : "") ||
-        item.category ||
-        tStations("kitchenName");
+        item.requiresPreparation === false
+            ? t("packagingStation")
+            : matchingStation?.name ||
+              (stationMeta ? tStations(stationMeta.labelKey) : "") ||
+              item.category ||
+              tStations("kitchenName");
     const StationIcon = stationMeta?.icon || CookingPot;
     const stationColorClass =
         stationMeta?.color ||
@@ -215,15 +217,17 @@ export default function MenuItemDetailSheet({
                                 <p className="text-[20px] font-semibold text-foreground">
                                     {formatEtb(item.price)}
                                 </p>
-                                <div className="mt-0.5 flex items-center justify-end gap-1 text-[12px] text-slate-gray">
-                                    <Clock className="size-3.5" />
-                                    <span>
-                                        {tSheets("detail.prepMinutes", {
-                                            minutes:
-                                                item.expectedPreparationMinutes,
-                                        })}
-                                    </span>
-                                </div>
+                                {item.requiresPreparation === false ? null : (
+                                    <div className="mt-0.5 flex items-center justify-end gap-1 text-[12px] text-slate-gray">
+                                        <Clock className="size-3.5" />
+                                        <span>
+                                            {tSheets("detail.prepMinutes", {
+                                                minutes:
+                                                    item.expectedPreparationMinutes,
+                                            })}
+                                        </span>
+                                    </div>
+                                )}
                             </div>
                         </div>
                     </div>

@@ -24,6 +24,8 @@ export default function AddMenuItemSheet(props: AddMenuItemSheetProps) {
         name,
         price,
         stationId,
+        requiresPreparation,
+        setRequiresPreparation,
         available,
         setAvailable,
         submitError,
@@ -91,8 +93,46 @@ export default function AddMenuItemSheet(props: AddMenuItemSheetProps) {
 
                     <hr className="border-hairline" />
 
-                    {/* Fulfillment Station */}
-                    <StationPicker editor={editor} />
+                    <div className="flex items-center justify-between rounded-[12px] border border-hairline bg-surface-ivory p-3">
+                        <div>
+                            <p className="text-[13px] font-medium text-foreground">
+                                {t("packagingItem")}
+                            </p>
+                            <p className="text-[11px] text-slate-gray">
+                                {t("packagingItemHint")}
+                            </p>
+                        </div>
+                        <button
+                            type="button"
+                            onClick={() =>
+                                setRequiresPreparation(!requiresPreparation)
+                            }
+                            className={cn(
+                                "flex h-6 w-11 items-center rounded-full p-0.5 transition-colors",
+                                !requiresPreparation
+                                    ? "bg-emerald-600"
+                                    : "bg-slate-300",
+                            )}
+                            aria-pressed={!requiresPreparation}
+                        >
+                            <div
+                                className={cn(
+                                    "size-5 rounded-full bg-white shadow-sm transition-transform",
+                                    !requiresPreparation
+                                        ? "translate-x-5"
+                                        : "translate-x-0",
+                                )}
+                            />
+                        </button>
+                    </div>
+
+                    {requiresPreparation ? (
+                        <StationPicker editor={editor} />
+                    ) : (
+                        <p className="text-[12px] text-slate-gray">
+                            {t("packagingNoStation")}
+                        </p>
+                    )}
 
                     <hr className="border-hairline" />
 
@@ -165,7 +205,11 @@ export default function AddMenuItemSheet(props: AddMenuItemSheetProps) {
                         <Button
                             type="submit"
                             form="add-menu-item-form"
-                            disabled={!name.trim() || !stationId || saving}
+                            disabled={
+                                !name.trim() ||
+                                (requiresPreparation && !stationId) ||
+                                saving
+                            }
                             className="h-9 flex items-center gap-1.5 rounded-full bg-brand px-5 text-[13px] text-white hover:bg-brand-deep"
                         >
                             {saving ? (

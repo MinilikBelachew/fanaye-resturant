@@ -22,7 +22,8 @@ export function adminMenuItemToCatalog(
         description: item.description ?? "",
         category: item.categoryName,
         price: Number(item.price),
-        stationId: item.preparationStationId,
+        stationId: item.preparationStationId ?? "",
+        requiresPreparation: item.requiresPreparation !== false,
         expectedPreparationMinutes: item.expectedPrepMinutes ?? 0,
         available: item.available,
         image:

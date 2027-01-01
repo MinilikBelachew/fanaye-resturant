@@ -165,9 +165,7 @@ export function useOrderMenu({
         if (item.modifierGroups.length > 0) {
             setDraft({ ...existing });
             setEditingId(existing.id);
-            return;
         }
-        changeLineQty(existing.id, 1);
     }
 
     function openCustomize(item: MenuItem) {

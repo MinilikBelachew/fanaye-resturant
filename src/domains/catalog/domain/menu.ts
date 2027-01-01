@@ -13,6 +13,7 @@ export interface MenuItem {
     /** Active timed pricing rule label (Happy Hour / Peak). */
     priceRuleName?: string | null;
     stationId: StationId;
+    requiresPreparation?: boolean;
     expectedPreparationMinutes: number;
     available: boolean;
     remainingQty?: number | null;

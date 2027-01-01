@@ -64,6 +64,8 @@ export default function MenuGrid({ order }: { order: OrderMenuState }) {
                         const count = counts.get(item.id) ?? 0;
                         const hasCustom = item.modifierGroups.length > 0;
                         const inTicket = count > 0;
+                        const canSelectCard =
+                            item.available && (!inTicket || hasCustom);
 
                         const priceBlock = (
                             <div className="min-w-0">
@@ -156,8 +158,13 @@ export default function MenuGrid({ order }: { order: OrderMenuState }) {
                                 {/* Compact image on phone/tablet — hidden when hideImages is on */}
                                 {!hideImages ? (
                                     <div
-                                        className="relative h-[88px] w-full cursor-pointer overflow-hidden bg-muted/40 sm:h-[100px] md:h-[112px] lg:aspect-[16/10] lg:h-auto"
-                                        onClick={() => selectItem(item)}
+                                        className={cn(
+                                            "relative h-[88px] w-full overflow-hidden bg-muted/40 sm:h-[100px] md:h-[112px] lg:aspect-[16/10] lg:h-auto",
+                                            canSelectCard && "cursor-pointer",
+                                        )}
+                                        onClick={() => {
+                                            if (canSelectCard) selectItem(item);
+                                        }}
                                     >
                                         {item.image ? (
                                             <img
@@ -218,8 +225,14 @@ export default function MenuGrid({ order }: { order: OrderMenuState }) {
 
                                 <div className="flex flex-1 flex-col justify-between p-2 sm:p-2.5">
                                     <div
-                                        className="cursor-pointer"
-                                        onClick={() => selectItem(item)}
+                                        className={
+                                            canSelectCard
+                                                ? "cursor-pointer"
+                                                : undefined
+                                        }
+                                        onClick={() => {
+                                            if (canSelectCard) selectItem(item);
+                                        }}
                                     >
                                         {hideImages ? (
                                             <div className="mb-1.5 flex items-center justify-between gap-1.5">

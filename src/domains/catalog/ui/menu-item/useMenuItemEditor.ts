@@ -144,6 +144,7 @@ export function useMenuItemEditor({
     const [description, setDescription] = useState("");
     const [price, setPrice] = useState<string>("250");
     const [stationId, setStationId] = useState<string>("");
+    const [requiresPreparation, setRequiresPreparation] = useState(true);
     const [category, setCategory] = useState(() => tStations("kitchenName"));
     const [expectedPrepMinutes, setExpectedPrepMinutes] = useState<number | "">(
         12,
@@ -214,6 +215,7 @@ export function useMenuItemEditor({
             setDescription(initialItem.description);
             setPrice(String(initialItem.price));
             setStationId(initialItem.stationId || defaultStationId);
+            setRequiresPreparation(initialItem.requiresPreparation !== false);
             setCategory(initialItem.category);
             setExpectedPrepMinutes(initialItem.expectedPreparationMinutes);
             setImageFileId(initialItem.imageFileId ?? null);
@@ -241,6 +243,7 @@ export function useMenuItemEditor({
             setDescription("");
             setPrice("250");
             setStationId(defaultStationId);
+            setRequiresPreparation(true);
             setCategory(metaData?.data.categories[0]?.name || "");
             setExpectedPrepMinutes(stations[0]?.avgPrepMin || 12);
             setImageFileId(null);
@@ -561,10 +564,14 @@ export function useMenuItemEditor({
             name,
             description,
             price,
-            stationId,
+            stationId: requiresPreparation ? stationId : "",
+            requiresPreparation,
             category,
-            expectedPrepMinutes:
-                expectedPrepMinutes === "" ? 10 : expectedPrepMinutes,
+            expectedPrepMinutes: requiresPreparation
+                ? expectedPrepMinutes === ""
+                    ? 10
+                    : expectedPrepMinutes
+                : 0,
             available,
         });
         if (!parsed.success) {
@@ -582,15 +589,24 @@ export function useMenuItemEditor({
             name: values.name,
             description:
                 values.description ||
-                t("defaultDescription", { name: values.name }),
+                (values.requiresPreparation
+                    ? t("defaultDescription", { name: values.name })
+                    : values.name),
             price: finalPrice,
-            preparationStationId: values.stationId,
+            requiresPreparation: values.requiresPreparation,
+            preparationStationId: values.requiresPreparation
+                ? values.stationId
+                : null,
             categoryName:
                 values.category ||
                 newCategoryName.trim() ||
-                stations.find(s => s.id === values.stationId)?.name ||
-                tStations("kitchenName"),
-            expectedPrepMinutes: values.expectedPrepMinutes,
+                (values.requiresPreparation
+                    ? stations.find(s => s.id === values.stationId)?.name ||
+                      tStations("kitchenName")
+                    : t("packagingStation")),
+            expectedPrepMinutes: values.requiresPreparation
+                ? values.expectedPrepMinutes
+                : undefined,
             available: values.available,
             badge: badge?.trim() ? badge.trim().slice(0, 40) : null,
             ...(imageFileId
@@ -633,7 +649,9 @@ export function useMenuItemEditor({
 
     const saving = creating || updating || uploading;
     const matchingStation = stations.find(s => s.id === stationId);
-    const stationLabel = matchingStation?.name || tStations("kitchenName");
+    const stationLabel = !requiresPreparation
+        ? t("packagingStation")
+        : matchingStation?.name || tStations("kitchenName");
     const StationIcon = stationIconForName(stationLabel);
     const effectiveImage = uploadPreviewUrl;
 
@@ -681,6 +699,8 @@ export function useMenuItemEditor({
         price,
         setPrice,
         stationId,
+        requiresPreparation,
+        setRequiresPreparation,
         category,
         setCategory,
         expectedPrepMinutes,

@@ -18,6 +18,7 @@ export default function ItemDetails({
         setPrice,
         expectedPrepMinutes,
         setExpectedPrepMinutes,
+        requiresPreparation,
     } = editor;
     return (
         <div className="space-y-3.5">
@@ -96,58 +97,64 @@ export default function ItemDetails({
                     </div>
                 </div>
 
-                <div>
-                    <label className="text-[13px] font-medium text-foreground">
-                        {t("prepTime")}
-                    </label>
-                    <div className="mt-1 flex items-center gap-1.5">
-                        <Input
-                            type="number"
-                            min="1"
-                            max="120"
-                            value={expectedPrepMinutes}
-                            onChange={e => {
-                                const val = e.target.value;
-                                if (val === "") {
-                                    setExpectedPrepMinutes("");
-                                } else {
-                                    const num = parseInt(val, 10);
-                                    setExpectedPrepMinutes(
-                                        isNaN(num) ? "" : num,
-                                    );
-                                }
-                            }}
-                            onBlur={() => {
-                                if (
-                                    expectedPrepMinutes === "" ||
-                                    Number(expectedPrepMinutes) < 1
-                                ) {
-                                    setExpectedPrepMinutes(5);
-                                } else if (Number(expectedPrepMinutes) > 120) {
-                                    setExpectedPrepMinutes(120);
-                                }
-                            }}
-                            className="h-10 rounded-[10px] bg-card text-[13px]"
-                        />
-                        <div className="flex gap-1 shrink-0">
-                            {[5, 10, 15].map(min => (
-                                <button
-                                    key={min}
-                                    type="button"
-                                    onClick={() => setExpectedPrepMinutes(min)}
-                                    className={cn(
-                                        "rounded-full border px-2 py-1 text-[11px] font-medium transition-colors",
-                                        Number(expectedPrepMinutes) === min
-                                            ? "border-brand bg-brand text-white"
-                                            : "border-hairline bg-secondary text-slate-gray hover:text-foreground",
-                                    )}
-                                >
-                                    {min}m
-                                </button>
-                            ))}
+                {requiresPreparation ? (
+                    <div>
+                        <label className="text-[13px] font-medium text-foreground">
+                            {t("prepTime")}
+                        </label>
+                        <div className="mt-1 flex items-center gap-1.5">
+                            <Input
+                                type="number"
+                                min="1"
+                                max="120"
+                                value={expectedPrepMinutes}
+                                onChange={e => {
+                                    const val = e.target.value;
+                                    if (val === "") {
+                                        setExpectedPrepMinutes("");
+                                    } else {
+                                        const num = parseInt(val, 10);
+                                        setExpectedPrepMinutes(
+                                            isNaN(num) ? "" : num,
+                                        );
+                                    }
+                                }}
+                                onBlur={() => {
+                                    if (
+                                        expectedPrepMinutes === "" ||
+                                        Number(expectedPrepMinutes) < 1
+                                    ) {
+                                        setExpectedPrepMinutes(5);
+                                    } else if (
+                                        Number(expectedPrepMinutes) > 120
+                                    ) {
+                                        setExpectedPrepMinutes(120);
+                                    }
+                                }}
+                                className="h-10 rounded-[10px] bg-card text-[13px]"
+                            />
+                            <div className="flex gap-1 shrink-0">
+                                {[5, 10, 15].map(min => (
+                                    <button
+                                        key={min}
+                                        type="button"
+                                        onClick={() =>
+                                            setExpectedPrepMinutes(min)
+                                        }
+                                        className={cn(
+                                            "rounded-full border px-2 py-1 text-[11px] font-medium transition-colors",
+                                            Number(expectedPrepMinutes) === min
+                                                ? "border-brand bg-brand text-white"
+                                                : "border-hairline bg-secondary text-slate-gray hover:text-foreground",
+                                        )}
+                                    >
+                                        {min}m
+                                    </button>
+                                ))}
+                            </div>
                         </div>
                     </div>
-                </div>
+                ) : null}
             </div>
         </div>
     );
