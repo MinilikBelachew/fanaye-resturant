@@ -158,7 +158,16 @@ export function normalizeMenuPriceRule(
     const targetsRaw = Array.isArray(raw.targets) ? raw.targets : [];
     const targets: MenuPriceRuleTarget[] = targetsRaw.map(t => {
         const row = (t ?? {}) as Record<string, unknown>;
+        const rawFixedPrice = row.fixedPrice;
+        const fixedPrice =
+            typeof rawFixedPrice === "string" && rawFixedPrice.trim() !== ""
+                ? rawFixedPrice
+                : typeof rawFixedPrice === "number" &&
+                    Number.isFinite(rawFixedPrice)
+                  ? String(rawFixedPrice)
+                  : null;
         return {
+            fixedPrice,
             menuItemId:
                 typeof row.menuItemId === "string" ? row.menuItemId : null,
             menuCategoryId:

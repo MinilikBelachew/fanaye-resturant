@@ -448,13 +448,21 @@ export function useStationCounter({ role }: StationCounterPageProps) {
         }
     }
 
-    async function handleRequestBill(order: StationDirectOrderRow) {
+    async function handleRequestBill(
+        order: StationDirectOrderRow,
+        opts?: { navigateToTabs?: boolean },
+    ) {
         try {
             await requestBill({
                 outsideOrderId: order.id,
                 expectedOutsideOrderVersion: order.version,
             }).unwrap();
             toast.success(t("billRequestedTitle"), t("billRequestedBody"));
+            if (opts?.navigateToTabs) {
+                setSelectedOrderId(order.id);
+                clearChairSelection();
+                setActiveTab("tabs");
+            }
             void refetch();
         } catch (err) {
             toast.fromUnknown(err, t("billError"));

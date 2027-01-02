@@ -39,8 +39,16 @@ export default function CounterOrder({
         openModifierPicker,
         updateQty,
         handleSubmitOrder,
+        handleRequestBill,
     } = counter;
     if (selectedChair === null) return null;
+    const openChairItems = (selectedChairOrder?.items ?? []).filter(
+        it => it.state !== "CANCELLED",
+    );
+    const existingChairTotal = selectedChairOrder
+        ? Number(selectedChairOrder.estimatedTotal)
+        : 0;
+    const combinedChairTotal = existingChairTotal + cartTotal;
     return (
         <div
             className={cn(
@@ -175,6 +183,42 @@ export default function CounterOrder({
                 id="counter-cart"
                 className="flex h-fit flex-col gap-4 rounded-2xl border border-hairline bg-card p-4 lg:sticky lg:top-4"
             >
+                {selectedChairOrder && openChairItems.length > 0 ? (
+                    <div
+                        data-testid="open-chair-items"
+                        className="space-y-2 rounded-xl border border-amber-200/80 bg-amber-50/60 p-3 dark:border-amber-800/60 dark:bg-amber-950/30"
+                    >
+                        <div className="flex items-center justify-between gap-2">
+                            <span className="text-xs font-semibold text-amber-950 dark:text-amber-100">
+                                {t("openChairItemsHeading", {
+                                    chair: chairLabel(selectedChair),
+                                })}
+                            </span>
+                            <span className="text-xs font-bold text-amber-900 dark:text-amber-200">
+                                {formatEtb(existingChairTotal)}
+                            </span>
+                        </div>
+                        <div className="max-h-[140px] space-y-1 overflow-y-auto pr-1">
+                            {openChairItems.map(it => (
+                                <div
+                                    key={it.id}
+                                    className="flex items-start justify-between gap-2 text-[11px]"
+                                >
+                                    <span className="min-w-0 text-amber-950/90 dark:text-amber-100/90">
+                                        {it.quantity}× {it.itemName}
+                                        {it.modifiers.length > 0
+                                            ? ` (${it.modifiers.join(", ")})`
+                                            : ""}
+                                    </span>
+                                    <span className="shrink-0 font-medium text-amber-950 dark:text-amber-100">
+                                        {formatEtb(Number(it.lineTotal))}
+                                    </span>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                ) : null}
+
                 <div className="flex items-center justify-between border-b border-hairline pb-3">
                     <h2 className="text-[15px] font-semibold text-foreground">
                         {t("cartTitle")}
@@ -185,10 +229,14 @@ export default function CounterOrder({
                 </div>
 
                 {cart.length === 0 ? (
-                    <p className="py-8 text-center text-xs text-slate-gray">
-                        {t("emptyCartForChair", {
-                            chair: chairLabel(selectedChair),
-                        })}
+                    <p className="py-6 text-center text-xs text-slate-gray">
+                        {selectedChairOrder
+                            ? t("openChairCartHint", {
+                                  chair: chairLabel(selectedChair),
+                              })
+                            : t("emptyCartForChair", {
+                                  chair: chairLabel(selectedChair),
+                              })}
                     </p>
                 ) : (
                     <div className="max-h-[260px] space-y-2.5 overflow-y-auto pr-1">
@@ -252,25 +300,59 @@ export default function CounterOrder({
                 </label>
 
                 <div className="space-y-2 border-t border-hairline pt-3">
+                    {selectedChairOrder ? (
+                        <div className="flex items-center justify-between rounded-xl bg-secondary/50 px-3 py-2 text-xs">
+                            <span className="font-medium text-foreground">
+                                {t("chairBillTotalLabel")}
+                            </span>
+                            <span className="font-bold text-primary">
+                                {formatEtb(combinedChairTotal)}
+                            </span>
+                        </div>
+                    ) : null}
                     <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-gray">
                         {t("directCollectHeading")}
                     </p>
                     <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                        <Button
-                            type="button"
-                            disabled={
-                                submitting ||
-                                requestingBill ||
-                                cart.length === 0
-                            }
-                            onClick={() =>
-                                void handleSubmitOrder("self_request_bill")
-                            }
-                            className="h-10 rounded-xl text-xs font-semibold"
-                        >
-                            <ReceiptText className="mr-1.5 size-3.5" />
-                            {t("placeAndRequestBill")}
-                        </Button>
+                        {selectedChairOrder &&
+                        openChairItems.length > 0 &&
+                        cart.length === 0 ? (
+                            <Button
+                                type="button"
+                                disabled={submitting || requestingBill}
+                                onClick={() =>
+                                    void handleRequestBill(selectedChairOrder, {
+                                        navigateToTabs: true,
+                                    })
+                                }
+                                className="h-10 rounded-xl text-xs font-semibold"
+                            >
+                                <ReceiptText className="mr-1.5 size-3.5" />
+                                {t("requestChairBillWithTotal", {
+                                    total: formatEtb(existingChairTotal),
+                                })}
+                            </Button>
+                        ) : (
+                            <Button
+                                type="button"
+                                disabled={
+                                    submitting ||
+                                    requestingBill ||
+                                    cart.length === 0
+                                }
+                                onClick={() =>
+                                    void handleSubmitOrder("self_request_bill")
+                                }
+                                className="h-10 rounded-xl text-xs font-semibold"
+                            >
+                                <ReceiptText className="mr-1.5 size-3.5" />
+                                {selectedChairOrder
+                                    ? t("placeAndRequestFullBill", {
+                                          total: formatEtb(combinedChairTotal),
+                                      })
+                                    : t("placeAndRequestBill")}
+                            </Button>
+                        )}
                         <Button
                             type="button"
                             variant="outline"
