@@ -3,7 +3,10 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { useAppDispatch } from "@/context/hooks";
 import { useVerifyTenantMutation } from "@/context/services/authApi";
-import { useFirstTimeSetupMutation } from "@/context/services/syncApi";
+import {
+    DEFAULT_CLOUD_SYNC_URL,
+    useFirstTimeSetupMutation,
+} from "@/context/services/syncApi";
 import { performSignOut } from "@/domains/identity/application/signOut";
 import { useRouter } from "@/i18n/navigation";
 import { toast } from "@/lib/toast";
@@ -47,7 +50,9 @@ export function useSignInTerminalSetup({
     );
     const [kioskPairPrompt, setKioskPairPrompt] =
         useState<KioskPairPrompt | null>(null);
-    const [setupCloudUrl, setSetupCloudUrl] = useState<string>("");
+    const [setupCloudUrl, setSetupCloudUrl] = useState<string>(
+        DEFAULT_CLOUD_SYNC_URL,
+    );
     const [setupEmail, setSetupEmail] = useState<string>("");
     const [setupPassword, setSetupPassword] = useState<string>("");
     const [setupDownloadImages, setSetupDownloadImages] =

@@ -1,7 +1,7 @@
 "use client";
 import { asApiError } from "@/lib/apiError";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { RestorchSpinner } from "@/components/common/RestorchSpinner";
 import {
@@ -30,6 +30,7 @@ import { Badge } from "@/components/ui/badge";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import {
+    DEFAULT_CLOUD_SYNC_URL,
     useGetSyncStatusQuery,
     usePullAllFromCloudMutation,
     useTriggerSyncNowMutation,
@@ -86,7 +87,8 @@ export default function CloudSyncSection() {
         useUpdateSyncConfigMutation();
 
     // Form states
-    const [cloudUrl, setCloudUrl] = useState("");
+    const [cloudUrl, setCloudUrl] = useState(DEFAULT_CLOUD_SYNC_URL);
+    const hasSyncedStatusUrlRef = useRef(false);
     const [tenantId, setTenantId] = useState("");
     const [token, setToken] = useState("");
     const [downloadImages, setDownloadImages] = useState(true);
@@ -101,12 +103,14 @@ export default function CloudSyncSection() {
 
     useEffect(() => {
         if (status) {
-            if (status.cloudSyncUrl && !cloudUrl)
+            if (status.cloudSyncUrl && !hasSyncedStatusUrlRef.current) {
+                hasSyncedStatusUrlRef.current = true;
                 setCloudUrl(status.cloudSyncUrl);
+            }
             if (status.tenantId && !tenantId) setTenantId(status.tenantId);
             setAutoSync(status.offlineSyncEnabled);
         }
-    }, [status, cloudUrl, tenantId]);
+    }, [status, tenantId]);
 
     const handleInitialPull = async () => {
         if (!cloudUrl.trim() || !tenantId.trim()) {

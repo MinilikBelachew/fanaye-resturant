@@ -1,6 +1,9 @@
 import { api } from "./index";
 import type { LoginResponse } from "@/domains/identity/domain/authContext";
 
+export const DEFAULT_CLOUD_SYNC_URL =
+    process.env.NEXT_PUBLIC_CLOUD_SYNC_URL?.trim() || "https://restorch.com";
+
 export type SyncStatusResponse = {
     offlineSyncEnabled: boolean;
     cloudSyncUrl: string;

@@ -24,34 +24,51 @@ const { createRoot } = require("react-dom/client");
 const noop = () => null;
 const REPO_SRC = new URL("../src/", import.meta.url);
 const enShared = JSON.parse(
-    readFileSync(new URL("../src/locales/en/shared.json", import.meta.url), "utf8"),
+    readFileSync(
+        new URL("../src/locales/en/shared.json", import.meta.url),
+        "utf8",
+    ),
 );
 
 function getByPath(obj, path) {
     return path
         .split(".")
-        .reduce((acc, part) => (acc && typeof acc === "object" ? acc[part] : undefined), obj);
+        .reduce(
+            (acc, part) =>
+                acc && typeof acc === "object" ? acc[part] : undefined,
+            obj,
+        );
 }
 
 function makeTranslator(ns) {
     const base = ns ? getByPath(enShared, ns) : enShared;
     const format = (tmpl, values) =>
         typeof tmpl === "string" && values
-            ? tmpl.replace(/\{(\w+)\}/g, (_, k) => String(values[k] ?? `{${k}}`))
+            ? tmpl.replace(/\{(\w+)\}/g, (_, k) =>
+                  String(values[k] ?? `{${k}}`),
+              )
             : tmpl;
     const fn = (key, values) => {
-        const val = base && typeof base === "object" ? getByPath(base, key) : undefined;
+        const val =
+            base && typeof base === "object" ? getByPath(base, key) : undefined;
         return typeof val === "string" ? format(val, values) : key;
     };
     fn.has = key =>
-        Boolean(base && typeof base === "object" && getByPath(base, key) !== undefined);
+        Boolean(
+            base &&
+                typeof base === "object" &&
+                getByPath(base, key) !== undefined,
+        );
     fn.rich = (key, values = {}) => {
-        const val = base && typeof base === "object" ? getByPath(base, key) : undefined;
+        const val =
+            base && typeof base === "object" ? getByPath(base, key) : undefined;
         if (typeof val !== "string") return key;
         const formatted = format(val, values);
         const parts = formatted.split(/(<strong>.*?<\/strong>)/g);
         return parts.map((part, idx) =>
-            part.startsWith("<strong>") && part.endsWith("</strong>") && typeof values.strong === "function"
+            part.startsWith("<strong>") &&
+            part.endsWith("</strong>") &&
+            typeof values.strong === "function"
                 ? h("span", { key: idx }, values.strong(part.slice(8, -9)))
                 : part,
         );
@@ -195,6 +212,10 @@ test("SignInPage preserves terminal pairing, PIN keypad/kiosk flow, multi-tenant
             ],
         },
         "@/context/services/syncApi": {
+            DEFAULT_CLOUD_SYNC_URL: loadModule("context/services/syncApi.ts", {
+                "./index": { api: { injectEndpoints: () => ({}) } },
+                "@/domains/identity/domain/authContext": {},
+            }).DEFAULT_CLOUD_SYNC_URL,
             useFirstTimeSetupMutation: () => [
                 arg => ({
                     unwrap: async () => {
@@ -253,8 +274,7 @@ test("SignInPage preserves terminal pairing, PIN keypad/kiosk flow, multi-tenant
                 open ? h("div", { "data-dialog": "open" }, children) : null,
             DialogContent: ({ children, ...props }) =>
                 h("div", props, children),
-            DialogHeader: ({ children, ...props }) =>
-                h("div", props, children),
+            DialogHeader: ({ children, ...props }) => h("div", props, children),
             DialogTitle: ({ children, ...props }) => h("h2", props, children),
             DialogDescription: ({ children, ...props }) =>
                 h("p", props, children),
@@ -398,19 +418,54 @@ test("SignInPage preserves terminal pairing, PIN keypad/kiosk flow, multi-tenant
     });
     assert.equal(credLogins[0].identifier, "mgr@fanaye.com");
     assert.ok(routes.some(r => r[1] === "/manager"));
+
+    // Open First-Time Setup modal -> verify Cloud URL is prefilled & editable
+    await act(async () => {
+        Array.from(container.querySelectorAll("button"))
+            .find(b => b.textContent.includes("First time setup on this PC?"))
+            .click();
+    });
+    const setupUrlInput = container.querySelector("#setupCloudUrl");
+    const setupEmailInput = container.querySelector("#setupEmail");
+    const setupPwdInput = container.querySelector("#setupPassword");
+    assert.ok(setupUrlInput);
+    assert.equal(setupUrlInput.value, "https://restorch.com");
+
+    await act(async () => {
+        const setter = Object.getOwnPropertyDescriptor(
+            window.HTMLInputElement.prototype,
+            "value",
+        ).set;
+        setter.call(setupUrlInput, "https://custom.restorch.com");
+        setupUrlInput.dispatchEvent(
+            new window.Event("input", { bubbles: true }),
+        );
+        setter.call(setupEmailInput, "ops.admin@restorch.com");
+        setupEmailInput.dispatchEvent(
+            new window.Event("input", { bubbles: true }),
+        );
+        setter.call(setupPwdInput, "pass1234");
+        setupPwdInput.dispatchEvent(
+            new window.Event("input", { bubbles: true }),
+        );
+    });
+    await act(async () => {
+        setupUrlInput
+            .closest("form")
+            .dispatchEvent(
+                new window.Event("submit", { bubbles: true, cancelable: true }),
+            );
+        await Promise.resolve();
+    });
+    assert.equal(setupCalls[0].cloudUrl, "https://custom.restorch.com");
+    assert.equal(setupCalls[0].email, "ops.admin@restorch.com");
 });
 
 test("SignIn split modules stay compact (< 500 lines each)", () => {
-    const dir = new URL(
-        "../src/domains/identity/ui/sign-in/",
-        import.meta.url,
-    );
+    const dir = new URL("../src/domains/identity/ui/sign-in/", import.meta.url);
     const files = [
         new URL("../src/domains/identity/ui/SignInView.tsx", import.meta.url),
-        new URL(
-            "../src/app/[locale]/(auth)/sign-in/page.tsx",
-            import.meta.url,
-        ),
+        new URL("../src/app/[locale]/(auth)/sign-in/page.tsx", import.meta.url),
         ...readdirSync(dir)
             .filter(f => f.endsWith(".ts") || f.endsWith(".tsx"))
             .map(f => new URL(f, dir)),
