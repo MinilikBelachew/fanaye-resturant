@@ -142,6 +142,7 @@ export const api = createApi({
         "PaymentBanks",
         "HelpVideos",
         "Suppliers",
+        "Credit",
     ],
     endpoints: () => ({}),
 });

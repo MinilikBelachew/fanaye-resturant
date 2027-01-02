@@ -109,6 +109,55 @@ export type WaiterOrderHistoryItem = {
     itemCount: number;
     netSales: string;
     currencyCode: string;
+    billId?: string | null;
+    billNumber?: string | null;
+    seatingKind?: "table" | "room" | "outside";
+    tableSessionId?: string | null;
+    roomSessionId?: string | null;
+    outsideOrderId?: string | null;
+    orderSales?: string | null;
+};
+
+export type WaiterSeatingDetail = {
+    rowId: string;
+    label: string;
+    seatingKind: "table" | "room" | "outside";
+    status: string;
+    orderSales: string;
+    bill: {
+        billId: string;
+        billNumber: string;
+        status: string;
+        total: string;
+        amountPaid: string;
+        generatedAt: string;
+        lines: Array<{
+            billLineId: string;
+            itemName: string;
+            quantity: number;
+            lineTotal: string;
+            chargeStatus: string;
+        }>;
+    } | null;
+    orders: Array<{
+        orderId: string;
+        confirmedAt: string;
+        items: Array<{
+            orderItemId: string;
+            itemName: string;
+            quantity: number;
+            state: string;
+            lineTotal: string;
+        }>;
+    }>;
+    payments: Array<{
+        paymentId: string;
+        method: string;
+        status: string;
+        amount: string;
+        transferChannel: string | null;
+        receiptImagePath: string | null;
+    }>;
 };
 
 export type WaiterOrderHistoryResponse = {
@@ -187,6 +236,45 @@ export const waiterPerformanceApi = api.injectEndpoints({
                 "Floor",
             ],
         }),
+        waiterSeatingDetail: builder.query<
+            WaiterSeatingDetail,
+            { membershipId: string; rowId: string }
+        >({
+            query: ({ membershipId, rowId }) => ({
+                url: `/manager/waiters/${membershipId}/orders/${rowId}`,
+                method: "GET",
+            }),
+            providesTags: (_result, _error, { membershipId, rowId }) => [
+                { type: "Floor", id: `waiter-${membershipId}-seat-${rowId}` },
+                "Floor",
+            ],
+        }),
+        waiterOwnHistory: builder.query<
+            WaiterOrderHistoryResponse,
+            { from?: string; to?: string; page?: number; limit?: number }
+        >({
+            query: params => ({
+                url: "/waiter/history",
+                method: "GET",
+                params: {
+                    ...(params.from ? { from: params.from } : {}),
+                    ...(params.to ? { to: params.to } : {}),
+                    ...(params.page ? { page: params.page } : {}),
+                    ...(params.limit ? { limit: params.limit } : {}),
+                },
+            }),
+            providesTags: ["Floor"],
+        }),
+        waiterOwnHistoryDetail: builder.query<WaiterSeatingDetail, string>({
+            query: rowId => ({
+                url: `/waiter/history/${rowId}`,
+                method: "GET",
+            }),
+            providesTags: (_result, _error, rowId) => [
+                { type: "Floor", id: `waiter-own-seat-${rowId}` },
+                "Floor",
+            ],
+        }),
     }),
 });
 
@@ -198,3 +286,9 @@ export const useWaiterDetailQuery =
     waiterPerformanceApi.endpoints.waiterDetail.useQuery;
 export const useWaiterOrderHistoryQuery =
     waiterPerformanceApi.endpoints.waiterOrderHistory.useQuery;
+export const useWaiterSeatingDetailQuery =
+    waiterPerformanceApi.endpoints.waiterSeatingDetail.useQuery;
+export const useWaiterOwnHistoryQuery =
+    waiterPerformanceApi.endpoints.waiterOwnHistory.useQuery;
+export const useWaiterOwnHistoryDetailQuery =
+    waiterPerformanceApi.endpoints.waiterOwnHistoryDetail.useQuery;

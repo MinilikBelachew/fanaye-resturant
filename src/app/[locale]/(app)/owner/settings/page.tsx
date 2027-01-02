@@ -38,6 +38,8 @@ import ZeroStockOrderSettingsCard from "@/domains/fulfillment/ui/ZeroStockOrderS
 import MultiSessionTableSettingsCard from "@/domains/floor/ui/MultiSessionTableSettingsCard";
 import KitchenSoundSettingsCard from "@/domains/fulfillment/ui/KitchenSoundSettingsCard";
 import WaiterBillSettingsCard from "@/domains/payments/ui/WaiterBillSettingsCard";
+import WaiterDetailHistorySettingsCard from "@/domains/floor/ui/WaiterDetailHistorySettingsCard";
+import CustomerCreditSettingsCard from "@/domains/floor/ui/CustomerCreditSettingsCard";
 import RoleAccessSettingsPanel from "@/domains/identity/ui/permissions/RoleAccessSettingsPanel";
 import WaiterFloorModeSettingsCard from "@/domains/floor/ui/WaiterFloorModeSettingsCard";
 import PaymentBanksSettingsCard from "@/domains/payments/ui/PaymentBanksSettingsCard";
@@ -595,6 +597,8 @@ export default function OwnerSettingsPage() {
                     <WaiterFloorModeSettingsCard />
                     <MultiSessionTableSettingsCard />
                     <WaiterBillSettingsCard />
+                    <WaiterDetailHistorySettingsCard />
+                    <CustomerCreditSettingsCard />
                     <FloorKioskSettingsCard />
                     <WaiterAppQrCard />
                     <ChefAssignmentSettingsCard reportHref="/owner/reports/chefs" />

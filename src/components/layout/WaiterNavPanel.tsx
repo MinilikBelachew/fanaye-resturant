@@ -33,6 +33,9 @@ export default function WaiterNavPanel({
     const waiterFloorMode = useAppSelector(
         state => state.identity.session?.waiterFloorMode,
     );
+    const waiterDetailHistoryEnabled = useAppSelector(
+        state => state.identity.session?.waiterDetailHistoryEnabled,
+    );
     const router = useRouter();
     const dispatch = useAppDispatch();
     const tTopBar = useTranslations("topbar");
@@ -48,6 +51,7 @@ export default function WaiterNavPanel({
     const waiterSections = navForRole("waiter", {
         roomsEnabled: roomsEnabled === true,
         waiterCanGenerateBill: waiterCanGenerateBill === true,
+        waiterDetailHistoryEnabled: waiterDetailHistoryEnabled !== false,
         waiterFloorMode: waiterFloorMode === "ROSTER" ? "ROSTER" : "SHIFT",
     });
     const extraBadges: Record<string, number> =

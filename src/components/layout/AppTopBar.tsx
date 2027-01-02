@@ -68,6 +68,9 @@ function AppTopBarInner({ className }: { className?: string }) {
     const waiterCanGenerateBill = useAppSelector(
         state => state.identity.session?.waiterCanGenerateBill,
     );
+    const waiterDetailHistoryEnabled = useAppSelector(
+        state => state.identity.session?.waiterDetailHistoryEnabled,
+    );
     const waiterFloorMode = useAppSelector(
         state => state.identity.session?.waiterFloorMode,
     );
@@ -96,6 +99,7 @@ function AppTopBarInner({ className }: { className?: string }) {
               serviceMode,
               roomsEnabled: roomsEnabled === true,
               waiterCanGenerateBill: waiterCanGenerateBill === true,
+              waiterDetailHistoryEnabled: waiterDetailHistoryEnabled !== false,
               waiterFloorMode:
                   waiterFloorMode === "ROSTER" ? "ROSTER" : "SHIFT",
               hasMainWarehouse,

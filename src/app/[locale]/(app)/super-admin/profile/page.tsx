@@ -20,6 +20,7 @@ import { useMeQuery, useUpdateMeMutation } from "@/context/services/authApi";
 import {
     useGetSuperAdminTenantByIdQuery,
     useGetSuperAdminTenantOptionsQuery,
+    useResetSuperAdminBranchInventoryMutation,
     useResetSuperAdminTenantTransactionsMutation,
 } from "@/context/services/superAdminApi";
 import { toast } from "@/lib/toast";
@@ -50,6 +51,16 @@ export default function SuperAdminProfilePage() {
         totalDeleted: number;
     } | null>(null);
 
+    const [inventoryTenantId, setInventoryTenantId] = useState("");
+    const [inventoryBranchId, setInventoryBranchId] = useState("");
+    const [inventoryConfirmName, setInventoryConfirmName] = useState("");
+    const [resetStock, setResetStock] = useState(true);
+    const [resetHistory, setResetHistory] = useState(false);
+    const [lastInventoryReset, setLastInventoryReset] = useState<{
+        tenantName: string;
+        branchName: string;
+    } | null>(null);
+
     const { data: tenantsRes } = useGetSuperAdminTenantOptionsQuery();
     const tenants = tenantsRes?.data ?? [];
     const selectedTenant = tenants.find(t => t.id === resetTenantId) ?? null;
@@ -62,6 +73,17 @@ export default function SuperAdminProfilePage() {
 
     const [resetTenantTransactions, { isLoading: resettingTenant }] =
         useResetSuperAdminTenantTransactionsMutation();
+
+    const inventorySelectedTenant =
+        tenants.find(t => t.id === inventoryTenantId) ?? null;
+    const { data: inventoryTenantDetailRes } = useGetSuperAdminTenantByIdQuery(
+        inventoryTenantId,
+        { skip: !inventoryTenantId },
+    );
+    const inventoryBranches =
+        inventoryTenantDetailRes?.data?.branchesList ?? [];
+    const [resetBranchInventory, { isLoading: resettingInventory }] =
+        useResetSuperAdminBranchInventoryMutation();
 
     useEffect(() => {
         if (!me?.user) return;
@@ -482,6 +504,181 @@ export default function SuperAdminProfilePage() {
                             : ` ${t("resetAllBranchesParen")}`}
                         : <strong>{lastResetResult.totalDeleted}</strong>{" "}
                         {t("resetCompletedSuffix")}
+                    </div>
+                )}
+            </div>
+
+            <div className="mt-6 rounded-2xl border border-amber-200 bg-card p-6 shadow-subtle dark:border-amber-900/60">
+                <div className="mb-4 flex items-center gap-2.5 border-b border-hairline pb-3">
+                    <div className="flex size-9 items-center justify-center rounded-xl bg-amber-500/10 text-amber-700">
+                        <AlertTriangle className="size-4" />
+                    </div>
+                    <div>
+                        <h2 className="text-[15px] font-semibold text-foreground">
+                            {t("inventoryResetTitle")}
+                        </h2>
+                        <p className="text-[12px] text-slate-gray">
+                            {t("inventoryResetSubtitle")}
+                        </p>
+                    </div>
+                </div>
+
+                <p className="mb-4 rounded-xl bg-muted/40 p-3 text-[12px] text-slate-gray">
+                    {t("inventoryResetKept")}
+                </p>
+
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div>
+                        <label className="mb-1 block text-[12px] font-medium text-slate-gray">
+                            {t("stepSelectTenant")}
+                        </label>
+                        <select
+                            value={inventoryTenantId}
+                            onChange={e => {
+                                setInventoryTenantId(e.target.value);
+                                setInventoryBranchId("");
+                                setInventoryConfirmName("");
+                                setLastInventoryReset(null);
+                            }}
+                            className="h-10 w-full rounded-xl border border-hairline bg-background px-3 text-[13px]"
+                        >
+                            <option value="">{t("chooseTenantOption")}</option>
+                            {tenants.map(tenant => (
+                                <option key={tenant.id} value={tenant.id}>
+                                    {tenant.name} ({tenant.status})
+                                </option>
+                            ))}
+                        </select>
+                    </div>
+
+                    <div>
+                        <label className="mb-1 block text-[12px] font-medium text-slate-gray">
+                            {t("stepSelectBranch")}
+                        </label>
+                        <select
+                            value={inventoryBranchId}
+                            disabled={!inventoryTenantId}
+                            onChange={e => {
+                                setInventoryBranchId(e.target.value);
+                                setLastInventoryReset(null);
+                            }}
+                            className="h-10 w-full rounded-xl border border-hairline bg-background px-3 text-[13px] disabled:opacity-50"
+                        >
+                            <option value="">{t("chooseBranchOption")}</option>
+                            {inventoryBranches.map(b => (
+                                <option key={b.id} value={b.id}>
+                                    {b.name}
+                                </option>
+                            ))}
+                        </select>
+                    </div>
+                </div>
+
+                {inventorySelectedTenant && (
+                    <div className="mt-4 space-y-3">
+                        <label className="flex items-center gap-2 text-[12px] text-foreground">
+                            <input
+                                type="checkbox"
+                                checked={resetStock}
+                                onChange={e => setResetStock(e.target.checked)}
+                                className="size-4 rounded border-hairline"
+                            />
+                            <span>{t("inventoryResetStockLabel")}</span>
+                        </label>
+                        <label className="flex items-center gap-2 text-[12px] text-foreground">
+                            <input
+                                type="checkbox"
+                                checked={resetHistory}
+                                onChange={e =>
+                                    setResetHistory(e.target.checked)
+                                }
+                                className="size-4 rounded border-hairline"
+                            />
+                            <span>{t("inventoryResetHistoryLabel")}</span>
+                        </label>
+
+                        <div>
+                            <label className="mb-1 block text-[12px] font-medium text-slate-gray">
+                                {t("stepTypeConfirmPrefix")}{" "}
+                                <span className="font-semibold text-foreground">
+                                    {inventorySelectedTenant.name}
+                                </span>{" "}
+                                {t("stepTypeConfirmSuffix")}
+                            </label>
+                            <Input
+                                value={inventoryConfirmName}
+                                onChange={e =>
+                                    setInventoryConfirmName(e.target.value)
+                                }
+                                placeholder={inventorySelectedTenant.name}
+                                disabled={resettingInventory}
+                            />
+                        </div>
+
+                        <Button
+                            type="button"
+                            variant="destructive"
+                            disabled={
+                                resettingInventory ||
+                                !inventoryBranchId ||
+                                (!resetStock && !resetHistory) ||
+                                inventoryConfirmName.trim().toLowerCase() !==
+                                    inventorySelectedTenant.name
+                                        .trim()
+                                        .toLowerCase()
+                            }
+                            onClick={async () => {
+                                if (!inventoryBranchId) {
+                                    toast.error(t("inventoryResetNeedBranch"));
+                                    return;
+                                }
+                                if (!resetStock && !resetHistory) {
+                                    toast.error(t("inventoryResetNeedOption"));
+                                    return;
+                                }
+                                try {
+                                    const res = await resetBranchInventory({
+                                        tenantId: inventorySelectedTenant.id,
+                                        branchId: inventoryBranchId,
+                                        confirmTenantName:
+                                            inventoryConfirmName.trim(),
+                                        resetStock,
+                                        resetHistory,
+                                    }).unwrap();
+                                    setLastInventoryReset({
+                                        tenantName: res.tenantName,
+                                        branchName: res.branchName,
+                                    });
+                                    setInventoryConfirmName("");
+                                    toast.success(
+                                        t("inventoryResetSuccessToast", {
+                                            tenant: res.tenantName,
+                                            branch: res.branchName,
+                                        }),
+                                    );
+                                } catch (err) {
+                                    toast.fromUnknown(
+                                        err,
+                                        t("inventoryResetErrorToast"),
+                                    );
+                                }
+                            }}
+                            className="gap-2"
+                        >
+                            <RotateCcw className="size-4" />
+                            {resettingInventory
+                                ? t("resettingBtn")
+                                : t("inventoryResetActionBtn")}
+                        </Button>
+                    </div>
+                )}
+
+                {lastInventoryReset && (
+                    <div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50/70 px-4 py-3 text-[12px] text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950/30 dark:text-emerald-200">
+                        {t("inventoryResetCompleted", {
+                            tenant: lastInventoryReset.tenantName,
+                            branch: lastInventoryReset.branchName,
+                        })}
                     </div>
                 )}
             </div>

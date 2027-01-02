@@ -86,6 +86,7 @@ export const NAV_LABEL_KEYS: Record<string, string> = {
     Waiters: "waiters",
     Approvals: "approvals",
     Payments: "payments",
+    History: "history",
     "Bill requests": "billRequests",
     "Live Tables": "liveTables",
     "System Health": "systemHealth",

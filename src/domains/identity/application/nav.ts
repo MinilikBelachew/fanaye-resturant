@@ -40,6 +40,7 @@ import {
     Radio,
     Receipt,
     Ticket,
+    History,
     ScrollText,
     Settings,
     Shield,
@@ -435,6 +436,11 @@ function navSectionsForRole(role: Role): NavSection[] {
                             href: "/owner/approvals",
                             label: "Approvals",
                             icon: ClipboardCheck,
+                        },
+                        {
+                            href: "/owner/credit",
+                            label: "Credit",
+                            icon: HandCoins,
                         },
                         {
                             href: "/owner/audit",
@@ -1071,6 +1077,11 @@ function navSectionsForRole(role: Role): NavSection[] {
                             icon: ClipboardCheck,
                         },
                         {
+                            href: "/manager/credit",
+                            label: "Credit",
+                            icon: HandCoins,
+                        },
+                        {
                             href: "/manager/reports",
                             label: "Reports",
                             icon: ScrollText,
@@ -1231,6 +1242,11 @@ function navSectionsForRole(role: Role): NavSection[] {
                             icon: ClipboardCheck,
                         },
                         {
+                            href: "/cashier/credit",
+                            label: "Credit",
+                            icon: HandCoins,
+                        },
+                        {
                             href: "/cashier/approvals",
                             label: "Approvals",
                             icon: Shield,
@@ -1347,6 +1363,11 @@ function navSectionsForRole(role: Role): NavSection[] {
                             href: "/waiter/payments",
                             label: "Payments",
                             icon: HandCoins,
+                        },
+                        {
+                            href: "/waiter/history",
+                            label: "History",
+                            icon: History,
                         },
                         {
                             href: "/waiter/cash",
@@ -1585,6 +1606,7 @@ const BAKERY_HIDDEN = new Set([
 const WAITER_ROOMS_HREF = "/waiter/rooms";
 const WAITER_PAYMENTS_HREF = "/waiter/payments";
 const WAITER_SHIFT_HREF = "/waiter/shift";
+const WAITER_HISTORY_HREF = "/waiter/history";
 
 export type NavOptions = {
     serviceMode?: string | null;
@@ -1595,6 +1617,8 @@ export type NavOptions = {
      * (alone-waiter flow). Shows Payments in the waiter sidebar.
      */
     waiterCanGenerateBill?: boolean | null;
+    /** When false, hide waiter History. Unset/true keeps it visible. */
+    waiterDetailHistoryEnabled?: boolean | null;
     /**
      * When ROSTER, hide waiter Shift / clock-in (coverage is day-based).
      * SHIFT (or unset) keeps the Shift nav item.
@@ -1921,6 +1945,18 @@ function navForRole(
                 ...section,
                 items: section.items.filter(
                     item => item.href !== WAITER_PAYMENTS_HREF,
+                ),
+            }))
+            .filter(section => section.items.length > 0);
+    }
+
+    // Waiter History only when Manager Setting leaves it on (default on).
+    if (role === "waiter" && options.waiterDetailHistoryEnabled === false) {
+        sections = sections
+            .map(section => ({
+                ...section,
+                items: section.items.filter(
+                    item => item.href !== WAITER_HISTORY_HREF,
                 ),
             }))
             .filter(section => section.items.length > 0);

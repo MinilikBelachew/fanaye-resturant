@@ -23,6 +23,7 @@ import { lineTotal } from "@/domains/ordering/application/mapWaiterMenu";
 import { selectCurrentStaff } from "@/domains/ordering/application/selectors";
 import { toast } from "@/lib/toast";
 import { useTranslations } from "next-intl";
+import { useRouter } from "@/i18n/navigation";
 
 export type WaiterTableDetailProps = {
     tableId: string;
@@ -68,6 +69,7 @@ export function useTableSession({
     const tWaiter = useTranslations("waiter");
     const tExtra = useTranslations("waiterExtra");
     const tCommon = useTranslations("common");
+    const router = useRouter();
     const staff = useAppSelector(selectCurrentStaff);
     const [error, setError] = useState("");
     const [menuOpen, setMenuOpen] = useState(false);
@@ -272,6 +274,7 @@ export function useTableSession({
             }).unwrap();
             setSelectedSessionId(null);
             toast.success(tWaiter("tableClosedToast"));
+            router.push("/waiter/tables");
         } catch (err) {
             if (err && typeof err === "object" && "data" in err) {
                 const code = (err as { data?: { code?: string } }).data?.code;

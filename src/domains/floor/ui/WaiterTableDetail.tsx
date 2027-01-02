@@ -24,6 +24,7 @@ import AddOrderMenu from "@/domains/floor/ui/AddOrderMenu";
 import ClaimMeatOrderButton from "@/domains/butchery/ui/ClaimMeatOrderButton";
 import WaiterSessionActionsSheet from "@/domains/floor/ui/WaiterSessionActionsSheet";
 import WaiterPaymentPanel from "@/domains/payments/ui/WaiterPaymentPanel";
+import WaiterCreditPanel from "@/domains/payments/ui/WaiterCreditPanel";
 import { CashierReceiptModal } from "@/domains/payments/ui/CashierReceiptModal";
 import { Button } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
@@ -137,7 +138,10 @@ export default function WaiterTableDetail(props: WaiterTableDetailProps) {
         !bill &&
         (REQUESTABLE.has(sessionStatus ?? "") ||
             (waiterCanGenerateBill && sessionStatus === "BILL_REQUESTED"));
-    const canClosePaid = occupied && table.mine && sessionStatus === "PAID";
+    const canClosePaid =
+        occupied &&
+        table.mine &&
+        (sessionStatus === "PAID" || sessionStatus === "CREDIT");
     const canCloseEmpty =
         occupied &&
         table.mine &&
@@ -662,10 +666,20 @@ export default function WaiterTableDetail(props: WaiterTableDetailProps) {
                                             </span>
                                         </Button>
                                     </div>
-                                    <WaiterPaymentPanel
-                                        bill={bill}
-                                        tableSessionId={sessionId}
-                                    />
+                                    <WaiterCreditPanel bill={bill} />
+                                    {["ON_CREDIT"].includes(bill.status) ||
+                                    [
+                                        "UNASSIGNED",
+                                        "PENDING_APPROVAL",
+                                        "ON_CREDIT",
+                                    ].includes(
+                                        bill.creditStatus ?? "NONE",
+                                    ) ? null : (
+                                        <WaiterPaymentPanel
+                                            bill={bill}
+                                            tableSessionId={sessionId}
+                                        />
+                                    )}
                                 </div>
                             ) : null}
 
@@ -727,7 +741,9 @@ export default function WaiterTableDetail(props: WaiterTableDetailProps) {
                                         {closing
                                             ? tCommon("loading")
                                             : canClosePaid
-                                              ? tWaiter("closePaidTable")
+                                              ? sessionStatus === "CREDIT"
+                                                  ? tWaiter("closeCreditTable")
+                                                  : tWaiter("closePaidTable")
                                               : tWaiter("closeEmptyTable")}
                                     </Button>
                                 ) : itemCount > 0 &&

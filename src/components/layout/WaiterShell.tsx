@@ -40,11 +40,13 @@ export default function WaiterShell({ children }: { children: ReactNode }) {
           ? t("navNotifications")
           : pathname.startsWith("/waiter/shift")
             ? t("navShift")
-            : pathname.startsWith("/waiter/profile")
-              ? t("navProfile")
-              : pathname.startsWith("/waiter/tables/")
-                ? t("navTable")
-                : t("navTables");
+            : pathname.startsWith("/waiter/history")
+              ? t("navHistory")
+              : pathname.startsWith("/waiter/profile")
+                ? t("navProfile")
+                : pathname.startsWith("/waiter/tables/")
+                  ? t("navTable")
+                  : t("navTables");
 
     async function logOut() {
         const role = staff?.role;

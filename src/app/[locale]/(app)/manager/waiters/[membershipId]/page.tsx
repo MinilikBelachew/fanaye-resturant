@@ -35,6 +35,7 @@ import {
     type WaiterOrderHistoryItem,
     type WaiterPeriod,
 } from "@/context/services/waiterPerformanceApi";
+import WaiterBillDetailSheet from "@/domains/floor/ui/WaiterBillDetailSheet";
 import { Link, usePathname } from "@/i18n/navigation";
 import { formatEtb } from "@/lib/money";
 import { cn } from "@/lib/utils";
@@ -63,6 +64,8 @@ export default function ManagerWaiterDetailPage({
     const [calendarMode, setCalendarMode] = useState<CalendarMode>("ETHIOPIAN");
     const [searchQuery, setSearchQuery] = useState("");
     const [page, setPage] = useState(1);
+    const [selectedRow, setSelectedRow] =
+        useState<WaiterOrderHistoryItem | null>(null);
     const limit = 20;
 
     useEffect(() => {
@@ -157,16 +160,27 @@ export default function ManagerWaiterDetailPage({
             {
                 id: "table",
                 header: t("colTable"),
-                cell: row => (
-                    <Link
-                        href={`${basePath}/tables/${row.tableId}`}
-                        className="text-[13px] font-medium text-foreground hover:underline"
-                    >
-                        {row.tableDisplayNumber
-                            ? `#${row.tableDisplayNumber}`
-                            : row.tableDisplayName}
-                    </Link>
-                ),
+                cell: row => {
+                    const label = row.tableDisplayNumber
+                        ? `#${row.tableDisplayNumber}`
+                        : row.tableDisplayName;
+                    if (row.seatingKind && row.seatingKind !== "table") {
+                        return (
+                            <span className="text-[13px] font-medium">
+                                {label}
+                            </span>
+                        );
+                    }
+                    return (
+                        <Link
+                            href={`${basePath}/tables/${row.tableId}`}
+                            className="text-[13px] font-medium text-foreground hover:underline"
+                            onClick={event => event.stopPropagation()}
+                        >
+                            {label}
+                        </Link>
+                    );
+                },
             },
             {
                 id: "items",
@@ -180,11 +194,25 @@ export default function ManagerWaiterDetailPage({
             {
                 id: "sales",
                 header: t("colSales"),
-                cell: row => (
-                    <span className="font-medium tabular-nums text-brand">
-                        {formatEtb(Number(row.netSales))}
-                    </span>
-                ),
+                cell: row => {
+                    const billAmount = Number(row.netSales);
+                    const orderAmount = Number(row.orderSales ?? row.netSales);
+                    const mismatch = Math.abs(billAmount - orderAmount) > 0.009;
+                    return (
+                        <div className="flex flex-col gap-0.5">
+                            <span className="font-medium tabular-nums text-brand">
+                                {formatEtb(billAmount)}
+                            </span>
+                            {mismatch ? (
+                                <span className="text-[11px] text-amber-700 dark:text-amber-300">
+                                    {t("orderWas", {
+                                        amount: formatEtb(orderAmount),
+                                    })}
+                                </span>
+                            ) : null}
+                        </div>
+                    );
+                },
             },
             {
                 id: "status",
@@ -548,8 +576,16 @@ export default function ManagerWaiterDetailPage({
                     pagination={pagination}
                     showColumnToggle={false}
                     className="rounded-2xl"
+                    onRowClick={row => setSelectedRow(row)}
                 />
             )}
+            {selectedRow ? (
+                <WaiterBillDetailSheet
+                    membershipId={membershipId}
+                    row={selectedRow}
+                    onClose={() => setSelectedRow(null)}
+                />
+            ) : null}
         </DashboardFrame>
     );
 }

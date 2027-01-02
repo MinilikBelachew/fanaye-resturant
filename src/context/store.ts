@@ -31,6 +31,7 @@ import "./services/feedbackApi";
 import "./services/menuEngineeringApi";
 import "./services/backupApi";
 import "./services/paymentBanksApi";
+import "./services/creditApi";
 
 export const store = configureStore({
     reducer: {

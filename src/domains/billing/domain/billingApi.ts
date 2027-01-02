@@ -25,6 +25,11 @@ export type Bill = {
     subtotal: string;
     total: string;
     amountPaid: string;
+    creditStatus?: string;
+    creditCustomerId?: string | null;
+    creditCustomerName?: string | null;
+    creditCustomerPhone?: string | null;
+    creditCustomerTin?: string | null;
     generatedAt: string;
     paidAt: string | null;
     version: number;

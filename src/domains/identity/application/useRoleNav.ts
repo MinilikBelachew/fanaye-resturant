@@ -63,6 +63,8 @@ export function useRoleNav(
             serviceMode: session?.serviceMode,
             roomsEnabled: session?.roomsEnabled === true,
             waiterCanGenerateBill: session?.waiterCanGenerateBill === true,
+            waiterDetailHistoryEnabled:
+                session?.waiterDetailHistoryEnabled !== false,
             waiterFloorMode:
                 session?.waiterFloorMode === "ROSTER" ? "ROSTER" : "SHIFT",
             hasMainWarehouse,
@@ -90,6 +92,7 @@ export function useRoleNav(
         session?.serviceMode,
         session?.roomsEnabled,
         session?.waiterCanGenerateBill,
+        session?.waiterDetailHistoryEnabled,
         session?.waiterFloorMode,
         session?.featureInventory,
         session?.featureCentralWarehouse,

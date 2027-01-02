@@ -61,11 +61,13 @@ export const stationsApi = api.injectEndpoints({
                 allowMultipleSessionsPerTable?: boolean;
                 waiterCanGenerateBill?: boolean;
                 dispatcherCanGenerateBill?: boolean;
+                customerCreditEnabled?: boolean;
                 waiterFloorMode?: "SHIFT" | "ROSTER";
                 businessDayCutoffHour?: number;
                 kitchenOrderSoundEnabled?: boolean;
                 kitchenOrderSoundPreset?: string;
                 kitchenOrderVoiceAnnounceEnabled?: boolean;
+                waiterDetailHistoryEnabled?: boolean;
                 cashierMayDecideBillCancellations?: boolean;
                 cashierMayAssignTables?: boolean;
                 cashierMayFinance?: boolean;
@@ -118,11 +120,13 @@ export const stationsApi = api.injectEndpoints({
                 allowMultipleSessionsPerTable?: boolean;
                 waiterCanGenerateBill?: boolean;
                 dispatcherCanGenerateBill?: boolean;
+                customerCreditEnabled?: boolean;
                 waiterFloorMode?: "SHIFT" | "ROSTER";
                 businessDayCutoffHour?: number;
                 kitchenOrderSoundEnabled?: boolean;
                 kitchenOrderSoundPreset?: string;
                 kitchenOrderVoiceAnnounceEnabled?: boolean;
+                waiterDetailHistoryEnabled?: boolean;
                 [grantKey: string]: string | boolean | number | undefined;
             },
             {
@@ -133,11 +137,13 @@ export const stationsApi = api.injectEndpoints({
                 allowMultipleSessionsPerTable?: boolean;
                 waiterCanGenerateBill?: boolean;
                 dispatcherCanGenerateBill?: boolean;
+                customerCreditEnabled?: boolean;
                 waiterFloorMode?: "SHIFT" | "ROSTER";
                 businessDayCutoffHour?: number;
                 kitchenOrderSoundEnabled?: boolean;
                 kitchenOrderSoundPreset?: string;
                 kitchenOrderVoiceAnnounceEnabled?: boolean;
+                waiterDetailHistoryEnabled?: boolean;
                 [grantKey: string]: string | boolean | number | undefined;
             }
         >({

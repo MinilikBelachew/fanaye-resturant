@@ -1191,6 +1191,36 @@ export const superAdminApi = api.injectEndpoints({
             }),
             invalidatesTags: ["Auth"],
         }),
+        resetSuperAdminBranchInventory: builder.mutation<
+            {
+                reset: boolean;
+                tenantId: string;
+                tenantName: string;
+                branchId: string;
+                branchName: string;
+                resetStock: boolean;
+                resetHistory: boolean;
+                deletedLedger: number;
+                deletedCounts: number;
+                resetBalanceCount: number;
+                previousStockValueEtb: string;
+                stockValueEtb: string | null;
+            },
+            {
+                tenantId: string;
+                branchId: string;
+                confirmTenantName: string;
+                resetStock: boolean;
+                resetHistory: boolean;
+            }
+        >({
+            query: ({ tenantId, ...body }) => ({
+                url: `/super-admin/tenants/${tenantId}/reset-inventory`,
+                method: "POST",
+                body,
+            }),
+            invalidatesTags: ["Auth"],
+        }),
         askSuperAdminAi: builder.mutation<
             SuperAdminAiChatResponse,
             SuperAdminAiChatRequest
@@ -1411,6 +1441,7 @@ export const {
     useUpdateSuperAdminTenantMutation,
     useDeleteSuperAdminTenantMutation,
     useResetSuperAdminTenantTransactionsMutation,
+    useResetSuperAdminBranchInventoryMutation,
     useGetSuperAdminAuditQuery,
     useGetSuperAdminLiveOpsQuery,
     useGetSuperAdminStaffQuery,

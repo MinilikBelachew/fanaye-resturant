@@ -33,6 +33,7 @@ import {
 } from "@/context/services/ordersApi";
 import { usePathname } from "@/i18n/navigation";
 import ApprovalDetailSideSheet from "@/domains/orders/ui/ApprovalDetailSideSheet";
+import CreditApprovalsPanel from "@/domains/payments/ui/CreditApprovalsPanel";
 import { useRealtimePollMs } from "@/domains/notifications/application/useRealtimePollMs";
 import { formatEtb } from "@/lib/money";
 import { toast } from "@/lib/toast";
@@ -325,6 +326,7 @@ export default function ManagerApprovalsPage() {
 
     return (
         <DashboardFrame>
+            <CreditApprovalsPanel />
             <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                 <PageHeader
                     compact
